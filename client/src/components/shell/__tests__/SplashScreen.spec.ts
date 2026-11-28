@@ -73,9 +73,10 @@ describe('SplashScreen (FR-21.29, G-22)', () => {
 
     await vi.advanceTimersByTimeAsync(SPLASH_FLIGHT_AT_MS)
     expect(phase(wrapper)).toBe('flight')
-    expect(wrapper.get('svg').attributes('style')).toContain(
-      `translate(-114px, -363px) scale(${22 / 152})`,
-    )
+    // The CSS engine rounds the serialized scale, so compare it numerically.
+    const style = wrapper.get('svg').attributes('style') ?? ''
+    expect(style).toContain('translate(-114px, -363px)')
+    expect(Number(/scale\(([\d.]+)\)/.exec(style)?.[1])).toBeCloseTo(22 / 152, 5)
     expect(wrapper.emitted('done')).toBeUndefined()
 
     await vi.advanceTimersByTimeAsync(SPLASH_LEAVE_MS)
