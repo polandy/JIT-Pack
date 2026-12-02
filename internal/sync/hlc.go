@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 	stdsync "sync"
+	"time"
 )
 
 // HLC is a hybrid logical clock rendered as a fixed-width string
@@ -120,6 +121,15 @@ func Valid(h HLC) bool {
 		return false
 	}
 	return format(millis, counter, deviceID) == h
+}
+
+// MaxClockAhead is how far past the server's now a pushed clock may lie (C3): wider than any honest drift.
+const MaxClockAhead = 24 * time.Hour
+
+// Ahead reports whether a valid HLC lies more than MaxClockAhead past now, which would outrank every honest write.
+func Ahead(h HLC, now time.Time) bool {
+	millis, _, _, err := Parse(h)
+	return err == nil && millis > now.Add(MaxClockAhead).UnixMilli()
 }
 
 func format(millis int64, counter int, deviceID string) HLC {

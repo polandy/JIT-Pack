@@ -10,6 +10,8 @@ export type HLC = string
 const HLC_LEN = 27 // 13 + 1 + 4 + 1 + 8
 const DEVICE_ID_LEN = 8
 const COUNTER_LIMIT = 0xffff
+/** C3: how far past this device's now a remote clock may lie and still be adopted (the server's horizon too). */
+const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60 * 1000
 
 const LOWER_HEX = /^[0-9a-f]+$/
 
@@ -81,9 +83,10 @@ export class HLCGenerator {
     return formatHLC(this.lastMillis, this.counter, this.deviceId)
   }
 
-  /** Advance past a remote HLC seen in a pull or push response. */
+  /** Advance past a remote HLC seen in a pull or push response, unless it lies beyond the C3 horizon. */
   observe(remote: HLC): void {
     const { millis, counter } = parseHLC(remote)
+    if (millis > this.nowMillis() + MAX_CLOCK_AHEAD_MS) return
     if (millis > this.lastMillis) {
       this.lastMillis = millis
       this.counter = counter

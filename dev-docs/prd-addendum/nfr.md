@@ -41,6 +41,9 @@
     therefore refuses a mutation whose `hlc` is not exactly what the generator would have written (`malformed_hlc`,
     Sync-API §5), the same way it refuses to take the client's word for who packed a row. It is a client bug rather
     than a user's mistake, so the copy says so, and the rest of the batch still applies.
+    A well-formed clock more than 24 h past the server's now is refused too (`clock_ahead`): a device dated ahead
+    would otherwise win every field it touches until that date arrives. That one is the user's to fix, so the copy
+    asks them to check the device's date; the client also declines to adopt such a clock from a pull.
   * **A conflict entry records a value that was overwritten**, not merely a field that lost the write. A push carries
     fields it did not change — an FR-2.7 date edit writes `start_date` and `end_date` together — and logging every one
     of them would offer entries reading `2026 → 2026` with a revert button for a value already in place, and answer the

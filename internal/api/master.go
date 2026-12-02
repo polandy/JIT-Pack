@@ -29,7 +29,7 @@ func (s *Server) handlePullMaster(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handlePushMaster(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
-	out, _, ok := applyPushBatch(w, r, func(m syncpkg.Mutation) (store.MutationResult, error) {
+	out, _, ok := applyPushBatch(w, r, s.now(), func(m syncpkg.Mutation) (store.MutationResult, error) {
 		return s.store.ApplyMasterMutation(r.Context(), userID, m)
 	})
 	if !ok {

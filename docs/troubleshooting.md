@@ -410,6 +410,18 @@ and the admin role) to the client registration.
 | `UserInfo subject does not match ID token` | the UserInfo response describes a different subject than the ID token — the check that defends against a swapped-in access token. |
 | `IdP rejected the request` | the IdP refused the authorization code exchange, e.g. a reused or expired code, or a `redirect_uri` that does not match the registration. |
 
+## A device's changes come back with "check the device's date"
+
+**Symptom:** changes made on one device are undone shortly after, and the sync detail sheet says the device's date
+is more than a day ahead of the server.
+
+**Cause:** the device's clock is set ahead. Every change carries the device's time, and the newest change wins; a
+device dated a year ahead would win every field it touches for a year. The server therefore refuses a change stamped
+more than 24 hours past its own time.
+
+**Fix:** set the device's date and time correctly (automatic time is the safe setting), then make the change again.
+If the server's own clock is wrong instead, every device sees this message; correct the host's time.
+
 ## `401 unauthorized` on ordinary API calls
 
 | Message | Cause |

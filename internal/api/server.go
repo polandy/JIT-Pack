@@ -468,7 +468,7 @@ func writePullPage(w http.ResponseWriter, page store.PullPage) {
 func (s *Server) handlePush(w http.ResponseWriter, r *http.Request) {
 	tripID := r.PathValue(PathTripID)
 	userID := callerID(r.Context())
-	out, pushed, ok := applyPushBatch(w, r, func(m syncpkg.Mutation) (store.MutationResult, error) {
+	out, pushed, ok := applyPushBatch(w, r, s.now(), func(m syncpkg.Mutation) (store.MutationResult, error) {
 		return s.store.ApplyMutation(r.Context(), tripID, userID, m)
 	})
 	if !ok {
@@ -539,10 +539,10 @@ func (p pushedMutation) landed() bool {
 }
 
 // applyPushBatch decodes the push envelope and applies each mutation via
-// apply. It answers every mutation twice in
+// apply, judging clocks against now. It answers every mutation twice in
 // step: once on the wire, once as a pushedMutation for the side effects. It
 // reports ok=false after writing an error response itself.
-func applyPushBatch(w http.ResponseWriter, r *http.Request, apply func(syncpkg.Mutation) (store.MutationResult, error)) (PushResponse, []pushedMutation, bool) {
+func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply func(syncpkg.Mutation) (store.MutationResult, error)) (PushResponse, []pushedMutation, bool) {
 	var req PushRequest
 	if err := decodeJSON(w, r, maxPushBodyBytes, &req); err != nil {
 		writeDecodeError(w, err, "malformed push envelope")
@@ -573,6 +573,14 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, apply func(syncpkg.M
 			answer(mut, MutationResult{
 				MutationID: m.MutationID, Outcome: OutcomeRejected,
 				Error: string(store.ReasonMalformedHLC),
+			})
+			continue
+		}
+		// C3: a clock from a device dated far ahead would outrank every honest write until that date arrives.
+		if syncpkg.Ahead(mut.HLC, now) {
+			answer(mut, MutationResult{
+				MutationID: m.MutationID, Outcome: OutcomeRejected,
+				Error: string(store.ReasonClockAhead),
 			})
 			continue
 		}

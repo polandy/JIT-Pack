@@ -2,8 +2,13 @@ package api_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
+	"time"
+
+	"jitpack/internal/api"
+	syncpkg "jitpack/internal/sync"
 )
 
 // A mutation's HLC is a claim about ordering that the server took on trust.
@@ -126,5 +131,62 @@ func TestPush_GeneratedHLC_StillApplies(t *testing.T) {
 	results := decodeResults(t, raw)
 	if len(results) != 1 || results[0].Outcome != "applied" {
 		t.Fatalf("results = %+v, want one applied", results)
+	}
+}
+
+// C3: a device whose date is set a year ahead stamps clocks no honest device catches up with for that year.
+func TestPush_HLCBeyondServerTimePlusDay_RejectedAsClockAhead(t *testing.T) {
+	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
+	srv, st, _ := newSeededServer(t, api.Options{Now: func() time.Time { return now }})
+	stamp := func(at time.Time) string { return fmt.Sprintf("%013d-0000-a1b2c3d4", at.UnixMilli()) }
+
+	body := map[string]any{"mutations": []any{
+		mutation("item-3", "mut-4", "insert",
+			map[string]any{"trip_id": trip, "name": "Zelt", "quantity": 1},
+			stamp(now.Add(syncpkg.MaxClockAhead+time.Millisecond))),
+		mutation("item-4", "mut-5", "insert",
+			map[string]any{"trip_id": trip, "name": "Kocher", "quantity": 1},
+			stamp(now.Add(syncpkg.MaxClockAhead))),
+	}}
+	resp, raw := doJSON(t, http.MethodPost, pushURL(srv), token(t, userA, testSecret), body)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("push status = %d, body %s", resp.StatusCode, raw)
+	}
+	results := decodeResults(t, raw)
+	if len(results) != 2 {
+		t.Fatalf("results = %+v, want two", results)
+	}
+	if results[0].Outcome != "rejected" || results[0].Error != "clock_ahead" {
+		t.Errorf("first = %+v, want rejected/clock_ahead", results[0])
+	}
+	if results[1].Outcome != "applied" {
+		t.Errorf("second = %+v, want applied — a clock at the horizon is still honest", results[1])
+	}
+	var rows int
+	if err := st.DB().QueryRow(`SELECT count(*) FROM trip_items WHERE id = 'item-3'`).Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 0 {
+		t.Errorf("trip_items rows = %d, want none — the refusal wrote the row anyway", rows)
+	}
+}
+
+func TestMasterPush_HLCBeyondServerTimePlusDay_RejectedAsClockAhead(t *testing.T) {
+	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
+	srv, _, _ := newSeededServer(t, api.Options{Now: func() time.Time { return now }})
+	ahead := fmt.Sprintf("%013d-0000-a1b2c3d4", now.Add(syncpkg.MaxClockAhead+time.Hour).UnixMilli())
+
+	body := map[string]any{"mutations": []any{
+		masterMutation("items", "item-m2", "mm-2", "insert", map[string]any{"name": "Stirnlampe"}, ahead),
+	}}
+	resp, raw := doJSON(t, http.MethodPost, masterURL(srv), token(t, userA, testSecret), body)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("push status = %d, body %s", resp.StatusCode, raw)
+	}
+	results := decodeResults(t, raw)
+	if len(results) != 1 || results[0].Outcome != "rejected" || results[0].Error != "clock_ahead" {
+		t.Fatalf("results = %+v, want one rejected/clock_ahead", results)
 	}
 }
