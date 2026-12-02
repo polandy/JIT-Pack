@@ -25,11 +25,11 @@ export interface DiagnosticContext {
   userAgent: string
 }
 
-/** Reads the ring; a missing or unreadable value is an empty one. */
 function isEntry(value: unknown): value is DiagnosticEntry {
   return typeof (value as DiagnosticEntry | null)?.at === 'number'
 }
 
+/** Reads the ring; a missing or unreadable value is an empty one, and a stray entry is dropped. */
 export function readDiagnostics(storage: Pick<Storage, 'getItem'>): DiagnosticEntry[] {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(DIAGNOSTICS_KEY) ?? '[]')
