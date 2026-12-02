@@ -127,6 +127,13 @@ export const settingsEn = {
     'The app asks which instance to use when it starts again. No data on this device is deleted.',
   'settings.about': 'About',
   'settings.aboutVersion': 'Version {version} · {commit}',
+  // U5 — the errors this device caught, for a bug report.
+  'settings.diagnostics': 'Copy diagnostics',
+  'settings.diagnosticsTitle': 'Diagnostics',
+  'settings.diagnosticsHint': '{n} recent error on this device | {n} recent errors on this device',
+  'settings.diagnosticsNone': 'No errors recorded on this device.',
+  'settings.diagnosticsCopied': 'Diagnostics copied.',
+  'settings.diagnosticsCopyFailed': 'Could not copy — the browser refused the clipboard.',
   // FR-23.8 — this instance against the releases on GitHub.
   'settings.updateBadge': 'New',
   'settings.updateAvailable': '{version} available',

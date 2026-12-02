@@ -17,6 +17,30 @@ export class APIRequestError extends Error {
   }
 }
 
+/** A request that got no response at all — the network, a timeout or a dead host; the cause is the fetch's own error. */
+export class NoAnswerError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause })
+    this.name = 'NoAnswerError'
+  }
+}
+
+/** The lowest status a gateway sends for an instance behind it that is down. */
+const GATEWAY_FAILURE_STATUS = 500
+
+/** A failure the device's connection explains: no response, or a gateway's 5xx in the instance's place. */
+export function isOutage(error: unknown): boolean {
+  return (
+    error instanceof NoAnswerError ||
+    (error instanceof APIRequestError && error.status >= GATEWAY_FAILURE_STATUS)
+  )
+}
+
+/** U1: no response, or a 5xx a proxy sends in the instance's place; a 4xx came from a server that is there. */
+export function serverDidNotAnswer(error: unknown): boolean {
+  return !(error instanceof APIRequestError) || error.status >= GATEWAY_FAILURE_STATUS
+}
+
 /** May be async: the OIDC refresher checks expiry before handing out a token. */
 export type TokenProvider = () => string | null | Promise<string | null>
 
@@ -159,7 +183,8 @@ export class APIClient {
       return await fetch(url, { ...init, signal })
     } catch (err) {
       this.onFailure?.({ method, path, status: null, at: this.now() })
-      throw err
+      // The caller's own abort stays what it was, so a cancellation is never mistaken for an outage.
+      throw init.signal?.aborted ? err : new NoAnswerError(err)
     } finally {
       clearTimeout(timer)
     }

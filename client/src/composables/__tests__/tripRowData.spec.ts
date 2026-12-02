@@ -196,3 +196,62 @@ describe('whether the master partition is on the device (FR-2.8)', () => {
     expect(orch.masterDataLoaded()).toBe(false)
   })
 })
+
+// U1: the shell needs to know the boot pull failed, and that it is over once one succeeds.
+describe('whether the boot pull of the master partition failed (U1)', () => {
+  it('says no before anything was tried', () => {
+    expect(newOrch().masterPullFailed()).toBe(false)
+  })
+
+  it('says yes once a drain failed and nothing arrived', async () => {
+    const orch = newOrch()
+    fetchMock.mockRejectedValue(new Error('offline'))
+
+    await orch.drainMaster()
+
+    expect(orch.masterPullFailed()).toBe(true)
+  })
+
+  it('says no when the server answered with a refusal — it is reachable', async () => {
+    const orch = newOrch()
+    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }))
+
+    await orch.drainMaster()
+
+    expect(orch.masterPullFailed()).toBe(false)
+  })
+
+  it('says yes when a proxy answered for a server behind it that is down', async () => {
+    const orch = newOrch()
+    fetchMock.mockResolvedValue(new Response('', { status: 502 }))
+
+    await orch.drainMaster()
+
+    expect(orch.masterPullFailed()).toBe(true)
+  })
+
+  it('says no again once a later drain succeeds', async () => {
+    const orch = newOrch()
+    const drain = fetchMock.getMockImplementation()
+    fetchMock.mockRejectedValue(new Error('offline'))
+    await orch.drainMaster()
+    fetchMock.mockImplementation(drain!)
+
+    await orch.drainMaster()
+
+    expect(orch.masterPullFailed()).toBe(false)
+    expect(orch.masterDataLoaded()).toBe(true)
+  })
+
+  it('never says yes in Local Mode, which has no server to fail', () => {
+    setActivePinia(createPinia())
+    const orch = useSyncOrchestrator({
+      baseUrl: '',
+      getToken: () => null,
+      local: new IndexedDBPersistence(),
+      now: fixedClock,
+    })
+
+    expect(orch.masterPullFailed()).toBe(false)
+  })
+})

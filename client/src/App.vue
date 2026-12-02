@@ -25,6 +25,8 @@ import NavRail from '@/components/shell/NavRail.vue'
 import TabBar from '@/components/shell/TabBar.vue'
 import MigrationBanner from '@/components/shell/MigrationBanner.vue'
 import UpdateBanner from '@/components/shell/UpdateBanner.vue'
+import UnreachableBanner from '@/components/shell/UnreachableBanner.vue'
+import TripMissing from '@/components/shell/TripMissing.vue'
 import SplashScreen from '@/components/shell/SplashScreen.vue'
 import { claimGreeting } from '@/lib/splash'
 import { PANEL_HOST_ID } from '@/lib/frameSlots'
@@ -43,9 +45,13 @@ import {
 import { startNotificationMirror } from '@/notifications/mirror'
 import { useSyncOrchestrator } from '@/composables/useSyncOrchestrator'
 import { useTopToasts } from '@/composables/useTopToasts'
+import { BOOT_REQUEST_TIMEOUT_MS, useServerReach } from '@/composables/useServerReach'
+import { confirmForgetConnection } from '@/composables/forgetConnection'
+import { presentToast } from '@/composables/shared/toast'
 import { toastGroups } from '@/lib/toastQueue'
 import { ORCHESTRATOR } from '@/composables/shared/useOrchestrator'
 import type { ConflictReport, RejectionReport } from '@/sync/outbox'
+import type { APIClient } from '@/sync/apiClient'
 import { serverBaseUrl } from '@/config'
 import { IndexedDBPersistence } from '@/local/persistence'
 import SheetModal from '@/components/global/SheetModal.vue'
@@ -71,6 +77,7 @@ import { provide, computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PATH, tripOpenPath, tripSubPath } from '@/router/paths'
 import { installTripOpening } from '@/router/tripOpening'
+import { takeUnknownRouteNotice } from '@/router/unknownRoute'
 import { confirmAction } from '@/composables/shared/confirm'
 import { resolveHead } from '@/composables/shared/useHeaderTitle'
 import { composeModules, provideComposition } from '@/kernel/moduleContribution'
@@ -294,38 +301,48 @@ const syncStatus = orchestrator?.syncStatus ?? null
 // read it — it can reach neither `localStorage` nor the catalogue (ADR-037).
 startNotificationMirror()
 
-onMounted(async () => {
-  // Server Mode without a session: if the server offers OIDC, log in
-  // first (Single-User/HS256 servers answer 501 → proceed without).
-  if (isServerMode(mode.value) && !loadTokens() && !window.location.pathname.startsWith('/auth/')) {
-    try {
-      const resp = await fetch(`${serverBaseUrl()}${API.authConfig}`)
-      if (resp.ok) {
-        router.replace('/login')
-      }
-    } catch {
-      // Server unreachable — the sync indicator will show offline.
-    }
+/** Login first if the server offers OIDC; plain `fetch`, as Single-User's 501 is no failure for G-2. */
+async function offerLogin() {
+  try {
+    const resp = await fetch(`${serverBaseUrl()}${API.authConfig}`, {
+      signal: AbortSignal.timeout(BOOT_REQUEST_TIMEOUT_MS),
+    })
+    if (resp.ok) router.replace('/login')
+  } catch {
+    // Unanswered: the reachability notice below speaks for it.
   }
-  // FR-21.9: what the instance labels its amounts with. Unauthenticated and
-  // outside the OIDC branch above, because Single-User Mode has a currency
-  // and no session — and a failure here is silent by design: the persisted
-  // code from the last start is already applied, and losing every label
-  // because a request timed out is worse than a stale three-letter code.
-  if (capabilitiesOf(mode.value).serverConnection) {
-    try {
-      const resp = await fetch(`${serverBaseUrl()}${API.instanceConfig}`)
-      if (resp.ok) {
-        const config: InstanceConfigResponse = await resp.json()
-        setCurrency(config.currency)
-        setMapTiles(config.map_tiles)
-        setTimetable(config.timetable)
-        setRouting(config.routing_url)
-        setReminderTime(config.reminder_time)
-      }
-    } catch {
-      // Server unreachable — keep the last known label.
-    }
+}
+
+/** FR-21.9 and the U1 probe: on failure the values persisted at the last start stay. */
+async function loadInstanceConfig(client: APIClient, signal: AbortSignal) {
+  const config = await client.get<InstanceConfigResponse>(API.instanceConfig, undefined, signal)
+  setCurrency(config.currency)
+  setMapTiles(config.map_tiles)
+  setTimetable(config.timetable)
+  setRouting(config.routing_url)
+  setReminderTime(config.reminder_time)
+}
+
+/** U1: whether the server answered before anything arrived — only a server connection asks. */
+const reach =
+  orchestrator && capabilitiesOf(mode.value).serverConnection
+    ? useServerReach({
+        probe: (signal) => loadInstanceConfig(orchestrator.client, signal),
+        masterLoaded: orchestrator.masterDataLoaded,
+        masterPullFailed: orchestrator.masterPullFailed,
+        pullAgain: orchestrator.drainMaster,
+      })
+    : null
+
+onMounted(async () => {
+  // The cold start's redirect ran before mount; only now is the tab bar there for the toast to clear.
+  noticeUnknownRoute()
+  if (isServerMode(mode.value) && !loadTokens() && !window.location.pathname.startsWith('/auth/')) {
+    void offerLogin()
+  }
+  // Not awaited: a server that does not answer must not hold up the device's own rows.
+  if (reach) {
+    void reach.probe()
   } else {
     // FR-29.17, FR-29.18, FR-29.20: Local Mode has no operator to turn the tiles, the timetable or the router off.
     setMapTiles(true)
@@ -352,12 +369,18 @@ onMounted(async () => {
 
 onUnmounted(() => {
   stopSessionEnd()
+  stopUnknownRouteNotice()
   for (const type of RESUME_EVENTS) window.removeEventListener(type, onResume)
   orchestrator?.disconnect()
 })
 
 /** The three ways a browser says "the app is back" — see `resume()`. */
 const RESUME_EVENTS = ['visibilitychange', 'online', 'pageshow'] as const
+
+/** FR-19.9 from the U1 notice: the address may simply be wrong. */
+function changeConnection() {
+  void confirmForgetConnection('unreachable-change-confirm')
+}
 
 function onResume(ev: Event) {
   // `visibilitychange` fires on the way out too; only coming back matters.
@@ -421,6 +444,25 @@ const tripId = computed(() => {
   return typeof id === 'string' && id ? id : null
 })
 
+/** U3: a trip the device does not have, judged only once the trips have arrived. */
+const tripMissing = computed(
+  () =>
+    tripId.value !== null &&
+    !!orchestrator?.masterDataLoaded() &&
+    tripStore.getTrip(tripId.value) === undefined,
+)
+
+/** U4: an address no route matched was redirected to the overview; say why, once. */
+function noticeUnknownRoute() {
+  if (!takeUnknownRouteNotice()) return
+  void presentToast({
+    message: t('nav.unknownRoute'),
+    htmlAttributes: { 'data-testid': 'unknown-route-toast' },
+  })
+}
+// After each navigation, since a redirect onto the overview from the overview changes no path.
+const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
+
 async function onSyncTap() {
   // Read the facts when the sheet opens, not on a timer: they change rarely
   // and a stale storage figure is worse than a fresh one nobody looked at.
@@ -476,6 +518,7 @@ async function saveBackup() {
         :sync-pending-count="syncStatus.pendingCount.value"
         :sync-label="syncStatus.label.value"
         :sync-update-ready="swUpdateReady"
+        :page-gone="tripMissing"
         @sync-tap="onSyncTap"
       />
       <!-- FR-19.8: step three of the move, until the restore commits or is
@@ -495,7 +538,7 @@ async function saveBackup() {
                one — including the tab roots, which never write their own
                (ADR-050). -->
           <PageHead
-            v-if="pageHead"
+            v-if="pageHead && !tripMissing"
             :title="pageHead.title"
             :meta="pageHead.meta"
             :collapsed="pageHead.collapsed"
@@ -511,6 +554,12 @@ async function saveBackup() {
             G-19).
           -->
           <div class="app-banner-layer">
+            <UnreachableBanner
+              v-if="reach?.unreachable.value"
+              :retrying="reach.retrying.value"
+              @retry="reach.retry()"
+              @change="changeConnection"
+            />
             <UpdateBanner
               v-if="swUpdateReady && !swUpdateDismissed"
               :applying="swUpdateApplying"
@@ -519,7 +568,8 @@ async function saveBackup() {
             />
           </div>
           <div class="app-outlet">
-            <IonRouterOutlet />
+            <IonRouterOutlet :inert="tripMissing" />
+            <TripMissing v-if="tripMissing" />
           </div>
         </main>
         <!--
