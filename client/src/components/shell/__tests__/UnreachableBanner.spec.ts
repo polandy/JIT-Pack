@@ -35,11 +35,11 @@ describe('UnreachableBanner (U1)', () => {
     expect(wrapper.emitted('retry')).toBeUndefined()
   })
 
-  it('refuses both presses while a retry is under way', () => {
+  it('refuses a second retry while one is under way, but never traps the device behind it', () => {
     const wrapper = mountBanner(true)
 
     expect(wrapper.get('[data-testid="unreachable-retry"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="unreachable-retry"]').text()).toBe('Trying …')
-    expect(wrapper.get('[data-testid="unreachable-change"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="unreachable-change"]').attributes('disabled')).toBeUndefined()
   })
 })

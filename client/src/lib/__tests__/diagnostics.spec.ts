@@ -25,6 +25,13 @@ describe('the diagnostics ring (U5)', () => {
     expect(readDiagnostics(memoryStorage({ [DIAGNOSTICS_KEY]: '{"a":1}' }))).toEqual([])
   })
 
+  it('drops an entry that is not one, keeping the rest', () => {
+    const kept = { at: 1, message: 'Error: kept', stack: null }
+    const stored = JSON.stringify([null, 'text', { message: 'no time' }, kept])
+
+    expect(readDiagnostics(memoryStorage({ [DIAGNOSTICS_KEY]: stored }))).toEqual([kept])
+  })
+
   it('keeps the newest entries up to its limit, dropping the oldest', () => {
     const storage = memoryStorage()
     for (let i = 0; i < DIAGNOSTICS_LIMIT + 3; i++) {

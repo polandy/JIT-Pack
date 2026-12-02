@@ -3,6 +3,7 @@ import type { App } from 'vue'
 import { t } from '@/i18n'
 import type { NowMs } from '@/lib/clock'
 import { diagnosticOf, recordDiagnostic, type DiagnosticEntry } from '@/lib/diagnostics'
+import { isOutage } from '@/sync/apiClient'
 
 import { presentToast } from './shared/toast'
 
@@ -33,7 +34,8 @@ export function handleUncaught(error: unknown, sink: UncaughtErrorSink): void {
   if (isCancellation(error)) return
   sink.log(error)
   sink.record(diagnosticOf(error, sink.now()))
-  sink.notify()
+  // Offline is the sync glyph's and the unreachable banner's to say, not a fault.
+  if (!isOutage(error)) sink.notify()
 }
 
 /** The toast half of the sink: one at a time, so a burst reads as one failure. */

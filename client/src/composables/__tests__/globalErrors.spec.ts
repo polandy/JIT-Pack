@@ -3,6 +3,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createApp } from 'vue'
 
+import { APIRequestError, NoAnswerError } from '@/sync/apiClient'
+
 import { handleUncaught, installGlobalErrors, type UncaughtErrorSink } from '../globalErrors'
 
 function sink() {
@@ -34,6 +36,32 @@ describe('an uncaught error (U5)', () => {
 
     expect(s.record).not.toHaveBeenCalled()
     expect(s.notify).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a request that got no answer', new NoAnswerError(new TypeError('Failed to fetch'))],
+    ['a 5xx a proxy sent', new APIRequestError(502, null)],
+  ])(
+    'is recorded but not announced when it is %s — the device is offline, not broken',
+    (_, error) => {
+      const s = sink()
+
+      handleUncaught(error, s)
+
+      expect(s.record).toHaveBeenCalledTimes(1)
+      expect(s.notify).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    ['the server answered and refused', new APIRequestError(409, null)],
+    ['a bug threw a TypeError of its own', new TypeError('x is not a function')],
+  ])('is announced when %s', (_, error) => {
+    const s = sink()
+
+    handleUncaught(error, s)
+
+    expect(s.notify).toHaveBeenCalledTimes(1)
   })
 
   it('reaches the sink from Vue’s error handler and from an unhandled rejection', () => {

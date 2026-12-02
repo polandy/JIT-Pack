@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { APIClient, APIRequestError, REQUEST_TIMEOUT_MS, serverDidNotAnswer } from '../apiClient'
+import {
+  APIClient,
+  APIRequestError,
+  NoAnswerError,
+  REQUEST_TIMEOUT_MS,
+  serverDidNotAnswer,
+} from '../apiClient'
 import { AUTH_EXPIRED_EVENT } from '@/auth/refresh'
 import { saveTokens, loadTokens } from '@/auth/tokens'
 import { fixedClock } from '@/__tests__/fixedClock'
@@ -178,13 +184,13 @@ describe('APIClient', () => {
 
       const outcome = client.get('/api/v1/trips').then(
         () => 'resolved',
-        () => 'rejected',
+        (err: unknown) => (err instanceof NoAnswerError ? 'no answer' : 'rejected'),
       )
       await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1)
       expect(failures).toEqual([])
       await vi.advanceTimersByTimeAsync(1)
 
-      expect(await outcome).toBe('rejected')
+      expect(await outcome).toBe('no answer')
       expect(failures).toEqual([{ method: 'GET', path: '/api/v1/trips', status: null, at: 7 }])
     })
 
@@ -206,6 +212,7 @@ describe('APIClient', () => {
       caller.abort(new Error('caller gave up'))
 
       await expect(outcome).rejects.toThrow('caller gave up')
+      await expect(outcome).rejects.not.toBeInstanceOf(NoAnswerError)
     })
   })
 
@@ -236,7 +243,9 @@ describe('APIClient', () => {
         now: () => AT,
       })
 
-      await expect(client.get('/api/v1/trips', { since: '3002' })).rejects.toBeDefined()
+      await expect(client.get('/api/v1/trips', { since: '3002' })).rejects.toBeInstanceOf(
+        NoAnswerError,
+      )
 
       expect(failures).toEqual([
         { method: 'GET', path: '/api/v1/trips?since=3002', status: null, at: AT },
@@ -366,6 +375,7 @@ describe('APIClient', () => {
 
 describe('serverDidNotAnswer (U1)', () => {
   it('counts a request that never got a response', () => {
+    expect(serverDidNotAnswer(new NoAnswerError(new TypeError('Failed to fetch')))).toBe(true)
     expect(serverDidNotAnswer(new TypeError('Failed to fetch'))).toBe(true)
     expect(serverDidNotAnswer(new DOMException('Request timed out', 'TimeoutError'))).toBe(true)
   })

@@ -7,7 +7,7 @@ import { t } from '@/i18n'
 
 withDefaults(
   defineProps<{
-    /** True while a retry is under way — no second press. */
+    /** True while a retry is under way — no second retry; changing the connection stays open. */
     retrying?: boolean
   }>(),
   { retrying: false },
@@ -31,12 +31,7 @@ const emit = defineEmits<{
       </span>
     </div>
     <div class="actions">
-      <button
-        class="change"
-        data-testid="unreachable-change"
-        :disabled="retrying"
-        @click="emit('change')"
-      >
+      <button class="change" data-testid="unreachable-change" @click="emit('change')">
         {{ t('unreachable.change') }}
       </button>
       <button
