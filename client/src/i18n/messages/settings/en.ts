@@ -129,6 +129,7 @@ export const settingsEn = {
   'settings.aboutVersion': 'Version {version} · {commit}',
   // U5 — the errors this device caught, for a bug report.
   'settings.diagnostics': 'Copy diagnostics',
+  'settings.diagnosticsTitle': 'Diagnostics',
   'settings.diagnosticsHint': '{n} recent error on this device | {n} recent errors on this device',
   'settings.diagnosticsNone': 'No errors recorded on this device.',
   'settings.diagnosticsCopied': 'Diagnostics copied.',

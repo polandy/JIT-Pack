@@ -135,6 +135,7 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   'settings.aboutVersion': 'Version {version} · {commit}',
   // U5 — die Fehler, die dieses Gerät aufgefangen hat, für eine Fehlermeldung.
   'settings.diagnostics': 'Diagnose kopieren',
+  'settings.diagnosticsTitle': 'Diagnose',
   'settings.diagnosticsHint':
     '{n} neuer Fehler auf diesem Gerät | {n} neue Fehler auf diesem Gerät',
   'settings.diagnosticsNone': 'Auf diesem Gerät sind keine Fehler aufgezeichnet.',

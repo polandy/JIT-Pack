@@ -23,10 +23,10 @@ successful check where there was one. **It is a line and never a bar**, which is
 update banner two blocks up: that one is applied by the device that sees it, and this one only by whoever pulls the
 image.
 
-**Diagnostics (G-24).** The last item of the About block, in every mode. A line counts the errors no screen
-caught on this device (*„1 neuer Fehler auf diesem Gerät"*, or that none is recorded), and *„Diagnose kopieren"*
-puts the version, the mode, the browser and those errors, newest first, on the clipboard, confirmed by a toast. The
-errors stay on the device; copying them is how they reach whoever helps.
+**Diagnostics (G-24).** The last item of the About block, in every mode, headed *„Diagnose"*. A line counts the
+errors no screen caught on this device (*„1 neuer Fehler auf diesem Gerät"*, or that none is recorded), and
+*„Diagnose kopieren"* puts the version, the mode, the browser and those errors, newest first, on the clipboard,
+confirmed by a toast. The errors stay on the device; copying them is how they reach whoever helps.
 
 **Leaving Local Mode (FR-19.8, ADR-045).** A card *„Auf einen Server umziehen"* at the end of the
 **Local Mode** data section, absent in every other mode (G-8). It carries three numbered steps and states, above them,

@@ -35,7 +35,7 @@ async function copyDiagnostics() {
 <template>
   <IonItem lines="none">
     <IonLabel>
-      <h3>{{ t('settings.diagnostics') }}</h3>
+      <h3>{{ t('settings.diagnosticsTitle') }}</h3>
       <p data-testid="settings-diagnostics-count">
         {{ count ? t('settings.diagnosticsHint', { n: count }) : t('settings.diagnosticsNone') }}
       </p>
