@@ -40,15 +40,17 @@ import { t } from '@/i18n'
 import type { SyncState } from '@/composables/useSyncStatus'
 import { PATH } from '@/router/paths'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     syncState: SyncState
     syncPendingCount: number
     syncLabel: string
     /** NFR-4.13: a newer build waits — shown as a dot on the G-2 glyph. */
     syncUpdateReady?: boolean
+    /** G-24: the screen under the bar stands for nothing (a missing trip), so none of its actions are offered. */
+    pageGone?: boolean
   }>(),
-  { syncUpdateReady: false },
+  { syncUpdateReady: false, pageGone: false },
 )
 
 const emit = defineEmits<{
@@ -89,7 +91,8 @@ const barBudget = computed(() => (back.value ? MAX_BAR_ACTIONS : MAX_ROOT_BAR_AC
 
 // G-12: the current page's icon cluster, described by the page rather
 // than teleported into this toolbar — see useHeaderActions.
-const glyphActions = computed(() => actionsFor(route.path).filter((a) => !a.overflow))
+const registered = computed(() => (props.pageGone ? [] : actionsFor(route.path)))
+const glyphActions = computed(() => registered.value.filter((a) => !a.overflow))
 
 const pageActions = computed(() => glyphActions.value.slice(0, barBudget.value))
 
@@ -137,11 +140,15 @@ const tripViewActions = computed<HeaderAction[]>(() => {
  * ahead of the declared overflow, so a page that overruns the budget reads as
  * the list it wrote rather than as a reshuffle.
  */
-const overflowActions = computed(() => [
-  ...tripViewActions.value,
-  ...glyphActions.value.slice(barBudget.value),
-  ...actionsFor(route.path).filter((a) => a.overflow),
-])
+const overflowActions = computed(() =>
+  props.pageGone
+    ? []
+    : [
+        ...tripViewActions.value,
+        ...glyphActions.value.slice(barBudget.value),
+        ...registered.value.filter((a) => a.overflow),
+      ],
+)
 
 async function openOverflow() {
   // Held in a box: assigned only inside a callback, so TypeScript's flow

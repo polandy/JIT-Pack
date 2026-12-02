@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { APIClient, APIRequestError, REQUEST_TIMEOUT_MS } from '../apiClient'
+import { APIClient, APIRequestError, REQUEST_TIMEOUT_MS, serverDidNotAnswer } from '../apiClient'
 import { AUTH_EXPIRED_EVENT } from '@/auth/refresh'
 import { saveTokens, loadTokens } from '@/auth/tokens'
 import { fixedClock } from '@/__tests__/fixedClock'
@@ -361,5 +361,21 @@ describe('APIClient', () => {
       expect(loadTokens()).not.toBeNull()
       watch.dispose()
     })
+  })
+})
+
+describe('serverDidNotAnswer (U1)', () => {
+  it('counts a request that never got a response', () => {
+    expect(serverDidNotAnswer(new TypeError('Failed to fetch'))).toBe(true)
+    expect(serverDidNotAnswer(new DOMException('Request timed out', 'TimeoutError'))).toBe(true)
+  })
+
+  it('counts a server error a proxy answers with in place of the instance', () => {
+    expect(serverDidNotAnswer(new APIRequestError(502, null))).toBe(true)
+  })
+
+  it('does not count a refusal, which a reachable server sent', () => {
+    expect(serverDidNotAnswer(new APIRequestError(401, null))).toBe(false)
+    expect(serverDidNotAnswer(new APIRequestError(404, null))).toBe(false)
   })
 })

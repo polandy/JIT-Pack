@@ -7,7 +7,7 @@
 
 *Self-hosted, offline-first packing lists — quantities learned from past trips, real-time collaboration, your data on your server*
 
-Packing lists that remember. Items are per-person or per-trip, so party size takes care of itself, and how *many* of each comes from what you actually took on your last trips — rescaled to this one's length and offered as a one-tap default. Check something off and it disappears from everyone else's screen at the same moment. It runs on your own machine: a single Go binary with an embedded SQLite database, and a client that keeps working with no network at all.
+Packing lists that remember. Items are per-person or per-trip, so party size takes care of itself, and how *many* of each comes from what you actually took on your last trips — rescaled to this one's length and offered as a one-tap default. Check something off and it disappears from everyone else's screen at the same moment. It runs on your own machine: a single Go binary with an embedded SQLite database, and a client that keeps working when the network drops.
 
 This manual covers **running** a JIT-Pack server: installing it, configuring it, wiring up authentication, and keeping it healthy.
 
@@ -41,7 +41,7 @@ JIT-Pack is two pieces and one file, shipped as one container:
 - **The client** — a Vue single-page app, installable on a phone. It holds its own copy of the data and syncs when it can. (You can serve it from your own web server or a CDN instead; see [Installation](installation.md#if-you-serve-the-client-yourself).)
 - **`jitpack.db`** — one SQLite file holding everything, images included. That file is your backup.
 
-Because the client owns its data, the interesting failure mode is uninteresting: losing the network stops the sync, not the app. Changes made offline merge back in field by field, and any value that was overwritten in the process is kept in a conflict log rather than silently dropped. The log is reachable from the sync glyph in the top bar — one for the open trip, one for everything shared across trips. Each entry names the thing it is about, the field, and both values in the app's language, and offers to put the losing value back. Reverting is an ordinary change, not a rewind: it reaches every device the usual way, and anyone who edits the same thing afterwards still wins.
+Because the client owns its data, the interesting failure mode is uninteresting: losing the network stops the sync, not the app. One limit for now: on a server, the lists live in the open app, not on the device. Opening the app from scratch with no network shows a *Server not reachable* banner and no trips until the server answers; changes you made offline are kept and sent once it does. The banner offers *Try again* and *Change connection*. Local mode keeps everything on the device and has no such limit. Changes made offline merge back in field by field, and any value that was overwritten in the process is kept in a conflict log rather than silently dropped. The log is reachable from the sync glyph in the top bar — one for the open trip, one for everything shared across trips. Each entry names the thing it is about, the field, and both values in the app's language, and offers to put the losing value back. Reverting is an ordinary change, not a rewind: it reaches every device the usual way, and anyone who edits the same thing afterwards still wins.
 
 ## Where to go next
 

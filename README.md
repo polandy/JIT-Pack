@@ -39,7 +39,7 @@ New here? The **[Getting Started walkthrough](https://polandy.github.io/JIT-Pack
 
 - **Quantities from your own history** — the duration-normalized median of your last three trips in a series, rescaled to this trip's length and offered as a one-tap default. Things that scale with time scale; one-offs stay put.
 - **Per-person or per-trip** — one tent for the group, three shirts each, and the list adds it up as travellers come and go.
-- **Offline-first, genuinely** — the client owns its data and syncs when it can. Field-level last-write-wins merge over hybrid logical clocks, with every losing write kept in a conflict log rather than silently dropped.
+- **Offline-first, within limits** — a session that loses the network keeps working and syncs when it can; changes made offline survive a restart. Field-level last-write-wins merge over hybrid logical clocks, with every losing write kept in a conflict log rather than silently dropped. In server mode the lists themselves are not yet kept on the device: a cold start without network shows the app but no trips until the server answers. Local mode needs no network at all.
 - **Real-time collaboration** — one WebSocket per trip; a checked-off item lands on the other phone immediately.
 - **Templates and trip cloning** — build the list once, instantiate it per trip, and let last year's trip seed this year's.
 - **Post-trip review** — record what you actually used, and let the next instantiation of that template start from what the last trip taught it.

@@ -297,4 +297,8 @@ export const tripsEn = {
   'tripEdit.reportRemoved': '{n} item removed | {n} items removed',
   'tripEdit.reportKept': '{n} item kept, unassigned | {n} items kept, unassigned',
   'tripEdit.reportNothing': 'The list is unchanged.',
+  // U3 — an address naming a trip this device does not have.
+  'tripMissing.title': 'This trip does not exist (anymore)',
+  'tripMissing.body': 'It may have been deleted, or you are no longer a member.',
+  'tripMissing.toList': 'To the trips',
 } as const

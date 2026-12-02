@@ -133,6 +133,14 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
     'Beim nächsten Start fragt die App erneut, welche Instanz verwendet werden soll. Auf dem Gerät wird nichts gelöscht.',
   'settings.about': 'Über',
   'settings.aboutVersion': 'Version {version} · {commit}',
+  // U5 — die Fehler, die dieses Gerät aufgefangen hat, für eine Fehlermeldung.
+  'settings.diagnostics': 'Diagnose kopieren',
+  'settings.diagnosticsHint':
+    '{n} neuer Fehler auf diesem Gerät | {n} neue Fehler auf diesem Gerät',
+  'settings.diagnosticsNone': 'Auf diesem Gerät sind keine Fehler aufgezeichnet.',
+  'settings.diagnosticsCopied': 'Diagnose kopiert.',
+  'settings.diagnosticsCopyFailed':
+    'Kopieren nicht möglich — der Browser verweigert die Zwischenablage.',
   // FR-23.8 — die Instanz gegenüber den Releases auf GitHub.
   'settings.updateBadge': 'Neu',
   'settings.updateAvailable': '{version} verfügbar',

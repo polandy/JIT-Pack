@@ -113,4 +113,10 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
     'Zurücknehmen nicht möglich: der Artikel ist inzwischen eingepackt.',
   'conflicts.revertFailed.forbidden': 'Du darfst diesen Eintrag nicht ändern.',
   'conflicts.revertFailed.generic': 'Zurücknehmen fehlgeschlagen — offline?',
+  // U1 — der Server hat nicht geantwortet, bevor etwas angekommen ist.
+  'unreachable.title': 'Server nicht erreichbar',
+  'unreachable.note': 'Änderungen bleiben auf diesem Gerät, bis er antwortet.',
+  'unreachable.retry': 'Erneut versuchen',
+  'unreachable.retrying': 'Versuche …',
+  'unreachable.change': 'Verbindung ändern',
 }

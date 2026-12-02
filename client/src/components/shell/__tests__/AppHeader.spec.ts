@@ -80,7 +80,7 @@ vi.mock('@ionic/vue', async () => {
   }
 })
 
-function mountHeader(extra: { syncUpdateReady?: boolean } = {}) {
+function mountHeader(extra: { syncUpdateReady?: boolean; pageGone?: boolean } = {}) {
   return mount(AppHeader, {
     props: { syncState: 'synced' as const, syncPendingCount: 0, syncLabel: 'Synced', ...extra },
   })
@@ -257,6 +257,17 @@ describe('AppHeader — the G-12 overflow', () => {
 
     // The positive half: the bar did render its cluster.
     expect(wrapper.find('[data-testid="m4-filter"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="header-overflow"]').exists()).toBe(false)
+  })
+
+  it('offers nothing of a page that is not there, while the way back and the frame stay (G-24)', () => {
+    route.meta = { parent: '/tabs/trips', tripView: 'packing' }
+    setActionsFor(M4_PATH, [action('m4-search'), action('m4-edit', true)])
+
+    const wrapper = mountHeader({ pageGone: true })
+
+    expect(wrapper.find('[data-testid="header-back"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="m4-search"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="header-overflow"]').exists()).toBe(false)
   })
 })

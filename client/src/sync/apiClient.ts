@@ -17,6 +17,14 @@ export class APIRequestError extends Error {
   }
 }
 
+/** The lowest status a gateway sends for an instance behind it that is down. */
+const GATEWAY_FAILURE_STATUS = 500
+
+/** U1: no response, or a 5xx a proxy sends in the instance's place; a 4xx came from a server that is there. */
+export function serverDidNotAnswer(error: unknown): boolean {
+  return !(error instanceof APIRequestError) || error.status >= GATEWAY_FAILURE_STATUS
+}
+
 /** May be async: the OIDC refresher checks expiry before handing out a token. */
 export type TokenProvider = () => string | null | Promise<string | null>
 

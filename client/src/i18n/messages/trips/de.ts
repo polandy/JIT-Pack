@@ -301,4 +301,8 @@ export const tripsDe: Record<keyof typeof tripsEn, string> = {
   'tripEdit.reportKept':
     '{n} Packelement bleibt ohne Zuordnung | {n} Packelemente bleiben ohne Zuordnung',
   'tripEdit.reportNothing': 'An der Liste ändert sich nichts.',
+  // U3 — eine Adresse nennt eine Reise, die dieses Gerät nicht hat.
+  'tripMissing.title': 'Diese Reise gibt es nicht (mehr)',
+  'tripMissing.body': 'Sie wurde vielleicht gelöscht, oder du bist nicht mehr dabei.',
+  'tripMissing.toList': 'Zu den Reisen',
 }

@@ -51,6 +51,7 @@ import { type Locale, currentLocale, formatDate, setLocale, t } from '@/i18n'
 import UserAvatar from '@/components/global/UserAvatar.vue'
 import AvatarCropModal from '@/components/settings/AvatarCropModal.vue'
 import SettingsConnectionSection from '@/components/settings/SettingsConnectionSection.vue'
+import SettingsDiagnosticsSection from '@/components/settings/SettingsDiagnosticsSection.vue'
 import SettingsDataSection from '@/components/settings/SettingsDataSection.vue'
 import SettingsNotificationsSection from '@/components/settings/SettingsNotificationsSection.vue'
 import SettingsTokensSection from '@/components/settings/SettingsTokensSection.vue'
@@ -529,6 +530,8 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
             </p>
           </IonLabel>
         </IonItem>
+        <!-- U5: what this device caught, for a bug report. -->
+        <SettingsDiagnosticsSection :mode="mode ?? ''" />
       </IonList>
     </IonContent>
   </IonPage>
