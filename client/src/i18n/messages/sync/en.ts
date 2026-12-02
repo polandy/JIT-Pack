@@ -109,4 +109,10 @@ export const syncEn = {
   'conflicts.revertFailed.refused': 'Cannot revert: the item has since been packed.',
   'conflicts.revertFailed.forbidden': 'You may not change this entry.',
   'conflicts.revertFailed.generic': 'Revert failed — offline?',
+  // U1 — the server did not answer before anything arrived.
+  'unreachable.title': 'Server not reachable',
+  'unreachable.note': 'Changes stay on this device until it answers.',
+  'unreachable.retry': 'Try again',
+  'unreachable.retrying': 'Trying …',
+  'unreachable.change': 'Change connection',
 } as const

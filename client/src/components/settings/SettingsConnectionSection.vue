@@ -9,9 +9,9 @@
 import { IonButton, IonList, IonItem, IonLabel } from '@ionic/vue'
 import { endSession } from '@/auth/refresh'
 import { loadTokens } from '@/auth/tokens'
-import { resetConnection } from '@/mode'
 import { serverBaseUrl } from '@/config'
-import { confirmAction, confirmDestructive } from '@/composables/shared/confirm'
+import { confirmAction } from '@/composables/shared/confirm'
+import { confirmForgetConnection } from '@/composables/forgetConnection'
 import { t } from '@/i18n'
 import SectionHead from '@/components/global/SectionHead.vue'
 
@@ -35,19 +35,9 @@ async function logOut() {
   if (ok) endSession()
 }
 
-/**
- * FR-19.9: forget the session, the mode and the server URL, then reload into
- * M19. Destructive in wording because it throws away a choice, not data —
- * which is exactly what the confirmation has to say.
- */
-async function forgetConnection() {
-  const ok = await confirmDestructive({
-    header: t('settings.resetConnectionConfirmTitle'),
-    message: t('settings.resetConnectionConfirmBody'),
-    confirmLabel: t('settings.resetConnection'),
-    testid: 'settings-reset-connection-confirm',
-  })
-  if (ok) resetConnection()
+/** FR-19.9: forget the connection and be asked again (M19). */
+function forgetConnection() {
+  void confirmForgetConnection('settings-reset-connection-confirm')
 }
 </script>
 

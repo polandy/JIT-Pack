@@ -140,7 +140,7 @@ the walks dotted. Tap it for the whole screen. A connection entered by hand has 
 
 ## Good to know
 
-- Everybody on the trip sees and can change the day plan; it syncs like the rest of the trip and works offline.
+- Everybody on the trip sees and can change the day plan; it syncs like the rest of the trip and keeps working when the network drops.
 - The day plan is the same in all three modes.
 - Copying a trip does not copy its entries, and they are **not** in the portable backup file; on a server, the full
   JSON export has them (see [Backup & Export](backup.md)).

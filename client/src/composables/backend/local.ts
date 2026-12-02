@@ -73,6 +73,7 @@ export function createLocalBackend(deps: LocalBackendDeps): SyncBackend {
 
     tripDataLoaded: () => hydrated.value,
     masterDataLoaded: () => hydrated.value,
+    masterPullFailed: () => false,
 
     setViewing() {},
     subscribeTrip() {},

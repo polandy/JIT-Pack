@@ -481,6 +481,57 @@ describe('useSyncOrchestrator', () => {
     expect(orch.syncStatus.lastFailure.value?.status).toBe(500)
   })
 
+  it.each([
+    [
+      'gets no answer',
+      () => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')),
+      true,
+    ],
+    [
+      'gets a gateway 502',
+      () => fetchMock.mockResolvedValueOnce(new Response(null, { status: 502 })),
+      true,
+    ],
+    [
+      'is refused with a 401',
+      () => fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 })),
+      false,
+    ],
+  ])(
+    'a master pull that %s reports the instance as unreachable: %s (G-24)',
+    async (_, fail, unreachable) => {
+      const orch = useSyncOrchestrator({
+        baseUrl: 'http://localhost',
+        getToken: () => null,
+        now: fixedClock,
+      })
+      expect(orch.masterPullFailed()).toBe(false)
+      fail()
+
+      await orch.drainMaster()
+
+      expect(orch.syncStatus.state.value).toBe('offline')
+      expect(orch.masterPullFailed()).toBe(unreachable)
+    },
+  )
+
+  it('clears the unreachable state once a master pull arrives (G-24)', async () => {
+    const orch = useSyncOrchestrator({
+      baseUrl: 'http://localhost',
+      getToken: () => null,
+      now: fixedClock,
+    })
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await orch.drainMaster()
+    expect(orch.masterPullFailed()).toBe(true)
+
+    mockPull()
+    await orch.drainMaster()
+
+    expect(orch.masterDataLoaded()).toBe(true)
+    expect(orch.masterPullFailed()).toBe(false)
+  })
+
   it('enqueues mutations and updates pending count', () => {
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',

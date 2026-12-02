@@ -723,3 +723,27 @@ These patterns apply to every screen and are specified once.
     fewer are each their own toast with its *Öffnen*.
   * The toast on screen carries `data-presented` once its enter animation has played and `data-waiting` with the
     number queued behind it, so a case can tell a held-back toast from one that never arrived.
+* **G-24 (Boot and Error States):** What the app shows when the screen asked for cannot be shown — the instance does
+  not answer, the trip is gone, the address is unknown, or code failed where no screen catches it.
+  * **The instance does not answer (Server Mode).** At start-up the app asks the instance for its configuration. When
+    that request gets no answer, or a 5xx a proxy sends in its place, and the master data has not arrived either, a
+    banner says *„Server nicht erreichbar"* in the banner layer (ADR-060), with *Erneut versuchen* and *Verbindung
+    ändern*. A 4xx is an answer and never raises it. Retry asks again and pulls the master data again; the banner
+    leaves once either arrives. While a retry runs, only retry is refused. *Verbindung ändern* is M17's *Verbindung
+    zurücksetzen* — the same confirmation, then M19.
+    The probe is `composables/useServerReach.ts`; Local Mode has no instance and no banner. Server Mode still needs
+    the network for a cold start until it keeps its rows on the device.
+  * **The trip is not on the device.** Once the master data has loaded, a trip id no trip on the device carries — it
+    was deleted, or the person left it — shows *„Diese Reise gibt es nicht (mehr)"* over the trip's screen, with a
+    button back to M3. The view bar and the screen's actions in the app bar are gone, ‹ back stays, and the screen
+    under the panel is inert, so no FAB, view or action acts on a trip that is not there. Before the master data has
+    loaded the screen waits as before. Trips ride the master partition, so the judgement waits for the list that
+    carries them; a trip shared later clears the panel the moment it arrives.
+  * **The address is unknown.** Any path no route matches lands on the overview (M1) with a toast, *„Diese Seite gibt
+    es nicht — hier ist die Übersicht."*
+  * **Uncaught errors.** An error no screen caught — a render error, an unhandled rejection — shows one bottom toast,
+    *„Etwas ist schiefgegangen. Details unter Einstellungen → Über."*, at most one at a time; an aborted request is
+    not an error, and a request that got no answer (or a gateway's 5xx) is recorded without the toast — offline is
+    the sync indicator's to say. The message and stack go to a ring of the last 20 on the device
+    (`lib/diagnostics.ts`), never sent anywhere. M17's About section counts them and copies them, with the version
+    and mode, to the clipboard.

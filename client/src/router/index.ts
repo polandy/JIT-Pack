@@ -4,6 +4,7 @@ import { installOverlayBackGuard } from './overlayBackGuard'
 import { installOriginStamp } from './originStamp'
 import { serverOnly } from './serverOnly'
 import { TRIP_OPEN_ROUTE } from './tripOpening'
+import { UNKNOWN_ROUTE_PATH, unknownRouteRedirect } from './unknownRoute'
 import {
   IDEA_QUERY_PARAM,
   ITEM_ID_PARAM,
@@ -368,6 +369,8 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/items/ItemEditorPage.vue'),
     props: true,
   },
+  // Matched last by rank whatever its position, so the dev route pushed below stays reachable.
+  { path: UNKNOWN_ROUTE_PATH, redirect: unknownRouteRedirect },
 ]
 
 /*

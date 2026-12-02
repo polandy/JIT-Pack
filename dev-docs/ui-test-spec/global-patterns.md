@@ -1,4 +1,4 @@
-# 3. Global Pattern Test Cases (G-1 – G-23)
+# 3. Global Pattern Test Cases (G-1 – G-24)
 
 Global patterns are asserted once as dedicated cases and then relied upon (not re-asserted) inside screen cases.
 
@@ -121,3 +121,9 @@ Global patterns are asserted once as dedicated cases and then relied upon (not r
 | E2E-G22-06 | G-22 Reduced motion | local | `splash.spec.ts`, `reducedMotion: 'reduce'`. The landing mark is never hidden, the phase after 0.5 s is `fade`, never `flight`, and the greeting is gone after 0.25 s more. |
 | E2E-G23-01 | G-23 One toast at the top at a time | server | `server/multi-user.spec.ts`. Two items assigned to Gina while she is away arrive as two notices on her next login: the first toast on screen reads `data-waiting="1"` — the second is held back, not missing — and its *Öffnen* opens that item; only then is the second presented, with `data-waiting="0"`, and its *Öffnen* opens the other item. Each toast is dismissed by its button, so no case waits out the 6 s. |
 | E2E-G23-02 | G-23 A burst is one summary | server | `server/multi-user.spec.ts`. Four items assigned to Hana while she is away: her next login shows one toast, *„4 new notifications"*, with nothing waiting behind it and no *Open*; its *OK* fires four successful `/read` posts, one per notice — the signal that dismissing the summary marked every one read. |
+| E2E-G24-01 | G-24 Unreachable instance, retry | single | `single/server-unreachable.spec.ts`. Every API request refused before the app starts: the banner says the server is not reachable, and the refusals are counted so the case cannot pass without a request. With the routes released, *Retry* brings the sync glyph to `synced`, removes the banner and shows M3. |
+| E2E-G24-02 | G-24 A missing trip | local | `boot-error-states.spec.ts`. A trip id the device never had: the panel says the trip does not exist, the view bar and the app bar's ⋮ are absent while ‹ back stays, and a tap where M4's FAB sits lands on the panel. Its button opens M3. |
+| E2E-G24-03 | G-24 Missing on every trip screen | local | `boot-error-states.spec.ts`. The same id on the tasks screen shows the same panel, without the view bar. |
+| E2E-G24-04 | G-24 An unknown address | local | `boot-error-states.spec.ts`. `/no/such/screen` lands on M1 and the toast says the page does not exist. |
+| E2E-G24-05 | G-24 Uncaught error and diagnostics | local | `boot-error-states.spec.ts`. An unhandled rejection shows the error toast; M17's About counts *1 recent error*, and *Copy diagnostics* hands the clipboard the mode and the error's message, confirmed by its toast. |
+| E2E-G24-06 | G-24 Forget an unreachable instance | single | `single/server-unreachable.spec.ts`. Server Mode chosen through M19, then every API request refused and the page reloaded: the banner's *Change connection*, confirmed, brings M19 back. |

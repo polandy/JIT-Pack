@@ -513,6 +513,11 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
     return backend.masterDataLoaded()
   }
 
+  /** U1: the boot pull failed and nothing has arrived since — the server is not answering. */
+  function masterPullFailed(): boolean {
+    return backend.masterPullFailed()
+  }
+
   /** One in-flight `ensureTripData` per trip, so callers share a request. */
   const tripDataRequests = new Map<string, Promise<void>>()
 
@@ -585,7 +590,10 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
     drainAll,
     tripDataLoaded,
     masterDataLoaded,
+    masterPullFailed,
     ensureTripData,
+    // The boot requests App.vue makes before a session exists go through the same transport (U1).
+    client,
 
     // G-10 presence, FR-4.9's roster and FR-29.19's live locations, fed by the socket
     presence: { getPresence, getRoster, setViewing, getLiveLocations, shareLocation },

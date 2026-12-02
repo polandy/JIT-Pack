@@ -47,6 +47,8 @@ import { initTimetable } from './composables/shared/timetable'
 import { initRouting } from './composables/routing'
 import { initReminderTime } from './composables/shared/reminderTime'
 import { markPresentedActionSheets } from './lib/presented'
+import { defaultNowMs } from './lib/clock'
+import { defaultErrorSink, installGlobalErrors } from './composables/globalErrors'
 
 /* App shell + push worker (NFR-4.13/NFR-4.6): registered unconditionally at
  * start, not only when push is enabled. Production only — the dev server has
@@ -68,6 +70,8 @@ markPresentedActionSheets()
 if (import.meta.env.PROD) registerAppServiceWorker()
 
 const app = createApp(App)
+// U5: an error no screen caught is recorded, logged and said out loud rather than lost.
+installGlobalErrors(app, defaultErrorSink(defaultNowMs))
 
 /*
  * One mode on every platform (ADR-049). Left to Ionic, the mode follows the

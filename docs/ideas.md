@@ -215,8 +215,8 @@ mode — there are no vote buttons and no names: the board is a list of your own
 
 ## Good to know
 
-- Ideas are part of the trip: they sync like everything else on it and work offline — except adding a picture or a
-  GPX track on a server, which needs a connection, and reading a pasted link, which needs one too.
+- Ideas are part of the trip: they sync like everything else on it and keep working when the network drops — except
+  adding a picture or a GPX track on a server, which needs a connection, and reading a pasted link, which needs one too.
 - Copying a trip does not copy its ideas.
 - Ideas are **not** in the portable backup file; on a server, the full JSON export has them (see
   [Backup & Export](backup.md)).

@@ -47,6 +47,8 @@ export interface SyncBackend {
   tripDataLoaded(tripId: string): boolean
   /** Whether the master partition's rows are on the device (FR-2.8). */
   masterDataLoaded(): boolean
+  /** The last attempt to pull the master partition failed and none has succeeded since (U1). */
+  masterPullFailed(): boolean
 
   /** FR-4.9: the trip whose packing list is open here, `null` once none is. */
   setViewing(tripId: string | null): void

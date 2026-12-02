@@ -208,6 +208,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | G-18 | E2E+UNIT | M3-22 (two presses of *Reise erstellen*, one trip — red-proved against the unlatched build); `TripWizardPage.spec.ts` (the button reports itself spent), `ClonePage.spec.ts` (the second press is ignored, and the clone that wrote nothing leaves the screen usable) |
 | G-20 | E2E+UNIT | G20-01 (M6: the app bar carries the selection and the first row stays put, measured); `AppHeader.spec.ts` (what the bar shows and hides while selecting), each list page's spec (the selection it registers) |
 | G-22 | E2E+UNIT | G22-01 (flies onto the app bar's mark), G22-02 (a tap ends it), G22-03 (lands on M19's mark), G22-04 (a drill-down fades), G22-05 (off in M17), G22-06 (reduced motion), G22-07 (once per app start); `SplashScreen.spec.ts` |
+| G-24 | E2E+UNIT | G24-01 (unreachable banner, retry), G24-02/03 (missing trip, inert screen), G24-04 (unknown route toast above the tab bar), G24-05 (error toast, diagnostics copy), G24-06 (change connection); `useServerReach`, `globalErrors`, `diagnostics`, `UnreachableBanner`, `SettingsDiagnosticsSection`, `useSyncOrchestrator` (`masterPullFailed`) specs |
 | FR-25.16 | E2E | M4-22 (fold one / fold all), M4-23 (folding vs doneness stay separate) |
 | FR-25.17 | E2E | M4-24 (packed-by stamp, cleared on un-pack); M6-05 for the buying counterpart |
 | FR-25.18 | E2E | M4-28 (filter/switch/grouping survive navigation + reload, fresh session unfiltered, chips visible) |

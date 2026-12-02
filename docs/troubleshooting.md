@@ -239,6 +239,35 @@ app from. Two actions:
     copy of its data, since there is no server holding a second one. Export a backup from
     the sync detail sheet before going anywhere near the browser's storage settings.
 
+## "Server not reachable" when the app starts
+
+**Symptom:** a banner under the top bar says **Server not reachable**, and the app shows no
+trips.
+
+The app asked the server for its configuration and its data at start-up, and nothing
+answered — or a proxy answered in its place with a `5xx`. A refusal from the server itself
+(a `401`, a `403`) is an answer and never shows this banner; those are the sections below.
+
+* **No network on the device** is the ordinary cause. In server mode the lists are not yet
+  kept on the device, so a fresh start without network has nothing to show until the server
+  answers. Changes made before are kept and sent once it does. Tap **Try again** once the device
+  is back online.
+* **The server or its proxy is down.** Check it from another device; the server log has
+  the cause.
+* **The device points at an address that no longer exists.** **Change connection** in the
+  banner is the same as **Reset connection** in Settings (above): it forgets the stored
+  address and asks again.
+
+## Something went wrong, and somebody asks for details
+
+**Symptom:** a toast at the bottom says *Something went wrong. Settings → About has the
+details.*
+
+The app caught an error no screen handled. It keeps the last 20 such errors on the device —
+nothing is sent anywhere. **Settings → About** says how many there are, and **Copy
+diagnostics** puts them on the clipboard together with the app version, the mode and the
+browser, ready to paste into a message or a bug report.
+
 ## `502` with code `idp_unreachable`
 
 **Symptom:** users are suddenly asked to log in again, or a refresh fails with:

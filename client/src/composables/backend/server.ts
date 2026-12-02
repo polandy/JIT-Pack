@@ -1,7 +1,7 @@
 import { computed, reactive, ref } from 'vue'
 
 import { WS_CHANNEL_TRIP_PREFIX, type PullChange, type WSEvent } from '@/api/types'
-import type { APIClient, TokenProvider } from '@/sync/apiClient'
+import { serverDidNotAnswer, type APIClient, type TokenProvider } from '@/sync/apiClient'
 import type { HLCGenerator } from '@/sync/hlc'
 import type { NowMs } from '@/lib/clock'
 import { SyncOutbox, type ConflictReport, type RejectionReport } from '@/sync/outbox'
@@ -44,6 +44,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
    */
   const loadedTripPartitions = reactive(new Set<string>())
   const masterPulled = ref(false)
+  const masterFailed = ref(false)
   // FR-25.15: the outbox's own append; the save indicator reads it with the
   // device-held writer's, which is why it is not `syncStatus.state`.
   const uncaptured = ref(0)
@@ -138,6 +139,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     try {
       await outbox.drain('master', null)
       masterPulled.value = true
+      masterFailed.value = false
       syncStatus.setPendingCount(outbox.totalPending())
       syncStatus.setSynced()
       // FR-27.4: a group edited on another device arrives with this pull, and
@@ -145,7 +147,8 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
       // the device does not have to be on any particular screen.
       deps.onMasterPulled()
       return true
-    } catch {
+    } catch (err) {
+      masterFailed.value = serverDidNotAnswer(err)
       syncStatus.setOffline()
       return false
     }
@@ -238,6 +241,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
 
     tripDataLoaded: (tripId) => loadedTripPartitions.has(tripId),
     masterDataLoaded: () => masterPulled.value,
+    masterPullFailed: () => masterFailed.value,
 
     setViewing: (tripId) => ws.setViewing(tripId),
     subscribeTrip(tripId) {

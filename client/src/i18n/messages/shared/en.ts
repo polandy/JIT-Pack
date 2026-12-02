@@ -210,4 +210,8 @@ export const sharedEn = {
   'list.dropHere': 'drop here',
   'list.dropTo': '→ {place}',
   'list.dropStays': 'stays where it is',
+  // U4 — an address no screen answers to.
+  'nav.unknownRoute': 'That page does not exist — here is the overview.',
+  // U5 — an error nobody caught.
+  'errors.toast': 'Something went wrong. Settings → About has the details.',
 } as const

@@ -209,4 +209,8 @@ export const sharedDe: Record<keyof typeof sharedEn, string> = {
   'list.dropHere': 'hier ablegen',
   'list.dropTo': '→ {place}',
   'list.dropStays': 'bleibt, wo es ist',
+  // U4 — eine Adresse, zu der es keinen Bildschirm gibt.
+  'nav.unknownRoute': 'Diese Seite gibt es nicht — hier ist die Übersicht.',
+  // U5 — ein Fehler, den niemand abgefangen hat.
+  'errors.toast': 'Etwas ist schiefgegangen. Details unter Einstellungen → Über.',
 }

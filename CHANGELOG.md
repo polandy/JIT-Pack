@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/polandy/JIT-Pack/compare/v0.28.2...v0.29.0) (2026-12-02)
+
+
+### Features
+
+* boot and error states (G-24) ([ff85a26](https://github.com/polandy/JIT-Pack/commit/ff85a2693d44c2822912c4fbe16f9a83077ff1e6))
+
 ## [0.28.2](https://github.com/polandy/JIT-Pack/compare/v0.28.1...v0.28.2) (2026-11-20)
 
 
