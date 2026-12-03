@@ -43,11 +43,12 @@ is what runs.
 * **Flow:** OIDC Authorization Code + PKCE against the configured IdP (Authelia). Native apps use a secure in-app
   browser (Section 2 of the PRD).
 * **Token exchange (ADR-007):** `POST /api/v1/auth/token` — body `{ "code": "...", "code_verifier": "...",
-  "redirect_uri": "..." }` → `{ "access_token": <JWT>, "refresh_token": "...", "expires_in": 900 }`. The server brokers
-  the exchange as a **confidential client** (`client_secret_basic`; env: `JITPACK_OIDC_ISSUER`,
+  "redirect_uri": "...", "nonce": "..." }` → `{ "access_token": <JWT>, "refresh_token": "...", "expires_in": 900 }`.
+  The server brokers the exchange as a **confidential client** (`client_secret_basic`; env: `JITPACK_OIDC_ISSUER`,
   `JITPACK_OIDC_CLIENT_ID`, `JITPACK_OIDC_CLIENT_SECRET` — all other endpoints via
   `{issuer}/.well-known/openid-configuration` at startup). It validates the **ID token** (signature via discovered JWKS,
-  `iss`, `aud` = client id), reads identity from the **UserInfo** endpoint (whose `sub` must match the ID token's, OIDC
+  `iss`, `aud` = client id, `nonce` = the body's, NFR-4.15), reads identity from the **UserInfo** endpoint (whose `sub`
+  must match the ID token's, OIDC
   Core §5.3.2), JIT-provisions the user row, and issues **JIT-Pack's own session tokens**: a 15-minute HS256 access
   token signed with `JITPACK_SESSION_SECRET` (`sub` = `users.id`) plus a single-use rotating refresh token (only its
   SHA-256 hash is stored). The IdP token set never reaches the client; the IdP refresh token is retained server-side.

@@ -75,6 +75,11 @@ func main() {
 	var srv *api.Server
 	if cfg.SingleUser {
 		slog.Info("starting in single-user mode", "user", cfg.LocalUserID)
+		if cfg.singleUserExposed() {
+			slog.Warn("SINGLE-USER MODE AUTHENTICATES NOBODY and listens beyond loopback: anyone who reaches "+
+				"this address can read and change every trip; keep it on a trusted network or behind an authenticating proxy",
+				"addr", cfg.Listen)
+		}
 		// The server attributes every request to this id; seed the row so
 		// owner_id foreign keys (trips, memberships) resolve (FR-17.2).
 		if err := st.EnsureLocalSingleUserID(context.Background(), cfg.LocalUserID); err != nil {

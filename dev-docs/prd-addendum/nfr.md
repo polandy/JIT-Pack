@@ -256,3 +256,23 @@
   calls `skipWaiting()`; the only thing that shortens the wait is a press. Mechanism and tradeoff (hand-rolled worker
   vs. `vite-plugin-pwa`) are ADR-019. Applies to all three run modes; in Local Mode it means the app itself, not only
   its *data*, works without the network.
+
+* **NFR-4.15 (Transport and Edge Hardening):** Every answer — page, asset and API alike — carries
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a Content Security Policy whose sources each
+  have a reason: scripts only from the origin plus the index page's inline boot script **by hash** (never
+  `'unsafe-inline'`); styles from the origin plus `'unsafe-inline'`, because Ionic sets inline styles at run time;
+  images from `https:`, `data:` and `blob:` for link previews, map tiles and pictures still on the device; connections
+  to `https:`/`wss:` for the timetable, routing, tiles and the sync socket, and to `data:` for Ionicons' inline icons;
+  `frame-ancestors 'none'`, `object-src 'none'`, `base-uri` and `form-action` to the origin. The map's tile layer
+  asks for `strict-origin-when-cross-origin` on its own requests, since OpenStreetMap's tile policy requires a Referer.
+  The HTTP server bounds a request's headers to 10 s and an ordinary request to 30 s each way; the routes that move a
+  whole partition or a file (sync push/pull, exports, pictures, tracks, avatars) get five minutes, set per request
+  through `http.ResponseController`. A panicking handler answers `500 internal` and is logged with its stack instead
+  of dropping the connection. The OIDC login carries a `nonce` that the server compares with the ID token's claim; a
+  login without one is refused. A CSV export defuses cells that a spreadsheet would read as a formula (leading `=`,
+  `+`, `-`, `@`, tab or carriage return) with a leading apostrophe and reports a failed write. The push endpoint's
+  idempotency memo is keyed per user. Every SQLite connection waits up to 5 s for a lock before answering busy.
+  Picture uploads are refused unless their bytes are a JPEG, whatever the request's `Content-Type` claims. Expired
+  login sessions are swept at start-up and daily. Single-User Mode logs a loud warning at start-up whenever it listens
+  beyond loopback. The container runs as an unprivileged user (uid 10001). **No request rate limit** is built in: the
+  instance is meant to run behind a reverse proxy, and limiting belongs there (the user docs say how).

@@ -28,7 +28,7 @@ The server is then built along a different path entirely: authentication and tri
 This is the mode for a household instance behind your own network: you get sync across your devices and a real backend, without running an identity provider.
 
 !!! warning "Anyone who can reach the port is that user"
-    There is no credential to get wrong in Single-User Mode, which also means there is nothing standing between the network and your data. Bind it to loopback and put a reverse proxy with its own authentication in front, or keep it on a trusted network. Do not expose it to the internet.
+    There is no credential to get wrong in Single-User Mode, which also means there is nothing standing between the network and your data. Bind it to loopback and put a reverse proxy with its own authentication in front, or keep it on a trusted network. Do not expose it to the internet. When it listens on anything other than loopback, including the default `:8080`, the server logs a `WARN` line that says so at every start. Inside a container, loopback cannot be reached through a published port, so the warning is expected there. It is a reminder that only the network stands in front of that port.
 
 This is a startup-time choice, never a per-request toggle — there is exactly one constructor path per mode. Switching modes means restarting with different variables.
 
@@ -147,10 +147,10 @@ Authelia is the reference, not a requirement. What JIT-Pack needs from a provide
 
 JIT-Pack does not pass the IdP's tokens through to the app. It brokers the login and then issues its **own** session, which is what every subsequent request is authenticated with.
 
-1. The app generates PKCE material and redirects to the IdP's authorization endpoint, using the `authorize_url` and `client_id` it read from `GET /api/v1/auth/config`.
-2. After you log in, the IdP redirects back to `/auth/callback` with a code. The app posts the code, the PKCE verifier and the redirect URI to `POST /api/v1/auth/token`.
+1. The app generates PKCE material and a one-time nonce, and redirects to the IdP's authorization endpoint, using the `authorize_url` and `client_id` it read from `GET /api/v1/auth/config`.
+2. After you log in, the IdP redirects back to `/auth/callback` with a code. The app posts the code, the PKCE verifier, the redirect URI and the nonce to `POST /api/v1/auth/token`.
 3. The broker exchanges them at the token endpoint as a confidential client.
-4. It **validates the ID token** — RS256 signature against the discovered JWKS, `iss` equal to the configured issuer, `aud` equal to the client id. The ID token is the one credential minted for this application.
+4. It **validates the ID token** — RS256 signature against the discovered JWKS, `iss` equal to the configured issuer, `aud` equal to the client id, `nonce` equal to the one the app sent. The ID token is the one credential minted for this application.
 5. It reads identity from the **UserInfo** endpoint and checks that its `sub` matches the ID token's, then JIT-provisions or updates the user row.
 6. It issues a **15-minute HS256 access token** (signed with `JITPACK_SESSION_SECRET`, carrying the JIT-Pack user id) and a **rotating single-use refresh token** — a random 256-bit string of which only a SHA-256 hash is stored. The refresh chain has a 90-day absolute bound that slides at every rotation.
 
