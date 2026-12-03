@@ -127,7 +127,7 @@ test('E2E-G11-03: the FAB is the brand and a packed box is done, never the actio
 
 // E2E-G11-04 (G-11/FR-21.7): the anchors are roles, so they survive the
 // flavour switch. Nacht's larch and Tag's are different hues entirely
-// (#f0a44e vs #9e5a10) — a rule written against a hex would pass here by
+// (#f0a44e vs #93530e) — a rule written against a hex would pass here by
 // accident or fail here for the wrong reason.
 test('E2E-G11-04: the roles hold in Tag, on different hues @local @g11', async ({
   page,

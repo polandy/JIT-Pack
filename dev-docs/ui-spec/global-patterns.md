@@ -334,9 +334,9 @@ These patterns apply to every screen and are specified once.
   * **A role is flavour-relative.** Nacht and Tag are not each other's inverse, so the same role can need a different
     hue in each: a pastel that is an accent on a near-black ground is a wash on a near-white one, and a stock light
     brand can manage only 2.45:1 as an 11 px tab label. Bergluft pays for this in the flavour blocks — Tag's accents are
-    dark and saturated where Nacht's are light, every one of them measured above 4.5:1 as text on both the page and the
-    card — so the anchors themselves are one declaration. Restate a role per flavour when it lands differently; never
-    average the two into one value that suits neither.
+    dark and saturated where Nacht's are light, every one of them above 4.5:1 as text on the page, the card and the
+    sunken plane, like every neutral that inks text (FR-21.2) — so the anchors themselves are one declaration. Restate a
+    role per flavour when it lands differently; never average the two into one value that suits neither.
   * **The components Ionic would paint itself are told once.** FAB, checkbox, toggle and progress bar are set in the
     token table as element rules, not per screen — so a FAB added six rebuilds from now is not a fresh decision about
     what colour the brand is.
