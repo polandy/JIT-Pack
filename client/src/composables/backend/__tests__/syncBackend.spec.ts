@@ -63,7 +63,8 @@ describe('local SyncBackend (FR-19.2, invariant 5)', () => {
     const { backend, persistence } = build()
     backend.applied([trip])
     expect(backend.capturePending.value).toBe(true)
-    await vi.waitFor(() => expect(backend.capturePending.value).toBe(false))
+    await backend.whenWritten()
+    expect(backend.capturePending.value).toBe(false)
     expect((await persistence.load()).map((r) => r.id)).toEqual(['t1'])
   })
 
@@ -72,11 +73,13 @@ describe('local SyncBackend (FR-19.2, invariant 5)', () => {
     vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
 
     backend.applied([trip])
-    await vi.waitFor(() => expect(backend.capturePending.value).toBe(false))
-    await vi.waitFor(() => expect(syncStatus.state.value).toBe('unsaved'))
+    await backend.whenWritten()
+    expect(backend.capturePending.value).toBe(false)
+    expect(syncStatus.state.value).toBe('unsaved')
 
     backend.applied([{ ...trip, id: 't2' }])
-    await vi.waitFor(() => expect(backend.capturePending.value).toBe(false))
+    await backend.whenWritten()
+    expect(backend.capturePending.value).toBe(false)
     expect(syncStatus.state.value).toBe('unsaved')
   })
 

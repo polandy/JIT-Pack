@@ -15,9 +15,9 @@ export interface TabLocks {
   request(name: string, callback: LockCallback): Promise<unknown>
 }
 
-/** Resolves once this tab holds the lock for good; calls `onWaiting` first if another tab holds it. */
+/** Resolves once this tab holds the lock for good; `onWaiting(true)` while another tab holds it, `(false)` once taken. */
 export async function acquireTabLock(
-  onWaiting: () => void,
+  onWaiting: (waiting: boolean) => void,
   locks: TabLocks | undefined = globalThis.navigator?.locks,
 ): Promise<void> {
   if (!locks) return
@@ -30,11 +30,12 @@ export async function acquireTabLock(
     })
   })
   if (free) return
-  onWaiting()
+  onWaiting(true)
   await new Promise<void>((resolve) => {
     void locks.request(TAB_LOCK_NAME, () => {
       resolve()
       return forever
     })
   })
+  onWaiting(false)
 }

@@ -73,7 +73,8 @@ export function useDeviceBackup() {
     try {
       const contents = await persistence.dump()
       saveText(encodeDeviceCopy(contents, now), filename, DEVICE_COPY_MEDIA_TYPE)
-    } catch {
+    } catch (err) {
+      console.warn('full copy not saved', err)
       await announce(t('sync.detail.fullCopyFailed'))
       return
     }
@@ -83,9 +84,37 @@ export function useDeviceBackup() {
   return { hasBackupContent, saveBackup, saveFullCopy }
 }
 
-/** A4: reads a chosen file as a full copy; throws `DeviceCopyError` on any other file. */
-export async function readFullCopy(file: Blob): Promise<DeviceContents> {
-  return decodeDeviceCopy(await file.text())
+/** What a restore asks of the screen it runs on: a yes to replacing, a notice, the reload. */
+export interface RestoreSteps {
+  confirm(contents: DeviceContents): Promise<boolean>
+  notice(message: string): Promise<void>
+  reload(): void
+}
+
+/** A4: reads the chosen file as a full copy and, on a yes, replaces the device's contents and reloads. */
+export async function restoreFullCopy(
+  file: Blob,
+  store: Pick<IndexedDBPersistence, 'replaceAll'>,
+  steps: RestoreSteps,
+): Promise<void> {
+  let contents: DeviceContents
+  try {
+    contents = decodeDeviceCopy(await file.text())
+  } catch (err) {
+    // An unreadable file is as unusable as a wrong one: either way nothing is replaced.
+    console.warn('full copy refused', err)
+    await steps.notice(t('settings.restoreCopyRefused'))
+    return
+  }
+  if (!(await steps.confirm(contents))) return
+  try {
+    await store.replaceAll(contents)
+  } catch (err) {
+    console.warn('full copy not restored', err)
+    await steps.notice(t('settings.restoreCopyFailed'))
+    return
+  }
+  steps.reload()
 }
 
 async function announce(message: string): Promise<void> {

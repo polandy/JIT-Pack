@@ -25,7 +25,8 @@ vi.mock('@/lib/download', () => ({
   },
 }))
 
-const { useDeviceBackup } = await import('../useDeviceBackup')
+const { restoreFullCopy, useDeviceBackup } = await import('../useDeviceBackup')
+const { encodeDeviceCopy } = await import('@/local/deviceCopy')
 
 const NOW = Date.UTC(2026, 11, 3, 9)
 
@@ -72,5 +73,75 @@ describe('saving the full copy (FR-19.10)', () => {
     )
 
     expect(toasts).toEqual([t('sync.detail.fullCopyFailed')])
+  })
+})
+
+describe('restoring a full copy (FR-19.10)', () => {
+  const COPY: DeviceContents = {
+    rows: [{ table: 'items', id: 'i1', row: { name: 'Helm' } }],
+    files: [],
+  }
+
+  function steps(answer: boolean) {
+    const said: string[] = []
+    let reloaded = false
+    return {
+      said,
+      reloaded: () => reloaded,
+      steps: {
+        confirm: async () => answer,
+        notice: async (message: string) => void said.push(message),
+        reload: () => (reloaded = true),
+      },
+    }
+  }
+
+  function file(text: string) {
+    return new Blob([text])
+  }
+
+  it('replaces the device and reloads on a yes', async () => {
+    const replaceAll = vi.fn(async () => {})
+    const s = steps(true)
+
+    await restoreFullCopy(file(encodeDeviceCopy(COPY, NOW)), { replaceAll }, s.steps)
+
+    expect(replaceAll).toHaveBeenCalledWith(COPY)
+    expect(s.reloaded()).toBe(true)
+  })
+
+  it('changes nothing on a no', async () => {
+    const replaceAll = vi.fn(async () => {})
+    const s = steps(false)
+
+    await restoreFullCopy(file(encodeDeviceCopy(COPY, NOW)), { replaceAll }, s.steps)
+
+    expect(replaceAll).not.toHaveBeenCalled()
+    expect(s.reloaded()).toBe(false)
+  })
+
+  it('says nothing was replaced, and does not reload, when the device refuses the copy', async () => {
+    const s = steps(true)
+
+    await restoreFullCopy(
+      file(encodeDeviceCopy(COPY, NOW)),
+      { replaceAll: () => Promise.reject(new Error('QuotaExceededError')) },
+      s.steps,
+    )
+
+    expect(s.said).toEqual([t('settings.restoreCopyFailed')])
+    expect(s.reloaded()).toBe(false)
+  })
+
+  it('refuses a file that is not a full copy, or cannot be read, before asking', async () => {
+    const replaceAll = vi.fn(async () => {})
+    const unreadable = { text: () => Promise.reject(new Error('NotReadableError')) } as Blob
+    const s = steps(true)
+
+    await restoreFullCopy(file('{}'), { replaceAll }, s.steps)
+    await restoreFullCopy(unreadable, { replaceAll }, s.steps)
+
+    expect(s.said).toEqual([t('settings.restoreCopyRefused'), t('settings.restoreCopyRefused')])
+    expect(replaceAll).not.toHaveBeenCalled()
   })
 })

@@ -466,6 +466,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
       await backend.whenSent(MASTER_PARTITION)
       await backend.whenSent(tripPartition(tripId))
     },
+    onRefused: () => syncStatus.setUnsaved(),
   })
   const excursionActions = createExcursionActions(ctx, {
     groups: masterDataActions,

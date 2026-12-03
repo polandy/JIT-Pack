@@ -58,6 +58,9 @@ export class IndexedDBPersistence {
    */
   private settled: Promise<void> = Promise.resolve()
 
+  /** Set once a restore has committed: the page reloads next, and a write from the old state must not land on top. */
+  private replaced = false
+
   /**
    * Resolves once every save issued so far has finished. It reports that
    * the queue has drained, not that every write succeeded — a failed
@@ -97,7 +100,7 @@ export class IndexedDBPersistence {
    * about its own failure through the returned promise.
    */
   save(changes: PullChange[]): Promise<void> {
-    if (changes.length === 0) return this.settled
+    if (changes.length === 0 || this.replaced) return this.settled
     const written = this.settled.then(() => this.write(changes))
     this.settled = written.catch(() => {})
     return written
@@ -149,6 +152,7 @@ export class IndexedDBPersistence {
    * structured-clone identically across every runtime, whereas a Blob's
    * cloneability varies by engine. */
   async putImage(itemId: string, blob: Blob): Promise<void> {
+    if (this.replaced) return
     const buffer = await blob.arrayBuffer()
     const db = await this.open()
     await new Promise<void>((resolve, reject) => {
@@ -175,6 +179,7 @@ export class IndexedDBPersistence {
 
   /** deleteImage removes an item's stored photo (FR-22.5). */
   async deleteImage(itemId: string): Promise<void> {
+    if (this.replaced) return
     const db = await this.open()
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(IMAGES, 'readwrite')
@@ -215,14 +220,25 @@ export class IndexedDBPersistence {
         const tx = db.transaction([STORE, IMAGES], 'readwrite')
         const rows = tx.objectStore(STORE)
         const images = tx.objectStore(IMAGES)
-        rows.clear()
-        images.clear()
-        for (const r of contents.rows) rows.put(r, `${r.table}/${r.id}`)
-        for (const f of contents.files) images.put({ buffer: f.buffer, type: f.type }, f.key)
         tx.oncomplete = () => resolve()
         tx.onerror = () => reject(tx.error)
         tx.onabort = () => reject(tx.error)
+        try {
+          rows.clear()
+          images.clear()
+          for (const r of contents.rows) rows.put(r, `${r.table}/${r.id}`)
+          for (const f of contents.files) images.put({ buffer: f.buffer, type: f.type }, f.key)
+        } catch (err) {
+          // A put that throws leaves the transaction open; without the abort the clears and earlier puts would commit.
+          reject(err)
+          try {
+            tx.abort()
+          } catch {
+            // The transaction had already ended, so nothing of it commits.
+          }
+        }
       })
+      this.replaced = true
     })
     this.settled = replaced.catch(() => {})
     return replaced

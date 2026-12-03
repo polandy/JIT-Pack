@@ -362,8 +362,7 @@ onMounted(async () => {
   for (const type of RESUME_EVENTS) window.addEventListener(type, onResume)
   // U7: a second Local Mode tab waits here, before it has read a row it could later write back over the first's.
   if (orchestrator?.local) {
-    await acquireTabLock(() => (otherTabOpen.value = true))
-    otherTabOpen.value = false
+    await acquireTabLock((waiting) => (otherTabOpen.value = waiting))
   }
   // Awaited: in Local Mode this *is* the hydration from IndexedDB, and the
   // FR-27.4 sweep below must not run against a device whose rows have not

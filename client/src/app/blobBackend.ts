@@ -38,12 +38,14 @@ export interface BlobBackendDeps {
   drainMaster(): Promise<void>
   drainTrip(tripId: string): Promise<void>
   whenSent(tripId: string): Promise<void>
+  /** FR-19.11: the device's store refused a file. */
+  onRefused(): void
 }
 
 export function createBlobBackend(deps: BlobBackendDeps): BlobBackend {
   const { local, client, baseUrl, applyChanges, drainMaster, drainTrip, whenSent } = deps
   if (local) {
-    const device = { store: local, applyChanges }
+    const device = { store: reportingRefusals(local, deps.onRefused), applyChanges }
     return {
       images: createLocalImageActions(device),
       pictures: createLocalIdeaPictures(device),
@@ -57,5 +59,19 @@ export function createBlobBackend(deps: BlobBackendDeps): BlobBackend {
     pictures: createServerIdeaPictures(server),
     ideaTracks: createServerIdeaTracks(server),
     excursionTracks: createServerExcursionTracks(server),
+  }
+}
+
+/** A file the device refuses turns G-2 to *not saved*, as a refused row does; the caller still gets the error. */
+function reportingRefusals(store: ImageStore, onRefused: () => void): ImageStore {
+  const report = (write: Promise<void>) =>
+    write.catch((err: unknown) => {
+      onRefused()
+      throw err
+    })
+  return {
+    putImage: (id, blob) => report(store.putImage(id, blob)),
+    deleteImage: (id) => report(store.deleteImage(id)),
+    getImage: (id) => store.getImage(id),
   }
 }

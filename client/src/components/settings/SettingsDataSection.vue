@@ -38,8 +38,9 @@ import { useTripStore } from '@/stores/tripStore'
 import { formatNumber, t } from '@/i18n'
 import LeaveLocalModeCard from '@/components/settings/LeaveLocalModeCard.vue'
 import SectionHead from '@/components/global/SectionHead.vue'
-import { readFullCopy, useDeviceBackup } from '@/composables/useDeviceBackup'
-import { DEVICE_COPY_MEDIA_TYPE, DeviceCopyError } from '@/local/deviceCopy'
+import { restoreFullCopy, useDeviceBackup } from '@/composables/useDeviceBackup'
+import { DEVICE_COPY_MEDIA_TYPE } from '@/local/deviceCopy'
+import type { DeviceContents } from '@/local/persistence'
 import { useTripExport } from '@/composables/useTripExport'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 
@@ -110,20 +111,19 @@ async function downloadFullCopy() {
 }
 
 /** Reads the chosen file, names what it holds and what it replaces, and restores only on a yes. */
-async function restoreFullCopy(event: Event) {
+async function chooseFullCopy(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   if (!file || !orchestrator.local) return
-  const local = orchestrator.local
-  let contents
-  try {
-    contents = await readFullCopy(file)
-  } catch (err) {
-    if (!(err instanceof DeviceCopyError)) throw err
-    await restoreNotice(t('settings.restoreCopyRefused'))
-    return
-  }
+  await restoreFullCopy(file, orchestrator.local, {
+    confirm: confirmRestore,
+    notice: restoreNotice,
+    reload: () => window.location.reload(),
+  })
+}
+
+async function confirmRestore(contents: DeviceContents): Promise<boolean> {
   const confirm = await alertController.create({
     header: t('settings.restoreCopy'),
     message: t('settings.restoreCopyConfirm', {
@@ -132,19 +132,12 @@ async function restoreFullCopy(event: Event) {
     }),
     buttons: [
       { text: t('common.cancel'), role: 'cancel' },
-      {
-        text: t('settings.restoreCopyAction'),
-        role: 'destructive',
-        handler: () => {
-          void local.replaceAll(contents).then(
-            () => window.location.reload(),
-            () => restoreNotice(t('settings.restoreCopyFailed')),
-          )
-        },
-      },
+      { text: t('settings.restoreCopyAction'), role: 'destructive' },
     ],
   })
   await confirm.present()
+  const { role } = await confirm.onDidDismiss()
+  return role === 'destructive'
 }
 
 async function restoreNotice(message: string) {
@@ -289,7 +282,7 @@ async function exportTripCSV() {
         hidden
         :accept="DEVICE_COPY_MEDIA_TYPE"
         data-testid="settings-restore-copy-file"
-        @change="restoreFullCopy"
+        @change="chooseFullCopy"
       />
       <IonItem button :detail="false" @click="showStorageDetails">
         <IonLabel data-testid="settings-storage-details">{{

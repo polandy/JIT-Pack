@@ -15,7 +15,9 @@ export interface LocalBackendDeps {
 }
 
 /** Local Mode (FR-19.2): no server, no outbox, no socket; IndexedDB is the only copy. */
-export function createLocalBackend(deps: LocalBackendDeps): SyncBackend {
+export function createLocalBackend(
+  deps: LocalBackendDeps,
+): SyncBackend & { whenWritten(): Promise<void> } {
   const { persistence, syncStatus, apply, onLocalWrite } = deps
   syncStatus.setLocal()
 
@@ -23,6 +25,8 @@ export function createLocalBackend(deps: LocalBackendDeps): SyncBackend {
   let writes = 0
   // FR-25.15: the save indicator follows the transaction, not the tap.
   const uncaptured = ref(0)
+  // Settles once every write applied so far has reached the indicator; the deterministic seam for its tests.
+  let written: Promise<void> = Promise.resolve()
 
   const none = () => Promise.resolve()
 
@@ -51,7 +55,7 @@ export function createLocalBackend(deps: LocalBackendDeps): SyncBackend {
       syncStatus.setSyncing()
       // The indicator follows the write rather than the tap: a fire-and-forget
       // save told the user it was safe while the transaction was still open.
-      persistence
+      const done = persistence
         .save(changes)
         .finally(() => {
           writes -= 1
@@ -61,7 +65,9 @@ export function createLocalBackend(deps: LocalBackendDeps): SyncBackend {
           if (writes === 0) syncStatus.setLocal()
         })
         .catch(() => syncStatus.setUnsaved())
+      written = Promise.all([written, done]).then(() => {})
     },
+    whenWritten: () => written,
     enqueue() {},
     push() {},
     drainPartitions() {},

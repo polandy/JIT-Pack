@@ -295,4 +295,83 @@ describe('the full copy of the device (FR-19.10)', () => {
     expect(await target.getImage('stale-photo')).toBeNull()
     expect((await target.getImage('item-1'))!.size).toBe(1)
   })
+
+  async function deviceWithOldContents() {
+    const store = new IndexedDBPersistence()
+    await store.save([change('items', 'old', { name: 'Alt' })])
+    await store.putImage('old-photo', new Blob([new Uint8Array([9])]))
+    return store
+  }
+
+  async function expectOldContents(store: IndexedDBPersistence) {
+    expect((await store.load()).map((r) => r.id)).toEqual(['old'])
+    expect((await store.getImage('old-photo'))!.size).toBe(1)
+  }
+
+  it('leaves the device as it was when a row of the copy cannot be stored', async () => {
+    const store = await deviceWithOldContents()
+    const copy = {
+      rows: [
+        { table: 'items', id: 'i1', row: { name: 'Helm' } },
+        { table: 'items', id: 'i2', row: { name: 'Seil', notCloneable: () => {} } },
+      ],
+      files: [],
+    }
+
+    await expect(store.replaceAll(copy)).rejects.toThrow()
+
+    await expectOldContents(store)
+  })
+
+  it('leaves the device as it was when the browser aborts the restore part way', async () => {
+    const store = await deviceWithOldContents()
+    const put = IDBObjectStore.prototype.put
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      const request = put.call(this, value, key)
+      if (key === 'items/i2') this.transaction.abort()
+      return request
+    })
+
+    await expect(
+      store.replaceAll({
+        rows: [
+          { table: 'items', id: 'i1', row: { name: 'Helm' } },
+          { table: 'items', id: 'i2', row: { name: 'Seil' } },
+          { table: 'items', id: 'i3', row: { name: 'Karte' } },
+        ],
+        files: [],
+      }),
+    ).rejects.toBeDefined()
+    spy.mockRestore()
+
+    await expectOldContents(store)
+  })
+
+  it('keeps saving after a failed restore', async () => {
+    const store = await deviceWithOldContents()
+    const bad = { rows: [{ table: 'items', id: 'x', row: { f: () => {} } }], files: [] }
+    await expect(store.replaceAll(bad)).rejects.toThrow()
+
+    await store.save([change('items', 'after', { name: 'Neu' })])
+
+    expect((await store.load()).map((r) => r.id).sort()).toEqual(['after', 'old'])
+  })
+
+  it('takes no further write once a restore has committed, so the old state cannot land on top', async () => {
+    const store = await deviceWithOldContents()
+    await store.replaceAll({
+      rows: [{ table: 'items', id: 'i1', row: { name: 'Helm' } }],
+      files: [],
+    })
+
+    await store.save([change('items', 'late', { name: 'Spät' })])
+    await store.putImage('late-photo', new Blob([new Uint8Array([1])]))
+
+    expect((await store.load()).map((r) => r.id)).toEqual(['i1'])
+    expect(await store.getImage('late-photo')).toBeNull()
+  })
 })
