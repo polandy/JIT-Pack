@@ -101,31 +101,37 @@ function run(c: CorpusCase) {
   return dev
 }
 
-describe('the conformance corpus in Local Mode', () => {
-  for (const [file, cases] of corpus()) {
-    describe(file, () => {
-      for (const c of cases) {
-        if (c.only === 'go') {
-          it.skip(`${c.name} (${c.spec}): ${c.why}`, () => {})
-          continue
-        }
-        it(`${c.name} (${c.spec})`, () => {
-          const { currentRow } = run(c)
-          for (const want of c.expect) {
-            const got = currentRow(want.table, want.id)
-            if (want.row === null) {
-              expect(got, `${want.table}/${want.id} survived`).toBeUndefined()
-              continue
-            }
-            expect(got, `${want.table}/${want.id} is gone`).toBeDefined()
-            for (const [col, value] of Object.entries(want.row)) {
-              expect(comparable(got![col]), `${want.table}/${want.id}.${col}`).toEqual(
-                comparable(value),
-              )
-            }
-          }
-        })
-      }
-    })
+/** A row as the case names it: gone as null, else the expected columns read off the store's row. */
+function observed(currentRow: (table: string, id: string) => SyncRow | undefined, want: CorpusRow) {
+  const got = currentRow(want.table, want.id)
+  return {
+    row: `${want.table}/${want.id}`,
+    is:
+      got === undefined
+        ? null
+        : Object.fromEntries(Object.keys(want.row ?? {}).map((col) => [col, comparable(got[col])])),
   }
+}
+
+/** The case's expectation in `observed`'s shape. */
+const expected = (want: CorpusRow) => ({
+  row: `${want.table}/${want.id}`,
+  is:
+    want.row &&
+    Object.fromEntries(Object.entries(want.row).map(([col, v]) => [col, comparable(v)])),
+})
+
+// A Go-only case is the store runner's alone, which refuses one without a reason.
+const files = corpus().map(([file, cases]) => ({
+  file,
+  cases: cases.filter((c) => c.only !== 'go'),
+}))
+
+describe('the conformance corpus in Local Mode', () => {
+  describe.each(files)('$file', ({ cases }) => {
+    it.each(cases)('$name ($spec)', (c) => {
+      const { currentRow } = run(c)
+      expect(c.expect.map((want) => observed(currentRow, want))).toEqual(c.expect.map(expected))
+    })
+  })
 })
