@@ -15,6 +15,18 @@ test.describe('M10 — where an item is filed (FR-24.9)', () => {
     await page.goto(PATH.items)
   })
 
+  // E2E-M10-33 (D10d): the head names the section; how to use it is a hint under it, not part of the title.
+  test('E2E-M10-33: the tags head is a name, and "several possible" is the hint under it', async ({
+    page,
+  }) => {
+    await page.goto(PATH.newItem)
+    const editor = visiblePage(page)
+    await expect(
+      editor.getByRole('heading', { name: 'Categories / tags', exact: true }),
+    ).toBeVisible()
+    await expect(editor.getByTestId('m10-tags-hint')).toHaveText('Several possible.')
+  })
+
   /**
    * E2E-M10-21 (FR-24.9): the chip row had one action and it was the
    * destructive one — where an item was filed was decided by the accident of
