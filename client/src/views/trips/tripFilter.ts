@@ -11,7 +11,8 @@
  * restored trip via `filterForStatus`.
  */
 
-import { TRIP_STATUS_ACTIVE, TRIP_STATUS_ARCHIVED } from '@/types/domain'
+import { isActive, tripOrderKey, type TripWhen } from '@/domain/trips'
+import { TRIP_STATUS_ACTIVE, TRIP_STATUS_ARCHIVED, TRIP_STATUS_PLANNING } from '@/types/domain'
 
 /** The segments M2 offers. `planned` is the display name of DB `planning`. */
 export const TRIP_FILTERS = ['active', 'planned', 'archived'] as const
@@ -85,3 +86,51 @@ export function openingFilter(current: TripFilter, counts: TripFilterCounts): Tr
   if (counts[current] > 0) return current
   return TRIP_FILTERS.find((filter) => counts[filter] > 0) ?? TRIP_FILTERS[0]
 }
+
+/** Whether the trip belongs on this segment; a status the device does not know is on none. */
+function inFilter(trip: { status: string }, filter: TripFilter): boolean {
+  switch (filter) {
+    case 'active':
+      return isActive(trip)
+    case 'planned':
+      return trip.status === TRIP_STATUS_PLANNING
+    case 'archived':
+      return trip.status === TRIP_STATUS_ARCHIVED
+  }
+}
+
+/** One segment's trips, newest first (M2 default ordering); the key survives a year-only trip (FR-2.1b). */
+export function tripsInFilter<T extends TripWhen & { status: string }>(
+  trips: readonly T[],
+  filter: TripFilter,
+): T[] {
+  return trips
+    .filter((trip) => inFilter(trip, filter))
+    .sort((a, b) => tripOrderKey(b).localeCompare(tripOrderKey(a)))
+}
+
+/** One series' trips on M2, under a header that leads to M16; `seriesId` null for the trips of no series. */
+export interface SeriesGroup<T> {
+  seriesId: string | null
+  seriesName: string | null
+  trips: T[]
+}
+
+/** FR-13.1: the trips by series, in first-seen order, the series-less ones in a trailing unlabelled group. */
+export function groupBySeries<T extends { series_id: string | null }>(
+  trips: readonly T[],
+  seriesName: (seriesId: string) => string,
+): SeriesGroup<T>[] {
+  const groups: SeriesGroup<T>[] = []
+  const index = new Map<string | null, number>()
+  for (const trip of trips) {
+    const key = trip.series_id
+    if (!index.has(key)) {
+      index.set(key, groups.length)
+      groups.push({ seriesId: key, seriesName: key ? seriesName(key) : null, trips: [] })
+    }
+    groups[index.get(key)!]!.trips.push(trip)
+  }
+  return groups.sort((a, b) => Number(a.seriesId === null) - Number(b.seriesId === null))
+}
+

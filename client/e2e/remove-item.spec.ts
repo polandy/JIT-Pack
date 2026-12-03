@@ -234,7 +234,7 @@ test('E2E-M4-95: removing the open row closes its detail panel @local @m4', asyn
   seedMode,
 }) => {
   await seedMode({ mode: 'local' })
-  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.setViewportSize({ width: 1100, height: 900 })
   await tripWithRows(page, ['Zelt', 'Schlafsack'], 'Entfernpanel')
 
   await visiblePage(page).getByTestId('m4-row-Zelt').getByRole('heading').click()

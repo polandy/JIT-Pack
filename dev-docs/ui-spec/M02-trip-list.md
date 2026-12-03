@@ -101,4 +101,10 @@
   written out under a row would stay there until the trip departs; the sheet holds it at any length. **No status rule on
   the chip:** a running trip is asked too — the hero carries the same chip and sheet — and a past one produces nothing
   to show.
+* **Wide screen (≥ 1200 px, ADR-114, E2E-M2-37):** the segments give way to **stacked sections** — *Aktiv* (with the
+  hero), *Geplant*, *Archiviert* — each headed with its count, an empty one left out, so every trip is in sight without
+  a tap. Within *Aktiv* and *Geplant* each series is a **grid of trip cards** (`auto-fill, minmax(340px, 1fr)`);
+  *Archiviert* stays a compact list of rows, 720 px wide like the hero. The FAB is not drawn: *Neue Reise* is the
+  filled button at the end of the head's actions (G-9). The opening-segment rule and `?status=` have nothing to choose
+  there; they apply again below 1200 px.
 * **Navigation:** Tab 2.

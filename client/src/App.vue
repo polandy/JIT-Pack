@@ -22,6 +22,8 @@ import AppHeader from '@/components/shell/AppHeader.vue'
 import PageHead from '@/components/shell/PageHead.vue'
 import TripViewNav from '@/components/trips/TripViewNav.vue'
 import NavRail from '@/components/shell/NavRail.vue'
+import SyncIndicator from '@/components/shell/SyncIndicator.vue'
+import { useWideLayout } from '@/composables/shared/useDesktopLayout'
 import TabBar from '@/components/shell/TabBar.vue'
 import MigrationBanner from '@/components/shell/MigrationBanner.vue'
 import UpdateBanner from '@/components/shell/UpdateBanner.vue'
@@ -422,6 +424,9 @@ const pageHead = computed(() => resolveHead(route.path, route.meta.titleKey))
  * capped by the frame and not by the views.
  */
 const tripView = computed(() => route.meta.tripView)
+const wide = useWideLayout()
+// ADR-114: the trip's views share one measure (ADR-111), so all of them take the wide one with M2.
+const wideMeasure = computed(() => !!route.meta.wideMeasure || !!route.meta.tripView)
 const tripViewId = computed(() => {
   const id = route.params.tripId
   return typeof id === 'string' ? id : null
@@ -546,6 +551,7 @@ async function saveDeviceCopy() {
 
     <template v-else-if="syncStatus">
       <AppHeader
+        v-if="!wide"
         :sync-state="syncStatus.state.value"
         :sync-pending-count="syncStatus.pendingCount.value"
         :sync-label="syncStatus.label.value"
@@ -564,20 +570,48 @@ async function saveDeviceCopy() {
         @restore="restoreMigration"
         @skip="skipMigration"
       />
-      <div class="app-body">
-        <NavRail />
-        <main class="app-content">
-          <!-- G-9: the screen's name, once, for every screen that registers
-               one — including the tab roots, which never write their own
-               (ADR-050). -->
-          <PageHead
-            v-if="pageHead && !tripMissing"
-            :title="pageHead.title"
-            :meta="pageHead.meta"
-            :collapsed="pageHead.collapsed"
-          >
-            <TripViewNav v-if="tripView && tripViewId" :trip-id="tripViewId" :current="tripView" />
-          </PageHead>
+      <div class="app-body" :class="{ wide }">
+        <NavRail :wide="wide">
+          <template #foot>
+            <SyncIndicator
+              :state="syncStatus.state.value"
+              :pending-count="syncStatus.pendingCount.value"
+              :label="syncStatus.label.value"
+              :update-ready="swUpdateReady"
+              @tap="onSyncTap"
+            />
+          </template>
+        </NavRail>
+        <main class="app-content" :class="{ 'wide-measure': wide && wideMeasure }">
+          <!-- ADR-114: from 1200px the bar's parts join the head, one grid with the screen's name. -->
+          <div class="frame-head" :class="{ wide }">
+            <AppHeader
+              v-if="wide"
+              inline
+              :sync-state="syncStatus.state.value"
+              :sync-pending-count="syncStatus.pendingCount.value"
+              :sync-label="syncStatus.label.value"
+              :sync-update-ready="swUpdateReady"
+              :sync-local="!capabilitiesOf(mode).serverConnection"
+              :page-gone="tripMissing"
+              @sync-tap="onSyncTap"
+            />
+            <!-- G-9: the screen's name, once, for every screen that registers
+                 one — including the tab roots, which never write their own
+                 (ADR-050). -->
+            <PageHead
+              v-if="pageHead && !tripMissing"
+              :title="pageHead.title"
+              :meta="pageHead.meta"
+              :collapsed="pageHead.collapsed && !wide"
+            >
+              <TripViewNav
+                v-if="tripView && tripViewId"
+                :trip-id="tripViewId"
+                :current="tripView"
+              />
+            </PageHead>
+          </div>
           <!--
             FR-19.7: the one-press offer, under the bar rather than inside the
             G-2 sheet, because the sheet's offer costs knowing what the dot
@@ -758,3 +792,5 @@ ion-app:has(.app-panel-layer:not(:empty)) {
   --button-color: var(--jp-brand);
 }
 </style>
+
+<style src="./components/shell/wideFrame.css"></style>

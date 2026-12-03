@@ -634,7 +634,7 @@ test.describe('M27 — a trip’s excursions (FR-31) @local @m27', () => {
     await expect(visible(page).getByTestId('m27-excursion-page')).toBeVisible()
     await expect(excursionLine(page, 'Sonnenhut')).toBeVisible()
 
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     await excursionLine(page, 'Sonnenhut').getByRole('heading').click()
     const panel = page.getByTestId('m27-line-panel')
     await expect(panel).toBeVisible()

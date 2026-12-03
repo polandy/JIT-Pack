@@ -309,6 +309,10 @@
   heading that did not exist before; *Schlüssel*, added with no pick, lands in *Sonstiges*. Both tallies read 0/1, so
   the bucket count is falsifiable. *The description clause of the old M6-19 has no carrier:* M4's composer has no
   description field, so no case guards it.
+* **E2E-M4-164** `local` (ADR-114) — **implemented** (`e2e/desktop-wide.spec.ts`): at 1280 px the summary (progress
+  ring, per person) stands left of the first group and level with it; the head's *Hinzufügen* opens the composer and
+  no `m4-fab` is drawn; the search opens above the list, not in the summary. At 1920 px with two categories the groups
+  stand side by side, and opening an item in M5's pane puts them back in one column.
 * **E2E-M4-108** `local` (FR-24.11, FR-24.7) — **implemented** (`packing-list-adding.spec.ts`): an
   inventory item typed in the other umlaut spelling („guertel" for *Gürtel*) shows no offer, and ✓ adds it directly — no
   sheet. Typed again once it is on the list, the composer says *„‚Gürtel' ist schon drin"* and ✓ is disabled.

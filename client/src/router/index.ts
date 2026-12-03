@@ -68,6 +68,7 @@ export const routes: RouteRecordRaw[] = [
     path: PATH.trips,
     name: 'trips',
     component: () => import('@/views/trips/TripListPage.vue'),
+    meta: { wideMeasure: true },
   },
   {
     path: PATH.templates,

@@ -100,6 +100,9 @@ The client stores that URL and reloads. It then asks the server whether OIDC log
 !!! note "Keep the origin, don't swap in the backend port"
     The pre-filled value is the address the browser itself is on — `http://localhost:3000`. Should you ever change it by hand, it must stay that origin. The container listens on 8080 internally and the stack publishes it as 3000; a page served on one port talking to another would be blocked by the browser, and the WebSocket handshake would be refused.
 
+!!! tip "On a large screen"
+    The layout follows the window's width. On a phone the sections are tabs at the bottom; from 900 px wide they move to a narrow bar on the left. From 1200 px that bar becomes a labelled sidebar with *Settings* at its foot, and the top bar goes away: each screen's buttons, including *New trip* and *Add*, stand next to its title. The trip list then shows its active, planned and archived trips one below the other, the planned ones as cards, and a packing list puts its progress beside the list. Settings and forms keep a narrow column.
+
 ## Step 4 — Know where your data is
 
 Everything lives in a single SQLite file inside the `data` volume, at `/data/jitpack.db`. It survives `docker compose down` and is recreated empty if you ever remove the volume. The schema migrates itself on startup, so pulling a newer version needs no migration step from you.

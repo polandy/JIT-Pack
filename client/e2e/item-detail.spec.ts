@@ -151,7 +151,7 @@ test.describe('M5 item detail @local @m5', () => {
   // side panel beside the list rather than a sheet over it — and it opens
   // *on* the list the user was looking at, not on a second mount of it.
   test('E2E-M5-12: on a desktop width the detail is a side panel @webkit', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     await createTripViaWizard(page, TRIP)
     await openQuickAdd(page)
     await addInComposer(page, 'Zelt')
@@ -204,7 +204,7 @@ test.describe('M5 item detail @local @m5', () => {
   test('E2E-M5-27: leaving M4 with the pane open takes the pane with it @shopping', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     await createTripViaWizard(page, TRIP)
     await openQuickAdd(page)
     await addInComposer(page, 'Zelt')
@@ -230,7 +230,7 @@ test.describe('M5 item detail @local @m5', () => {
   // that needs `<Teleport defer>` — the screen and its pane mount on the
   // same tick, and without `defer` the host does not exist yet.
   test('E2E-M5-28: a deep link at desktop width opens the pane, not a sheet', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     await createTripViaWizard(page, TRIP)
     await openQuickAdd(page)
     await addInComposer(page, 'Zelt')

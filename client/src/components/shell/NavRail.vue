@@ -4,13 +4,23 @@
  * Replaces the bottom tab bar with a persistent left-side rail.
  */
 import { IonIcon, IonLabel, useIonRouter } from '@ionic/vue'
-import { useRoute } from 'vue-router'
+import { settingsOutline } from 'ionicons/icons'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
+import BrandMark from '@/components/global/BrandMark.vue'
 import { NAV_ANCHORS, isAnchorActive } from '@/router/anchors'
+import { PATH } from '@/router/paths'
+import { settingsHref } from '@/router/backTarget'
 import { t } from '@/i18n'
 
+/** ADR-114: from 1200px the rail is a labelled sidebar with the wordmark and the frame's own controls. */
+defineProps<{ wide?: boolean }>()
+
 const route = useRoute()
+const router = useRouter()
 const ionRouter = useIonRouter()
+const settingsLink = computed(() => settingsHref(route, router))
 /**
  * An anchor is a **root** navigation, not a push.
  *
@@ -27,6 +37,13 @@ const ionRouter = useIonRouter()
  * The element stays a real link: the href is what makes it middle-clickable
  * and readable by assistive tech, and only the default action is taken over.
  */
+function openSettings(event: MouseEvent): void {
+  // Settings is entered, not switched to: a push, so its back returns to the screen it was opened from.
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+  event.preventDefault()
+  ionRouter.navigate(settingsLink.value, 'forward', 'push')
+}
+
 function go(href: string, event: MouseEvent): void {
   // Let the browser have the modified clicks — a new tab is not a
   // navigation of ours.
@@ -37,7 +54,17 @@ function go(href: string, event: MouseEvent): void {
 </script>
 
 <template>
-  <nav class="nav-rail">
+  <nav class="nav-rail" :class="{ wide }">
+    <a
+      v-if="wide"
+      :href="PATH.dashboard"
+      class="rail-brand"
+      data-testid="rail-logo"
+      @click="go(PATH.dashboard, $event)"
+    >
+      <BrandMark :size="26" />
+      <span class="rail-wordmark">JIT<i class="rail-dot">·</i>Pack</span>
+    </a>
     <a
       v-for="anchor in NAV_ANCHORS"
       :key="anchor.match"
@@ -50,6 +77,19 @@ function go(href: string, event: MouseEvent): void {
       <IonIcon :icon="anchor.icon" />
       <IonLabel>{{ t(anchor.nameKey) }}</IonLabel>
     </a>
+    <div v-if="wide" class="rail-foot">
+      <slot name="foot" />
+      <a
+        :href="settingsLink"
+        class="nav-rail-item"
+        :class="{ active: route.path === PATH.settings }"
+        data-testid="rail-settings"
+        @click="openSettings"
+      >
+        <IonIcon :icon="settingsOutline" />
+        <IonLabel>{{ t('settings.title') }}</IonLabel>
+      </a>
+    </div>
   </nav>
 </template>
 
@@ -109,5 +149,55 @@ function go(href: string, event: MouseEvent): void {
   .nav-rail {
     display: flex;
   }
+}
+
+/* ADR-114: the wide frame's sidebar — the wordmark on top, the anchors labelled in a row, the frame's controls at the foot. */
+.nav-rail.wide {
+  width: var(--jp-sidebar-w);
+  flex: none;
+  padding: 18px 14px;
+  gap: 4px;
+  background: var(--jp-surface-sunken);
+}
+
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 22px;
+  color: var(--ct-text);
+  text-decoration: none;
+}
+
+.rail-wordmark {
+  font-family: var(--jp-font-ui);
+  font-weight: var(--jp-weight-bold);
+  font-size: var(--jp-text-lg);
+  letter-spacing: var(--jp-tracking-tight);
+}
+
+.rail-dot {
+  font-style: normal;
+  color: var(--jp-brand);
+}
+
+.nav-rail.wide .nav-rail-item {
+  flex-direction: row;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.nav-rail.wide .nav-rail-item ion-label {
+  font-size: var(--jp-text-md);
+  font-weight: var(--jp-weight-semibold);
+}
+
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin-top: auto;
 }
 </style>

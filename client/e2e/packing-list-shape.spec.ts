@@ -433,7 +433,7 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
   test('E2E-M4-71: one content measure, the screens the reader steps to keep it, and the bar cluster ends where it does', async ({
     page,
   }) => {
-    const VIEWPORT = 1280
+    const VIEWPORT = 1100
     await page.setViewportSize({ width: VIEWPORT, height: 900 })
     await createTripViaWizard(page, M4_TRIP)
     await quickAddRows(page, ['Zelt'])
@@ -493,27 +493,24 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     // in the ⋮ and the sync glyph hidden (ADR-111). The ⋮ is the cluster's last glyph. Measured with the
     // detail pane shut and open, because the pane re-centres the column
     // (ADR-064) and a cluster pinned to one computed offset would pass the
-    // first and stand over the pane in the second — which is what today's
-    // bar does at 1280, 410 px past the column.
+    // first and stand over the pane in the second. Only in the rail band:
+    // from 1200 px the bar is not drawn and its cluster is in the head (ADR-114).
     const rightEdge = (locator: Locator) =>
       locator.evaluate((el) => Math.round(el.getBoundingClientRect().right))
     const columnRight = () => rightEdge(page.locator('.app-content'))
     const clusterRight = () => rightEdge(page.getByTestId('header-overflow'))
-    for (const width of [VIEWPORT, 1920]) {
-      await page.setViewportSize({ width, height: 900 })
-      const shut = await columnRight()
-      await expect.poll(clusterRight).toBe(shut)
+    const shut = await columnRight()
+    await expect.poll(clusterRight).toBe(shut)
 
-      await visible(page).getByTestId('m4-row-Zelt').click()
-      await expect(page.getByTestId('m5-sheet')).toBeVisible()
-      const open = await columnRight()
-      // The pane moved the column — without it the equality below is the
-      // first one again.
-      expect(open).toBeLessThan(shut)
-      await expect.poll(clusterRight).toBe(open)
-      await page.getByTestId('m5-close').click()
-      await expect(page.getByTestId('m5-sheet')).toHaveCount(0)
-    }
+    await visible(page).getByTestId('m4-row-Zelt').click()
+    await expect(page.getByTestId('m5-sheet')).toBeVisible()
+    const open = await columnRight()
+    // The pane moved the column — without it the equality below is the
+    // first one again.
+    expect(open).toBeLessThan(shut)
+    await expect.poll(clusterRight).toBe(open)
+    await page.getByTestId('m5-close').click()
+    await expect(page.getByTestId('m5-sheet')).toHaveCount(0)
   })
   /*
    * E2E-M4-72 (FR-21.19): the lead column is one thing wide, on every kind

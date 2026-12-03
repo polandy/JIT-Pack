@@ -284,9 +284,22 @@ These patterns apply to every screen and are specified once.
   in the unused gutter instead of at the screen edge. Between 600 px and the app's one other breakpoint (900 px, G-9's
   own rail switch) `--jp-measure` is redefined to `92vw` — a real gutter rather than a near-miss, ~30 px a side on an
   iPad mini's 744 px — and 600 px again outside that band, both below it (already inert) and above it (E2E-M4-71 checks
-  a 1280 px window keeps its column capped well under the window, which a single `clamp()` cannot do past 900 px without
+  a 1100 px window keeps its column capped well under the window, which a single `clamp()` cannot do past 900 px without
   staying pinned there for every wider desktop window too — `vw` only rises with the viewport). The revisit trigger is a
   screen whose content is genuinely a page of prose or a wide table; a census rendering every screen found none.
+* **The wide frame (≥ 1200 px, ADR-114).** From 1200 px the 80 px rail becomes a **232 px labelled sidebar**
+  (`--jp-sidebar-w`): the wordmark at its top (a link to M1), the four anchors as rows with their words, and at its foot
+  the G-2 sync indicator and *Einstellungen*, which carries the gear's back-target origin. **The bar is not drawn:** its
+  parts join the page head, one grid in the content column — `‹ Zurück` as a crumb above the name, the name and its meta
+  line on the left, the page's G-12 actions on the name's right as **labelled pill buttons** (the ⋮ keeps what the cap
+  sends there), and a trip's view tiles in **one row** under both. An action the page registers as `primary` is the
+  filled button at the end of that row, and the page's FAB is not drawn (M2's *Neue Reise*, M4's *Hinzufügen*; the
+  other screens keep their FAB for now). The head does not collapse on scroll. **List screens take a wide measure**,
+  `--jp-measure-wide` — `min(100% − 64 px, 1440 px)` of the room beside the sidebar and any open pane: M2
+  (`meta.wideMeasure`) and every trip view (`meta.tripView`, so the views stay one width, ADR-111). Settings, forms
+  and every other screen keep `--jp-measure`, so FR-21.26's one measure holds below 1200 px and per kind of screen
+  above it. Between 900 and 1199 px the rail, the bar and the 600 px column stay exactly as above (E2E-G9-23,
+  E2E-G9-24).
 * **G-10 (Trip Presence & Group Sync):** Distinct from G-2, which reflects only *your own* device's connection state,
   this pattern shows who else is currently on the same trip and whether the *group* is caught up. It lives in the
   trip-level header (M4's sticky header, not the global app header of G-9), since presence is meaningless outside a
@@ -396,7 +409,8 @@ These patterns apply to every screen and are specified once.
   * **Placement — the app bar, over the column's right edge.** On any screen reached with the back chevron (M4, M6, …)
     the cluster occupies the app bar's right side: beside the sync glyph and the gear on a phone, and from 900 px up
     ending where the content column ends, so on a 1920 px window it is not 530 px from the list it acts on
-    (G-9, ADR-050). E2E-M4-71 measures it at 1280 and 1920 px, with and without M5's pane. The gear stays on every
+    (G-9, ADR-050). E2E-M4-71 measures it at 1100 px, with and without M5's pane; from 1200 px the bar is not drawn
+    and the cluster stands labelled beside the page's name (ADR-114). The gear stays on every
     screen except M17 itself, because G-9's "back returns to where the gear was tapped" only works if the gear can be
     tapped anywhere. The cost — M4's bar carrying the cluster
     *and* the gear — is a known crowding finding (UX-13) and is decided there, not here. A tab root shows the magnifier

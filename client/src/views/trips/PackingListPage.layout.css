@@ -1,0 +1,84 @@
+/* M4's scroll container and its columns: the scrollbar, the FAB's clearance and ADR-114's wide layout. */
+/* The header line collapses by giving up its own height in the scrolled
+   content, and the browser answers that with a scroll-anchoring adjustment
+   of the same size. Read back through @ion-scroll it is an upward scroll,
+   which re-opens the line, which grows the content again — the line then
+   flips open and shut for as long as anyone watches. Anchoring is off here
+   because this list has one thing above the rows and it is the element that
+   moves. */
+ion-content.pack-content::part(scroll) {
+  overflow-anchor: none;
+  /* The measure column (surfaces.css) does not span the full viewport on a
+     tablet, so the browser's default scrollbar would render at the true
+     screen edge, disconnected from the content it scrolls. A thin,
+     token-coloured bar reads as this list's own control
+     instead of a stray line in the gutter. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--ct-overlay1) transparent;
+}
+
+ion-content.pack-content::part(scroll)::-webkit-scrollbar {
+  width: 6px;
+}
+
+ion-content.pack-content::part(scroll)::-webkit-scrollbar-thumb {
+  background: var(--ct-overlay1);
+  border-radius: var(--jp-r-pill);
+}
+
+/* FR-25.11h: nothing may sit permanently under the FAB. The list has to be
+   able to scroll clear of its whole footprint, or the last row's right edge
+   — where the packer avatar lives — is both unreadable and untappable. */
+.pack-content {
+  --padding-bottom: var(--jp-fab-clear);
+}
+
+/* Box-less below the wide frame: every child keeps the scroll container as its parent. */
+.pack-aside,
+.pack-main {
+  display: contents;
+}
+
+/* ADR-114: summary left, list right; the wrappers are the scroll part's grid items, its slot being box-less. */
+@media (min-width: 1200px) {
+  ion-content.pack-content::part(scroll) {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 16px;
+  }
+
+  .pack-aside {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+  }
+
+  .pack-main {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1600px) {
+  ion-content.pack-content::part(scroll) {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+
+  .pack-groups.flow-two {
+    columns: 2;
+    column-gap: 16px;
+  }
+
+  .pack-groups.flow-two :deep(.group-head) {
+    break-after: avoid;
+  }
+
+  .pack-groups.flow-two :deep(.group-card) {
+    break-inside: avoid;
+  }
+}

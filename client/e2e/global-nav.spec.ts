@@ -39,7 +39,7 @@ import { openListComposer } from './helpers/composer'
 
 const TRIP = { name: 'Samedan Sommer', endDate: '2026-12-31' }
 
-const DESKTOP = { width: 1280, height: 900 }
+const DESKTOP = { width: 1100, height: 900 }
 const MOBILE = { width: 400, height: 860 }
 const TABLET = { width: 744, height: 1133 } // iPad mini portrait, logical points
 
@@ -1271,7 +1271,7 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
    * reads `vv0.10.0-…` on every build, the shipped image included.
    */
   test('E2E-G9-21: the build is named in the About block, not in the bar', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     await page.goto(PATH.trips)
     // On a tab root at desktop width, where the wordmark stands: the logo
     // says the wordmark and nothing after it — no build beside it.

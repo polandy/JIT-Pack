@@ -43,6 +43,8 @@ export interface HeaderAction {
    * unmarked action is always a glyph.
    */
   overflow?: boolean
+  /** G-9, ADR-114: the screen's main action, a labelled button in the wide head; the page's FAB carries it below. */
+  primary?: boolean
 }
 
 const actions = reactive(new Map<string, HeaderAction[]>())

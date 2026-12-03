@@ -80,7 +80,7 @@ import { useContextSearch } from '@/composables/useContextSearch'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { usePackingFilter } from '@/composables/usePackingFilter'
-import { useDesktopLayout } from '@/composables/shared/useDesktopLayout'
+import { useDesktopLayout, useWideLayout } from '@/composables/shared/useDesktopLayout'
 import { buildPackingView } from '@/domain/packingView'
 import { t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
@@ -277,6 +277,7 @@ function openItem(itemId: string) {
 
 /** G-9: the detail as a bottom sheet, or as a side panel beside the list. */
 const isDesktop = useDesktopLayout()
+const wide = useWideLayout()
 
 // --- Who is working here (FR-4.9) ---------------------------------------
 // The roster on M1 lists people by the trip they have *open*, which is not the
@@ -380,6 +381,14 @@ setHeaderActions(() => {
   // would be two doors into a room you are standing in. Search, filter and
   // fold stay: they are why the pass is a mode of M4 at all.
   if (closingPass.value) return items
+  // G-9, ADR-114: the FAB's action, a labelled button in the wide head.
+  items.push({
+    id: 'm4-add',
+    icon: addOutline,
+    label: t('common.add'),
+    primary: true,
+    onClick: openQuickAdd,
+  })
   // What is left behind the ⋮ is packing's own: the
   // trip's properties and its lifecycle steps change the whole trip, so they
   // are M2's — the trip's row and hero — and the bar here does not repeat
@@ -470,269 +479,284 @@ setHeaderTitle(
         <IonRefresherContent />
       </IonRefresher>
 
-      <PackingHeadline
-        :trip-id="tripId"
-        :kpis="kpis"
-        :loaded="rowsLoaded"
-        :collapsed="headCollapsed"
-        :tasks="tasks.windowTasks.value"
-        :task-state="tasks.state.value"
-        :task-line="tasks.line.value"
-        :presence-users="presenceUsers"
-        :member-profiles="memberProfiles"
-        :is-desktop="isDesktop"
-        @reveal-tasks="revealTripTasks"
-      >
-        <!-- FR-25.11k: the field exists only while it is being used, and
+      <!-- ADR-114: the summary column from 1200px; below, a box-less wrapper, so the line under the tiles stays sticky. -->
+      <div class="pack-aside">
+        <PackingHeadline
+          :trip-id="tripId"
+          :kpis="kpis"
+          :loaded="rowsLoaded"
+          :collapsed="headCollapsed"
+          :tasks="tasks.windowTasks.value"
+          :task-state="tasks.state.value"
+          :task-line="tasks.line.value"
+          :presence-users="presenceUsers"
+          :member-profiles="memberProfiles"
+          :is-desktop="isDesktop"
+          @reveal-tasks="revealTripTasks"
+        >
+          <!-- FR-25.11k: the field exists only while it is being used, and
              opens in the sticky band under the switcher (G-12). -->
-        <template v-if="searchOpen || search" #search>
-          <SearchRow
-            v-model="search"
-            testid="m4-search-input"
-            :placeholder="t('packing.searchPlaceholder')"
-            @close="toggleSearch"
-          />
-        </template>
-      </PackingHeadline>
+          <template v-if="(searchOpen || search) && !wide" #search>
+            <SearchRow
+              v-model="search"
+              testid="m4-search-input"
+              :placeholder="t('packing.searchPlaceholder')"
+              @close="toggleSearch"
+            />
+          </template>
+        </PackingHeadline>
 
-      <ClosingPassBanner
-        v-if="closingPass"
-        @finish="closing.onFinishClosingPass"
-        @cancel="closing.onCancelClosingPass"
-      />
+        <ClosingPassBanner
+          v-if="closingPass"
+          @finish="closing.onFinishClosingPass"
+          @cancel="closing.onCancelClosingPass"
+        />
 
-      <!-- FR-25.29: who the trip is for, and how far each of them is. Below
+        <!-- FR-25.29: who the trip is for, and how far each of them is. Below
            the sticky line rather than in it, so it scrolls away with the list
            instead of holding a second band of the screen for the whole visit.
            Waits for the partition like the figure above it (ADR-033). -->
-      <TravelerProgressStrip
-        v-if="rowsLoaded && !closingPass && showsTravelerProgress(travelers)"
-        :progress="travelerShares"
-        :selected="facets.person"
-        @select="selectTraveler"
-      />
+        <TravelerProgressStrip
+          v-if="rowsLoaded && !closingPass && showsTravelerProgress(travelers)"
+          :progress="travelerShares"
+          :selected="facets.person"
+          @select="selectTraveler"
+        />
 
-      <!-- FR-7.4: the trip's tasks. Above the list, because at its foot
+        <!-- FR-7.4: the trip's tasks. Above the list, because at its foot
            they went unseen. Always present, because the section is where the
            first one is found — but only once the partition is here
            (ADR-033): before that it would read „folded" and then spring open
            under a tap that was meant to open it, which closes it again. -->
-      <TripTasksSection
-        v-if="rowsLoaded && !closingPass"
-        ref="tasksSection"
-        v-model:fold="tasks.fold.value"
-        :trip-id="tripId"
-        :tasks="tasks.windowTasks.value"
-        :state="tasks.state.value"
-        :line="tasks.line.value"
-        :assignable="core.ownTaskAssignees.value.length > 1"
-        :name-of="nameOf"
-        :today="orchestrator.today()"
-        @assign="tasks.acts.assign"
-        @toggle="tasks.acts.toggle"
-        @remove="tasks.acts.remove"
-        @open="tasks.open"
-      />
-      <!-- FR-25.11a: an active filter is never invisible — every value is a
+        <TripTasksSection
+          v-if="rowsLoaded && !closingPass"
+          ref="tasksSection"
+          v-model:fold="tasks.fold.value"
+          :trip-id="tripId"
+          :tasks="tasks.windowTasks.value"
+          :state="tasks.state.value"
+          :line="tasks.line.value"
+          :assignable="core.ownTaskAssignees.value.length > 1"
+          :name-of="nameOf"
+          :today="orchestrator.today()"
+          @assign="tasks.acts.assign"
+          @toggle="tasks.acts.toggle"
+          @remove="tasks.acts.remove"
+          @open="tasks.open"
+        />
+      </div>
+      <!-- ADR-114: the list's column from 1200px; the search opens over it there rather than in the summary. -->
+      <div class="pack-main">
+        <SearchRow
+          v-if="(searchOpen || search) && wide"
+          v-model="search"
+          testid="m4-search-input"
+          :placeholder="t('packing.searchPlaceholder')"
+          @close="toggleSearch"
+        />
+        <!-- FR-25.11a: an active filter is never invisible — every value is a
            removable chip. With none set the row states the grouping instead,
            which is the other thing arranging the list. -->
-      <div class="filter-bar" data-testid="m4-filter-bar">
-        <template v-if="activeChips.length > 0">
-          <button
-            v-for="chip in activeChips"
-            :key="`${chip.key}:${chip.value}`"
-            class="chip"
-            :data-testid="`m4-chip-${chip.key}-${chip.value}`"
-            @click="toggleValue(chip.key, chip.value)"
-          >
-            <b>{{ chip.facetLabel }}</b> {{ chip.label }} <span class="x">×</span>
-          </button>
-          <button class="chip-reset" data-testid="m4-chip-reset" @click="reset">
-            {{ t('filter.reset') }}
-          </button>
-        </template>
-        <span v-else class="grouped-by">
-          {{ t('filter.groupedBy', { axis: t(`group.${groupBy}` as const) }) }}
-        </span>
-      </div>
+        <div class="filter-bar" data-testid="m4-filter-bar">
+          <template v-if="activeChips.length > 0">
+            <button
+              v-for="chip in activeChips"
+              :key="`${chip.key}:${chip.value}`"
+              class="chip"
+              :data-testid="`m4-chip-${chip.key}-${chip.value}`"
+              @click="toggleValue(chip.key, chip.value)"
+            >
+              <b>{{ chip.facetLabel }}</b> {{ chip.label }} <span class="x">×</span>
+            </button>
+            <button class="chip-reset" data-testid="m4-chip-reset" @click="reset">
+              {{ t('filter.reset') }}
+            </button>
+          </template>
+          <span v-else class="grouped-by">
+            {{ t('filter.groupedBy', { axis: t(`group.${groupBy}` as const) }) }}
+          </span>
+        </div>
 
-      <!-- FR-27.4: the groups changed, and the trip is asked before it moves.
+        <!-- FR-27.4: the groups changed, and the trip is asked before it moves.
            Above the list because it is about the list, and answered here
            because the trip is where the consequence lands. -->
-      <GroupChangesProposal
-        v-if="groupProposal"
-        :plan="groupProposal"
-        @apply="applyGroupChanges"
-        @decline="declineGroupChanges"
-      />
+        <GroupChangesProposal
+          v-if="groupProposal"
+          :plan="groupProposal"
+          @apply="applyGroupChanges"
+          @decline="declineGroupChanges"
+        />
 
-      <!-- FR-5.10: a finished list says so, and says when. Not during the
+        <!-- FR-5.10: a finished list says so, and says when. Not during the
            closing pass, which is a posture of its own asking one question. -->
-      <PackingClosedCard
-        v-if="packingClosed && !closingPass && trip?.packing_closed_at"
-        :at="trip.packing_closed_at"
-        :skipped="closing.skippedCount.value"
-        :now="orchestrator.now()"
-        @reopen="closing.onReopen"
-      />
+        <PackingClosedCard
+          v-if="packingClosed && !closingPass && trip?.packing_closed_at"
+          :at="trip.packing_closed_at"
+          :skipped="closing.skippedCount.value"
+          :now="orchestrator.now()"
+          @reopen="closing.onReopen"
+        />
 
-      <ArchivedTripCard
-        v-if="trip?.status === TRIP_STATUS_ARCHIVED"
-        :trip-id="tripId"
-        :proposal-names="closingProposals.map((proposal) => proposal.itemName)"
-      />
+        <ArchivedTripCard
+          v-if="trip?.status === TRIP_STATUS_ARCHIVED"
+          :trip-id="tripId"
+          :proposal-names="closingProposals.map((proposal) => proposal.itemName)"
+        />
 
-      <ForgottenRadarCard v-if="radar" v-bind="radar" @add="onRadarAdd" @hide="onRadarHide" />
+        <ForgottenRadarCard v-if="radar" v-bind="radar" @add="onRadarAdd" @hide="onRadarHide" />
 
-      <QuickAddItem
-        v-if="!closingPass"
-        ref="quickAdd"
-        :is-active="active"
-        :adds-packed="packingClosed"
-        :offer-forgotten="packingClosed"
-        :show-trigger="false"
-        :offer-groups="true"
-        :scope="browse.scope.value"
-        @add="browse.onQuickAdd"
-        @add-group="browse.onAddGroup"
-        @browse="browse.onBrowse"
-      />
+        <QuickAddItem
+          v-if="!closingPass"
+          ref="quickAdd"
+          :is-active="active"
+          :adds-packed="packingClosed"
+          :offer-forgotten="packingClosed"
+          :show-trigger="false"
+          :offer-groups="true"
+          :scope="browse.scope.value"
+          @add="browse.onQuickAdd"
+          @add-group="browse.onAddGroup"
+          @browse="browse.onBrowse"
+        />
 
-      <PackingGroupList
-        v-if="view.groups.length > 0"
-        :trip-id="tripId"
-        :groups="view.groups"
-        :member-profiles="memberProfiles"
-        :closing-pass="closingPass"
-        :facts="facts"
-        :for-whom="forWhom"
-        :row-hold="menus.hold"
-        :cluster-hold="menus.clusterHold"
-        @toggle-group="toggleGroup"
-        @toggle-cluster="toggleCluster"
-        @cluster-menu="menus.openClusterMenu"
-        @row-menu="menus.openRowMenu"
-        @toggle-for-whom="forWhom.toggle"
-        @assign="acts.onAssignRow"
-        @open="openItem"
-        @verdict="openVerdict"
-        @edit-quantity="quantity.open"
-        @increment="acts.onIncrement"
-        @decrement="acts.onDecrement"
-        @complete="acts.onComplete"
-        @zero="acts.onZero"
-        @toggle="acts.onToggle"
-      />
+        <PackingGroupList
+          v-if="view.groups.length > 0"
+          class="pack-groups"
+          :class="{ 'flow-two': !openItemId }"
+          :trip-id="tripId"
+          :groups="view.groups"
+          :member-profiles="memberProfiles"
+          :closing-pass="closingPass"
+          :facts="facts"
+          :for-whom="forWhom"
+          :row-hold="menus.hold"
+          :cluster-hold="menus.clusterHold"
+          @toggle-group="toggleGroup"
+          @toggle-cluster="toggleCluster"
+          @cluster-menu="menus.openClusterMenu"
+          @row-menu="menus.openRowMenu"
+          @toggle-for-whom="forWhom.toggle"
+          @assign="acts.onAssignRow"
+          @open="openItem"
+          @verdict="openVerdict"
+          @edit-quantity="quantity.open"
+          @increment="acts.onIncrement"
+          @decrement="acts.onDecrement"
+          @complete="acts.onComplete"
+          @zero="acts.onZero"
+          @toggle="acts.onToggle"
+        />
 
-      <!-- An empty list means one of *three* things, and conflating them is how a packing app tells
+        <!-- An empty list means one of *three* things, and conflating them is how a packing app tells
            someone they are finished when they are not. The first is not a state of the list at all:
            until the partition is here there is nothing to be narrowed, empty or done (ADR-033). -->
-      <EmptyState
-        v-else-if="!rowsLoaded"
-        :title="t('packing.listUnknown')"
-        testid="m4-list-loading"
-      />
+        <EmptyState
+          v-else-if="!rowsLoaded"
+          :title="t('packing.listUnknown')"
+          testid="m4-list-loading"
+        />
 
-      <EmptyState
-        v-else-if="view.narrowed"
-        :title="onlyOthersHidden ? t('packing.emptyOthersHead') : t('packing.noMatches')"
-        :hint="emptyReason"
-        testid="packing-empty"
-      >
-        <IonButton size="small" fill="outline" data-testid="m4-reset" @click="resetNarrowing">
-          {{
-            onlyOthersHidden
-              ? t('packing.emptyOthersAction')
-              : search.trim() && view.activeFacetCount === 0
-                ? t('packing.resetSearch')
-                : t('packing.resetAll')
-          }}
-        </IonButton>
-      </EmptyState>
+        <EmptyState
+          v-else-if="view.narrowed"
+          :title="onlyOthersHidden ? t('packing.emptyOthersHead') : t('packing.noMatches')"
+          :hint="emptyReason"
+          testid="packing-empty"
+        >
+          <IonButton size="small" fill="outline" data-testid="m4-reset" @click="resetNarrowing">
+            {{
+              onlyOthersHidden
+                ? t('packing.emptyOthersAction')
+                : search.trim() && view.activeFacetCount === 0
+                  ? t('packing.resetSearch')
+                  : t('packing.resetAll')
+            }}
+          </IonButton>
+        </EmptyState>
 
-      <EmptyState
-        v-else-if="allItems.length === 0"
-        :icon="bagHandleOutline"
-        :title="t('packing.empty')"
-        :hint="t('packing.emptyHint')"
-        testid="packing-empty"
-      />
+        <EmptyState
+          v-else-if="allItems.length === 0"
+          :icon="bagHandleOutline"
+          :title="t('packing.empty')"
+          :hint="t('packing.emptyHint')"
+          testid="packing-empty"
+        />
 
-      <EmptyState
-        v-else
-        :title="t('packing.allDone')"
-        :hint="t('packing.allDoneHint')"
-        testid="packing-empty"
-      >
-        <!-- FR-5.10: the step, offered where the moment is. In the state the
+        <EmptyState
+          v-else
+          :title="t('packing.allDone')"
+          :hint="t('packing.allDoneHint')"
+          testid="packing-empty"
+        >
+          <!-- FR-5.10: the step, offered where the moment is. In the state the
              list already shows when the last row goes in — so nothing new
              enters the flow and nothing moves under the finger that packed
              it (ADR-060). The sheet is one deliberate tap away. -->
-        <IonButton
-          v-if="closing.promptUp.value && !packingClosed && !closingPass"
-          size="small"
-          data-testid="m4-close-prompt"
-          @click="closing.onOpenFromPrompt"
-        >
-          <IonIcon slot="start" :icon="checkmarkDoneOutline" />
-          {{ t('packing.closeAction') }}
-        </IonButton>
-      </EmptyState>
+          <IonButton
+            v-if="closing.promptUp.value && !packingClosed && !closingPass"
+            size="small"
+            data-testid="m4-close-prompt"
+            @click="closing.onOpenFromPrompt"
+          >
+            <IonIcon slot="start" :icon="checkmarkDoneOutline" />
+            {{ t('packing.closeAction') }}
+          </IonButton>
+        </EmptyState>
 
-      <!-- FR-9.6: outside the list-state chain above, so it shows under
+        <!-- FR-9.6: outside the list-state chain above, so it shows under
            whichever state that chain lands on. -->
-      <PassForgottenRow v-if="closingPass" :trip-id="tripId" :active="active" />
+        <PassForgottenRow v-if="closingPass" :trip-id="tripId" :active="active" />
 
-      <!-- The bars run in the order the rows do: the two
+        <!-- The bars run in the order the rows do: the two
            whose rows still ask for something first — packed on departure day
            (FR-25.27), then in somebody else's hands (FR-25.20) — and last the
            one whose rows ask for nothing. Hidden only on request, and never
            silently: this bar is what keeps „alles erledigt" from covering rows
            nobody has touched. -->
-      <!-- Like the Erledigte bar, absent while a term is typed: the search
+        <!-- Like the Erledigte bar, absent while a term is typed: the search
            already shows its late-packer matches (FR-25.32). -->
-      <RevealBar
-        v-if="view.lateCount > 0 && !searching"
-        :open="showLate"
-        :label="
-          showLate
-            ? t('packing.lateShown', { n: view.lateCount })
-            : t('packing.lateHidden', { n: view.lateCount })
-        "
-        testid="m4-late-bar"
-        @toggle="showLate = !showLate"
-      />
-      <RevealBar
-        v-if="view.hiddenOtherCount > 0 || showOthers"
-        :open="showOthers"
-        :label="
-          showOthers
-            ? t('packing.othersShown', {
-                n: view.hiddenOtherCount,
-                who: view.hiddenOtherNames.join(' · '),
-              })
-            : t('packing.othersHidden', {
-                n: view.hiddenOtherCount,
-                who: view.hiddenOtherNames.join(' · '),
-              })
-        "
-        testid="m4-others-bar"
-        @toggle="showOthers = !showOthers"
-      />
-      <!-- FR-25.2: state the count, one tap to reveal. Not while a term is typed:
+        <RevealBar
+          v-if="view.lateCount > 0 && !searching"
+          :open="showLate"
+          :label="
+            showLate
+              ? t('packing.lateShown', { n: view.lateCount })
+              : t('packing.lateHidden', { n: view.lateCount })
+          "
+          testid="m4-late-bar"
+          @toggle="showLate = !showLate"
+        />
+        <RevealBar
+          v-if="view.hiddenOtherCount > 0 || showOthers"
+          :open="showOthers"
+          :label="
+            showOthers
+              ? t('packing.othersShown', {
+                  n: view.hiddenOtherCount,
+                  who: view.hiddenOtherNames.join(' · '),
+                })
+              : t('packing.othersHidden', {
+                  n: view.hiddenOtherCount,
+                  who: view.hiddenOtherNames.join(' · '),
+                })
+          "
+          testid="m4-others-bar"
+          @toggle="showOthers = !showOthers"
+        />
+        <!-- FR-25.2: state the count, one tap to reveal. Not while a term is typed:
            the search already shows its packed matches (FR-25.32), so the offer
            would sit beside a packed row that is on screen. -->
-      <RevealBar
-        v-if="view.doneCount > 0 && !closingPass && !searching"
-        :open="showDone"
-        :label="
-          showDone
-            ? t('packing.hideDone', { n: view.doneCount })
-            : t('packing.showDone', { n: view.doneCount })
-        "
-        testid="m4-done-bar"
-        @toggle="showDone = !showDone"
-      />
+        <RevealBar
+          v-if="view.doneCount > 0 && !closingPass && !searching"
+          :open="showDone"
+          :label="
+            showDone
+              ? t('packing.hideDone', { n: view.doneCount })
+              : t('packing.showDone', { n: view.doneCount })
+          "
+          testid="m4-done-bar"
+          @toggle="showDone = !showDone"
+        />
+      </div>
       <PackNoteSlot slot="fixed" :core />
 
       <!-- FR-25.13a: the ＋ opens *and focuses* the quick-add — without focus, a second tap
@@ -740,7 +764,7 @@ setHeaderTitle(
            FR-25.2's undo is the one control the FAB must never sit on (FR-25.11h, one layer up). -->
       <IonFab :id="FAB_ANCHOR.m4" slot="fixed" vertical="bottom" horizontal="end">
         <IonFabButton
-          v-if="!quickAddExpanded && !closingPass"
+          v-if="!quickAddExpanded && !closingPass && !wide"
           data-testid="m4-fab"
           :aria-label="t('common.add')"
           @click="openQuickAdd"
@@ -890,40 +914,6 @@ setHeaderTitle(
 </template>
 
 <style scoped>
-/* The header line collapses by giving up its own height in the scrolled
-   content, and the browser answers that with a scroll-anchoring adjustment
-   of the same size. Read back through @ion-scroll it is an upward scroll,
-   which re-opens the line, which grows the content again — the line then
-   flips open and shut for as long as anyone watches. Anchoring is off here
-   because this list has one thing above the rows and it is the element that
-   moves. */
-ion-content.pack-content::part(scroll) {
-  overflow-anchor: none;
-  /* The measure column (surfaces.css) does not span the full viewport on a
-     tablet, so the browser's default scrollbar would render at the true
-     screen edge, disconnected from the content it scrolls. A thin,
-     token-coloured bar reads as this list's own control
-     instead of a stray line in the gutter. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--ct-overlay1) transparent;
-}
-
-ion-content.pack-content::part(scroll)::-webkit-scrollbar {
-  width: 6px;
-}
-
-ion-content.pack-content::part(scroll)::-webkit-scrollbar-thumb {
-  background: var(--ct-overlay1);
-  border-radius: var(--jp-r-pill);
-}
-
-/* FR-25.11h: nothing may sit permanently under the FAB. The list has to be
-   able to scroll clear of its whole footprint, or the last row's right edge
-   — where the packer avatar lives — is both unreadable and untappable. */
-.pack-content {
-  --padding-bottom: var(--jp-fab-clear);
-}
-
 /* --- Filter chip row -------------------------------------------------- */
 .filter-bar {
   display: flex;
@@ -968,3 +958,5 @@ ion-content.pack-content::part(scroll)::-webkit-scrollbar-thumb {
   font-size: var(--jp-text-xs);
 }
 </style>
+
+<style scoped src="./PackingListPage.layout.css"></style>

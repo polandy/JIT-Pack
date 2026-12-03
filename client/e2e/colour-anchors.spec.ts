@@ -17,7 +17,7 @@ import type { Locator, Page } from '@playwright/test'
 
 /** G-9's breakpoint: below it the tab bar carries the anchors, above it the rail. */
 const MOBILE = { width: 390, height: 844 }
-const DESKTOP = { width: 1280, height: 900 }
+const DESKTOP = { width: 1100, height: 900 }
 
 /** A computed property of an element, as the browser resolved it. */
 function computed(el: Locator, prop: string) {

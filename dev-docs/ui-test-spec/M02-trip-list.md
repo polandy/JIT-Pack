@@ -55,6 +55,10 @@
   (mutation-proved: replacing `heroTripOf` with the head of the screen's list turns the case red naming Kreta). The
   export and the menu are the clauses that carry the lift: a card without the row's actions is the cost FR-21.13
   deferred the card over.
+* **E2E-M2-37** `local` (ADR-114) — **implemented** (`e2e/desktop-wide.spec.ts`): at 1280 px with a planned and an
+  archived trip, M2 draws no segment and stacks the *Geplant* and *Archiviert* sections, each headed with its count, an
+  empty *Aktiv* left out; the planned trips sit side by side in one grid row, and *Neue Reise* is the head's filled
+  button (no `trips-new` FAB), clicked into M3. At 1100 px the segments are back.
 * **E2E-M2-35** `local` (FR-21.15, UX-06): on its third of fifteen days the hero states the phase word and the day
   counter **as M1 renders them**, the name as wide as the card's date line and the counter under it — read off M1's hero
   in the same run, not off a constant both could drift from — and carries no button at all (the card is on screen first,
