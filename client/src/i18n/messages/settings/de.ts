@@ -125,6 +125,8 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   'settings.logoutConfirmTitle': 'Abmelden?',
   'settings.logoutConfirmBody':
     'Dieses Gerät kehrt zur Anmeldung zurück. Es wird nichts gelöscht, und noch nicht gesendete Änderungen bleiben bis zur nächsten Anmeldung auf dem Gerät.',
+  'settings.logoutConfirmPending':
+    '{n} Änderung auf diesem Gerät ist noch nicht gesendet. Sie wird gesendet, wenn sich dieser Account wieder anmeldet; meldet sich hier ein anderer Account an, wird sie stattdessen beiseitegelegt. | {n} Änderungen auf diesem Gerät sind noch nicht gesendet. Sie werden gesendet, wenn sich dieser Account wieder anmeldet; meldet sich hier ein anderer Account an, werden sie stattdessen beiseitegelegt.',
   'settings.resetConnection': 'Verbindung zurücksetzen',
   'settings.resetConnectionHint':
     'Vergisst die Sitzung und die Serveradresse und fragt beim nächsten Start erneut. Dafür gedacht, wenn die App ihre Instanz nicht erreicht.',

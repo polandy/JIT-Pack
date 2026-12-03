@@ -29,7 +29,18 @@ export const REJECTION_REASON = Object.freeze({
 /** One of the reasons above. */
 export type RejectionReason = (typeof REJECTION_REASON)[keyof typeof REJECTION_REASON]
 
-const REASON_KEYS: Record<RejectionReason, MessageKey> = {
+/**
+ * The reasons this device parks a mutation itself, without asking the server
+ * (C2). Kept apart from the server's closed set, which is a wire contract.
+ */
+export const PARK_REASON = Object.freeze({
+  otherAccount: 'other_account',
+} as const)
+
+/** One of the device's own reasons. */
+export type ParkReason = (typeof PARK_REASON)[keyof typeof PARK_REASON]
+
+const REASON_KEYS: Record<RejectionReason | ParkReason, MessageKey> = {
   [REJECTION_REASON.notAuthorized]: 'sync.detail.rejected.notAuthorized',
   [REJECTION_REASON.outOfScope]: 'sync.detail.rejected.outOfScope',
   [REJECTION_REASON.stillReferenced]: 'sync.detail.rejected.stillReferenced',
@@ -39,6 +50,7 @@ const REASON_KEYS: Record<RejectionReason, MessageKey> = {
   [REJECTION_REASON.clockAhead]: 'sync.detail.rejected.clockAhead',
   [REJECTION_REASON.rowDeleted]: 'sync.detail.rejected.rowDeleted',
   [REJECTION_REASON.notATripMember]: 'sync.detail.rejected.notATripMember',
+  [PARK_REASON.otherAccount]: 'sync.detail.rejected.otherAccount',
 }
 
 /**
@@ -47,7 +59,7 @@ const REASON_KEYS: Record<RejectionReason, MessageKey> = {
  */
 export function rejectionReasonKey(reason: string | null | undefined): MessageKey | null {
   if (!reason) return null
-  return REASON_KEYS[reason as RejectionReason] ?? null
+  return REASON_KEYS[reason as RejectionReason | ParkReason] ?? null
 }
 
 /**

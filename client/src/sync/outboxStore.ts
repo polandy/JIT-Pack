@@ -82,10 +82,21 @@ const defaultStartTimer = (ms: number, fn: () => void): (() => void) => {
   return () => clearTimeout(handle)
 }
 
+/**
+ * The instance and account a mutation was made under (C2). `subject` is the
+ * access token's `sub`, null where there is no session (Single-User Mode).
+ */
+export interface OutboxOwner {
+  origin: string
+  subject: string | null
+}
+
 /** One queued, not-yet-pushed mutation as it comes back from storage. */
 export interface PendingMutation {
   partition: PartitionKey
   mutation: Mutation
+  /** Absent on a record written before mutations were stamped. */
+  owner?: OutboxOwner
 }
 
 /** One mutation the server permanently rejected, with the reason it gave. */
@@ -106,8 +117,8 @@ export interface ParkedMutation {
 export interface OutboxStore {
   /** Every unacknowledged mutation, oldest first. */
   loadPending(): Promise<PendingMutation[]>
-  /** Adds one mutation to the tail of the queue. */
-  append(partition: PartitionKey, mutation: Mutation): Promise<void>
+  /** Adds one mutation to the tail of the queue, stamped with its owner. */
+  append(partition: PartitionKey, mutation: Mutation, owner?: OutboxOwner): Promise<void>
   /** Drops acknowledged mutations by id. Unknown ids are ignored. */
   remove(mutationIds: string[]): Promise<void>
   /** Moves a mutation out of the queue and into the parked list. */
@@ -123,6 +134,7 @@ interface PendingRecord {
   seq: number
   partition: PartitionKey
   mutation: Mutation
+  owner?: OutboxOwner
 }
 
 interface ParkedRecord extends PendingRecord {
@@ -235,7 +247,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
     return done
   }
 
-  append(partition: PartitionKey, mutation: Mutation): Promise<void> {
+  append(partition: PartitionKey, mutation: Mutation, owner?: OutboxOwner): Promise<void> {
     return this.enqueueWrite(async () => {
       const db = await this.open()
       const record: PendingRecord = {
@@ -243,6 +255,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
         seq: this.seq++,
         partition,
         mutation,
+        ...(owner && { owner }),
       }
       await runWrite(db, [PENDING], (tx) => {
         tx.objectStore(PENDING).put(record)
@@ -284,7 +297,11 @@ export class IndexedDBOutboxStore implements OutboxStore {
 
   async loadPending(): Promise<PendingMutation[]> {
     const records = await this.readAll<PendingRecord>(PENDING)
-    return records.map((r) => ({ partition: r.partition, mutation: r.mutation }))
+    return records.map((r) => ({
+      partition: r.partition,
+      mutation: r.mutation,
+      ...(r.owner && { owner: r.owner }),
+    }))
   }
 
   async loadParked(): Promise<ParkedMutation[]> {

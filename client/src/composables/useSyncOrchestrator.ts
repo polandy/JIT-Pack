@@ -289,6 +289,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         onConflicts: config.onConflicts,
         onRejections: config.onRejections,
         outboxStore: config.outboxStore,
+        owner: () => ({ origin: config.baseUrl.replace(/\/+$/, ''), subject: currentUserId() }),
       })
   const { outbox, capturePending } = backend
 

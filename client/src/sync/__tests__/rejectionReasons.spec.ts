@@ -9,7 +9,12 @@
  */
 import { describe, it, expect } from 'vitest'
 
-import { REJECTION_REASON, rejectionReasonKey, rejectionToastMessage } from '../rejectionReasons'
+import {
+  PARK_REASON,
+  REJECTION_REASON,
+  rejectionReasonKey,
+  rejectionToastMessage,
+} from '../rejectionReasons'
 import { setLocale } from '@/i18n'
 import { en } from '@/i18n/messages/en'
 import { de } from '@/i18n/messages/de'
@@ -20,6 +25,15 @@ describe('rejectionReasonKey', () => {
       const key = rejectionReasonKey(reason)
       expect(key, `no key for ${reason}`).not.toBeNull()
       // The kernel's own catalogue: sync code reads no module's words.
+      expect((en as Record<string, string>)[key!], `no en copy for ${reason}`).toBeTruthy()
+      expect((de as Record<string, string>)[key!], `no de copy for ${reason}`).toBeTruthy()
+    }
+  })
+
+  it('names a catalogue key for every reason the device parks a change for itself (C2)', () => {
+    for (const reason of Object.values(PARK_REASON)) {
+      const key = rejectionReasonKey(reason)
+      expect(key, `no key for ${reason}`).not.toBeNull()
       expect((en as Record<string, string>)[key!], `no en copy for ${reason}`).toBeTruthy()
       expect((de as Record<string, string>)[key!], `no de copy for ${reason}`).toBeTruthy()
     }

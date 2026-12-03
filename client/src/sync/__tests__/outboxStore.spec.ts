@@ -60,6 +60,17 @@ describe('IndexedDBOutboxStore', () => {
     ])
   })
 
+  it('keeps the account a mutation was made under across sessions (C2)', async () => {
+    const owner = { origin: 'https://jitpack.example.com', subject: 'user-alice' }
+    const first = new IndexedDBOutboxStore()
+    await first.append('master', mutation('m1'), owner)
+    await first.append('master', mutation('m2'))
+
+    const pending = await new IndexedDBOutboxStore().loadPending()
+
+    expect(pending.map((p) => p.owner)).toEqual([owner, undefined])
+  })
+
   it('removes acknowledged mutations and leaves the rest queued', async () => {
     const store = new IndexedDBOutboxStore()
     await store.append('master', mutation('m1'))

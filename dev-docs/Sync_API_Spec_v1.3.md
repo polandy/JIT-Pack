@@ -591,6 +591,14 @@ untouched:
   re-minted it would be a second write, not a retry. Replaying *before* the
   pull is what keeps a local change that never left the device from being
   silently overwritten by the server's older copy of the same row.
+* **A queued mutation belongs to the account that made it (C2).** Each record
+  is stamped with the instance origin and the access token's `sub` it was
+  written under. A boot replays only its own account's records; one stamped
+  for another account or another instance is parked with the client's own
+  reason `other_account`, never pushed, because the server stamps the actor
+  from the token that pushes it. While nobody is logged in the queue is left
+  as it is, so the boot on the login screen parks nothing. An unstamped record
+  (written before the stamp existed) is replayed as before.
 * **A trip mutation is confined to the trip in its URL.** Authorization
   checks membership for that trip and nothing else, while every statement
   addresses its row by primary key — so the endpoint has to establish that

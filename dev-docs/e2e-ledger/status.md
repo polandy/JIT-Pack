@@ -115,6 +115,7 @@
 | Connection repair (FR-19.6 / FR-19.9) | **E2E-G2-15** (the sheet names the request that failed), **E2E-G2-16** (and says when the last sync completed, since 2026-09-19), **E2E-M17-15** (the connection is forgotten and M19 asks again) — the others since 2026-09-13 | `single` | [`single/connection-repair.spec.ts`](../../client/e2e/single/connection-repair.spec.ts) |
 | The release check (FR-23.8, ADR-062) | **E2E-M17-17** (a default instance says nothing about releases) — since 2026-09-15 | `single` | [`single/instance-update.spec.ts`](../../client/e2e/single/instance-update.spec.ts) |
 | Logging out (FR-19.9) | **E2E-M17-16** (the session ends and stays ended across a reload) — since 2026-09-13 | `server` | [`server/logout.spec.ts`](../../client/e2e/server/logout.spec.ts) |
+| The outbox's owner (FR-19.9, Sync-API §5.1) | **E2E-M17-19** (one account's waiting change is set aside, not sent, when another logs in) — since 2026-12-03 | `server` | [`server/account-switch.spec.ts`](../../client/e2e/server/account-switch.spec.ts) |
 | M17 data export under a session (NFR-4.5) | E2E-M17-03 **/ E2E-NFR-05** | `server` | [`server/data-export.spec.ts`](../../client/e2e/server/data-export.spec.ts) |
 
 **What this table does and does not say.** Every row names the cases that exist; it

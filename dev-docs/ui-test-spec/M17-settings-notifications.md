@@ -98,6 +98,10 @@
   account's name and the role selector a member has. The pick and the wizard share one browser context, because the
   setting is device-local. Bob signs in first: the directory lists only accounts that have, so without him the picker
   would offer nobody and the case would fail on its setup, not on the feature.
+* **E2E-M17-19** `server` (FR-19.9, Sync-API §5.1) — **implemented**, in `e2e/server/account-switch.spec.ts`: Alice
+  saves an item while pushes fail, logs out through a confirmation that names the waiting change, and Bob logs in on
+  the same page. The change is not pushed under Bob — the recorded pushes after his login are none — and G-2's sheet
+  lists it as parked with the other-account reason. The sheet's parked line is the positive signal for the absence.
 * **Not covered here, and deliberately:** that the block is **absent** in Single-User and Local Mode. Neither project
   can render it — `single` has no session and `local` no server — so the two absence cases live in
   `views/settings/__tests__/SettingsApiTokens.spec.ts`, mutation-proved against the removed gate, because a surface that

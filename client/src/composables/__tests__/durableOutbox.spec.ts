@@ -9,8 +9,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useSyncOrchestrator } from '../useSyncOrchestrator'
 import { fixedClock } from '@/__tests__/fixedClock'
 import type { Mutation, PullResponse, PushResponse } from '@/api/types'
-import type { OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
-import { REJECTION_REASON } from '@/sync/rejectionReasons'
+import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import { PARK_REASON, REJECTION_REASON } from '@/sync/rejectionReasons'
 import { installHarness } from '@/__tests__/harness'
 import { useTripStore } from '@/stores/tripStore'
 
@@ -29,8 +29,8 @@ class FakeStore implements OutboxStore {
   loadPending() {
     return Promise.resolve([...this.pending])
   }
-  append(partition: string, mutation: Mutation) {
-    this.pending.push({ partition, mutation })
+  append(partition: string, mutation: Mutation, owner?: OutboxOwner) {
+    this.pending.push(owner ? { partition, mutation, owner } : { partition, mutation })
     return Promise.resolve()
   }
   remove(ids: string[]) {
@@ -245,5 +245,58 @@ describe('durable outbox on boot', () => {
     expect(orch.syncStatus.queueDurable.value).toBe(false)
     // The mutation is not lost, only undurable: it is still queued.
     expect(orch.outbox!.totalPending() + orch.syncStatus.pendingCount.value).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * C2: the queue belongs to the account that filled it. Alice logs out with a
+ * change still waiting and Bob logs in on the same device — sending it now
+ * would stamp Alice's change with Bob's identity on the server.
+ */
+describe('durable outbox across an account switch (C2)', () => {
+  const left = (): PendingMutation => ({
+    partition: 'trip:trip-1',
+    mutation: queued('u1'),
+    owner: { origin: 'http://localhost', subject: 'user-alice' },
+  })
+
+  function bootAs(subject: string | null, store: FakeStore) {
+    return useSyncOrchestrator({
+      baseUrl: 'http://localhost/',
+      getToken: () => null,
+      currentUserId: () => subject,
+      outboxStore: store,
+      now: fixedClock,
+    })
+  }
+
+  it("sets the last account's waiting changes aside instead of sending them as the new one", async () => {
+    const store = new FakeStore([left()])
+    const orch = bootAs('user-bob', store)
+    jsonOnce({ changes: [], next_cursor: 0, has_more: false } satisfies PullResponse)
+
+    await orch.connect()
+
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(posts).toEqual([])
+    expect(orch.syncStatus.pendingCount.value).toBe(0)
+    expect(orch.syncStatus.parkedCount.value).toBe(1)
+    expect(orch.syncStatus.parkedReason.value).toBe(PARK_REASON.otherAccount)
+    expect(store.parked.map((p) => p.mutation.mutation_id)).toEqual(['u1'])
+  })
+
+  it('sends them on when the same account logs in again', async () => {
+    const store = new FakeStore([left()])
+    const orch = bootAs('user-alice', store)
+    jsonOnce({
+      results: [{ mutation_id: 'u1', outcome: 'applied' }],
+      pull_hint: { next_cursor: 1 },
+    } satisfies PushResponse)
+    jsonOnce({ changes: [], next_cursor: 1, has_more: false } satisfies PullResponse)
+
+    await orch.connect()
+
+    expect(orch.syncStatus.parkedCount.value).toBe(0)
+    expect(store.pending).toEqual([])
   })
 })
