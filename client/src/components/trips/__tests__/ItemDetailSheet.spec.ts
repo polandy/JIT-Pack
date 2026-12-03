@@ -31,6 +31,7 @@ const DAY_AFTER_TODAY = '2026-07-11'
 
 const orchestratorFake = {
   today: () => TODAY,
+  now: () => new Date(`${TODAY}T12:00:00`).getTime(),
   syncStatus: { state: { value: 'synced' } },
   // FR-25.15: the indicator's own signal, deliberately not the one above.
   // A real `ref`, because the indicator latches: what it says is a

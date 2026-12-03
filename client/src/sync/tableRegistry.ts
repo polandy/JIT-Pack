@@ -374,7 +374,7 @@ function rowToTrip(id: string, row: Record<string, unknown>): Trip {
     id,
     name: row['name'] as string,
     status: row['status'] as Trip['status'],
-    year: Number(row['year'] ?? new Date().getFullYear()),
+    year: Number(row['year']),
     start_date: (row['start_date'] as string) ?? null,
     end_date: (row['end_date'] as string) ?? null,
     // Derived, never read off the row: `trips.duration_days` is a generated

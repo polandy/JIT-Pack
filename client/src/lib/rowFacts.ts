@@ -60,7 +60,7 @@ export type PackedFacts = Pick<TripItem, 'packed_at' | 'packed_by_user_id' | 'pa
 export function packedStampText(
   item: PackedFacts,
   nameOf: NameOf,
-  now: Date = new Date(),
+  now: Date,
 ): string | null {
   if (!item.packed_at && !item.packed_by_user_id) return null
   const when = stampText(item.packed_at ? relativeStamp(item.packed_at, now, intlLocale()) : null)
@@ -87,7 +87,7 @@ export function boughtStampText(
   at: string | null | undefined,
   by: string | null | undefined,
   nameOf: NameOf,
-  now: Date = new Date(),
+  now: Date,
   { withDay = true }: { withDay?: boolean } = {},
 ): string | null {
   if (!at && !by) return null
@@ -113,8 +113,8 @@ export function responsibleNote(item: PackedFacts, nameOf: NameOf): string | nul
  * then who was responsible. M5 joins the two with a `·` where M4's list
  * gives the second its own span; the wording is shared either way (U-2).
  */
-export function packingRecordText(item: PackedFacts, nameOf: NameOf): string | null {
-  const line = packedStampText(item, nameOf)
+export function packingRecordText(item: PackedFacts, nameOf: NameOf, now: Date): string | null {
+  const line = packedStampText(item, nameOf, now)
   if (!line) return null
   const responsible = responsibleNote(item, nameOf)
   return responsible ? `${line} · ${responsible}` : line

@@ -91,6 +91,8 @@ const props = defineProps<{
   othersShown: boolean
   myUserId: string | null
   nameOf: NameOf
+  /** The orchestrator's clock, read by the parent, so a stamp's day is the one a test sets. */
+  now: number
   /** Whether a picture is on its way up, so the add control waits for it. */
   uploading: boolean
   /** The trip's days, for planning the idea on one (FR-29.14); empty without both dates. */
@@ -280,6 +282,7 @@ const meta = computed(() =>
         props.othersShown ? idea.value.author_id : null,
         idea.value.created_at,
         props.nameOf,
+        new Date(props.now),
       )
     : '',
 )
@@ -320,6 +323,7 @@ function commentMeta(comment: IdeaComment): string {
     props.othersShown ? comment.author_id : null,
     comment.created_at,
     props.nameOf,
+    new Date(props.now),
   )
   return comment.edited_at ? `${written} · ${t('notes.edited')}` : written
 }

@@ -96,10 +96,14 @@ const doc = computed(() => parsed.value?.doc ?? null)
 function alreadyHere(candidate: PortableDocument | null | undefined): boolean {
   if (!candidate) return false
   return (
-    findExistingSubject(candidate, {
-      templateList: master.templateList,
-      tripList: tripStore.tripList,
-    }) !== undefined
+    findExistingSubject(
+      candidate,
+      {
+        templateList: master.templateList,
+        tripList: tripStore.tripList,
+      },
+      new Date(orchestrator.now()).getFullYear(),
+    ) !== undefined
   )
 }
 

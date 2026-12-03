@@ -28,7 +28,7 @@ export interface TaskStamps {
 export function createdStampText(
   task: TaskStamps,
   nameOf: NameOf,
-  now: Date = new Date(),
+  now: Date,
 ): string | null {
   return stampSentence(task.created_at, task.author_id, nameOf, now, {
     withWho: 'tasks.createdBy',
@@ -40,7 +40,7 @@ export function createdStampText(
 export function resolvedStampText(
   task: TaskStamps,
   nameOf: NameOf,
-  now: Date = new Date(),
+  now: Date,
 ): string | null {
   return stampSentence(task.resolved_at, task.resolved_by_user_id, nameOf, now, {
     withWho: 'tasks.resolvedBy',

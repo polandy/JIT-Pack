@@ -34,7 +34,11 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }))
 
+/** The wizard's clock, pinned: the year it preselects is the one this sets. */
+const NOW = new Date('2026-07-10T12:00:00').getTime()
+
 const orchestratorFake = {
+  now: () => NOW,
   tripCreation: {
     // Typed on its parameter so a test can read the draft back: an untyped
     // vi.fn() records a zero-length argument tuple.

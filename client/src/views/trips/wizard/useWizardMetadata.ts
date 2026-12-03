@@ -29,7 +29,7 @@ export function useWizardMetadata(preselect: unknown) {
    * or the next, and a preselected value means the required field is
    * already satisfied when the screen opens.
    */
-  const thisYear = new Date().getFullYear()
+  const thisYear = new Date(orchestrator.now()).getFullYear()
   const yearChoices = tripYearChoices(thisYear)
   const year = ref(thisYear)
 

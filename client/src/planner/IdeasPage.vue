@@ -483,6 +483,7 @@ const EMPTY_KEYS = {
         @dismiss="onSheetDismiss"
       >
         <IdeaDetail
+          :now="orchestrator.now()"
           v-if="openIdea"
           :idea-id="openIdea.id"
           :others-shown="othersShown"
@@ -514,6 +515,7 @@ const EMPTY_KEYS = {
       <Teleport v-if="isDesktop && entered && openIdea" defer :to="PANEL_HOST_SELECTOR">
         <aside class="jp-sheet-pane" data-testid="m28-idea-panel">
           <IdeaDetail
+            :now="orchestrator.now()"
             :idea-id="openIdea.id"
             :others-shown="othersShown"
             :my-user-id="myUserId"

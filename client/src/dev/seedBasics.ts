@@ -6,9 +6,9 @@ export type Orchestrator = ReturnType<typeof useSyncOrchestrator>
 /** The sample trip's travellers; the last one is the child. */
 export const TRAVELERS = ['Andy', 'Sia', 'Leonardo']
 
-/** Today plus `days`, as `YYYY-MM-DD`. */
-export function isoDay(days: number): string {
-  const date = new Date()
+/** The orchestrator's day `now` plus `days`, as `YYYY-MM-DD`. */
+export function isoDay(now: number, days: number): string {
+  const date = new Date(now)
   date.setDate(date.getDate() + days)
   return date.toISOString().slice(0, 10)
 }

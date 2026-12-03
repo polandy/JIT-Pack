@@ -329,7 +329,7 @@ const contextLine = computed(() => {
 })
 
 /** FR-25.17/25.19: who packed it and when, and who was responsible (U-2). */
-const packedStamp = computed(() => (item.value ? packingRecordText(item.value, nameOf) : null))
+const packedStamp = computed(() => (item.value ? packingRecordText(item.value, nameOf, new Date(orchestrator.now())) : null))
 </script>
 
 <template>

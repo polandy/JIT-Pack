@@ -42,6 +42,7 @@ export function createPortableActions(ctx: SyncContext) {
         },
       },
       mutations,
+      thisYear: new Date(ctx.nowIso()).getFullYear(),
       // The partition the rules name is the one the funnel derives from the
       // table; an emitted row is whole, so it paints as given even where its
       // op is an upsert (a generated position).

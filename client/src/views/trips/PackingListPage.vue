@@ -822,6 +822,7 @@ setHeaderTitle(
         @dismiss="tasks.close"
       >
         <TripTaskSheet
+          :now="orchestrator.now()"
           v-if="tasks.opened.value"
           :task="tasks.opened.value"
           :name-of="nameOf"

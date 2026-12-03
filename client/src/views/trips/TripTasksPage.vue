@@ -693,6 +693,7 @@ function onSheetRemove() {
 
       <SheetModal :is-open="opened !== null" testid="m25-task-modal" @dismiss="openedId = null">
         <TripTaskSheet
+          :now="orchestrator.now()"
           v-if="opened"
           :task="opened"
           :name-of="nameOf"

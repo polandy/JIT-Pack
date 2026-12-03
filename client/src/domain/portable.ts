@@ -692,6 +692,7 @@ export function serializeTrip(args: {
  */
 export function portableYear(
   doc: Pick<PortableDocument, 'year' | 'end_date' | 'start_date'>,
+  thisYear: number,
 ): number {
   const stated = doc.year ?? undefined
   if (stated && stated >= 1900 && stated <= 2200) return stated
@@ -699,5 +700,5 @@ export function portableYear(
     const parsed = date ? Number(date.slice(0, 4)) : NaN
     if (parsed >= 1900 && parsed <= 2200) return parsed
   }
-  return new Date().getFullYear()
+  return thisYear
 }

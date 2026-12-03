@@ -39,6 +39,8 @@ const props = defineProps<{
   /** FR-7.15, a first note's: what its author may name while editing. */
   excursions?: readonly Excursion[]
   nameOf: NameOf
+  /** The orchestrator's clock, read by the parent, so a stamp's day is the one a test sets. */
+  now: number
 }>()
 
 const emit = defineEmits<{
@@ -52,7 +54,7 @@ const emit = defineEmits<{
   openExcursion: []
 }>()
 
-const meta = computed(() => noteEntryMeta(props.entry, props.nameOf))
+const meta = computed(() => noteEntryMeta(props.entry, props.nameOf, new Date(props.now)))
 const author = computed(() => props.nameOf(props.entry.author_id) ?? null)
 
 const editing = ref(false)

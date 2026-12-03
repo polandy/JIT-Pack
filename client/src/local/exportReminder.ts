@@ -37,7 +37,7 @@ function readStamp(key: string): number | null {
 }
 
 /** markExported stamps "now" as the last successful export time. */
-export function markExported(now: number = Date.now()): void {
+export function markExported(now: number): void {
   writeStamp(KEY, now)
 }
 
@@ -47,7 +47,7 @@ export function lastExportAt(): number | null {
 }
 
 /** markLocalWrite stamps "now" as the last Local Mode write (FR-19.8). */
-export function markLocalWrite(now: number = Date.now()): void {
+export function markLocalWrite(now: number): void {
   writeStamp(LAST_WRITE_KEY, now)
 }
 

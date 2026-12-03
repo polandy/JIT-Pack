@@ -728,6 +728,7 @@ setHeaderTitle(
 
         <template v-for="list in SHOPPING_MODES" :key="list">
           <ShoppingListSection
+            :now="orchestrator.now()"
             v-if="inOrder(list)"
             :list="list"
             :shelf="board.lists[list]"
@@ -767,6 +768,7 @@ setHeaderTitle(
               t('shopping.beforeLocked')
             }}</InlineHint>
             <ShoppingListSection
+              :now="orchestrator.now()"
               headless
               :readonly="isClosed(list)"
               :testid="list === ITEM_MODE_BUY_BEFORE ? 'm6-before-history' : 'm6-local-history'"

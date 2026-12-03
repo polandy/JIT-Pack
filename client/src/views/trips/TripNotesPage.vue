@@ -126,6 +126,7 @@ setHeaderTitle(
 
         <section class="threads" data-testid="m26-threads">
           <TripNoteCard
+            :now="orchestrator.now()"
             v-for="thread in threads"
             :key="thread.root.id"
             :thread="thread"

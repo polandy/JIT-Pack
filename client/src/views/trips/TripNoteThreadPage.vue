@@ -234,6 +234,7 @@ setHeaderTitle(
     <IonContent ref="contentEl" class="thread-content" data-testid="m26-thread">
       <template v-if="loaded && thread">
         <TripNoteEntry
+          :now="orchestrator.now()"
           :ref="(el) => setEntryRef(threadId, el)"
           :entry="thread.root"
           first
@@ -259,6 +260,7 @@ setHeaderTitle(
               <span>{{ t('notes.newDivider') }}</span>
             </p>
             <TripNoteEntry
+              :now="orchestrator.now()"
               :ref="(el) => setEntryRef(entry.id, el)"
               :entry="entry"
               :first="false"

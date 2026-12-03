@@ -524,7 +524,7 @@ const { hasBackupContent, saveBackup: writeDeviceBackup, saveFullCopy } = useDev
 
 /** FR-19.6's one-tap backup from the G-2 sheet; the file is the composable's. */
 async function saveBackup() {
-  const now = await writeDeviceBackup()
+  const now = await writeDeviceBackup(clock())
   lastExport.value = now
   // The sheet's clock advances with the write it is describing.
   detailNow.value = now
