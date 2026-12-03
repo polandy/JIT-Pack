@@ -11,11 +11,14 @@
 * **Step 1 shows the dates and folds the rest (FR-2.1c):** name, year and the date range (optional, with the hint
   *Mit Daten gibt es Tagesplan, Essen und Countdown.*) stand open; series and attributes live behind one *Mehr Optionen
   ▾* row that states what is set behind it.
-* **The navigation is a fixed footer (G-16):** one band pinned above the tab bar on all four steps — a 46 px *‹ Zurück*
-  square (disabled on step 1) and the step's default action filling the rest: *Weiter*, on step 4 *Reise anlegen · n
-  Artikel*. The steps scroll under it; the band never moves with their content, so *Weiter* stays on screen however
-  long step 3's template list. The soft keyboard covers it as it covers the tab bar — the field's Enter is
-  the same action (G-16), so the footer is not chased above the keyboard.
+* **The way forward is a fixed footer (G-16):** one band pinned to the screen's bottom edge on all four steps, the
+  step's default action filling it: *Weiter*, on step 4 *Reise anlegen · n Artikel*. The steps scroll under it; the band
+  never moves with their content, so *Weiter* stays on screen however long step 3's template list. A *Weiter* the step
+  does not allow yet is flat and grey on the sunken plane, at full opacity — not a faded copy of the live button. The
+  soft keyboard covers the footer — the field's Enter is the same action (G-16), so it is not chased above the keyboard.
+* **One back, and no tab bar (D10b):** the app bar's *‹* is the wizard's only back — on steps 2–4 it steps back, the
+  draft kept; on step 1 it leaves. The wizard is a flow of its own, so like M4 it drops the tab bar (§3.25): the anchors
+  under the footer were a second way out of a half-made trip.
 * **The head names the step:** its second line reads *Schritt n · Name* — *Reise · Reisende · Inhalt · Mengen* — rather
   than a bare counter, so a step says what it is for before its content does.
 * **Step 3's single-item search is a search field:** M9's `SearchRow` (magnifier, filled field, ✕ only with a query),

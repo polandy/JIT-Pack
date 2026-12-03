@@ -33,6 +33,7 @@ import BrandMark from '@/components/global/BrandMark.vue'
 import { backTarget, enteredFrom } from '@/router/backTarget'
 import { actionsFor, type HeaderAction } from '@/composables/shared/useHeaderActions'
 import { selectionFor } from '@/composables/shared/useHeaderSelection'
+import { backHandlerFor } from '@/composables/shared/useHeaderBack'
 import { selectionLabel } from '@/lib/selectionLabel'
 import { tripViewEntry, tripViewMenu } from '@/lib/tripViews'
 import { TRIP_VIEW_COUNTS } from '@/kernel/tripViewCounts'
@@ -230,7 +231,9 @@ function goHome() {
  * list's search field ended up rendered on a page nobody could see.
  */
 function goBack() {
-  if (back.value) ionRouter.navigate(back.value, 'back', 'replace')
+  const step = backHandlerFor(route.path)
+  if (step) step()
+  else if (back.value) ionRouter.navigate(back.value, 'back', 'replace')
 }
 </script>
 

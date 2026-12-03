@@ -54,8 +54,8 @@
 * **E2E-M3-16** `all` (FR-2.1c): step 1 shows the date range open and folds series and attributes behind *Mehr Optionen
   ▾*; the fold states what is set behind it.
 * **E2E-M3-25** `local` (FR-2.1c, G-16): a trip is created with dates set on step 1 without opening the fold, and the
-  wizard's footer is measured at 412 px on every step — pinned to the same y above the tab bar, the forward button
-  wider than half the screen, step 1's back square disabled, the head reading *Schritt n · Name*. The step growing
+  wizard's footer is measured at 412 px on every step — pinned to the same y at the screen's foot, the forward button
+  wider than half the screen, the head reading *Schritt n · Name*. The step growing
   under the footer (the fold opened) leaves its y unchanged, and on steps 2–4 the step's action is wholly in the
   viewport. The case seeds no templates, so a step 3 long enough to scroll is not part of it.
 * **E2E-M3-20** `all` (FR-2.1d): with a range already set, the end side chosen and a day before the start tapped,
@@ -88,6 +88,9 @@
   holds (empty name), the same keypress on the same field advances once it opens, and a step-2 traveller name fires the
   same way; step 3's single-item search is G-16-exempt, so Enter there does not advance — proven live by the button
   click that then does.
+* **E2E-M3-27** `local` (G-16, D10b): on the wizard there is no tab bar and no footer back; the app bar's back on
+  step 2 returns to step 1 with the name kept, and on step 1 leaves to the trip list, where the bar is back. A *Weiter*
+  the step does not allow is painted the sunken plane at opacity 1, and the live one is not — the falsifier.
 * **E2E-M3-26** `all` (FR-13.4) — **implemented** (local leg `trip-composition.spec.ts`): a trip generated into a series
   with two tasks — one also a Vorlage trip task by text — reports *„1 Aufgaben aus der Serie …"* beside FR-7.4's line,
   and M25 holds each text once; the series task with a lead shows its day on M25, and in Server Mode its default

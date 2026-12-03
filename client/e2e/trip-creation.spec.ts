@@ -308,7 +308,7 @@ test('E2E-M3-22: pressing create twice makes one trip @local @m3', async ({ page
 /**
  * E2E-M3-25 (FR-2.1c, G-16): the dates are filled on step 1 as it opens — the
  * fold is never touched — and the wizard's navigation is one footer pinned
- * above the tab bar at the Pixel 9 Pro's width. Steps of different lengths put
+ * to the bottom edge at the Pixel 9 Pro's width. Steps of different lengths put
  * content-anchored buttons at different heights, so the same y on every step,
  * with the fold both closed and open, is the claim.
  */
@@ -321,8 +321,6 @@ test('E2E-M3-25: dates from step 1, and a footer that stays put on every step @l
   await page.goto(PATH.newTrip)
 
   const footer = page.getByTestId('wizard-footer')
-  const back = page.getByTestId('wizard-back')
-  const tabBar = page.locator('nav.tab-bar')
   const box = async (target: Locator) => {
     const b = await target.boundingBox()
     if (!b) throw new Error('not rendered')
@@ -339,11 +337,9 @@ test('E2E-M3-25: dates from step 1, and a footer that stays put on every step @l
   // The series stayed folded: the range never went through the fold.
   await expect(page.getByTestId('wizard-series')).toHaveCount(0)
 
-  // The footer sits on the tab bar, and the back square is there but inert.
+  // The footer sits on the screen's bottom edge: the wizard has no tab bar (D10b).
   const pinned = await box(footer)
-  expect(pinned.y + pinned.height).toBeCloseTo((await box(tabBar)).y, 0)
-  await expect(back).toBeVisible()
-  await expect(back).toHaveAttribute('aria-disabled', 'true')
+  expect(pinned.y + pinned.height).toBeCloseTo(915, 0)
   const next = await box(page.getByTestId('wizard-next'))
   expect(next.width).toBeGreaterThan(412 / 2)
   expect(next.y).toBeGreaterThanOrEqual(pinned.y)
@@ -363,7 +359,6 @@ test('E2E-M3-25: dates from step 1, and a footer that stays put on every step @l
     await expect(page.getByTestId(`wizard-step-${n}`)).toBeVisible()
     await expect(page.getByTestId('header-meta')).toHaveText(head)
     expect((await box(footer)).y).toBe(pinned.y)
-    await expect(back).not.toHaveAttribute('aria-disabled', 'true')
     await expect(page.getByTestId('wizard-next')).toBeInViewport({ ratio: 1 })
   }
 
@@ -378,4 +373,56 @@ test('E2E-M3-25: dates from step 1, and a footer that stays put on every step @l
   await expectTripOpen(page, TRIP.name)
   // The day plan's pill exists only on a trip with both dates (FR-29.7).
   await expect(page.getByTestId('trip-view-dayplan')).toBeVisible()
+})
+
+/** E2E-M3-27 (G-16, D10b): no tab bar, the app bar's back steps back, and a blocked Next is flat and grey. */
+test('E2E-M3-27: one back, no tab bar, and a disabled Next that reads as disabled @local @m3 @g16', async ({
+  page,
+  seedMode,
+}) => {
+  await seedMode({ mode: 'local' })
+  await page.setViewportSize({ width: 412, height: 915 })
+  await page.goto(PATH.trips)
+  await visiblePage(page).getByTestId('trips-new').click()
+  await expect(page.getByTestId('wizard-step-1')).toBeVisible()
+
+  await expect(page.locator('nav.tab-bar')).toHaveCount(0)
+  await expect(page.getByTestId('wizard-back')).toHaveCount(0)
+  await expect(page.getByTestId('header-back')).toBeVisible()
+
+  const next = page.getByTestId('wizard-next')
+  await expect(next).toHaveAttribute('aria-disabled', 'true')
+  const look = () =>
+    next.evaluate((el) => {
+      const native = el.shadowRoot!.querySelector('.button-native')!
+      return {
+        opacity: getComputedStyle(el).opacity,
+        fill: getComputedStyle(native).backgroundColor,
+      }
+    })
+  const sunken = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = 'var(--jp-surface-sunken)'
+    document.body.appendChild(probe)
+    const resolved = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return resolved
+  })
+  expect(await look()).toEqual({ opacity: '1', fill: sunken })
+
+  // The falsifier: the live Next is painted in the action colour, not the sunken plane.
+  await page.getByTestId('wizard-name').locator('input').fill(TRIP.name)
+  await setDateRange(page, 'wizard-dates', { start: '2026-09-13', end: '2026-09-20' })
+  await expect(next).not.toHaveAttribute('aria-disabled', 'true')
+  expect((await look()).fill).not.toBe(sunken)
+
+  // Back on step 2 is a step back, not a way out; on step 1 it leaves.
+  await next.click()
+  await expect(page.getByTestId('wizard-step-2')).toBeVisible()
+  await page.getByTestId('header-back').click()
+  await expect(page.getByTestId('wizard-step-1')).toBeVisible()
+  await expect(page.getByTestId('wizard-name').locator('input')).toHaveValue(TRIP.name)
+  await page.getByTestId('header-back').click()
+  await expect(visiblePage(page).getByTestId('trips-new')).toBeVisible()
+  await expect(page.locator('nav.tab-bar')).toBeVisible()
 })
