@@ -318,7 +318,7 @@ describe('the full copy of the device (FR-19.10)', () => {
       files: [],
     }
 
-    await expect(store.replaceAll(copy)).rejects.toThrow()
+    await expect(store.replaceAll(copy)).rejects.toMatchObject({ name: 'DataCloneError' })
 
     await expectOldContents(store)
   })
@@ -354,7 +354,7 @@ describe('the full copy of the device (FR-19.10)', () => {
   it('keeps saving after a failed restore', async () => {
     const store = await deviceWithOldContents()
     const bad = { rows: [{ table: 'items', id: 'x', row: { f: () => {} } }], files: [] }
-    await expect(store.replaceAll(bad)).rejects.toThrow()
+    await expect(store.replaceAll(bad)).rejects.toMatchObject({ name: 'DataCloneError' })
 
     await store.save([change('items', 'after', { name: 'Neu' })])
 
