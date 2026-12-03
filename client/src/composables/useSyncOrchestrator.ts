@@ -82,6 +82,7 @@ import type {
 import { routeWSEvent } from '@/sync/wsRouting'
 import { localIsoDate } from '@/domain/trips'
 import { isoFrom, type NowMs } from '@/lib/clock'
+import { instanceUrl } from '@/lib/httpUrl'
 import type { ServerNotification } from '@/notifications/format'
 import type { IndexedDBPersistence } from '@/local/persistence'
 import type { OutboxStore } from '@/sync/outboxStore'
@@ -289,7 +290,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         onConflicts: config.onConflicts,
         onRejections: config.onRejections,
         outboxStore: config.outboxStore,
-        owner: () => ({ origin: config.baseUrl.replace(/\/+$/, ''), subject: currentUserId() }),
+        owner: () => ({ origin: instanceUrl(config.baseUrl), subject: currentUserId() }),
       })
   const { outbox, capturePending } = backend
 

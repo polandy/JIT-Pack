@@ -264,6 +264,8 @@ describe('SyncOutbox durability', () => {
     parked: ParkedMutation[] = []
     /** When set, the next append rejects with it (quota, aborted tx, …). */
     failAppendWith: Error | null = null
+    /** When set, the next park rejects with it. */
+    failParkWith: Error | null = null
     /** Every write in the order it ran — the positive signal for ordering. */
     calls: string[] = []
 
@@ -285,6 +287,11 @@ describe('SyncOutbox durability', () => {
       return Promise.resolve()
     }
     park(partition: string, mutation: Mutation, reason: string, at: number) {
+      if (this.failParkWith) {
+        const err = this.failParkWith
+        this.failParkWith = null
+        return Promise.reject(err)
+      }
       this.calls.push(`park:${mutation.mutation_id}`)
       this.pending = this.pending.filter((p) => p.mutation.mutation_id !== mutation.mutation_id)
       this.parked.push({ partition, mutation, reason, at })
@@ -411,6 +418,31 @@ describe('SyncOutbox durability', () => {
       await loggedOut.whenPersisted()
       expect(store.pending).toHaveLength(1)
       expect(store.parked).toEqual([])
+    })
+
+    it('parks a change made without a session once an account logs in', async () => {
+      const store = await leftBehindBy({ origin: ORIGIN, subject: null })
+      const second = makeOutbox(store, { owner: () => alice })
+
+      expect(await second.restore()).toEqual([])
+      expect(second.totalPending()).toBe(0)
+      expect(second.lastParkedReason()).toBe(PARK_REASON.otherAccount)
+      await second.whenPersisted()
+      expect(store.parked.map((p) => p.mutation.mutation_id)).toEqual(['u1'])
+    })
+
+    it('reports lost durability when parking a foreign change is refused, and still never sends it', async () => {
+      const store = await leftBehindBy(alice)
+      store.failParkWith = new Error('QuotaExceededError')
+      const second = makeOutbox(store, { owner: () => bob })
+
+      expect(await second.restore()).toEqual([])
+      await second.whenPersisted()
+      expect(second.isDurable()).toBe(false)
+      expect(store.pending.map((p) => p.mutation.mutation_id)).toEqual(['u1'])
+
+      await second.drain('master', null)
+      expect(client.post).not.toHaveBeenCalled()
     })
 
     it('sends an unstamped change on, as every queue before stamping held one', async () => {

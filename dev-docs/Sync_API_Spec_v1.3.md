@@ -601,8 +601,11 @@ untouched:
   (written before the stamp existed) is replayed as before. A record written
   with no session (`sub` null) is another account's once one logs in — the
   same person's edits from a lapsed session are parked too, kept and named in
-  G-2 rather than pushed under an identity nobody checked. An empty origin
-  (the client served by the instance itself) is a value like any other.
+  G-2 rather than pushed under an identity nobody checked. The origin (with
+  any subpath) is compared in one spelling (lower-case host, no default port,
+  no trailing slash), so two spellings of one instance never park each other's changes;
+  an empty origin (the client served by the instance itself) is a value like
+  any other.
 * **A trip mutation is confined to the trip in its URL.** Authorization
   checks membership for that trip and nothing else, while every statement
   addresses its row by primary key — so the endpoint has to establish that
