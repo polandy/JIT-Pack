@@ -69,15 +69,14 @@ export function useDeviceBackup() {
     persistence: IndexedDBPersistence,
     now: number = Date.now(),
   ): Promise<void> {
-    let contents: DeviceContents
+    const filename = deviceCopyFilename(now)
     try {
-      contents = await persistence.dump()
+      const contents = await persistence.dump()
+      saveText(encodeDeviceCopy(contents, now), filename, DEVICE_COPY_MEDIA_TYPE)
     } catch {
       await announce(t('sync.detail.fullCopyFailed'))
       return
     }
-    const filename = deviceCopyFilename(now)
-    saveText(encodeDeviceCopy(contents, now), filename, DEVICE_COPY_MEDIA_TYPE)
     await announce(t('sync.detail.backupSaved', { file: filename }))
   }
 

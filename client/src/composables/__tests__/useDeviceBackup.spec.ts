@@ -8,6 +8,7 @@ import type { DeviceContents, IndexedDBPersistence } from '@/local/persistence'
 
 const toasts: string[] = []
 const saved: string[] = []
+let failSave = false
 
 vi.mock('@ionic/vue', () => ({
   toastController: {
@@ -18,7 +19,10 @@ vi.mock('@ionic/vue', () => ({
   },
 }))
 vi.mock('@/lib/download', () => ({
-  saveText: (_text: string, filename: string) => saved.push(filename),
+  saveText: (_text: string, filename: string) => {
+    if (failSave) throw new Error('out of memory')
+    saved.push(filename)
+  },
 }))
 
 const { useDeviceBackup } = await import('../useDeviceBackup')
@@ -33,6 +37,7 @@ beforeEach(() => {
   installHarness()
   toasts.length = 0
   saved.length = 0
+  failSave = false
 })
 
 describe('saving the full copy (FR-19.10)', () => {
@@ -55,6 +60,17 @@ describe('saving the full copy (FR-19.10)', () => {
     )
 
     expect(saved).toEqual([])
+    expect(toasts).toEqual([t('sync.detail.fullCopyFailed')])
+  })
+
+  it('says the copy failed when the file cannot be written', async () => {
+    failSave = true
+
+    await useDeviceBackup().saveFullCopy(
+      store(async () => ({ rows: [], files: [] })),
+      NOW,
+    )
+
     expect(toasts).toEqual([t('sync.detail.fullCopyFailed')])
   })
 })

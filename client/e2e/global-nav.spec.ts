@@ -17,6 +17,7 @@ import {
 } from './fixtures'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
+import { navigateWhileWriting } from './helpers/navigation'
 import { backToInventory, createItem, openViewSheet } from './helpers/m9'
 import { addTripNote, openThread } from './helpers/m4'
 import { openListComposer } from './helpers/composer'
@@ -526,6 +527,44 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     expect(copy.rows.some((r) => r.table === 'trips' && r.row.name === TRIP.name)).toBe(true)
     // The YAML reminder is not stamped: only the YAML moves the data to a server (FR-19.8).
     await expect(sheet.getByTestId('sync-detail-backup-age')).toHaveText('Never backed up')
+  })
+
+  // E2E-G2-20 (FR-19.11): a write the device refuses turns G-2 to *not saved*, and the change lives only in the tab.
+  test('E2E-G2-20: a refused write shows not saved, and the change is gone after a reload', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const put = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (...args: Parameters<IDBObjectStore['put']>) {
+        if (sessionStorage.getItem('e2e-refuse-rows') && this.name === 'rows') {
+          throw new DOMException('refused by the test', 'QuotaExceededError')
+        }
+        return put.apply(this, args)
+      }
+    })
+    await page.goto(PATH.trips)
+    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
+    await page.evaluate(() => sessionStorage.setItem('e2e-refuse-rows', '1'))
+
+    // Inline rather than createTripViaWizard: that helper waits for writes that, here, never land.
+    await page.goto(PATH.newTrip)
+    await page.getByTestId('wizard-name').locator('input').fill(TRIP.name)
+    for (const step of [2, 3, 4]) {
+      await page.getByTestId('wizard-next').click()
+      await expect(page.getByTestId(`wizard-step-${step}`)).toBeVisible()
+    }
+    await page.getByTestId('wizard-create').click()
+    await expectTripOpen(page, TRIP.name)
+    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'unsaved')
+    await page.getByTestId('sync-indicator').click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    await expect(sheet.getByTestId('sync-detail-glyph')).toHaveClass(/\bunsaved\b/)
+    await expect(sheet.getByTestId('sync-detail-explain')).toContainText('refused to save a change')
+
+    // The trip was on screen above; once the device's rows are loaded again, it is not.
+    await navigateWhileWriting(page, PATH.trips)
+    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
+    await expect(visiblePage(page).getByText(TRIP.name)).toHaveCount(0)
   })
 
   // E2E-G2-19 (FR-19.12): a second tab waits instead of writing over the first, and takes over once it closes.
