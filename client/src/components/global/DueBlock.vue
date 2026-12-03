@@ -14,7 +14,7 @@ defineProps<{ title: string; count: number; testid: string }>()
 </script>
 
 <template>
-  <ListSection class="due-block" :title="title" :count="count" :testid="testid">
+  <ListSection class="due-block" :title="title" :count="String(count)" :testid="testid">
     <IonList class="due-rows">
       <slot />
     </IonList>
