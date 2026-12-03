@@ -587,7 +587,9 @@ These patterns apply to every screen and are specified once.
   An icon library would fit the token tables and still loses: at 34 px its strokes stop being distinguishable, and its
   substitute rate is the *higher* of the two.
   * **The slot holds its width when it is empty.** An item with no mark is the normal case (FR-28.1), and a column that
-    collapses on unmarked rows re-rags the names on every list.
+    collapses on unmarked rows re-rags the names on every list. On M9 the slot is one **40 px media column** for every
+    rung — the photo, the 24 px mark centred in it, the initial tile and the empty slot alike — and a photo still being
+    read holds its box, so every name starts at one x (D6, E2E-G15-03).
   * **The ladder is per surface, not global.** M9 falls back photo → mark → the primary tag's mark, painted muted
     (FR-24.13) → primary-tag initial; M4 and M5 fall back photo → mark → *nothing*. The inventory identifies an item and
     already owns the initial tile (ADR-014); the packing row is scanned, and a coloured letter repeating the name beside
