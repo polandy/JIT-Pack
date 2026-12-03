@@ -499,6 +499,7 @@ export type ErrorCode =
   | 'claim_is_own'
   | 'idp_error'
   | 'idp_unreachable'
+  | 'cursor_expired'
   | 'link_unreadable'
 
 export const ERROR_CODE = {
@@ -521,6 +522,7 @@ export const ERROR_CODE = {
   claim_is_own: 'claim_is_own',
   idp_error: 'idp_error',
   idp_unreachable: 'idp_unreachable',
+  cursor_expired: 'cursor_expired',
   link_unreadable: 'link_unreadable',
 } as const
 

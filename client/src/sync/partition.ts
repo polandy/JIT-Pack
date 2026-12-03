@@ -75,6 +75,7 @@ export async function pullPartition(
   const resp = await client.get<PullResponse>(syncPath(partition), {
     cursor: String(cursor),
     limit: String(limit),
+    device: hlc.deviceId,
   })
   observePulledClocks(hlc, resp.changes)
   return resp

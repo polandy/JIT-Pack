@@ -112,9 +112,12 @@ is what runs.
 
 ## 4. Pull Protocol
 
-### `GET /trips/{tripId}/sync?cursor={seq}&limit={n}`
+### `GET /trips/{tripId}/sync?cursor={seq}&limit={n}&device={id}`
 
 * `cursor`: last `change_log.seq` the client has applied (0 = full snapshot). `limit` default 500.
+* `device`: the device id of the client's HLC (8 lowercase hex characters, §3); anything else answers 422
+  `validation`. Optional: a pull without it is answered as before but recorded nowhere. With it, the server keeps the
+  page's `next_cursor` and the time per device and feed (`pull_positions`), which is what the retention below reads.
 * **Response:**
 
 ```json
@@ -175,10 +178,21 @@ is what runs.
     it holds, so an optimistic row built from a partial upsert's fields blanks every column it omits. In Server Mode the
     next pull repairs that; in Local Mode there is no next pull, and the omitted column is gone. `E2E-M22-08` asserts it
     on the one that hurts most — `trips.status`, which decides whether the trip appears on M2 at all.
-* Tombstones (`deleted: true`) come from `change_log.deleted`. Open Decision #2 of Addendum v2.0 says they are retained
-  until the trip is archived; **nothing compacts them today** — archiving a trip touches no log, and the `mutations`
-  idempotency memo grows without bound beside them. Both are deliberate for a single-household instance and are named
-  here so the absence is a known cost rather than a claim the code does not keep.
+* Tombstones (`deleted: true`) come from `change_log.deleted`. **The feed is bounded by a daily sweep** (A2, ADR-110),
+  run beside the session sweep:
+  * A **superseded live entry** goes at once — a later entry of the same entity carries the newer snapshot, and the
+    page compaction below already never sent it.
+  * A **tombstone** stays until every device seen within the last 90 days has pulled past it: per feed, the sweep purges
+    the tombstones at or below the lowest recorded cursor and raises the feed's `purged_through` (`feed_horizons`). A
+    feed no recent device pulled keeps every tombstone, since nothing proves its deletes were seen. A superseded
+    tombstone is kept until then as well: it is the delete's clock that a late write is merged against (§5).
+  * A pull from a cursor **below `purged_through`** answers **410 `cursor_expired`**: that device may have missed a
+    purged delete, and a page without it would leave the row on the device for ever. Cursor 0 is always served. The
+    client then pulls the feed again from 0, and every row it held before that the replay does not carry is deleted
+    locally (`SyncOutbox`, `outbox.spec.ts`). A device away for longer than the 90 days and holding a row deleted
+    meanwhile loses it this way; a device that pushes a write to such a row after the purge recreates it — the
+    accepted cost, ADR-110.
+  * The `mutations` idempotency memo still grows without bound; for a single-household instance that is deliberate.
 * **Every foreign-key cascade is tombstoned explicitly.** SQLite deletes child rows inside the
   engine, where no change feed can observe them, so a cascade without tombstones leaves those rows on every other device
   forever. `cascadeChildren` collects the children before the parent is deleted and appends a tombstone for each:

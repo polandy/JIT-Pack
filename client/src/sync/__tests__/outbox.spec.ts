@@ -11,6 +11,7 @@ function mockHLC(): HLCGenerator {
   return {
     next: vi.fn(() => `0000000001000-${String(counter++).padStart(4, '0')}-abcd1234`),
     observe: vi.fn(),
+    deviceId: 'abcd1234',
   } as unknown as HLCGenerator
 }
 
@@ -559,6 +560,7 @@ describe('SyncOutbox durability', () => {
     expect(client.get).toHaveBeenLastCalledWith('/api/v1/trips/trip-1/sync', {
       cursor: '100',
       limit: '500',
+      device: 'abcd1234',
     })
   })
 
@@ -590,6 +592,7 @@ describe('SyncOutbox durability', () => {
     expect(client.get).toHaveBeenLastCalledWith('/api/v1/trips/trip-1/sync', {
       cursor: '100',
       limit: '500',
+      device: 'abcd1234',
     })
   })
   describe('one drain at a time per partition', () => {
@@ -661,6 +664,7 @@ describe('SyncOutbox durability', () => {
       expect(client.get).toHaveBeenLastCalledWith('/api/v1/master/sync', {
         cursor: '500',
         limit: '500',
+        device: 'abcd1234',
       })
     })
 
@@ -951,3 +955,96 @@ describe('SyncOutbox durability', () => {
  * same first 500 for ever, and never delivers the trips (which sit behind
  * them in `change_log`) at all — with the sync indicator green throughout.
  */
+
+// ADR-110: a 410 cursor_expired replays the feed from 0 and drops the rows it no longer carries.
+describe('SyncOutbox with an expired cursor (ADR-110)', () => {
+  let client: { get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn> }
+  let onChanges: ReturnType<typeof vi.fn<(changes: PullChange[]) => void>>
+  let outbox: SyncOutbox
+
+  const expired = () => new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' })
+  const page = (changes: PullChange[], next: number): PullResponse => ({
+    changes,
+    next_cursor: next,
+    has_more: false,
+  })
+  const delivered = () => onChanges.mock.calls.flatMap((c) => c[0])
+
+  beforeEach(() => {
+    client = { get: vi.fn(), post: vi.fn() }
+    onChanges = vi.fn<(changes: PullChange[]) => void>()
+    outbox = new SyncOutbox(client as unknown as APIClient, mockHLC(), onChanges, {
+      now: fixedClock,
+    })
+  })
+
+  it('pulls the feed again from 0 and drops the rows it no longer holds', async () => {
+    client.get.mockResolvedValueOnce(
+      page(
+        [
+          { seq: 1, table: 'trip_items', id: 'kept', deleted: false, row: {} },
+          { seq: 2, table: 'trip_items', id: 'gone', deleted: false, row: {} },
+        ],
+        2,
+      ),
+    )
+    await outbox.drain('trip', 'trip-1')
+    onChanges.mockClear()
+
+    client.get
+      .mockRejectedValueOnce(expired())
+      .mockResolvedValueOnce(page([{ seq: 9, table: 'trip_items', id: 'kept', deleted: false, row: {} }], 9))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(client.get.mock.calls.map((c) => c[1].cursor)).toEqual(['0', '2', '0'])
+    expect(delivered()).toContainEqual(expect.objectContaining({ id: 'kept', deleted: false }))
+    expect(delivered()).toContainEqual(
+      expect.objectContaining({ table: 'trip_items', id: 'gone', deleted: true }),
+    )
+    expect(delivered()).not.toContainEqual(expect.objectContaining({ id: 'kept', deleted: true }))
+    expect(outbox.getCursor('trip', 'trip-1')).toBe(9)
+  })
+
+  it('leaves the rows of another partition alone', async () => {
+    client.get.mockResolvedValueOnce(
+      page([{ seq: 1, table: 'items', id: 'master-row', deleted: false, row: {} }], 1),
+    )
+    await outbox.drain('master', null)
+    client.get.mockResolvedValueOnce(
+      page([{ seq: 1, table: 'trip_items', id: 'trip-row', deleted: false, row: {} }], 1),
+    )
+    await outbox.drain('trip', 'trip-1')
+    onChanges.mockClear()
+
+    client.get.mockRejectedValueOnce(expired()).mockResolvedValueOnce(page([], 1))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(delivered()).toEqual([
+      expect.objectContaining({ table: 'trip_items', id: 'trip-row', deleted: true }),
+    ])
+  })
+
+  it('does not bring back a row a later page deleted', async () => {
+    client.get.mockResolvedValueOnce(
+      page([{ seq: 1, table: 'trip_items', id: 'brief', deleted: false, row: {} }], 1),
+    )
+    await outbox.drain('trip', 'trip-1')
+    client.get.mockResolvedValueOnce(
+      page([{ seq: 2, table: 'trip_items', id: 'brief', deleted: true, row: null }], 2),
+    )
+    await outbox.drain('trip', 'trip-1')
+    onChanges.mockClear()
+
+    client.get.mockRejectedValueOnce(expired()).mockResolvedValueOnce(page([], 2))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(delivered()).toEqual([])
+  })
+
+  it('still fails on any other refusal', async () => {
+    client.get.mockRejectedValueOnce(new APIRequestError(500, null))
+
+    await expect(outbox.drain('trip', 'trip-1')).rejects.toBeInstanceOf(APIRequestError)
+    expect(client.get).toHaveBeenCalledTimes(1)
+  })
+})

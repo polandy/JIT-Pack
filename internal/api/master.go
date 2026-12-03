@@ -13,16 +13,18 @@ import (
 )
 
 func (s *Server) handlePullMaster(w http.ResponseWriter, r *http.Request) {
-	cursor, limit, ok := parsePullQuery(w, r)
+	q, ok := parsePullQuery(w, r)
 	if !ok {
 		return
 	}
 	userID := callerID(r.Context())
 
-	page, err := s.store.PullMaster(r.Context(), userID, cursor, int(limit))
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "pull failed")
+	page, err := s.store.PullMaster(r.Context(), userID, q.cursor, int(q.limit))
+	if !pullAnswered(w, err) {
 		return
+	}
+	if q.device != "" {
+		recordPull(r, s.store.RecordMasterPull(r.Context(), q.device, page.NextCursor, s.now()))
 	}
 	writePullPage(w, page)
 }

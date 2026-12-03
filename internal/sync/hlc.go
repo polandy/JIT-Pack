@@ -39,7 +39,7 @@ type Generator struct {
 // NewGenerator validates the device id (8 lowercase hex characters,
 // random per installation) and returns a ready Generator.
 func NewGenerator(clock Clock, deviceID string) (*Generator, error) {
-	if len(deviceID) != deviceIDLen || !isLowerHex(deviceID) {
+	if !ValidDeviceID(deviceID) {
 		return nil, fmt.Errorf("device id must be %d lowercase hex chars, got %q", deviceIDLen, deviceID)
 	}
 	return &Generator{clock: clock, deviceID: deviceID}, nil
@@ -134,6 +134,11 @@ func Ahead(h HLC, now time.Time) bool {
 
 func format(millis int64, counter int, deviceID string) HLC {
 	return HLC(fmt.Sprintf("%013d-%04x-%s", millis, counter, deviceID))
+}
+
+// ValidDeviceID reports whether id has the shape of an HLC's device half.
+func ValidDeviceID(id string) bool {
+	return len(id) == deviceIDLen && isLowerHex(id)
 }
 
 func isLowerHex(s string) bool {

@@ -98,22 +98,24 @@ func (s *Server) RunTaskReminders(ctx context.Context) {
 	s.notifier.RunReminders(ctx, s.reminderAt)
 }
 
-// sessionSweepInterval is how often expired login sessions are swept (C9f).
-const sessionSweepInterval = 24 * time.Hour
+// dailySweepInterval is how often the housekeeping sweeps run (C9f, ADR-110).
+const dailySweepInterval = 24 * time.Hour
 
-// RunSessionCleanup sweeps expired login sessions now and once a day until
-// ctx ends, so a chain nobody logs in after does not linger (C9f).
-func (s *Server) RunSessionCleanup(ctx context.Context) {
-	ticker := time.NewTicker(sessionSweepInterval)
+// RunDailySweeps sweeps expired sessions (C9f) and the change feed (A2, ADR-110) now and daily until ctx ends.
+func (s *Server) RunDailySweeps(ctx context.Context) {
+	ticker := time.NewTicker(dailySweepInterval)
 	defer ticker.Stop()
-	s.sweepSessions(ctx, ticker.C)
+	s.sweepDaily(ctx, ticker.C)
 }
 
-// sweepSessions purges once, then once per tick; the tick is a parameter so tests drive it.
-func (s *Server) sweepSessions(ctx context.Context, tick <-chan time.Time) {
+// sweepDaily sweeps once, then once per tick; the tick is a parameter so tests drive it.
+func (s *Server) sweepDaily(ctx context.Context, tick <-chan time.Time) {
 	for {
 		if err := s.store.PurgeExpiredSessions(ctx, s.now()); err != nil && ctx.Err() == nil {
 			logger(ctx).Warn("session sweep failed", "error", err)
+		}
+		if err := s.store.PruneChangeLog(ctx, s.now()); err != nil && ctx.Err() == nil {
+			logger(ctx).Warn("change log retention failed", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -457,31 +459,61 @@ func (s *Server) self(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Server) handlePull(w http.ResponseWriter, r *http.Request) {
-	cursor, limit, ok := parsePullQuery(w, r)
+	q, ok := parsePullQuery(w, r)
 	if !ok {
 		return
 	}
-
-	page, err := s.store.Pull(r.Context(), r.PathValue(PathTripID), cursor, int(limit))
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "pull failed")
+	tripID := r.PathValue(PathTripID)
+	page, err := s.store.Pull(r.Context(), tripID, q.cursor, int(q.limit))
+	if !pullAnswered(w, err) {
 		return
+	}
+	if q.device != "" {
+		recordPull(r, s.store.RecordTripPull(r.Context(), tripID, q.device, page.NextCursor, s.now()))
 	}
 	writePullPage(w, page)
 }
 
-func parsePullQuery(w http.ResponseWriter, r *http.Request) (cursor, limit int64, ok bool) {
+// pullQuery is a pull's parsed query string (Sync-API §4).
+type pullQuery struct {
+	cursor, limit int64
+	// device is the puller's HLC device id, empty when it sent none.
+	device string
+}
+
+func parsePullQuery(w http.ResponseWriter, r *http.Request) (pullQuery, bool) {
 	cursor, err := queryInt(r, "cursor", 0)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, ErrValidation, "cursor must be an integer")
-		return 0, 0, false
+		return pullQuery{}, false
 	}
-	limit, err = queryInt(r, "limit", defaultPullLimit)
+	limit, err := queryInt(r, "limit", defaultPullLimit)
 	if err != nil || limit < 1 || limit > maxPullLimit {
 		writeError(w, http.StatusUnprocessableEntity, ErrValidation, "limit must be 1..1000")
-		return 0, 0, false
+		return pullQuery{}, false
 	}
-	return cursor, limit, true
+	device := r.URL.Query().Get("device")
+	if device != "" && !syncpkg.ValidDeviceID(device) {
+		writeError(w, http.StatusUnprocessableEntity, ErrValidation, "device must be 8 lowercase hex characters")
+		return pullQuery{}, false
+	}
+	return pullQuery{cursor: cursor, limit: limit, device: device}, true
+}
+
+// pullAnswered writes the error a failed pull owes and reports whether the pull succeeded.
+func pullAnswered(w http.ResponseWriter, err error) bool {
+	if err == nil {
+		return true
+	}
+	writeStoreError(w, err, "pull failed")
+	return false
+}
+
+// recordPull logs a position that could not be stored; the pull is served regardless (ADR-110).
+func recordPull(r *http.Request, err error) {
+	if err != nil {
+		logger(r.Context()).Warn("record pull position failed", "error", err)
+	}
 }
 
 func writePullPage(w http.ResponseWriter, page store.PullPage) {

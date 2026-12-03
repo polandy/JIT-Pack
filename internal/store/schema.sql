@@ -1193,6 +1193,21 @@ CREATE TABLE mutations (
     PRIMARY KEY (user_id, mutation_id)
 );
 
+-- The cursor each device last pulled a feed to, and when (A2, ADR-110).
+CREATE TABLE pull_positions (
+    feed    TEXT NOT NULL,     -- trip id, '' for the master feed
+    device  TEXT NOT NULL,     -- the device id of the puller's HLC
+    cursor  INTEGER NOT NULL,  -- next_cursor of its last pull
+    seen_at TEXT NOT NULL,     -- RFC 3339, UTC
+    PRIMARY KEY (feed, device)
+);
+
+-- The highest tombstone seq the retention sweep purged per feed (A2, ADR-110).
+CREATE TABLE feed_horizons (
+    feed           TEXT PRIMARY KEY,  -- trip id, '' for the master feed
+    purged_through INTEGER NOT NULL
+);
+
 -- ---------------------------------------------------------------------------
 -- Indexes
 -- ---------------------------------------------------------------------------

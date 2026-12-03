@@ -147,8 +147,17 @@ sqlite3 /data/jitpack.db ".backup '/backups/jitpack-$(date +%F).db'"
 sqlite3 /data/jitpack.db "VACUUM INTO '/backups/jitpack-$(date +%F).db'"
 ```
 
-If your database lives inside a container, run the command in the container (or against
-the bind-mounted path on the host).
+The JIT-Pack image ships no `sqlite3`. With a bind mount, run the command on the host against
+the mounted path. With a named volume, run it in a throwaway container that mounts the volume
+next to your backup directory:
+
+```bash
+docker run --rm -v jitpack_jitpack-data:/data -v /backups:/backups alpine \
+  sh -c "apk add --no-cache sqlite >/dev/null && sqlite3 /data/jitpack.db \".backup '/backups/jitpack-\$(date +%F).db'\""
+```
+
+Both commands read a live database safely: SQLite's own locking keeps the server writing
+while the snapshot is taken.
 
 ### Cold copy
 
@@ -184,6 +193,47 @@ has already laid out — stated once, tool-neutrally:
 - **Test a restore once.** A backup that has never been restored is a hope, not a
   backup.
 
+### Scheduling it
+
+A systemd timer on the host, daily at 03:30, keeping the last 14 snapshots — adjust the paths
+to where your database and backups live:
+
+```ini
+# /etc/systemd/system/jitpack-backup.service
+[Unit]
+Description=Snapshot the JIT-Pack database
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sqlite3 /srv/jitpack/data/jitpack.db ".backup /backups/jitpack-$(date +%%F).db"'
+ExecStartPost=/bin/sh -c 'ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --'
+```
+
+```ini
+# /etc/systemd/system/jitpack-backup.timer
+[Unit]
+Description=Daily JIT-Pack snapshot
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now jitpack-backup.timer
+```
+
+The same as a crontab line, for a host without systemd (`%` must be escaped in cron):
+
+```
+30 3 * * * sqlite3 /srv/jitpack/data/jitpack.db ".backup /backups/jitpack-$(date +\%F).db" && ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --
+```
+
+Then copy `/backups` off the machine with whatever you already use for that.
+
 ### Continuous replication
 
 Because the whole instance is one SQLite file, file-level streaming replication tools such
@@ -192,8 +242,20 @@ option you wire up yourself; nothing is built in.
 
 ## Restoring
 
-Stop the server, put the backup file in place at `JITPACK_DB_PATH` (removing any leftover
-`-wal`/`-shm` sidecars alongside it), and start the server again.
+1. **Check the backup is readable** before you touch anything: `sqlite3 /backups/jitpack-2026-12-01.db
+   "PRAGMA integrity_check"` must answer `ok`.
+2. **Stop the server** — `docker compose stop app`.
+3. **Put the file in place** at `JITPACK_DB_PATH`, and **remove any `-wal`/`-shm` sidecars** next to
+   it: they belong to the database you are replacing, and SQLite would apply them to the restored
+   file.
+4. **Give it to the server's user.** The container runs as uid 10001, so a file copied in as
+   root must be handed over: `sudo chown 10001:10001 /srv/jitpack/data/jitpack.db` on a bind
+   mount, or `docker run --rm -v jitpack_jitpack-data:/data alpine chown 10001:10001 /data/jitpack.db`
+   on a named volume.
+5. **Start the server** — `docker compose start app` — and check its log for the schema line.
+6. **Reload the app on every device.** A device that stayed open still holds the newer state and
+   the position it had read the old database to; reloading makes it read the restored one from the
+   start. Edits it had not sent yet are still queued and are sent after the reload.
 
 !!! warning "A file backup restores forward, never backward"
 
@@ -211,6 +273,21 @@ Stop the server, put the backup file in place at `JITPACK_DB_PATH` (removing any
 
 There is no restore endpoint and no scheduled-backup feature; scheduling is your host's
 job (a cron job or systemd timer around one of the commands above).
+
+## How big the file stays
+
+The sync change log is what grows with use: every edit on any device adds an entry. The server
+trims it once a day on its own — nothing to configure:
+
+- An entry that a later edit of the same row has replaced is removed.
+- A **deletion** is kept until every device that synced within the last **90 days** has seen it,
+  so a phone that was off for a few weeks still learns what was deleted meanwhile.
+- A device that was away for **longer than 90 days** reads its trips and items from the start
+  when it next connects, and drops whatever was deleted in the meantime. An edit it makes to such
+  a deleted row *before* it has synced can bring that row back.
+
+A database that has been in use for years therefore stays close to the size of what it holds.
+`VACUUM INTO` (above) hands that saving on to your backups; the live file reuses its freed pages.
 
 ## Importing a spreadsheet you already keep
 

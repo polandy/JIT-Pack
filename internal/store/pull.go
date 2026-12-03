@@ -46,6 +46,9 @@ type pullFilter func(ctx context.Context, table, id string) (visible, snapshot b
 // most limit of them, compacted to the latest entry per entity and
 // resolved to full row snapshots through filter.
 func (s *Store) pullPage(ctx context.Context, f feed, filter pullFilter, cursor int64, limit int) (PullPage, error) {
+	if err := s.checkCursor(ctx, f, cursor); err != nil {
+		return PullPage{}, err
+	}
 	where, args := f.where()
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT seq, entity_table, entity_id, deleted FROM change_log

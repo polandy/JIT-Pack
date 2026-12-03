@@ -39,6 +39,7 @@ func storeErrorNames(t *testing.T) map[error]string {
 		store.ErrAdminUndeactivatable:    "ErrAdminUndeactivatable",
 		store.ErrSessionNotFound:         "ErrSessionNotFound",
 		store.ErrNotificationNotFound:    "ErrNotificationNotFound",
+		store.ErrCursorExpired:           "ErrCursorExpired",
 		store.ErrConflictNotFound:        "ErrConflictNotFound",
 		store.ErrConflictAlreadyReverted: "ErrConflictAlreadyReverted",
 		store.ErrConflictRowGone:         "ErrConflictRowGone",

@@ -20,7 +20,11 @@ function mockClient(responses: PullResponse[]): APIClient {
 }
 
 function mockHLC(hlcValue = '0000000001000-0000-abcd1234'): HLCGenerator {
-  return { observe: vi.fn(), next: vi.fn().mockReturnValue(hlcValue) } as unknown as HLCGenerator
+  return {
+    observe: vi.fn(),
+    next: vi.fn().mockReturnValue(hlcValue),
+    deviceId: 'abcd1234',
+  } as unknown as HLCGenerator
 }
 
 describe('syncPath', () => {
@@ -53,9 +57,11 @@ describe('pullPartition', () => {
 
     const page = await pullPartition(client, mockHLC(), tripPartition('trip-1'), 0)
 
+    // ADR-110: the device id tells the retention sweep how far this device has pulled.
     expect(client.get).toHaveBeenCalledWith('/api/v1/trips/trip-1/sync', {
       cursor: '0',
       limit: '500',
+      device: 'abcd1234',
     })
     expect(page.changes).toHaveLength(2)
     expect(page.next_cursor).toBe(2)
@@ -71,7 +77,11 @@ describe('pullPartition', () => {
 
     const page = await pullPartition(client, mockHLC(), MASTER_PARTITION, 0)
 
-    expect(client.get).toHaveBeenCalledWith('/api/v1/master/sync', { cursor: '0', limit: '500' })
+    expect(client.get).toHaveBeenCalledWith('/api/v1/master/sync', {
+      cursor: '0',
+      limit: '500',
+      device: 'abcd1234',
+    })
     expect(page.next_cursor).toBe(10)
   })
 
