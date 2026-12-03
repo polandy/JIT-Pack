@@ -4,8 +4,6 @@
  * protocol delivers, so startup loads through the identical
  * applyChanges path as a server pull. The client-side mutation layer
  * is the sole write authority here — no server completes rows later.
- * Server mode opens the same adapter under its own name as a row
- * cache (ADR-112), with its cursors in the named values beside the rows.
  */
 
 import type { PullChange } from '@/api/types'
