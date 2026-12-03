@@ -647,3 +647,29 @@ func TestFatalMessage_KeepsTheErrorReadable(t *testing.T) {
 		t.Errorf("fatalMessage() = %q, want %q", got, want)
 	}
 }
+
+// C9g: Single-User Mode answers every request unauthenticated, so start-up warns whenever it listens beyond
+// loopback — the default `:8080` included, because inside a container loopback is unreachable from the host.
+func TestConfig_SingleUserExposed(t *testing.T) {
+	cases := []struct {
+		name   string
+		cfg    Config
+		listen bool
+	}{
+		{"multi-user on every interface", Config{Listen: ":8080"}, false},
+		{"single-user on every interface", Config{SingleUser: true, Listen: ":8080"}, true},
+		{"single-user on 0.0.0.0", Config{SingleUser: true, Listen: "0.0.0.0:8080"}, true},
+		{"single-user on a LAN address", Config{SingleUser: true, Listen: "192.168.1.20:8080"}, true},
+		{"single-user on IPv4 loopback", Config{SingleUser: true, Listen: "127.0.0.1:8080"}, false},
+		{"single-user on IPv6 loopback", Config{SingleUser: true, Listen: "[::1]:8080"}, false},
+		{"single-user on localhost", Config{SingleUser: true, Listen: "localhost:8080"}, false},
+		{"single-user on an unparsable address", Config{SingleUser: true, Listen: "nonsense"}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.cfg.singleUserExposed(); got != tc.listen {
+				t.Errorf("singleUserExposed() = %v, want %v", got, tc.listen)
+			}
+		})
+	}
+}

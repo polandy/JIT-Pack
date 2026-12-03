@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
@@ -38,6 +39,8 @@ var (
 	errNoIDToken = errors.New("idp returned no id_token")
 	// errIDTokenInvalid: signature, issuer or audience did not hold.
 	errIDTokenInvalid = errors.New("id token failed verification")
+	// errNonceMismatch: the ID token was not minted for the login attempt that sent this code (C9b).
+	errNonceMismatch = errors.New("id token nonce does not match the login")
 	// errNoSubject: a verified ID token that identifies nobody.
 	errNoSubject = errors.New("id token has no subject")
 	// errSubjectMismatch: UserInfo describes a different account than
@@ -92,7 +95,7 @@ type idpIdentity struct {
 // in: token set, ID-token verification, UserInfo, and the OIDC Core
 // §5.3.2 subject check. Every failure is one of the sentinels above, so
 // the handler decides the HTTP answer in one place.
-func (b *oidcBroker) exchange(ctx context.Context, code, verifier, redirectURI string) (idpIdentity, error) {
+func (b *oidcBroker) exchange(ctx context.Context, code, verifier, redirectURI, nonce string) (idpIdentity, error) {
 	tokens, err := b.tokenRequest(ctx, url.Values{
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
@@ -115,6 +118,9 @@ func (b *oidcBroker) exchange(ctx context.Context, code, verifier, redirectURI s
 		jwt.WithIssuer(b.issuer),
 		jwt.WithAudience(b.clientID)); err != nil {
 		return idpIdentity{}, errIDTokenInvalid
+	}
+	if got, _ := idClaims["nonce"].(string); nonce == "" || subtle.ConstantTimeCompare([]byte(got), []byte(nonce)) != 1 {
+		return idpIdentity{}, errNonceMismatch
 	}
 	sub, err := idClaims.GetSubject()
 	if err != nil || sub == "" {

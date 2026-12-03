@@ -75,6 +75,11 @@ func main() {
 	var srv *api.Server
 	if cfg.SingleUser {
 		slog.Info("starting in single-user mode", "user", cfg.LocalUserID)
+		if cfg.singleUserExposed() {
+			slog.Warn("SINGLE-USER MODE AUTHENTICATES NOBODY and listens beyond loopback: anyone who reaches "+
+				"this address can read and change every trip; keep it on a trusted network or behind an authenticating proxy",
+				"addr", cfg.Listen)
+		}
 		// The server attributes every request to this id; seed the row so
 		// owner_id foreign keys (trips, memberships) resolve (FR-17.2).
 		if err := st.EnsureLocalSingleUserID(context.Background(), cfg.LocalUserID); err != nil {
@@ -112,12 +117,14 @@ func main() {
 		slog.Info("serving the client", "web_root", cfg.WebRoot)
 	}
 
+	// Short deadlines for the JSON routes; a route moving files or a partition lifts them per request (C6).
 	httpSrv := &http.Server{
-		Addr:         cfg.Listen,
-		Handler:      handler,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 30 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		Addr:              cfg.Listen,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	// Graceful shutdown on SIGINT/SIGTERM.
@@ -126,6 +133,8 @@ func main() {
 
 	// FR-7.11: the daily task reminder, stopped by the same signal.
 	go srv.RunTaskReminders(ctx)
+	// C9f: expired login sessions are swept daily, not only on the next login.
+	go srv.RunSessionCleanup(ctx)
 	// ADR-109: an unreachable issuer is retried while the server serves;
 	// only a document no retry can fix stops the process.
 	go func() {

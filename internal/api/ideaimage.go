@@ -10,6 +10,11 @@ import (
 // imageJPEG is the one picture format the server stores (FR-22.4, FR-29.5).
 const imageJPEG = "image/jpeg"
 
+// isJPEG reports whether the bytes are a JPEG, whatever the upload's label claims (C9e).
+func isJPEG(data []byte) bool {
+	return http.DetectContentType(data) == imageJPEG
+}
+
 // handleGetIdeaImage streams one idea picture (FR-29.5). Private to the
 // trip's members, unlike an item photo: a picture of where a family is going
 // is the trip's, not the instance's. The ETag is the synced image_hash.
@@ -47,6 +52,10 @@ func (s *Server) handlePutIdeaImage(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(data) > store.MaxIdeaImageBytes {
 		writeError(w, http.StatusUnprocessableEntity, ErrValidation, store.ErrIdeaImageTooLarge.Error())
+		return
+	}
+	if !isJPEG(data) {
+		writeError(w, http.StatusUnprocessableEntity, ErrValidation, "an idea picture must be image/jpeg")
 		return
 	}
 	tripID := r.PathValue(PathTripID)

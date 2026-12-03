@@ -60,6 +60,7 @@ import { defaultTravelers } from '@/composables/useDefaultTravelers'
 import { PATH } from '@/router/paths'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import SectionHead from '@/components/global/SectionHead.vue'
+import { isHttpUrl } from '@/lib/httpUrl'
 
 const orchestrator = useOrchestrator()
 const { me, directory, load: loadIdentity } = useIdentity(orchestrator.identity)
@@ -506,7 +507,7 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
               <span class="jp-eyebrow update-badge">{{ t('settings.updateBadge') }}</span>
               <span>{{ t('settings.updateAvailable', { version: instanceUpdate.latest }) }}</span>
               <a
-                v-if="instanceUpdate.release_url"
+                v-if="isHttpUrl(instanceUpdate.release_url)"
                 :href="instanceUpdate.release_url"
                 target="_blank"
                 rel="noopener noreferrer"

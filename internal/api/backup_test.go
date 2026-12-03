@@ -3,6 +3,7 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -174,4 +175,29 @@ func TestProfileWrites_RefuseAnotherUser(t *testing.T) {
 			t.Errorf("status = %d, want 403", resp.StatusCode)
 		}
 	})
+}
+
+// C9(a): a name a spreadsheet would run as a formula is exported as text.
+func TestExportTripCSV_DefusesFormulaCells(t *testing.T) {
+	srv := newTestServer(t)
+	names := []string{"=1+1", "+41 79", "-5 Grad", "@SUM(A1)"}
+	var muts []map[string]any
+	for i, name := range names {
+		id := "item-f" + strconv.Itoa(i)
+		muts = append(muts, mutation(id, "f-"+strconv.Itoa(i), "insert", map[string]any{
+			"trip_id": trip, "name": name, "category_name": "Kleidung", "quantity": 1, "packed_count": 0,
+			"state": "open", "mode": "pack",
+		}, "0000000001000-0000-aaaaaaaa"))
+	}
+	push := map[string]any{"client_hlc": "0000000001000-0000-aaaaaaaa", "mutations": muts}
+	if resp, raw := doJSON(t, http.MethodPost, pushURL(srv), token(t, userA, testSecret), push); resp.StatusCode != http.StatusOK {
+		t.Fatalf("push status = %d, body: %s", resp.StatusCode, raw)
+	}
+
+	_, raw := doJSON(t, http.MethodGet, srv.URL+"/api/v1/trips/"+trip+"/export.csv", token(t, userA, testSecret), nil)
+	for _, name := range names {
+		if !strings.Contains(string(raw), "\n'"+name+",Kleidung,") {
+			t.Errorf("no row with %q exported as text ('%s) in:\n%s", name, name, raw)
+		}
+	}
 }

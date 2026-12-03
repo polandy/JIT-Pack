@@ -19,7 +19,7 @@ One image is published on every `v*` tag:
 ghcr.io/polandy/jit-pack
 ```
 
-It is built from the repository root `Dockerfile`: the client is compiled by a Node stage into `/srv/web`, `./cmd/jitpackd` by a Go stage with `CGO_ENABLED=0`, and both are copied into Alpine — entrypoint `jitpackd`, `EXPOSE 8080`, `JITPACK_WEB_ROOT=/srv/web`, with an empty `/data` directory prepared for the database.
+It is built from the repository root `Dockerfile`: the client is compiled by a Node stage into `/srv/web`, `./cmd/jitpackd` by a Go stage with `CGO_ENABLED=0`, and both are copied into Alpine — entrypoint `jitpackd`, `EXPOSE 8080`, `JITPACK_WEB_ROOT=/srv/web`, with an empty `/data` directory prepared for the database. The server runs as the unprivileged user `jitpack` (uid and gid 10001), so a host directory mounted at `/data` must be writable by that uid ([upgrading from a root image](upgrades.md#the-container-no-longer-runs-as-root)).
 
 <!-- x-release-please-start-version -->
 ```yaml
@@ -131,6 +131,7 @@ What it must get right is small, and each item is something that fails quietly:
 - **Pass the upgrade headers through** (`Upgrade` and `Connection`) and use HTTP/1.1 for `/ws`, or the handshake never completes.
 - **Do not cut idle connections quickly.** A sync socket is idle most of the time; nginx's default `proxy_read_timeout` of 60 seconds closes it repeatedly.
 - **Raise the proxy's request body limit to at least 8 MB.** A device that has been offline sends its queued changes in one request, and the server accepts up to 8 MB of them. nginx's default is 1 MB, and what it refuses never reaches JIT-Pack: the browser gets nginx's own HTML error page instead of the app's, and the app can only report that the server refused the change — the queued edits are then set aside on the device rather than saved. Traefik has no such default and needs nothing.
+- **Rate limiting, if you want it, belongs here.** JIT-Pack does not limit request rates itself. A limit on the proxy, keyed by client address, protects the login and API routes. Keep it generous for `/api/v1/sync`, because one device that comes back online sends many requests in quick succession.
 - **Keep it one origin.** The API sets no CORS headers at all, so a client served from `https://app.example.com` cannot call an API on `https://api.example.com` — there is no configuration to open that up.
 
 ### Traefik

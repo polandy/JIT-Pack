@@ -8,8 +8,12 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
+	"strings"
+
+	"jitpack/internal/store"
 )
 
 // handleMe returns the authenticated user's identity.
@@ -57,13 +61,33 @@ func (s *Server) handleExportTripCSV(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", tripID+".csv"))
+	// The status is already sent, so a broken write can only be logged; the client sees a truncated download.
+	if err := writeTripCSV(w, items); err != nil {
+		logger(r.Context()).Warn("trip csv export cut short", "error", err)
+	}
+}
+
+// csvFormulaLeads are the first characters a spreadsheet reads as a formula (C9a, OWASP CSV injection).
+const csvFormulaLeads = "=+-@\t\r"
+
+// csvCell keeps a value a spreadsheet would evaluate as text, by an apostrophe in front.
+func csvCell(v string) string {
+	if v != "" && strings.ContainsRune(csvFormulaLeads, rune(v[0])) {
+		return "'" + v
+	}
+	return v
+}
+
+// writeTripCSV writes the export's rows and reports the first write that failed.
+func writeTripCSV(w io.Writer, items []store.TripCSVRow) error {
 	cw := csv.NewWriter(w)
 	cw.Write([]string{"item", "category", "quantity", "packed_count", "mode", "traveler", "container"})
 	for _, item := range items {
 		cw.Write([]string{
-			item.Name, item.Category, strconv.Itoa(item.Quantity), strconv.Itoa(item.PackedCount),
-			item.Mode, item.Traveler, item.Container,
+			csvCell(item.Name), csvCell(item.Category), strconv.Itoa(item.Quantity), strconv.Itoa(item.PackedCount),
+			item.Mode, csvCell(item.Traveler), csvCell(item.Container),
 		})
 	}
 	cw.Flush()
+	return cw.Error()
 }

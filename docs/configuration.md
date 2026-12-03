@@ -10,7 +10,7 @@ This page is the full reference. For how the modes below differ and how to wire 
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `JITPACK_LISTEN` | no | `:8080` | Address the HTTP server binds to, in Go's `host:port` form. `:8080` listens on every interface; `127.0.0.1:8080` restricts it to loopback, which is what you want behind a reverse proxy. |
+| `JITPACK_LISTEN` | no | `:8080` | Address the HTTP server binds to, in Go's `host:port` form. `:8080` listens on every interface; `127.0.0.1:8080` restricts it to loopback, which is what you want behind a reverse proxy. In single-user mode, any address beyond loopback logs a `WARN` at startup, because that mode authenticates nobody. |
 | `JITPACK_DB_PATH` | no | `jitpack.db` | Path to the embedded SQLite database file. Created if it does not exist. The default is **relative to the working directory** — always set an absolute path in a container or systemd unit. |
 | `JITPACK_SINGLE_USER` | no | `false` | The literal string `true` selects [Single-User Mode](authentication.md#single-user-mode). Any other value — including `1`, `TRUE` and `yes` — leaves the server in multi-user mode. |
 | `JITPACK_LOCAL_USER_ID` | in single-user mode | — | The user id every request is attributed to in Single-User Mode. The row is seeded at startup so trip and membership foreign keys resolve. Ignored in multi-user mode. |
@@ -333,6 +333,8 @@ Nothing to configure: a reservation lasts until a person ends it. What that mean
 
 ## Request timeouts
 
-Not configurable, listed here so you can size a reverse proxy against them: the HTTP server uses a 10-second read timeout, a 30-second write timeout and a 60-second idle timeout. Outbound calls to the IdP's token and UserInfo endpoints each have their own 10-second timeout, and a [link preview](#link-previews) has eight seconds for its page and fifteen for its picture.
+Not configurable, listed here so you can size a reverse proxy against them: the HTTP server gives a request 10 seconds for its headers, 30 seconds to be read and 30 seconds to be answered, and closes an idle connection after 60 seconds. Sync, exports and picture or track transfers get five minutes each way instead, so a large upload over a slow mobile link still completes. Outbound calls to the IdP's token and UserInfo endpoints each have their own 10-second timeout, and a [link preview](#link-previews) has eight seconds for its page and fifteen for its picture.
 
-Session lifetimes are likewise constants rather than configuration — 15 minutes for an access token, 90 days sliding for a refresh chain. See [Authentication → How a session works](authentication.md#how-a-session-works).
+JIT-Pack does not limit request rates itself. Put that in the reverse proxy if you want it (see [Installation → Putting a reverse proxy in front](installation.md#putting-a-reverse-proxy-in-front)).
+
+Session lifetimes are likewise constants rather than configuration — 15 minutes for an access token, 90 days sliding for a refresh chain. Expired sessions are removed at startup and then once a day. See [Authentication → How a session works](authentication.md#how-a-session-works).

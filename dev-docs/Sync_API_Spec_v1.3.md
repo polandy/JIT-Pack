@@ -35,18 +35,20 @@ is what runs.
 * **P-4 (Server is merge authority):** Conflict resolution per NFR-4.2a happens on the server during push. Clients never
   merge; they apply pulled state verbatim.
 * **P-5 (Idempotency everywhere):** Every mutation carries a client-generated `mutation_id` (UUID). Replays return the
-  recorded result.
+  recorded result. The memo is kept per pushing user: another account's `mutation_id` never answers a push as a
+  replay.
 
 ## 2. Authentication
 
 * **Flow:** OIDC Authorization Code + PKCE against the configured IdP (Authelia). Native apps use a secure in-app
   browser (Section 2 of the PRD).
 * **Token exchange (ADR-007):** `POST /api/v1/auth/token` — body `{ "code": "...", "code_verifier": "...",
-  "redirect_uri": "..." }` → `{ "access_token": <JWT>, "refresh_token": "...", "expires_in": 900 }`. The server brokers
-  the exchange as a **confidential client** (`client_secret_basic`; env: `JITPACK_OIDC_ISSUER`,
+  "redirect_uri": "...", "nonce": "..." }` → `{ "access_token": <JWT>, "refresh_token": "...", "expires_in": 900 }`.
+  The server brokers the exchange as a **confidential client** (`client_secret_basic`; env: `JITPACK_OIDC_ISSUER`,
   `JITPACK_OIDC_CLIENT_ID`, `JITPACK_OIDC_CLIENT_SECRET` — all other endpoints via
   `{issuer}/.well-known/openid-configuration` at startup). It validates the **ID token** (signature via discovered JWKS,
-  `iss`, `aud` = client id), reads identity from the **UserInfo** endpoint (whose `sub` must match the ID token's, OIDC
+  `iss`, `aud` = client id, `nonce` = the body's, NFR-4.15), reads identity from the **UserInfo** endpoint (whose `sub`
+  must match the ID token's, OIDC
   Core §5.3.2), JIT-provisions the user row, and issues **JIT-Pack's own session tokens**: a 15-minute HS256 access
   token signed with `JITPACK_SESSION_SECRET` (`sub` = `users.id`) plus a single-use rotating refresh token (only its
   SHA-256 hash is stored). The IdP token set never reaches the client; the IdP refresh token is retained server-side.
@@ -608,7 +610,7 @@ untouched:
 
 ```
 for each mutation m:
-  if mutation_id already recorded → return recorded result        (P-5)
+  if this user's mutation_id already recorded → return recorded result (P-5)
   if permission check fails (trip role, FR-4.5) → rejected
   if id unknown and a tombstone for it is newer → rejected (row_deleted)
   if op == insert and id unknown → apply whole row, log change;

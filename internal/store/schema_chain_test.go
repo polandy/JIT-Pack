@@ -357,7 +357,7 @@ func replayChain(t *testing.T) *sql.DB {
 
 func openMemory(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("sqlite", withForeignKeys(":memory:"))
+	db, err := sql.Open("sqlite", withConnectionPragmas(":memory:"))
 	if err != nil {
 		t.Fatalf("open memory: %v", err)
 	}

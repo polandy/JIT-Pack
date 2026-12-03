@@ -132,13 +132,13 @@ export function startMockIdp({ port, clientId, clientSecret }) {
   const jwk = publicKey.export({ format: 'jwk' })
   const issuer = `http://localhost:${port}`
 
-  /** code → { sub, codeChallenge, redirectUri }; consumed by /token. */
+  /** code → { sub, codeChallenge, nonce, redirectUri }; consumed by /token. */
   const codes = new Map()
   /** access or refresh token → sub. Opaque strings, exactly like a real IdP's. */
   const accessTokens = new Map()
   const refreshTokens = new Map()
 
-  function issueTokensFor(sub) {
+  function issueTokensFor(sub, nonce) {
     const user = Object.values(IDP_USERS).find((u) => u.sub === sub)
     const now = Math.floor(Date.now() / 1000)
     const accessToken = randomUUID()
@@ -158,6 +158,7 @@ export function startMockIdp({ port, clientId, clientSecret }) {
           name: user.name,
           email: user.email,
           email_verified: true,
+          ...(nonce ? { nonce } : {}),
           iat: now,
           exp: now + TOKEN_TTL_SECONDS,
         },
@@ -221,6 +222,7 @@ export function startMockIdp({ port, clientId, clientSecret }) {
       codes.set(code, {
         sub: user.sub,
         codeChallenge: url.searchParams.get('code_challenge'),
+        nonce: url.searchParams.get('nonce'),
         redirectUri,
       })
       const back = new URL(redirectUri)
@@ -250,7 +252,7 @@ export function startMockIdp({ port, clientId, clientSecret }) {
             sendJSON(res, 400, { error: 'invalid_grant' })
             return
           }
-          sendJSON(res, 200, issueTokensFor(issued.sub))
+          sendJSON(res, 200, issueTokensFor(issued.sub, issued.nonce))
           return
         }
         if (grant === 'refresh_token') {

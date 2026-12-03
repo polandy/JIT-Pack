@@ -140,7 +140,7 @@ func (s *Store) applyMutation(ctx context.Context, m sync.Mutation, p partition)
 	}
 	defer tx.Rollback() //nolint:errcheck // no-op after a successful Commit
 
-	if recorded, found, err := recordedResult(ctx, tx, m.MutationID); err != nil {
+	if recorded, found, err := recordedResult(ctx, tx, p.actorID, m.MutationID); err != nil {
 		return MutationResult{}, err
 	} else if found {
 		return recorded, nil
@@ -249,7 +249,7 @@ func (s *Store) applyMutation(ctx context.Context, m sync.Mutation, p partition)
 	if err := logConflicts(ctx, tx, p.feed, p.actorID, m, merged.Conflicts); err != nil {
 		return MutationResult{}, err
 	}
-	return res, finalize(ctx, tx, res)
+	return res, finalize(ctx, tx, p.actorID, res)
 }
 
 // reject answers one refusal: it re-delivers the unchanged row where the
@@ -272,5 +272,5 @@ func (s *Store) reject(
 			return MutationResult{}, err
 		}
 	}
-	return res, finalize(ctx, tx, res)
+	return res, finalize(ctx, tx, p.actorID, res)
 }

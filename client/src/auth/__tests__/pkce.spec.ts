@@ -28,6 +28,7 @@ describe('pkce', () => {
         redirectUri: 'https://app.example.com/auth/callback',
         challenge: 'CH',
         state: 'ST',
+        nonce: 'NO',
       }),
     )
 
@@ -36,6 +37,8 @@ describe('pkce', () => {
     expect(url.searchParams.get('code_challenge')).toBe('CH')
     expect(url.searchParams.get('code_challenge_method')).toBe('S256')
     expect(url.searchParams.get('state')).toBe('ST')
+    // C9(b): the IdP echoes it into the ID token, which the broker then checks.
+    expect(url.searchParams.get('nonce')).toBe('NO')
     expect(url.searchParams.get('scope')).toContain('offline_access')
     // FR-23.1: the email claim feeds the instance-admin allowlist.
     expect(url.searchParams.get('scope')).toContain('email')

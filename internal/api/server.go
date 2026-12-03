@@ -98,6 +98,31 @@ func (s *Server) RunTaskReminders(ctx context.Context) {
 	s.notifier.RunReminders(ctx, s.reminderAt)
 }
 
+// sessionSweepInterval is how often expired login sessions are swept (C9f).
+const sessionSweepInterval = 24 * time.Hour
+
+// RunSessionCleanup sweeps expired login sessions now and once a day until
+// ctx ends, so a chain nobody logs in after does not linger (C9f).
+func (s *Server) RunSessionCleanup(ctx context.Context) {
+	ticker := time.NewTicker(sessionSweepInterval)
+	defer ticker.Stop()
+	s.sweepSessions(ctx, ticker.C)
+}
+
+// sweepSessions purges once, then once per tick; the tick is a parameter so tests drive it.
+func (s *Server) sweepSessions(ctx context.Context, tick <-chan time.Time) {
+	for {
+		if err := s.store.PurgeExpiredSessions(ctx, s.now()); err != nil && ctx.Err() == nil {
+			logger(ctx).Warn("session sweep failed", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick:
+		}
+	}
+}
+
 // clockOf is a time past midnight on the 24-hour clock, `HH:MM`.
 func clockOf(at time.Duration) string {
 	return fmt.Sprintf("%02d:%02d", int(at/time.Hour), int(at%time.Hour/time.Minute))
@@ -194,7 +219,11 @@ func (s *Server) Handler() http.Handler {
 	// attribute) is only set once the mux has matched, and every
 	// handler below sees it already on r.Context() either way.
 	handle := func(method, route string, next http.HandlerFunc) {
-		mux.HandleFunc(pattern(method, route), s.withLogging(next))
+		mux.HandleFunc(pattern(method, route), s.withLogging(withRecovery(next)))
+	}
+	// transfer is handle for a route that moves a file or a whole partition: it gets transferWindow.
+	transfer := func(method, route string, next http.HandlerFunc) {
+		handle(method, route, withTransferWindow(next))
 	}
 	// Grouped by scope, because the scope is what the path leads with
 	// (NFR-4.14, ADR-027). The paths themselves are declared in wire.go and
@@ -202,8 +231,8 @@ func (s *Server) Handler() http.Handler {
 	// and the middleware, which are the server's alone.
 
 	// Trip scope.
-	handle(http.MethodGet, RouteTripSync, s.authed(s.member(s.handlePull)))
-	handle(http.MethodPost, RouteTripSync, s.authed(s.member(s.handlePush)))
+	transfer(http.MethodGet, RouteTripSync, s.authed(s.member(s.handlePull)))
+	transfer(http.MethodPost, RouteTripSync, s.authed(s.member(s.handlePush)))
 	handle(http.MethodGet, RouteTripConflicts, s.authed(s.member(s.handleListConflicts)))
 	// The revert half of NFR-4.2a, one endpoint per partition beside its
 	// list — a conflict belongs to the partition it was pushed to.
@@ -213,19 +242,19 @@ func (s *Server) Handler() http.Handler {
 	handle(http.MethodPost, RouteTripItemTakeover, s.authed(s.member(s.handleTakeover)))
 	handle(http.MethodGet, RouteTripLockEvents, s.authed(s.member(s.handleListLockEvents)))
 	handle(http.MethodGet, RouteTripActivity, s.authed(s.member(s.handleTripActivity)))
-	handle(http.MethodGet, RouteTripExportCSV, s.authed(s.member(s.handleExportTripCSV)))
-	handle(http.MethodGet, RouteTripIdeaImage, s.authed(s.member(s.handleGetIdeaImage)))
-	handle(http.MethodPut, RouteTripIdeaImage, s.authed(s.member(s.handlePutIdeaImage)))
-	handle(http.MethodGet, RouteTripIdeaTrack, s.authed(s.member(s.handleGetIdeaTrack)))
-	handle(http.MethodPut, RouteTripIdeaTrack, s.authed(s.member(s.handlePutIdeaTrack)))
-	handle(http.MethodGet, RouteTripExcursionTrack, s.authed(s.member(s.handleGetExcursionTrack)))
-	handle(http.MethodPut, RouteTripExcursionTrack, s.authed(s.member(s.handlePutExcursionTrack)))
+	transfer(http.MethodGet, RouteTripExportCSV, s.authed(s.member(s.handleExportTripCSV)))
+	transfer(http.MethodGet, RouteTripIdeaImage, s.authed(s.member(s.handleGetIdeaImage)))
+	transfer(http.MethodPut, RouteTripIdeaImage, s.authed(s.member(s.handlePutIdeaImage)))
+	transfer(http.MethodGet, RouteTripIdeaTrack, s.authed(s.member(s.handleGetIdeaTrack)))
+	transfer(http.MethodPut, RouteTripIdeaTrack, s.authed(s.member(s.handlePutIdeaTrack)))
+	transfer(http.MethodGet, RouteTripExcursionTrack, s.authed(s.member(s.handleGetExcursionTrack)))
+	transfer(http.MethodPut, RouteTripExcursionTrack, s.authed(s.member(s.handlePutExcursionTrack)))
 	handle(http.MethodPost, RouteTripLinkPreview, s.authed(s.member(s.handleLinkPreview)))
 	handle(http.MethodPost, RouteTripLinkPreviewImage, s.authed(s.member(s.handleLinkPreviewImage)))
 
 	// Master scope.
-	handle(http.MethodGet, RouteMasterSync, s.authed(s.handlePullMaster))
-	handle(http.MethodPost, RouteMasterSync, s.authed(s.handlePushMaster))
+	transfer(http.MethodGet, RouteMasterSync, s.authed(s.handlePullMaster))
+	transfer(http.MethodPost, RouteMasterSync, s.authed(s.handlePushMaster))
 	handle(http.MethodGet, RouteMasterConflicts, s.authed(s.handleListMasterConflicts))
 	handle(http.MethodGet, RouteMasterActivity, s.authed(s.handleMasterActivity))
 	handle(http.MethodPost, RouteMasterConflictRevert, s.authed(s.handleRevertMasterConflict))
@@ -239,19 +268,19 @@ func (s *Server) Handler() http.Handler {
 	handle(http.MethodGet, RouteMe, s.authed(s.handleMe))
 	handle(http.MethodGet, RouteMeNotificationPrefs, s.authed(s.handleGetNotificationPrefs))
 	handle(http.MethodPut, RouteMeNotificationPrefs, s.authed(s.handlePutNotificationPrefs))
-	handle(http.MethodGet, RouteMeExport, s.authed(s.handleExportFull))
+	transfer(http.MethodGet, RouteMeExport, s.authed(s.handleExportFull))
 	handle(http.MethodPost, RouteMeTokens, s.authed(s.handleMintAPIToken))
 
 	// User scope.
 	handle(http.MethodGet, RouteUsers, s.authed(s.handleListUsers))
-	handle(http.MethodGet, RouteUserAvatar, s.handleGetAvatar)
-	handle(http.MethodPut, RouteUserAvatar, s.authed(s.self(s.handlePutAvatar)))
+	transfer(http.MethodGet, RouteUserAvatar, s.handleGetAvatar)
+	transfer(http.MethodPut, RouteUserAvatar, s.authed(s.self(s.handlePutAvatar)))
 	handle(http.MethodPut, RouteUserDisplayName, s.authed(s.self(s.handlePutDisplayName)))
 
 	// Item scope. Item images (FR-22): GET public like avatars; PUT/DELETE
 	// need only authentication (FR-22.6) — items carry no trip role to check.
-	handle(http.MethodGet, RouteItemImage, s.handleGetItemImage)
-	handle(http.MethodPut, RouteItemImage, s.authed(s.handlePutItemImage))
+	transfer(http.MethodGet, RouteItemImage, s.handleGetItemImage)
+	transfer(http.MethodPut, RouteItemImage, s.authed(s.handlePutItemImage))
 	handle(http.MethodDelete, RouteItemImage, s.authed(s.handleDeleteItemImage))
 
 	// Notification scope.

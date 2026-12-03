@@ -75,7 +75,7 @@ func Open(dsn string) (*Store, error) { return OpenWith(dsn, Options{}) }
 
 // OpenWith is Open with the options spelled out.
 func OpenWith(dsn string, opts Options) (*Store, error) {
-	db, err := sql.Open("sqlite", withForeignKeys(dsn))
+	db, err := sql.Open("sqlite", withConnectionPragmas(dsn))
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
@@ -103,23 +103,24 @@ func OpenWith(dsn string, opts Options) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
-// foreignKeysPragma switches SQLite's foreign key enforcement on. SQLite
-// defaults it *off* and the setting is per connection, not per database.
-const foreignKeysPragma = "_pragma=foreign_keys(1)"
+// connectionPragmas switches foreign key enforcement on (SQLite
+// defaults it *off*, per connection, not per database).
+// The busy timeout rides along: a backup or second process holding the lock delays a write instead of failing it.
+const connectionPragmas = "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
 
-// withForeignKeys puts the pragma into the DSN rather than running it once
+// withConnectionPragmas puts the pragma into the DSN rather than running it once
 // after connecting. `PRAGMA foreign_keys = ON` applies only to the
 // connection that executed it, so database/sql replacing a broken pooled
 // connection would silently hand back one where every REFERENCES clause in
 // schema.sql is decorative — and the first sign of it would be an orphaned
 // row nobody can explain. In the DSN the driver applies it to every
 // connection it ever opens.
-func withForeignKeys(dsn string) string {
+func withConnectionPragmas(dsn string) string {
 	sep := "?"
 	if strings.Contains(dsn, "?") {
 		sep = "&"
 	}
-	return dsn + sep + foreignKeysPragma
+	return dsn + sep + connectionPragmas
 }
 
 // ApplyMutation resolves one trip-partition mutation transactionally:

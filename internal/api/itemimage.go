@@ -50,6 +50,10 @@ func (s *Server) handlePutItemImage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, ErrValidation, store.ErrItemImageTooLarge.Error())
 		return
 	}
+	if !isJPEG(data) {
+		writeError(w, http.StatusUnprocessableEntity, ErrValidation, "item image must be image/jpeg")
+		return
+	}
 
 	userID := callerID(r.Context())
 	if _, err := s.store.SetItemImage(r.Context(), userID, r.PathValue(PathItemID), data); err != nil {

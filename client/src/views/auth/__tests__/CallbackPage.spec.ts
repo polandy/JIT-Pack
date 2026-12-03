@@ -69,9 +69,17 @@ afterEach(() => {
 })
 
 /** Arrive back from the IdP with `query`, the login having stored `stored`. */
-async function arrive(query: string, stored = { state: 'st-1', verifier: 'ver-1' }) {
+async function arrive(
+  query: string,
+  stored: { state: string; verifier: string; nonce?: string } = {
+    state: 'st-1',
+    verifier: 'ver-1',
+    nonce: 'n-1',
+  },
+) {
   sessionStorage.setItem('jitpack_pkce_state', stored.state)
   sessionStorage.setItem('jitpack_pkce_verifier', stored.verifier)
+  if (stored.nonce) sessionStorage.setItem('jitpack_oidc_nonce', stored.nonce)
   window.history.replaceState(null, '', `/auth/callback?${query}`)
   const w = mount(CallbackPage)
   await flushPromises()
@@ -91,6 +99,7 @@ describe('CallbackPage — the way in (Sync-API §2)', () => {
       code: 'c-1',
       code_verifier: 'ver-1',
       redirect_uri: `${window.location.origin}/auth/callback`,
+      nonce: 'n-1',
     })
     expect(loadTokens()).toEqual({
       access_token: 'access-1',
@@ -106,6 +115,7 @@ describe('CallbackPage — the way in (Sync-API §2)', () => {
 
     expect(sessionStorage.getItem('jitpack_pkce_state')).toBeNull()
     expect(sessionStorage.getItem('jitpack_pkce_verifier')).toBeNull()
+    expect(sessionStorage.getItem('jitpack_oidc_nonce')).toBeNull()
   })
 })
 
@@ -118,6 +128,13 @@ describe('CallbackPage — the ways out', () => {
     expect(loadTokens()).toBeNull()
     // Spent even so: a second try must start from a fresh login.
     expect(sessionStorage.getItem('jitpack_pkce_verifier')).toBeNull()
+  })
+
+  it('sends nothing when the login stored no nonce (C9b)', async () => {
+    const w = await arrive('code=c-1&state=st-1', { state: 'st-1', verifier: 'ver-1' })
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(w.get('[data-testid="login-error"]').text()).toBe(t('login.interrupted'))
   })
 
   it('sends nothing when the IdP returned no code', async () => {

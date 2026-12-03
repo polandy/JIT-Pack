@@ -43,6 +43,8 @@ export function tileLayer(L: typeof Leaflet, source: MapSource): Leaflet.TileLay
     maxZoom: spec.maxZoom,
     attribution: spec.attribution,
     detectRetina: true,
+    // The page sends no referrer; OpenStreetMap's tile policy refuses requests without one.
+    referrerPolicy: 'strict-origin-when-cross-origin',
   })
 }
 

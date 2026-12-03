@@ -31,18 +31,32 @@ func TestOpen_ForeignKeysSurviveANewPooledConnection(t *testing.T) {
 	}
 }
 
-func TestWithForeignKeys_AppendsToADSNThatAlreadyCarriesParameters(t *testing.T) {
+func TestWithConnectionPragmas_AppendsToADSNThatAlreadyCarriesParameters(t *testing.T) {
 	for _, tc := range []struct {
 		name, dsn, want string
 	}{
-		{"bare path", "/tmp/jitpack.db", "/tmp/jitpack.db?" + foreignKeysPragma},
+		{"bare path", "/tmp/jitpack.db", "/tmp/jitpack.db?" + connectionPragmas},
 		{"existing query", "file:/tmp/jitpack.db?_txlock=immediate",
-			"file:/tmp/jitpack.db?_txlock=immediate&" + foreignKeysPragma},
+			"file:/tmp/jitpack.db?_txlock=immediate&" + connectionPragmas},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := withForeignKeys(tc.dsn); got != tc.want {
-				t.Errorf("withForeignKeys(%q) = %q, want %q", tc.dsn, got, tc.want)
+			if got := withConnectionPragmas(tc.dsn); got != tc.want {
+				t.Errorf("withConnectionPragmas(%q) = %q, want %q", tc.dsn, got, tc.want)
 			}
 		})
+	}
+}
+
+// C9(d): a writer that finds the file locked waits for it instead of failing at once with SQLITE_BUSY.
+func TestOpen_EveryConnectionWaitsFiveSecondsForALock(t *testing.T) {
+	s := openTestStore(t)
+	s.db.SetMaxIdleConns(0)
+
+	var ms int
+	if err := s.db.QueryRow(`PRAGMA busy_timeout`).Scan(&ms); err != nil {
+		t.Fatalf("read busy_timeout pragma: %v", err)
+	}
+	if ms != 5000 {
+		t.Errorf("busy_timeout = %d ms on a fresh connection, want 5000", ms)
 	}
 }

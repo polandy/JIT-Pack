@@ -9,6 +9,7 @@ import { IonIcon } from '@ionic/vue'
 import { openOutline, walkOutline } from 'ionicons/icons'
 
 import { t } from '@/i18n'
+import { isHttpUrl } from '@/lib/httpUrl'
 import type { ConnectionLeg } from './types'
 import { timeOf } from './domain/connections'
 
@@ -37,7 +38,7 @@ defineProps<{ legs: readonly ConnectionLeg[]; link?: string | null }>()
       >
     </p>
     <a
-      v-if="link"
+      v-if="isHttpUrl(link)"
       class="app-link"
       :href="link"
       target="_blank"

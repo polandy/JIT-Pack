@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strings"
@@ -306,6 +307,23 @@ func (c Config) apiOptions(version string) api.Options {
 		opts.LinkPreviews = linkpreview.NewFetcher()
 	}
 	return opts
+}
+
+// singleUserExposed reports whether Single-User Mode, which authenticates
+// nobody, listens beyond loopback (C9g); main warns loudly when it does.
+func (c Config) singleUserExposed() bool {
+	if !c.SingleUser {
+		return false
+	}
+	host, _, err := net.SplitHostPort(c.Listen)
+	if err != nil {
+		return true
+	}
+	if host == "localhost" {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip == nil || !ip.IsLoopback()
 }
 
 // banners is the startup line for every optional feature c turns on, in

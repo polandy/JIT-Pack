@@ -4,19 +4,25 @@
  * order, opening in a new tab: the link's name — its label, else its site —
  * with the site beneath where the name is a label.
  */
+import { computed } from 'vue'
 import { IonIcon } from '@ionic/vue'
 import { linkOutline, openOutline } from 'ionicons/icons'
+
+import { isHttpUrl } from '@/lib/httpUrl'
 
 import { linkSite } from './domain/ideas'
 import { linkName, type IdeaLinkEntry } from './domain/links'
 
-defineProps<{ links: readonly IdeaLinkEntry[] }>()
+const props = defineProps<{ links: readonly IdeaLinkEntry[] }>()
+
+// C4: a synced address is rendered as an href, so only http(s) becomes a card.
+const safeLinks = computed(() => props.links.filter((link) => isHttpUrl(link.url)))
 </script>
 
 <template>
-  <div v-if="links.length > 0" class="link-cards">
+  <div v-if="safeLinks.length > 0" class="link-cards">
     <a
-      v-for="link in links"
+      v-for="link in safeLinks"
       :key="link.id"
       class="link-card"
       :href="link.url"

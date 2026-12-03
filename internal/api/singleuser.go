@@ -39,7 +39,7 @@ func (s *Server) handleGetAvatar(w http.ResponseWriter, r *http.Request) {
 // layer and the Schema v0.4 CHECK constraint enforce the same 100 KB /
 // JPEG-only limits independently of this handler.
 func (s *Server) handlePutAvatar(w http.ResponseWriter, r *http.Request) {
-	if ct := r.Header.Get("Content-Type"); ct != "image/jpeg" {
+	if ct := r.Header.Get("Content-Type"); ct != imageJPEG {
 		writeError(w, http.StatusUnprocessableEntity, ErrValidation, "avatar must be image/jpeg")
 		return
 	}
@@ -50,6 +50,10 @@ func (s *Server) handlePutAvatar(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(data) > maxAvatarUploadBytes {
 		writeError(w, http.StatusUnprocessableEntity, ErrValidation, store.ErrAvatarTooLarge.Error())
+		return
+	}
+	if !isJPEG(data) {
+		writeError(w, http.StatusUnprocessableEntity, ErrValidation, "avatar must be image/jpeg")
 		return
 	}
 
