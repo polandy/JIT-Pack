@@ -93,10 +93,16 @@ function isEncodedFile(v: unknown): v is EncodedFile {
   )
 }
 
+/** Bytes per `fromCharCode` call: well under any engine's argument limit, few enough calls for a photo. */
+const BASE64_CHUNK = 0x8000
+
 function toBase64(buffer: ArrayBuffer): string {
-  let binary = ''
-  for (const byte of new Uint8Array(buffer)) binary += String.fromCharCode(byte)
-  return btoa(binary)
+  const bytes = new Uint8Array(buffer)
+  const parts: string[] = []
+  for (let i = 0; i < bytes.length; i += BASE64_CHUNK) {
+    parts.push(String.fromCharCode(...bytes.subarray(i, i + BASE64_CHUNK)))
+  }
+  return btoa(parts.join(''))
 }
 
 function fromBase64(data: string): ArrayBuffer {

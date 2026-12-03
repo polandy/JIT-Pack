@@ -33,6 +33,15 @@ describe('the full copy (FR-19.10)', () => {
     ])
   })
 
+  it('carries a photo-sized file whole, across many encoding chunks', () => {
+    const bytes = Uint8Array.from({ length: 200_003 }, (_, i) => (i * 31) % 256)
+    const copy = { rows: [], files: [{ key: 'item-1', type: 'image/jpeg', buffer: bytes.buffer }] }
+
+    const back = decodeDeviceCopy(encodeDeviceCopy(copy, NOW))
+
+    expect(new Uint8Array(back.files[0]!.buffer)).toEqual(bytes)
+  })
+
   it('names itself, so a restore can refuse anything else', () => {
     expect(JSON.parse(encodeDeviceCopy(contents(), NOW))).toMatchObject({
       format: 'jitpack-device',
