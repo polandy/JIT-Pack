@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.30.0](https://github.com/polandy/JIT-Pack/compare/v0.29.0...v0.30.0) (2026-12-03)
+
+
+### Features
+
+* **local:** full copy of the device, a lasting not-saved state and one tab at a time ([#951](https://github.com/polandy/JIT-Pack/issues/951)) ([5431328](https://github.com/polandy/JIT-Pack/commit/5431328badb699874a3caf26482e27f3220d1ac6))
+* **sync:** bound the change feed by device cursors, document backup and restore ([#948](https://github.com/polandy/JIT-Pack/issues/948)) ([59cbd32](https://github.com/polandy/JIT-Pack/commit/59cbd32e452fcd8369d138d51711f13a7b65d75a))
+* **sync:** outbox rows carry their account; another account's are parked ([#949](https://github.com/polandy/JIT-Pack/issues/949)) ([48bccad](https://github.com/polandy/JIT-Pack/commit/48bccadd0ce7f301b3fe3d1935373bb564033ffa))
+
+
+### Bug Fixes
+
+* harden CSP, request deadlines, OIDC nonce, per-user idempotency and upload sniffing ([#947](https://github.com/polandy/JIT-Pack/issues/947)) ([12d9fc7](https://github.com/polandy/JIT-Pack/commit/12d9fc70487af3847833221c73a24f137c5196fd))
+* serialise auth refresh across tabs and cap the push clock horizon ([#945](https://github.com/polandy/JIT-Pack/issues/945)) ([628e838](https://github.com/polandy/JIT-Pack/commit/628e838e00952fcb17732f4b11b8ed73e981d5f0))
+* **sync:** one spelling per instance in the outbox stamp ([#950](https://github.com/polandy/JIT-Pack/issues/950)) ([894c0a3](https://github.com/polandy/JIT-Pack/commit/894c0a3b37c6a2217406b6386e868d8959d5ec35))
+
 ## [0.29.0](https://github.com/polandy/JIT-Pack/compare/v0.28.2...v0.29.0) (2026-12-02)
 
 
