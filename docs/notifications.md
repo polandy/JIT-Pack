@@ -59,7 +59,7 @@ Two things *around* the server do matter:
 
 Push is off until someone turns it on, and the choice is **per device** — a phone and a laptop register separately.
 
-1. Open **Settings** in the app on that device — the gear in the top bar; on the packing list it is the last entry of **⋮**.
+1. Open **Settings** in the app on that device — the gear in the top bar; on a trip screen with a **⋮** it is that menu's last entry.
 2. Turn on the push toggle and accept the browser's permission prompt.
 
 Where the browser cannot do push, the toggle is disabled and says *Not supported by this browser*. The case that surprises people is the iPhone: **iOS delivers Web Push only to web apps installed on the home screen** (iOS 16.4 or later), so in a plain Safari tab the toggle stays disabled. Install the app to the home screen via the share sheet first, open it from there, and then enable push in Settings.
