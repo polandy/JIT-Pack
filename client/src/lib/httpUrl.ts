@@ -10,3 +10,13 @@ export function isHttpUrl(url: string | null | undefined): url is string {
     return false
   }
 }
+
+/** One spelling per instance: the URL's origin and path without trailing slashes; an unparseable base is only trimmed. */
+export function instanceUrl(baseUrl: string): string {
+  try {
+    const url = new URL(baseUrl)
+    return `${url.origin}${url.pathname}`.replace(/\/+$/, '')
+  } catch {
+    return baseUrl.replace(/\/+$/, '')
+  }
+}
