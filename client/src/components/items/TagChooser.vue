@@ -182,7 +182,7 @@ function commitQuery() {
       >
         <button
           type="button"
-          class="chip-name"
+          class="chip-name jp-hit"
           :disabled="index === 0"
           :aria-label="t('items.editor.makePrimary', { tag: tag.name })"
           :data-testid="`${inSheet ? 'create-item' : 'm10'}-tag-primary-${tag.name}`"
@@ -193,7 +193,7 @@ function commitQuery() {
         </button>
         <button
           type="button"
-          class="chip-drop"
+          class="chip-drop jp-hit"
           :aria-label="t('items.editor.unassign', { tag: tag.name })"
           :data-testid="`${inSheet ? 'create-item' : 'm10'}-tag-assigned-${tag.name}`"
           @click="emit('unassign', tag.id)"
@@ -206,7 +206,7 @@ function commitQuery() {
         v-for="tag in shownOffers"
         :key="tag.id"
         type="button"
-        class="chip offer"
+        class="chip offer jp-hit"
         :class="{ preferred: preferredSet.has(tag.id) }"
         :data-testid="`${inSheet ? 'create-item' : 'm10'}-tag-offer-${tag.name}`"
         @click="assign(tag.id)"
@@ -217,7 +217,7 @@ function commitQuery() {
       <button
         v-if="offer.canCreate"
         type="button"
-        class="chip create"
+        class="chip create jp-hit"
         :data-testid="`${inSheet ? 'create-item' : 'm10'}-tag-create`"
         @click="commitQuery"
       >
@@ -295,6 +295,11 @@ function commitQuery() {
 
 .chip.assigned .chip-drop {
   padding: 5px 9px 5px 4px;
+}
+
+/* The name and its ✕ touch: each reaches a thumb's height, neither the other's width (D8). */
+.chip.assigned .jp-hit {
+  --jp-hit-w: 0px;
 }
 
 /* The one that decides where the item is filed says so, and stops offering

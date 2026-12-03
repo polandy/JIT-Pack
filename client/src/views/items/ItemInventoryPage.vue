@@ -127,7 +127,7 @@ const retiredCount = computed(() => masterStore.retiredItemList.length)
 
 <template>
   <IonPage>
-    <IonContent ref="content">
+    <IonContent ref="content" class="jp-fab-clear">
       <!-- FR-24.6: the tools stay while the list moves. -->
       <InventoryTools
         v-if="!knownEmpty"
@@ -209,8 +209,7 @@ const retiredCount = computed(() => masterStore.retiredItemList.length)
 
       <!--
         The foot of the list: what the screen is *not* showing, in two
-        sentences that are each the way to it. One block, so the clearance
-        the FAB needs is paid once below both rather than between them.
+        sentences that are each the way to it, in one block.
 
         FR-24.12 first: what a cleanup rule found — a sentence here rather
         than a banner over a list that is not wrong, only untidy.
@@ -330,14 +329,13 @@ const retiredCount = computed(() => masterStore.retiredItemList.length)
    The wrapper is what spans the width; the button is only as wide as its
    own text. A full-width tap target here runs under the FAB, and the
    rendered screen is the only thing that says so — every tap on the right
-   third would have opened the item editor instead of M23. The bottom
-   padding clears the FAB for the same reason, so the note can be read as
-   well as hit. */
+   third would have opened the item editor instead of M23. The page's own
+   room below the list (`jp-fab-clear`) clears the FAB under it too. */
 .retired-note {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 18px 4px 96px;
+  padding: 18px 4px 4px;
 }
 
 .retired-note button {

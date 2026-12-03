@@ -12,6 +12,8 @@ import { PATH } from './routes'
 import { expectSheetBands } from './helpers/ionic'
 import { openRowMenu, tripWithRows } from './helpers/m4'
 import { visiblePage } from './helpers/page'
+import { openLuggage } from './helpers/containers'
+import { fabShortfall } from './helpers/reach'
 
 /**
  * Surfaces (UI-Test-Spec §3, G-14; Addendum FR-21.8).
@@ -375,3 +377,31 @@ function typeOf(el: Locator) {
     return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight }
   })
 }
+
+// E2E-G14-08 (FR-25.11h, D8): every list under a FAB leaves room below its
+// last child for the FAB's whole footprint, so the last row scrolls clear of
+// the ＋. Measured as the scroller's own room, which holds whatever the list's
+// length — M2, M7, M9 and M11 had none, and their last row stayed under it.
+test('E2E-G14-08: M2, M7, M9 and M11 scroll their last row clear of the FAB @local', async ({
+  page,
+  seedMode,
+}) => {
+  await seedMode({ mode: 'local' })
+  await createTripViaWizard(page, { name: 'Raumprobe' })
+  await openLuggage(page)
+  const screens: [string, string | null][] = [
+    ['m11-fab', null],
+    ['trips-new', PATH.trips],
+    ['m7-fab', PATH.templates],
+    ['m9-fab', PATH.items],
+  ]
+  for (const [fab, path] of screens) {
+    if (path) await page.goto(path)
+    const live = visiblePage(page)
+    await expect(live.getByTestId(fab)).toBeVisible()
+    expect(
+      await fabShortfall(live.locator('ion-content').first(), live.getByTestId(fab)),
+      fab,
+    ).toBe(0)
+  }
+})

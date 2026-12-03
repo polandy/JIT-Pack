@@ -22,6 +22,7 @@ import { addIdea, ideaDetail, moveIdea, openIdea, openIdeas } from '../planner/h
 import { browserDay, switchToGerman } from '../helpers/page'
 import { brokenWords, CUE_PHONES, cutLabels, rowCue } from '../helpers/rows'
 import { fillIonic } from '../helpers/ionic'
+import { EVERY_SIDE, reach } from '../helpers/reach'
 import { openTripView } from '../helpers/trips'
 
 /**
@@ -95,6 +96,9 @@ test.describe('M31 meal plan @local @meals @planner', () => {
     await expect(plan.locator('[data-testid^="m31-day-"]')).toHaveCount(1)
     await expect(mealsOfDay(page, day(30))).toContainText('Arrival')
     await expect(mealRow(page, day(30), 'Pizza')).toBeVisible()
+    // D8: the day's ＋ answers a thumb's 44 px, not only its glyph — probed once the sheet has faded.
+    await sheetGone(page)
+    expect(await reach(plan.getByTestId(`m31-add-${day(30)}`))).toEqual(EVERY_SIDE)
     const gap = plan.getByTestId(`m31-gap-${day(31)}`)
     await expect(gap).toContainText('nothing planned')
     // The free days after it, all fourteen, are one line.

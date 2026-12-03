@@ -169,6 +169,14 @@ test.describe('M29 day plan @local @planner @meals', () => {
     const plan = await openDayPlan(page)
     const bar = plan.getByTestId('m29-pool')
     await expect(bar).toHaveText(/One shortlisted idea without a day/)
+    // D8: a line in the plan under the day's card, not a bar floating beside the ＋ over what scrolls beneath.
+    const [poolBox, card, fab] = await Promise.all(
+      [bar, plan.getByTestId('m29-timeline'), plan.getByTestId('m29-fab')].map(
+        async (l) => (await l.boundingBox())!,
+      ),
+    )
+    expect(poolBox!.y).toBeGreaterThanOrEqual(card!.y + card!.height)
+    expect(poolBox!.y + poolBox!.height <= fab!.y || poolBox!.y >= fab!.y + fab!.height).toBe(true)
     await bar.click()
     const pool = page.getByTestId('m29-pool-sheet')
     await expect(pool.getByTestId('m29-pool-title')).toBeVisible()

@@ -377,6 +377,18 @@ async function onRemove() {
             </p>
           </div>
 
+          <!-- D8: a line in the plan, under the day it would fill — floating, it covered the content beside the ＋. -->
+          <button
+            v-if="pool.length > 0"
+            type="button"
+            class="pool-bar"
+            data-testid="m29-pool"
+            @click="poolOpen = true"
+          >
+            <span>{{ t('dayPlan.pool', { n: pool.length }) }}</span>
+            <IonIcon :icon="chevronForward" aria-hidden="true" />
+          </button>
+
           <template v-if="tomorrow">
             <h3 class="group" data-testid="m29-tomorrow">
               <span>{{ t('dayPlan.tomorrow', { day: shortDueDay(tomorrow) }) }}</span>
@@ -431,18 +443,6 @@ async function onRemove() {
               </button>
             </div>
           </template>
-
-          <button
-            v-if="pool.length > 0"
-            slot="fixed"
-            type="button"
-            class="pool-bar"
-            data-testid="m29-pool"
-            @click="poolOpen = true"
-          >
-            <span>{{ t('dayPlan.pool', { n: pool.length }) }}</span>
-            <IonIcon :icon="chevronForward" aria-hidden="true" />
-          </button>
         </template>
       </template>
 
@@ -528,8 +528,8 @@ async function onRemove() {
 <style scoped>
 .plan-content {
   --padding-top: 6px;
-  /* Room for the pool bar and the FAB over the last card. */
-  --padding-bottom: 96px;
+  /* Room for the FAB over the last card. */
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 .strip {
@@ -676,12 +676,9 @@ async function onRemove() {
 }
 
 .pool-bar {
-  position: absolute;
-  right: 84px;
-  bottom: 18px;
-  left: 12px;
-  z-index: 1;
   display: flex;
+  width: calc(100% - 24px);
+  margin: 0 12px 12px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;

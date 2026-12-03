@@ -19,6 +19,7 @@ import {
 } from './helpers/m4'
 import { createTripViaWizard, openTripView } from './helpers/trips'
 import { openListComposer } from './helpers/composer'
+import { EVERY_SIDE, reach } from './helpers/reach'
 import { browserDay, expectFiguresPaired, writesLanded } from './helpers/page'
 import { fillIonic, setDateField } from './helpers/ionic'
 import { dropBeside } from './helpers/drag'
@@ -983,6 +984,8 @@ test.describe('M25 — a trip’s tasks in two phases (FR-7.7) @local @m25', () 
 
     const composer = await openListComposer(page, 'm25')
     await fillIonic(composer.getByTestId('trip-task-input'), 'Fetch the salve')
+    // D8: a due chip answers a thumb's 44 px, not only its drawn height.
+    expect(await reach(composer.getByTestId('due-chip-today'))).toEqual(EVERY_SIDE)
     await composer.getByTestId('due-chip-today').click()
     await expect(composer.getByTestId('m25-composer-due-current')).toBeVisible()
 

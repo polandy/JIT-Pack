@@ -157,6 +157,39 @@
   }
 }
 
+/* --- The thumb's target ---------------------------------------------- */
+
+/*
+ * A control drawn smaller than a thumb answers a thumb's square anyway (G-6,
+ * D8): an overlay centred on it, at least `--jp-hit` each way, so the drawing
+ * and every row around it keep their size. `--jp-hit-w` narrows the width
+ * where a neighbour sits closer than half the square.
+ */
+:root {
+  --jp-hit: 44px;
+  /* FR-25.11h: the room a list leaves below its last row — the FAB's 56 px, its 16 px inset and air between. */
+  --jp-fab-clear: 96px;
+}
+
+/* A list under a FAB scrolls its last row clear of it (FR-25.11h). */
+ion-content.jp-fab-clear {
+  --padding-bottom: var(--jp-fab-clear);
+}
+
+.jp-hit {
+  position: relative;
+}
+
+.jp-hit::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--jp-hit-w, var(--jp-hit)));
+  height: max(100%, var(--jp-hit));
+  transform: translate(-50%, -50%);
+}
+
 /* --- The card -------------------------------------------------------- */
 
 /*

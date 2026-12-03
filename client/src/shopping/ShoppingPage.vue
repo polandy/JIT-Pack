@@ -902,7 +902,7 @@ setHeaderTitle(
 /* FR-25.11h's rule, for M6's FAB (FR-30.6): the list scrolls clear of its
    footprint, so the last row is never under the ＋. M4's measure. */
 .shop-content {
-  --padding-bottom: 96px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 /* FR-21.24: no target for a tap or a screen reader while the composer is
