@@ -62,6 +62,16 @@ sudo chown -R 10001:10001 /srv/jitpack/data
 Then start the new image. Nothing else changes: the port stays 8080, the paths stay `/data` and `/srv/web`. If
 your setup needs the old behaviour for a while, `user: "0:0"` in the compose service runs the image as root again.
 
+## Sign-ins and the live connection
+
+From the version that encrypts the identity provider's refresh token in the database, an older image cannot read
+the tokens the new one wrote. Rolling back past it therefore signs everybody who uses your identity provider out
+once; they sign in again and carry on. Nothing else in the file is affected.
+
+The same version opens the live connection that carries other people's changes with a short-lived ticket instead
+of the session in the address. A tab or installed app still running the previous version is refused that
+connection until it reloads; its changes still sync, they only arrive at the next sync instead of at once.
+
 ## Knowing a new version is out
 
 Nothing tells you by default. If you want the instance to say so, set [`JITPACK_UPDATE_CHECK=true`](configuration.md#release-check): **Settings → About** then carries a line naming the newest release, with a link to its notes. It asks GitHub at most once a day, only when somebody opens that screen, and only on an instance running a released image.
