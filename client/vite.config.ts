@@ -34,8 +34,7 @@ function gitCommand(args: string[]): string | undefined {
   }
 }
 
-const appVersion =
-  process.env.APP_VERSION || gitCommand(['describe', '--tags', '--always', '--dirty']) || 'dev'
+const appVersion = process.env.APP_VERSION || gitCommand(['describe', '--tags', '--always', '--dirty']) || 'dev'
 const appCommit = (
   process.env.APP_COMMIT ||
   gitCommand(['rev-parse', '--short=8', 'HEAD']) ||

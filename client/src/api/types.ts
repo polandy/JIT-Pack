@@ -432,8 +432,7 @@ export interface SessionTokens {
 }
 
 /**
- * WSTicket admits one WebSocket dial as its caller (Sync-API §7). ExpiresIn is
- * how many seconds it stays redeemable; the first dial spends it.
+ * WSTicket admits one WebSocket dial as its caller for ExpiresIn seconds; the first dial spends it (Sync-API §7).
  */
 export interface WSTicket {
   ticket: string
@@ -888,8 +887,7 @@ export interface LiveLocation {
 }
 
 /**
- * WSQueryTicket names the query parameter a WebSocket dial carries its
- * RouteMeWSTicket ticket in.
+ * WSQueryTicket names the query parameter that carries a WebSocket dial's ticket from RouteMeWSTicket.
  */
 export const WS_QUERY_TICKET = 'ticket'
 

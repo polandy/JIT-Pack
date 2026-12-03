@@ -15,9 +15,7 @@ import (
 	"jitpack/internal/api"
 )
 
-// A WebSocket dial cannot carry a header from a browser, and a session token in
-// the URL lands in proxy logs and browser history. The socket therefore takes a
-// one-time ticket the client fetched with its header (Sync-API §7, review C8).
+// C8: a browser dial carries a one-time ticket, never a session token that proxy logs would keep (Sync-API §7).
 
 // mintWSTicket fetches a ticket for the bearer and returns it.
 func mintWSTicket(t *testing.T, baseURL, bearer string) api.WSTicket {

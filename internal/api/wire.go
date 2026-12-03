@@ -414,8 +414,7 @@ type SessionTokens struct {
 	ExpiresIn    int    `json:"expires_in"`
 }
 
-// WSTicket admits one WebSocket dial as its caller (Sync-API §7). ExpiresIn is
-// how many seconds it stays redeemable; the first dial spends it.
+// WSTicket admits one WebSocket dial as its caller for ExpiresIn seconds; the first dial spends it (Sync-API §7).
 type WSTicket struct {
 	Ticket    string `json:"ticket"`
 	ExpiresIn int    `json:"expires_in"`

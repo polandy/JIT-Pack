@@ -16,8 +16,7 @@ import (
 // declaration of which payload each value of the enum carries.
 const payloadsSuffix = "payloads"
 
-// socketConstPrefixes mark an untyped constant the client spells a channel
-// name or a dial's query parameter with — socket vocabulary that is not a type.
+// socketConstPrefixes mark the untyped socket constants the client needs: channel names and dial query parameters.
 var socketConstPrefixes = []string{"WSChannel", "WSQuery"}
 
 // frameUnion is one envelope's table: the enum discriminating it, and the

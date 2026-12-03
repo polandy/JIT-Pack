@@ -8,8 +8,7 @@ import (
 	"jitpack/internal/store"
 )
 
-// The IdP refresh token is a credential at the identity provider, so a copy of the database must not hand it out
-// (review C8): it rests sealed under a key derived from the session secret.
+// C8: the IdP refresh token rests sealed under a key derived from the session secret, so a database copy is no login.
 
 // storedIDPRefresh reads the one session row's IdP refresh token as the database holds it.
 func storedIDPRefresh(t *testing.T, st *store.Store) string {
