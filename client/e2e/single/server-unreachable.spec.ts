@@ -37,11 +37,9 @@ test('E2E-G24-06: an unreachable instance can be forgotten from the banner, and 
 }) => {
   await page.goto('/')
   await expect(page.getByTestId('mode-selection')).toBeVisible()
-  await page.getByTestId('mode-server-connect').click()
-  await expect(visiblePage(page).getByTestId('dashboard')).toBeVisible()
-
+  // Refused before the first start: a device that cached its master rows shows them instead of the banner (ADR-112).
   await page.route(API_PATH, (route) => route.abort('connectionrefused'))
-  await page.reload()
+  await page.getByTestId('mode-server-connect').click()
 
   await expect(page.getByTestId('unreachable-banner')).toBeVisible()
   await page.getByTestId('unreachable-change').click()

@@ -1,5 +1,5 @@
 import { test, expect, createTripViaWizard, visiblePage } from '../fixtures'
-import { bootPage, uniq } from '../serverMode'
+import { bootPage, serverModePage, uniq } from '../serverMode'
 import { PATH } from '../routes'
 
 /**
@@ -26,9 +26,9 @@ test.describe('M2 opening segment, backend-backed @single @m2', () => {
     await expect(setup.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await setup.close()
 
-    // A second page of the same device, with its first master pull held. The
+    // A second device, which holds no cached rows (ADR-112), with its first master pull held. The
     // gate is a promise this test resolves — nothing here waits on a clock.
-    const page = await context.newPage()
+    const page = await serverModePage(await browser.newContext())
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))
     let firstPull = true
@@ -62,6 +62,7 @@ test.describe('M2 opening segment, backend-backed @single @m2', () => {
     expect(Number(count.replace(/[^\d]/g, ''))).toBeGreaterThan(0)
 
     await context.close()
+    await page.context().close()
   })
 })
 
@@ -87,7 +88,7 @@ test.describe('M2 empty state, backend-backed @single @m2', () => {
     await expect(setup.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await setup.close()
 
-    const page = await context.newPage()
+    const page = await serverModePage(await browser.newContext())
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))
     let firstPull = true
@@ -116,6 +117,7 @@ test.describe('M2 empty state, backend-backed @single @m2', () => {
     await expect(visiblePage(page).getByTestId(`trip-row-${trip}`)).toBeVisible()
 
     await context.close()
+    await page.context().close()
   })
 })
 
@@ -139,7 +141,7 @@ test.describe('M23 before the archive has arrived @single @m23', () => {
     await expect(setup.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await setup.close()
 
-    const page = await context.newPage()
+    const page = await serverModePage(await browser.newContext())
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))
     let firstPull = true
@@ -168,5 +170,6 @@ test.describe('M23 before the archive has arrived @single @m23', () => {
     await expect(visiblePage(page).getByTestId('m23-segment-templates')).toContainText('(')
 
     await context.close()
+    await page.context().close()
   })
 })

@@ -1224,9 +1224,14 @@ describe('SyncOutbox partition state for the row cache (ADR-112)', () => {
   })
 
   it('drops a seeded row a replay from 0 no longer carries (ADR-110)', async () => {
-    outbox.seed({ type: 'trip', id: 'trip-1' }, { cursor: 7, held: ['trip_items/kept', 'trip_items/gone'] })
+    outbox.seed(
+      { type: 'trip', id: 'trip-1' },
+      { cursor: 7, held: ['trip_items/kept', 'trip_items/gone'] },
+    )
     client.get
-      .mockRejectedValueOnce(new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' }))
+      .mockRejectedValueOnce(
+        new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' }),
+      )
       .mockResolvedValueOnce(page([row(9, 'kept')], 9))
     await outbox.drain('trip', 'trip-1')
 
@@ -1242,15 +1247,26 @@ describe('SyncOutbox partition state for the row cache (ADR-112)', () => {
     await outbox.drain('master', null)
 
     expect(onPulled.mock.calls).toEqual([
-      [{ type: 'master', id: null }, { cursor: 2, held: ['trip_items/a', 'trip_items/b'] }],
-      [{ type: 'master', id: null }, { cursor: 3, held: ['trip_items/b'] }],
+      [
+        { type: 'master', id: null },
+        { cursor: 2, held: ['trip_items/a', 'trip_items/b'] },
+      ],
+      [
+        { type: 'master', id: null },
+        { cursor: 3, held: ['trip_items/b'] },
+      ],
     ])
   })
 
   it('reports the held rows again once a replay dropped what it no longer carries', async () => {
-    outbox.seed({ type: 'trip', id: 'trip-1' }, { cursor: 7, held: ['trip_items/kept', 'trip_items/gone'] })
+    outbox.seed(
+      { type: 'trip', id: 'trip-1' },
+      { cursor: 7, held: ['trip_items/kept', 'trip_items/gone'] },
+    )
     client.get
-      .mockRejectedValueOnce(new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' }))
+      .mockRejectedValueOnce(
+        new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' }),
+      )
       .mockResolvedValueOnce(page([row(9, 'kept')], 9))
     await outbox.drain('trip', 'trip-1')
 

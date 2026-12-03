@@ -1,5 +1,5 @@
 import { test, expect, createTripViaWizard, visiblePage } from '../fixtures'
-import { bootPage, uniq } from '../serverMode'
+import { bootPage, serverModePage, uniq } from '../serverMode'
 
 /**
  * E2E-M4-86 (ADR-033, G-7) — the trip partition's half of the same rule.
@@ -27,11 +27,11 @@ test.describe('M4 before its rows have arrived @single @m4', () => {
     await expect(setup.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await setup.close()
 
-    // A second page of the same device, opened straight onto M4 with every
+    // A second device, which holds no cached rows (ADR-112), opened straight onto M4 with every
     // trip pull held. Held rather than failed: an offline device is the G-2
     // indicator's story (FR-2.8), and this case is about the moment before
     // either answer exists.
-    const page = await context.newPage()
+    const page = await serverModePage(await browser.newContext())
     let release!: () => void
     const gate = new Promise<void>((resolve) => (release = resolve))
     let holding = true
@@ -64,6 +64,7 @@ test.describe('M4 before its rows have arrived @single @m4', () => {
     await expect(visiblePage(page).getByTestId('m4-progress')).toBeVisible()
 
     await context.close()
+    await page.context().close()
   })
 })
 
@@ -87,7 +88,7 @@ test.describe('M6 before its rows have arrived @single @m6', () => {
     await expect(setup.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await setup.close()
 
-    const page = await context.newPage()
+    const page = await serverModePage(await browser.newContext())
     let release!: () => void
     const gate = new Promise<void>((resolve) => (release = resolve))
     let holding = true
@@ -116,5 +117,6 @@ test.describe('M6 before its rows have arrived @single @m6', () => {
     await expect(visiblePage(page).getByTestId('m6-empty')).toContainText('Nothing to buy')
 
     await context.close()
+    await page.context().close()
   })
 })
