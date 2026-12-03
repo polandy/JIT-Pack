@@ -128,6 +128,8 @@ func main() {
 
 	// FR-7.11: the daily task reminder, stopped by the same signal.
 	go srv.RunTaskReminders(ctx)
+	// C9f: expired login sessions are swept daily, not only on the next login.
+	go srv.RunSessionCleanup(ctx)
 	// ADR-109: an unreachable issuer is retried while the server serves;
 	// only a document no retry can fix stops the process.
 	go func() {

@@ -98,6 +98,31 @@ func (s *Server) RunTaskReminders(ctx context.Context) {
 	s.notifier.RunReminders(ctx, s.reminderAt)
 }
 
+// sessionSweepInterval is how often expired login sessions are swept (C9f).
+const sessionSweepInterval = 24 * time.Hour
+
+// RunSessionCleanup sweeps expired login sessions now and once a day until
+// ctx ends, so a chain nobody logs in after does not linger (C9f).
+func (s *Server) RunSessionCleanup(ctx context.Context) {
+	ticker := time.NewTicker(sessionSweepInterval)
+	defer ticker.Stop()
+	s.sweepSessions(ctx, ticker.C)
+}
+
+// sweepSessions purges once, then once per tick; the tick is a parameter so tests drive it.
+func (s *Server) sweepSessions(ctx context.Context, tick <-chan time.Time) {
+	for {
+		if err := s.store.PurgeExpiredSessions(ctx, s.now()); err != nil && ctx.Err() == nil {
+			logger(ctx).Warn("session sweep failed", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick:
+		}
+	}
+}
+
 // clockOf is a time past midnight on the 24-hour clock, `HH:MM`.
 func clockOf(at time.Duration) string {
 	return fmt.Sprintf("%02d:%02d", int(at/time.Hour), int(at%time.Hour/time.Minute))
