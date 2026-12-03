@@ -682,7 +682,7 @@ describe('useSyncOrchestrator — reconnect catch-up (Sync-API P-1)', () => {
     fetchMock.mock.calls
       .map(([url]) => String(url))
       .filter((u) => u.includes('/sync'))
-      .map((u) => u.replace('http://localhost', ''))
+      .map((u) => u.replace('http://localhost', '').replace(/&device=[0-9a-f]{8}$/, ''))
 
   it('pulls the master partition and every subscribed trip after a reconnect, and none after the first open', async () => {
     vi.useFakeTimers()
