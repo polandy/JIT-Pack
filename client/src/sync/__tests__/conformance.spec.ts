@@ -16,8 +16,7 @@ import { applyChangesToSinks, currentRowIn, holdsTable, removeCascading } from '
 import type { SyncRow } from '../tableRegistry'
 import { createWriteFunnel, paintOf } from '../writeFunnel'
 
-/** The Go store's conformance corpus (dev-docs/conformance-corpus.md), run through Local Mode's stores and write funnel. */
-// Vitest's root is client/, so the corpus is one level up; a move fails here with the path it looked for.
+// The Go store's corpus (dev-docs/conformance-corpus.md), one level above Vitest's root; a move fails with the path.
 const CORPUS = resolve(process.cwd(), '../internal/store/testdata/conformance')
 
 interface CorpusRow {
@@ -107,9 +106,7 @@ describe('the conformance corpus in Local Mode', () => {
     describe(file, () => {
       for (const c of cases) {
         if (c.only === 'go') {
-          it(`${c.name} (${c.spec}) is skipped only with a reason`, () => {
-            expect(c.why, `${c.name} is Go-only without a why`).toBeTruthy()
-          })
+          it.skip(`${c.name} (${c.spec}): ${c.why}`, () => {})
           continue
         }
         it(`${c.name} (${c.spec})`, () => {

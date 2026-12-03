@@ -52,7 +52,7 @@ type conformanceMutation struct {
 	HLC       sync.HLC       `json:"hlc"`
 }
 
-// Every corpus case, run through the store's own write pipeline: the rows the client's Local Mode ends at must be the server's.
+// Every corpus case through the store's write pipeline, ending where Local Mode ends.
 func TestConformanceCorpus_TheStoreEndsAtEveryCasesExpectedRows(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join(conformanceDir, "*.json"))
 	if err != nil || len(files) == 0 {
@@ -77,7 +77,8 @@ func TestConformanceCorpus_TheStoreEndsAtEveryCasesExpectedRows(t *testing.T) {
 
 func runConformanceCase(t *testing.T, actor string, c conformanceCase) {
 	if c.Only != "" && (c.Only != conformanceOnlyGo || c.Why == "") {
-		t.Fatalf("only=%q why=%q: a case leaves the client only as %q, and only with a reason", c.Only, c.Why, conformanceOnlyGo)
+		t.Fatalf("only=%q why=%q: a case leaves the client only as %q, with a reason",
+			c.Only, c.Why, conformanceOnlyGo)
 	}
 	s, err := OpenForTest(t.TempDir())
 	if err != nil {
@@ -106,6 +107,9 @@ func runConformanceCase(t *testing.T, actor string, c conformanceCase) {
 			trip, _ := m.Fields["trip_id"].(string)
 			if trip == "" {
 				trip = tripOf[m.ID]
+			}
+			if m.Table == TableTrips {
+				trip = m.ID
 			}
 			res, err = s.ApplyMutation(ctx, trip, actor, mut)
 		}
