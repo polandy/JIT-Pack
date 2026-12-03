@@ -25,11 +25,7 @@ export interface TaskStamps {
 }
 
 /** „erstellt von Andy · heute 14:32", or null when the task says neither. */
-export function createdStampText(
-  task: TaskStamps,
-  nameOf: NameOf,
-  now: Date,
-): string | null {
+export function createdStampText(task: TaskStamps, nameOf: NameOf, now: Date): string | null {
   return stampSentence(task.created_at, task.author_id, nameOf, now, {
     withWho: 'tasks.createdBy',
     withoutWho: 'tasks.createdByUnknown',
@@ -37,11 +33,7 @@ export function createdStampText(
 }
 
 /** „erledigt von Sia · gestern 09:15", or null while the task is open. */
-export function resolvedStampText(
-  task: TaskStamps,
-  nameOf: NameOf,
-  now: Date,
-): string | null {
+export function resolvedStampText(task: TaskStamps, nameOf: NameOf, now: Date): string | null {
   return stampSentence(task.resolved_at, task.resolved_by_user_id, nameOf, now, {
     withWho: 'tasks.resolvedBy',
     withoutWho: 'tasks.resolvedByUnknown',

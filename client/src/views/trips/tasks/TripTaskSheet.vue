@@ -188,8 +188,16 @@ const facts = computed(() =>
           text: t('tripTasks.forItem', { name: props.task.item.name }),
         }
       : null,
-    factLine('created', createOutline, createdStampText(props.task, props.nameOf, new Date(props.now))),
-    factLine('resolved', checkmarkCircleOutline, resolvedStampText(props.task, props.nameOf, new Date(props.now))),
+    factLine(
+      'created',
+      createOutline,
+      createdStampText(props.task, props.nameOf, new Date(props.now)),
+    ),
+    factLine(
+      'resolved',
+      checkmarkCircleOutline,
+      resolvedStampText(props.task, props.nameOf, new Date(props.now)),
+    ),
   ].filter((fact): fact is { key: string; icon: string; text: string } => fact !== null),
 )
 

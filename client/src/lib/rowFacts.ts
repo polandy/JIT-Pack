@@ -57,11 +57,7 @@ export type PackedFacts = Pick<TripItem, 'packed_at' | 'packed_by_user_id' | 'pa
  * FR-25.17: "gepackt von Andy · heute 14:32". `null` when the row says
  * neither who nor when — the state badge has already said it is packed.
  */
-export function packedStampText(
-  item: PackedFacts,
-  nameOf: NameOf,
-  now: Date,
-): string | null {
+export function packedStampText(item: PackedFacts, nameOf: NameOf, now: Date): string | null {
   if (!item.packed_at && !item.packed_by_user_id) return null
   const when = stampText(item.packed_at ? relativeStamp(item.packed_at, now, intlLocale()) : null)
   const who = nameOf(item.packed_by_user_id)
