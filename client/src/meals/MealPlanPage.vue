@@ -529,7 +529,6 @@ function planOn(day: string) {
 <style scoped>
 .meal-content {
   --padding-top: 6px;
-  /* Room for the FAB over the last card. */
   --padding-bottom: var(--jp-fab-clear);
 }
 
@@ -745,9 +744,8 @@ function planOn(day: string) {
   font-weight: var(--jp-weight-semibold);
 }
 
-/* FR-33.15: a day under a meal in the air — the frame and tint of a group on
-   M6 (ListGroup.vue), and its words in place of the ＋. The day it already
-   stands on takes nothing and so shows nothing; a day behind dims. */
+/* FR-33.15: a day under a meal in the air — the frame and tint of a group on M6 (ListGroup.vue), and its words
+   in place of the ＋. The day it already stands on takes nothing and so shows nothing; a day behind dims. */
 .day[data-drop-over],
 .free-day[data-drop-over] {
   border-radius: var(--jp-r-md);
