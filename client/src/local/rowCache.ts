@@ -89,10 +89,11 @@ export function createRowCache(persistence: IndexedDBPersistence): RowCache {
     },
     async saveRows(changes) {
       if (!active) return
-      rowsWritten = persistence.save(changes).catch(() => {
+      const write = persistence.save(changes).catch(() => {
         rowsLost = true
       })
-      await track(rowsWritten)
+      rowsWritten = Promise.all([rowsWritten, write]).then(() => {})
+      await track(write)
     },
     async savePartition(partition, state) {
       if (!active) return
