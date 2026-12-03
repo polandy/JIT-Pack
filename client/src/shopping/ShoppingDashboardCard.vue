@@ -38,7 +38,8 @@ import { tripSubPath } from '@/router/paths'
 import type { ShoppingMode } from '@/types/domain'
 import { ITEM_MODE_BUY_BEFORE, ITEM_MODE_BUY_LOCAL } from '@/types/domain'
 import { createShoppingActions, ownEntriesSource } from './actions'
-import { isPressingLine, listInFocus } from './list'
+import { isPressingLine, listInFocus, shoppingTally } from './list'
+import { lineSource } from './lineSource'
 import { useShoppingStore } from './store'
 
 const props = defineProps<TripCardProps>()
@@ -88,6 +89,9 @@ const local = computed(() => linesOf(ITEM_MODE_BUY_LOCAL))
 const lines = computed(() => (list.value === ITEM_MODE_BUY_BEFORE ? before.value : local.value))
 const shown = computed(() => lines.value.slice(0, MAX_LINES))
 
+/** U6: the block counts both lists, as the view bar's pill does — the chip-less block shows only one. */
+const openCount = computed(() => shoppingTally(props.tripId, [own, ...sources], today.value).open)
+
 /** ADR-033: an empty list is only said once the trip's rows are here. */
 const loaded = computed(() => orchestrator.tripDataLoaded(props.tripId))
 
@@ -129,11 +133,8 @@ function addFromBlock(text: string) {
 }
 
 /** What kind of line it is, under its name: how many, then where it came from. */
-function subOf(line: ShoppingLine, isOwn: boolean): string | null {
-  const parts = [
-    line.quantity > 1 ? `${line.quantity}×` : null,
-    isOwn ? line.tag : t('shopping.fromPacking'),
-  ].filter(Boolean)
+function subOf(line: ShoppingLine): string | null {
+  const parts = [line.quantity > 1 ? `${line.quantity}×` : null, lineSource(line)].filter(Boolean)
   return parts.join(' · ') || null
 }
 
@@ -154,7 +155,7 @@ function switchTo(which: ShoppingMode) {
   <template v-if="visible && embedded">
     <DashboardBlock
       :title="t('shopping.title')"
-      :count="lines.length"
+      :count="openCount"
       :fold-key="SHOPPING_FOLD_KEY"
       :add-label="t('shopping.addPlaceholder')"
       :more-route="tripSubPath(tripId, 'shopping')"
@@ -169,10 +170,10 @@ function switchTo(which: ShoppingMode) {
       @add="addFromBlock"
     >
       <DashboardBlockRow
-        v-for="{ line, own: isOwn } in shown"
+        v-for="{ line } in shown"
         :key="line.key"
         :title="line.name"
-        :sub="subOf(line, isOwn)"
+        :sub="subOf(line)"
         :check-label="t('shopping.bought', { name: line.name })"
         testid="dash-shop-row"
         @check="buy(line)"
@@ -242,7 +243,7 @@ function switchTo(which: ShoppingMode) {
       <li v-for="{ line, own: isOwn } in shown" :key="line.key" data-testid="dash-shop-row">
         <span class="name">{{ line.name }}</span>
         <span v-if="line.quantity > 1" class="qty">{{ line.quantity }}×</span>
-        <span v-if="!isOwn" class="tag">{{ t('shopping.fromPacking') }}</span>
+        <span v-if="!isOwn && lineSource(line)" class="tag">{{ lineSource(line) }}</span>
         <span v-else-if="line.tag" class="tag" data-testid="dash-shop-row-tag">{{ line.tag }}</span>
         <!-- FR-30.10: when it is due, beside what it is. -->
         <DueBadge

@@ -136,6 +136,7 @@ export function createMealShoppingSource(deps: MealSourceDeps): ShoppingSource {
         group.some((part) => part.fresh),
       ),
       total: total === '' ? null : total,
+      ...(group.length > 1 ? { serves: t('meals.forMeals', { n: group.length }) } : {}),
       detail: group
         .map(({ meal, ingredient }) =>
           [mealWhen(meal), ingredient.amount].filter(Boolean).join(' '),

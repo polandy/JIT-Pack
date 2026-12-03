@@ -139,7 +139,7 @@ describe('The due day (FR-30.10)', () => {
     expect(harness.pushedMutations()).toHaveLength(3)
   })
 
-  it('tallies the open entries due by tomorrow on both lists, the overdue apart, for M1’s due line', () => {
+  it('tallies the open entries M6’s block holds on both lists, the overdue apart, for M1’s due line (U6)', () => {
     const actions = createShoppingActions(serverOrch().moduleHost, useShoppingStore())
     actions.addEntry('t1', 'buy_before', 'Hut', null, '2026-07-01')
     actions.addEntry('t1', 'buy_local', 'Milch', null, '2026-07-09')
@@ -153,7 +153,9 @@ describe('The due day (FR-30.10)', () => {
       true,
     )
 
-    expect(duePurchases(() => [])('t1', '2026-07-08')).toEqual({ due: 2, overdue: 1 })
+    const own = ownEntriesSource(useShoppingStore(), actions)
+    // Kerzen, two days out, stands in M6's block, so the line counts it too.
+    expect(duePurchases(() => [own])('t1', '2026-07-08')).toEqual({ due: 3, overdue: 1 })
   })
 
   /**

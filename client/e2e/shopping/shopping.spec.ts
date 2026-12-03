@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import {
   addInComposer,
@@ -776,6 +776,13 @@ test.describe('M6 shopping — the list’s own entries @local @m6 @shopping', (
     const due = m6(page).getByTestId('m6-due')
     await expect(due.locator('h3')).toHaveText(['Pasta'])
     await expect(due.getByTestId('m6-row-tag-Pasta')).toHaveText('Added here')
+    // D5: headed like the list's own sections, in the same face, not a level below them.
+    const face = (head: Locator) => head.evaluate((el) => getComputedStyle(el).fontFamily)
+    const dueHead = due.locator('.jp-section-head')
+    await expect(dueHead).toContainText('Due')
+    expect(await face(dueHead)).toBe(
+      await face(list(page, 'local').locator('.jp-section-head').first()),
+    )
     await expect(list(page, 'local').getByTestId('m6-group-own').locator('h3')).toHaveText(['Brot'])
     // On top: the block stands above the list it came from.
     const [block, local] = [(await due.boundingBox())!, (await list(page, 'local').boundingBox())!]

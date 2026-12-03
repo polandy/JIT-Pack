@@ -11,6 +11,7 @@ export const dashboardEn = {
   'dashboard.dueWord': 'due',
   'dashboard.overdueWord': 'overdue',
   'dashboard.overdueOf': '({n} overdue)',
+  'dashboard.acrossTrips': 'across {n} trips',
   'dashboard.planTrip': 'Plan a trip',
   'dashboard.delegated': '{n} thing for you | {n} things for you',
   'dashboard.delegatedNewRow': '{name} — new',

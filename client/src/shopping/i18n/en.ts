@@ -56,7 +56,6 @@ export const shoppingEn = {
   'shopping.entrySheetEdit': 'Edit entry',
   'shopping.entryName': 'Name',
   'shopping.cardTitleFor': 'Shopping · {trip}',
-  'shopping.fromPacking': 'Packing list',
   'shopping.boughtUndoable': '“{name}” bought',
   'shopping.buyAgain': 'Again',
   'shopping.buyAgainLabel': 'Buy {name} again',

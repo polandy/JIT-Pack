@@ -197,9 +197,9 @@ function hasFacts(line: ShoppingLine): boolean {
           <span v-if="line.total" class="total" :data-testid="`m6-row-total-${line.name}`"
             >· {{ line.total }}</span
           >
-          <span v-if="hasParts(line)" class="uses" :data-testid="`m6-row-uses-${line.name}`"
-            >{{ line.parts!.length }}×</span
-          >
+          <span v-if="line.serves" class="uses" :data-testid="`m6-row-uses-${line.name}`">{{
+            line.serves
+          }}</span>
           <!-- FR-33.13: fresh food, bought for its day. -->
           <span
             v-if="line.fresh"

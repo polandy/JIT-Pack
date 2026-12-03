@@ -2,28 +2,31 @@
 /**
  * *Fällig* — what is overdue, due today or in the next two days, read above
  * a list's sections (M25's FR-7.14 block, M6's FR-30.11 block; one component
- * for both). Tinted faintly in the overdue ink: it is the one place
- * on the screen that asks to be read first. Not a drop target — what makes a
- * line pressing is its day, not where it was put.
+ * for both). Headed like those sections (D5) and marked in the overdue ink:
+ * it is the one place on the screen that asks to be read first. Not a drop
+ * target — what makes a line pressing is its day, not where it was put.
  */
 import { IonList } from '@ionic/vue'
 
-import ListGroup from '@/components/global/ListGroup.vue'
+import ListSection from '@/components/global/ListSection.vue'
 
 defineProps<{ title: string; count: number; testid: string }>()
 </script>
 
 <template>
-  <IonList class="due-block" :data-testid="testid">
-    <ListGroup :title="title" :count="count">
+  <ListSection class="due-block" :title="title" :count="count" :testid="testid">
+    <IonList class="due-rows">
       <slot />
-    </ListGroup>
-  </IonList>
+    </IonList>
+  </ListSection>
 </template>
 
 <style scoped>
-.due-block {
-  margin-top: 8px;
+.due-block :deep(.head-name) {
+  color: var(--ct-ember);
+}
+
+.due-rows {
   padding: 0;
   background: transparent;
 }

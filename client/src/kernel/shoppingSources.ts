@@ -103,6 +103,8 @@ export interface ShoppingLine {
   parts?: readonly ShoppingLinePart[]
   /** FR-33.14: what the parts add up to, read beside the name; absent for none. */
   total?: string | null
+  /** D5: what the parts serve, in the source's words („für 3 Mahlzeiten"); absent for one part. */
+  serves?: string
   /** FR-33.13: fresh food, marked as such; absent for a source that does not say. */
   fresh?: boolean
   /** For an own entry made from an idea (FR-29.13): its trip and the idea; absent otherwise. */

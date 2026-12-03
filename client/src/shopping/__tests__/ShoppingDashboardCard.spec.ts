@@ -166,7 +166,7 @@ describe('ShoppingDashboardCard (FR-30.7)', () => {
     expect(rows(card)).toEqual(['Brot', 'Sonnencreme'])
     const [own, packing] = card.findAll('[data-testid="dash-shop-row"]')
     expect(own?.find('.tag').exists()).toBe(false)
-    expect(packing?.find('.tag').text()).toBe(t('shopping.fromPacking'))
+    expect(packing?.find('.tag').text()).toBe(t('shopping.packingList'))
     expect(card.get('[data-testid="dash-shop-tab-local"]').attributes('aria-pressed')).toBe('true')
     expect(card.get('[data-testid="dash-shop-tab-before"]').text()).toBe(
       t('shopping.beforeDepartureCount', { n: 1 }),
@@ -307,6 +307,24 @@ describe('ShoppingDashboardCard as a block of the hero (FR-7.10)', () => {
     card.findAll('[data-testid="dash-shop-row"]').map((r) => r.find('.title').text())
   const embedded = (opts: Parameters<typeof mountCard>[0] = {}) =>
     mountCard({ ...opts, embedded: true, packingClosed: true })
+
+  it('names a source’s heading as M6 does, not every line the packing list’s (U6)', () => {
+    const card = embedded({
+      sources: [source({ buy_local: [{ ...line('Kartoffeln'), section: 'Meal plan' }] })],
+    })
+    expect(card.get('[data-testid="dash-shop-row"]').text()).toContain('Meal plan')
+    expect(card.get('[data-testid="dash-shop-row"]').text()).not.toContain(
+      t('shopping.packingList'),
+    )
+  })
+
+  it('counts both lists, as the view bar’s pill does, though it shows the one in focus (U6)', () => {
+    const card = embedded({
+      sources: [source({ buy_local: [line('Milch')], buy_before: [line('Hut')] })],
+    })
+    expect(blockRows(card)).toEqual(['Milch'])
+    expect(card.get('[data-testid="dashboard-shopping-Elba-count"]').text()).toBe('2')
+  })
 
   it('shows seven lines and says how many more there are', () => {
     const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map(line)

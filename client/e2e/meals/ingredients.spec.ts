@@ -183,7 +183,7 @@ test.describe('M31 — remembered and summed ingredients @local @meals', () => {
     const butter = lines(page, 'Butter')
     await expect(butter).toHaveCount(1)
     await expect(butter.getByTestId('m6-row-total-Butter')).toHaveText('· 1.5 kg')
-    await expect(butter.getByTestId('m6-row-uses-Butter')).toHaveText('3×')
+    await expect(butter.getByTestId('m6-row-uses-Butter')).toHaveText('for 3 meals')
     await expect(butter.getByTestId('m6-row-fresh-Butter')).toHaveCount(0)
     await expect(butter.getByTestId('m6-row-detail-Butter')).toContainText('300 g')
 

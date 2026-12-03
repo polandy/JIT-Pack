@@ -107,5 +107,12 @@ function dueLineRuns(
     }
   })
   if (shared) runs.push({ text: ` ${t('dashboard.dueWord')}` })
+  // U6: a sum over trips says so, or it reads as one trip's count beside that trip's screen.
+  const trips = new Set(
+    named.flatMap(({ kind }) =>
+      kind.perTrip.filter((trip) => trip.tally.due > 0).map((trip) => trip.tripId),
+    ),
+  )
+  if (trips.size > 1) runs.push({ text: ` · ${t('dashboard.acrossTrips', { n: trips.size })}` })
   return runs
 }
