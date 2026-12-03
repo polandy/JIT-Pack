@@ -91,7 +91,7 @@ func TestIdeaImage_RefusedUploads_FR29_5(t *testing.T) {
 	srv, _ := newIdeaImageServer(t)
 	bearer := token(t, userA, testSecret)
 	for i, id := range []string{"ii-1", "ii-2", "ii-3", "ii-4"} {
-		if put := putBytes(t, ideaImageURL(srv, "idea-1", id), bearer, "image/jpeg", []byte{0xFF, byte(i)}); put.StatusCode != http.StatusOK {
+		if put := putBytes(t, ideaImageURL(srv, "idea-1", id), bearer, "image/jpeg", []byte{0xFF, 0xD8, 0xFF, byte(i)}); put.StatusCode != http.StatusOK {
 			t.Fatalf("PUT %s status = %d", id, put.StatusCode)
 		}
 	}
@@ -100,10 +100,10 @@ func TestIdeaImage_RefusedUploads_FR29_5(t *testing.T) {
 		body                      []byte
 		want                      int
 	}{
-		{"a fifth picture", "idea-1", "image/jpeg", []byte{0xFF}, http.StatusUnprocessableEntity},
+		{"a fifth picture", "idea-1", "image/jpeg", []byte{0xFF, 0xD8, 0xFF}, http.StatusUnprocessableEntity},
 		{"not a JPEG", "idea-1", "image/png", []byte{0x89}, http.StatusUnprocessableEntity},
 		{"over 500 KB", "idea-1", "image/jpeg", make([]byte, store.MaxIdeaImageBytes+1), http.StatusUnprocessableEntity},
-		{"an idea that is not there", "idea-gone", "image/jpeg", []byte{0xFF}, http.StatusNotFound},
+		{"an idea that is not there", "idea-gone", "image/jpeg", []byte{0xFF, 0xD8, 0xFF}, http.StatusNotFound},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
