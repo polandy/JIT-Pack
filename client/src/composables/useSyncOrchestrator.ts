@@ -85,6 +85,7 @@ import { isoFrom, type NowMs } from '@/lib/clock'
 import { instanceUrl } from '@/lib/httpUrl'
 import type { ServerNotification } from '@/notifications/format'
 import type { IndexedDBPersistence } from '@/local/persistence'
+import type { RowCache } from '@/local/rowCache'
 import type { OutboxStore } from '@/sync/outboxStore'
 import type { SyncBackend } from './backend/port'
 import { createLocalBackend } from './backend/local'
@@ -119,6 +120,8 @@ export interface SyncOrchestratorConfig {
    * is ever touched. The optimistic rows are authoritative.
    */
   local?: IndexedDBPersistence
+  /** Server mode: the rows kept on the device for a start without network (ADR-112). */
+  rowCache?: RowCache
   /**
    * The clock, in milliseconds — the device's in the app, a fixed one in a
    * spec. One value feeds the HLC generator, `today` and the ISO stamps the
@@ -290,6 +293,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         onConflicts: config.onConflicts,
         onRejections: config.onRejections,
         outboxStore: config.outboxStore,
+        rowCache: config.rowCache,
         owner: () => ({ origin: instanceUrl(config.baseUrl), subject: currentUserId() }),
       })
   const { outbox, capturePending } = backend
@@ -535,7 +539,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
    * would leave the row blank until the app restarts.
    */
   function ensureTripData(tripId: string): Promise<void> {
-    if (tripDataLoaded(tripId)) return Promise.resolve()
+    if (backend.tripPulled(tripId)) return Promise.resolve()
     const existing = tripDataRequests.get(tripId)
     if (existing) return existing
     const request = drainTrip(tripId, { background: true }).finally(() =>

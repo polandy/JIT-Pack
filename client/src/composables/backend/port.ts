@@ -45,6 +45,8 @@ export interface SyncBackend {
 
   /** Whether this trip's rows are on the device (FR-27.4). */
   tripDataLoaded(tripId: string): boolean
+  /** Whether this session has pulled the trip's rows from where they live, not only found them cached (ADR-112). */
+  tripPulled(tripId: string): boolean
   /** Whether the master partition's rows are on the device (FR-2.8). */
   masterDataLoaded(): boolean
   /** The last attempt to pull the master partition failed and none has succeeded since (U1). */

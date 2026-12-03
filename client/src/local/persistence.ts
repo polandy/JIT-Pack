@@ -4,6 +4,8 @@
  * protocol delivers, so startup loads through the identical
  * applyChanges path as a server pull. The client-side mutation layer
  * is the sole write authority here — no server completes rows later.
+ * Server mode opens the same adapter under its own name as a row
+ * cache (ADR-112), with its cursors in the named values beside the rows.
  */
 
 import type { PullChange } from '@/api/types'
@@ -15,7 +17,9 @@ const STORE = 'rows'
 // They are deliberately outside the row store (which mirrors the sync
 // envelope) — the same separation the server makes with item_images.
 const IMAGES = 'images'
-const DB_VERSION = 2
+/** Named values beside the rows: the row cache's owner and cursors (ADR-112). */
+const META = 'meta'
+const DB_VERSION = 3
 /** Why a write after a committed restore is refused. */
 const STORE_REPLACED = 'the device store was replaced by a restore'
 /** Why a restore the browser stopped part way failed. */
@@ -43,6 +47,8 @@ export interface DeviceContents {
 
 /** Test seams for the open's deadline; production passes nothing. */
 export interface IndexedDBPersistenceOptions {
+  /** The database's name; Local Mode's by default. */
+  name?: string
   openTimeoutMs?: number
   startTimer?: StartTimer
 }
@@ -78,14 +84,15 @@ export class IndexedDBPersistence {
   /** Opens through the shared helper (C7); a failure is not cached, so the next call tries again. */
   private open(): Promise<IDBDatabase> {
     this.db ??= openDatabase({
-      name: DB_NAME,
       version: DB_VERSION,
       upgrade: (db) => {
         if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE)
         if (!db.objectStoreNames.contains(IMAGES)) db.createObjectStore(IMAGES)
+        if (!db.objectStoreNames.contains(META)) db.createObjectStore(META)
       },
       onClosed: () => (this.db = null),
       ...this.options,
+      name: this.options.name ?? DB_NAME,
     }).catch((err: unknown) => {
       this.db = null
       throw err
@@ -156,6 +163,63 @@ export class IndexedDBPersistence {
         )
       }
       req.onerror = () => reject(req.error)
+    })
+  }
+
+  /** putMeta stores a named value, behind every write queued before it. */
+  putMeta(key: string, value: unknown): Promise<void> {
+    return this.queue(async () => {
+      const db = await this.open()
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(META, 'readwrite')
+        tx.objectStore(META).put(value, key)
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
+    })
+  }
+
+  /** getMeta reads a named value, `undefined` when none was written. */
+  async getMeta(key: string): Promise<unknown> {
+    const db = await this.open()
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(META, 'readonly').objectStore(META).get(key)
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+  }
+
+  /** getMetaPrefixed reads every named value whose key starts with `prefix`, in key order. */
+  async getMetaPrefixed(prefix: string): Promise<[string, unknown][]> {
+    const db = await this.open()
+    return new Promise((resolve, reject) => {
+      const found: [string, unknown][] = []
+      // U+FFFF sorts after every character a key holds, so the range is exactly the prefix's keys.
+      const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`)
+      const req = db.transaction(META, 'readonly').objectStore(META).openCursor(range)
+      req.onsuccess = () => {
+        const c = req.result
+        if (!c) return resolve(found)
+        found.push([String(c.key), c.value])
+        c.continue()
+      }
+      req.onerror = () => reject(req.error)
+    })
+  }
+
+  /** clear empties the rows and the named values, behind every write queued before it. */
+  clear(): Promise<void> {
+    return this.queue(async () => {
+      const db = await this.open()
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction([STORE, META], 'readwrite')
+        tx.objectStore(STORE).clear()
+        tx.objectStore(META).clear()
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
     })
   }
 

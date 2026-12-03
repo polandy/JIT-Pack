@@ -1,0 +1,128 @@
+/**
+ * The server-mode row cache (ADR-112): rows and per-partition cursors kept on
+ * the device for one owner, cleared when another owner connects (C2).
+ */
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { createRowCache, SERVER_CACHE_DB } from '../rowCache'
+import { IndexedDBPersistence } from '@/local/persistence'
+import { MASTER_PARTITION, tripPartition } from '@/sync/partition'
+import type { PullChange } from '@/api/types'
+
+const ORIGIN = 'https://pack.example'
+const alice = { origin: ORIGIN, subject: 'alice' }
+const trip: PullChange = {
+  seq: 4,
+  table: 'trips',
+  id: 't1',
+  deleted: false,
+  row: { name: 'Engadin' },
+}
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory()
+})
+
+const store = () => new IndexedDBPersistence({ name: SERVER_CACHE_DB })
+
+/** A cache that alice filled in an earlier session. */
+async function filledByAlice() {
+  const cache = createRowCache(store())
+  await cache.open(alice)
+  cache.saveRows([trip])
+  cache.savePartition(MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] })
+  cache.savePartition(tripPartition('t1'), { cursor: 9, held: [] })
+  await cache.whenSaved()
+}
+
+describe('server-mode row cache (ADR-112)', () => {
+  it('gives the same owner back its rows and every partition’s cursor', async () => {
+    await filledByAlice()
+
+    const loaded = await createRowCache(store()).open(alice)
+
+    expect(loaded?.changes.map((c) => c.id)).toEqual(['t1'])
+    expect(loaded?.partitions).toEqual([
+      [MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }],
+      [tripPartition('t1'), { cursor: 9, held: [] }],
+    ])
+  })
+
+  it('clears what another account left, so its rows are never shown to this one (C2)', async () => {
+    await filledByAlice()
+
+    const loaded = await createRowCache(store()).open({ origin: ORIGIN, subject: 'bob' })
+
+    expect(loaded).toEqual({ changes: [], partitions: [] })
+    expect(await store().load()).toEqual([])
+    expect(await createRowCache(store()).open(alice)).toEqual({ changes: [], partitions: [] })
+  })
+
+  it('clears what another instance left, even for the same subject (C2)', async () => {
+    await filledByAlice()
+
+    const loaded = await createRowCache(store()).open({
+      origin: 'https://other.example',
+      subject: 'alice',
+    })
+
+    expect(loaded).toEqual({ changes: [], partitions: [] })
+    expect(await store().load()).toEqual([])
+  })
+
+  it('neither shows nor clears an account’s cache while nobody is signed in, and writes nothing into it', async () => {
+    await filledByAlice()
+
+    const cache = createRowCache(store())
+    expect(await cache.open({ origin: ORIGIN, subject: null })).toBeNull()
+    cache.saveRows([{ ...trip, id: 't2' }])
+    cache.savePartition(MASTER_PARTITION, { cursor: 99, held: [] })
+    await cache.whenSaved()
+
+    const loaded = await createRowCache(store()).open(alice)
+    expect(loaded?.changes.map((c) => c.id)).toEqual(['t1'])
+    expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
+  })
+
+  it('keeps a Single-User instance’s rows, whose owner never has a subject', async () => {
+    const single = { origin: ORIGIN, subject: null }
+    const first = createRowCache(store())
+    await first.open(single)
+    first.saveRows([trip])
+    await first.whenSaved()
+
+    expect((await createRowCache(store()).open(single))?.changes.map((c) => c.id)).toEqual(['t1'])
+  })
+
+  it('writes nothing before it was opened', async () => {
+    const persistence = store()
+    const save = vi.spyOn(persistence, 'save')
+    createRowCache(persistence).saveRows([trip])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('starts without a cache when the device refuses to open it, rather than failing the start', async () => {
+    const persistence = store()
+    vi.spyOn(persistence, 'getMeta').mockRejectedValue(new Error('blocked'))
+    const cache = createRowCache(persistence)
+
+    expect(await cache.open(alice)).toBeNull()
+    const save = vi.spyOn(persistence, 'save')
+    cache.saveRows([trip])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('swallows a refused write, since the server still holds the row', async () => {
+    const persistence = store()
+    const cache = createRowCache(persistence)
+    await cache.open(alice)
+    vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    vi.spyOn(persistence, 'putMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
+
+    cache.saveRows([trip])
+    cache.savePartition(MASTER_PARTITION, { cursor: 1, held: [] })
+    await expect(cache.whenSaved()).resolves.toBeUndefined()
+  })
+})

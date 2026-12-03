@@ -754,6 +754,45 @@ test.describe('Single-User backend sync @single', () => {
   })
 
   /**
+   * E2E-PWA-08 (A1, U2, ADR-112): a cold start without network shows the last sync.
+   *
+   * The shell came from the service worker before; the rows did not, so an
+   * offline start in Server Mode stood on the loading notice. The row cache
+   * keeps what was pulled, so the packing list and the trip list come back
+   * with the network cut — and without the G-24 banner, since master is held.
+   */
+  test('E2E-PWA-08: an offline cold start in server mode shows the cached packing list and trip list', async ({
+    browser,
+  }) => {
+    const id = uniq()
+    const trip = `Arosa ${id}`
+    const item = `Handschuhe-${id}`
+
+    const ctx = await browser.newContext()
+    const page = await bootPage(ctx)
+    await createTripViaWizard(page, { name: trip })
+    await quickAddItem(page, item)
+    await serviceWorkerControlsPage(page)
+
+    // Synced means the pulls ran and issued their cache writes; `done` means those are on the device.
+    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
+    await expect(page.locator('ion-app')).toHaveAttribute('data-capture', 'done')
+
+    await ctx.setOffline(true)
+    await page.reload()
+
+    await expect(row(page, item)).toBeVisible()
+    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'offline')
+    await expect(page.getByTestId('unreachable-banner')).toHaveCount(0)
+
+    await page.getByTestId('header-back').click()
+    await visiblePage(page).getByTestId('trips-filter-planned').click()
+    await expect(visiblePage(page).getByTestId(`trip-row-${trip}`)).toBeVisible()
+
+    await ctx.close()
+  })
+
+  /**
    * E2E-G2-17: the queue count annotates the glyph; it takes no room in the bar.
    *
    * Standing beside the glyph, the count widened the indicator the moment a

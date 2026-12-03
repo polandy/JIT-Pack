@@ -39,7 +39,9 @@ just in the open tab. The sync indicator in the app bar carries a number: how
 many changes are still waiting. Its detail view — tap the indicator — spells
 the same thing out and tells you they are saved on this device.
 
-That survives closing the app or reloading the page. When the app is next
+That survives closing the app or reloading the page. On a server, the phone also
+keeps a copy of what it last synced, so opening the app with no network at all
+still shows your trips and every packing list you opened on it before. When the app is next
 opened with a connection, the waiting changes are sent before anything is
 fetched, so your offline packing is never overwritten by an older copy from
 the server.
