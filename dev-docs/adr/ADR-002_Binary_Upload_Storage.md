@@ -71,6 +71,10 @@ The database was already chosen (ADR-001) specifically to make the entire deploy
 backup." Routing avatars around that file for a marginal, scale-inapplicable benefit would undermine the very property
 that decision was optimizing for.
 
+**Scope:** the rule holds for every binary upload — avatars, item images (§3.22), idea pictures and GPX tracks
+(§3.29): the bytes live in a BLOB column inside the one database file, size- and format-constrained there, and travel
+through their own upload endpoints, never the sync envelope; only their rows and hashes sync.
+
 ## Consequences
 
 1. Backup and Litestream replication (ADR-001) require no change and no additional configuration to include avatars —
