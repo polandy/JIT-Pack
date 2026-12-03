@@ -34,7 +34,8 @@ and deletes every row it held that the replay does not carry. A feed with no rec
 - Each pull with a device is one more write (an upsert into `pull_positions`).
 - A positions row per device the instance ever saw, until it ages out.
 - The device id is the client's claim, checked only for its shape: a member naming another device, or two tabs of one
-  device, can move a position backwards. That only delays a purge; it never makes one early.
+  device, can move a position backwards, and invented ids add positions rows until they age out. Either only delays
+  a purge; it never makes one early.
 
 ### Option B — Keep every entry for ever (the status quo)
 
@@ -83,8 +84,10 @@ and the client replays the feed from 0, deleting the rows the replay no longer c
 
 **Negative / accepted costs**
 - The resurrection case above, limited to a device away for longer than 90 days that pushes before it pulls.
-- The client's held-row set lives in memory with the rows (§4): after a reload the cursor is 0 and no 410 can occur;
-  a client that persists cursors (Server-mode row cache) has to persist the held set beside them.
+- The client's held-row set lives in memory with the rows (§4). Server Mode keeps no rows across sessions
+  (`IndexedDBPersistence` is Local Mode's alone), so a new session pulls from 0 with nothing a purged delete could
+  leave behind. A client that persists rows and cursors (a Server-mode row cache) has to persist the held set beside
+  them, or a purged delete stays on the device.
 
 **Neutral**
 - The `mutations` idempotency memo is not swept; it is small per push and keeps replays safe.

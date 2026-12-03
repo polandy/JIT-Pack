@@ -189,7 +189,8 @@ is what runs.
   * A pull from a cursor **below `purged_through`** answers **410 `cursor_expired`**: that device may have missed a
     purged delete, and a page without it would leave the row on the device for ever. Cursor 0 is always served. The
     client then pulls the feed again from 0, and every row it held before that the replay does not carry is deleted
-    locally (`SyncOutbox`, `outbox.spec.ts`). A device away for longer than the 90 days and holding a row deleted
+    locally (`SyncOutbox`, `outbox.spec.ts`). A new Server-Mode session holds no rows (see the cursor rule above), so
+    its pull from 0 needs no purged tombstone. A device away for longer than the 90 days and holding a row deleted
     meanwhile loses it this way; a device that pushes a write to such a row after the purge recreates it — the
     accepted cost, ADR-110.
   * The `mutations` idempotency memo still grows without bound; for a single-household instance that is deliberate.
