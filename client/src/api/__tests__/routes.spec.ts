@@ -88,6 +88,7 @@ describe('API routes', () => {
       meNotificationPrefs: '/api/v1/me/notification-prefs',
       meExport: '/api/v1/me/export.json',
       meTokens: '/api/v1/me/tokens',
+      meWSTicket: '/api/v1/me/ws-ticket',
       users: '/api/v1/users',
       userAvatar: '/api/v1/users/ID1/avatar',
       userDisplayName: '/api/v1/users/ID1/display-name',

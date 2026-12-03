@@ -243,7 +243,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
       for (const partition of restored) {
         await (partition.type === 'master' ? drainMaster() : drainTrip(partition.id!))
       }
-      ws.connect()
+      await ws.connect()
       deps.onConnected()
     },
     /**
