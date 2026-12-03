@@ -1,8 +1,4 @@
-/**
- * Every ink is legible (FR-21.2, WCAG AA): text tokens against the planes text sits on, in both flavours.
- *
- * Read from the source, like `colour-anchors.spec.ts`: jsdom resolves no custom properties.
- */
+/** FR-21.2: every text ink clears WCAG AA on its planes, read from source (jsdom resolves no custom properties). */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 

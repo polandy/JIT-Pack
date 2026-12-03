@@ -39,10 +39,7 @@ export const shoppingModule: FeatureModule = {
   },
 }
 
-/**
- * The trip switcher's shopping count: every open line on both lists, the own
- * entries among them (FR-21.21) — {@link shoppingTally}'s `open`.
- */
+/** The trip switcher's shopping count (FR-21.21): {@link shoppingTally}'s `open`, both lists. */
 export function shoppingCount(
   sources: () => readonly ShoppingSource[],
   today: () => string,
@@ -50,11 +47,7 @@ export function shoppingCount(
   return (tripId) => shoppingTally(tripId, sources(), today()).open
 }
 
-/**
- * FR-30.10: the trip's lines still to buy, on either list, that M6 lifts into
- * its *Fällig* block — the overdue ones counted apart — for M1's due line, by
- * the same {@link shoppingTally} as the block's own count (U6).
- */
+/** FR-30.10: M1's due purchases, the lines M6 lifts into *Fällig*, by the block's own {@link shoppingTally} (U6). */
 export function duePurchases(sources: () => readonly ShoppingSource[]): DuePurchases {
   return (tripId, today) => {
     const { due, overdue } = shoppingTally(tripId, sources(), today)

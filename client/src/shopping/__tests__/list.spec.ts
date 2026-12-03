@@ -153,11 +153,7 @@ describe('dropTag', () => {
   })
 })
 
-/*
- * U6: one count behind every number about a trip's shopping — M1's due line
- * and card, the view bar's pill and M6's *Fällig* block read it, so no two
- * screens disagree.
- */
+/* U6: one count behind every shopping number, so no two screens disagree. */
 describe('shoppingTally', () => {
   const TODAY = '2026-10-12'
   const source = (open: Partial<Record<ShoppingMode, ShoppingLine[]>>): ShoppingSource => ({

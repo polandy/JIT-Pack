@@ -1,6 +1,4 @@
-/**
- * D9: a trip's people take the palette in the order the trip lists them, so a family of three never shares a colour.
- */
+/** D9: a trip's people take the palette in the order the trip lists them. */
 import { describe, expect, it } from 'vitest'
 
 import { rosterOrder } from '../avatarRoster'

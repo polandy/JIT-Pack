@@ -351,12 +351,7 @@ export interface ShoppingTally {
   overdue: number
 }
 
-/**
- * shoppingTally is the one count behind every number about a trip's shopping
- * (U6): the view bar's pill and M1's card say `open`, M1's due line and M6's
- * block say `due` — by {@link isPressingLine}, the rule that lifts a line into
- * that block. Lines, not rows: a source has aggregated one act of buying (FR-25.6).
- */
+/** shoppingTally is the one count behind every shopping number (U6): `open`, and `due` by {@link isPressingLine}. */
 export function shoppingTally(
   tripId: string,
   sources: readonly ShoppingSource[],

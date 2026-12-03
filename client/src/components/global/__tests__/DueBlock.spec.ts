@@ -1,8 +1,5 @@
 // @vitest-environment jsdom
-/**
- * *Fällig* (FR-7.14, FR-30.11): the block read first is headed like every
- * other section of the list (D5), not one level below them.
- */
+/** *Fällig* (FR-7.14, FR-30.11): headed like every other section of the list (D5), not one level below. */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
