@@ -53,7 +53,7 @@ test.describe('M4 — the trip’s tasks (FR-7.4, FR-7.6) @local @m4', () => {
    * fold's absence is asserted against its own status line, which is the
    * positive signal that the section rendered.
    */
-  test('E2E-M4-97: trip tasks head the list, open while owed, with a figure in the header', async ({
+  test('E2E-M4-97: trip tasks head the list, open while owed, folded to one line, with a figure in the header', async ({
     page,
   }) => {
     await tripWithRows(page, ['Zelt'], 'Samedan')
@@ -67,6 +67,15 @@ test.describe('M4 — the trip’s tasks (FR-7.4, FR-7.6) @local @m4', () => {
     await expect(visible(page).getByTestId('m4-progress')).toHaveText('0/1 packed')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(figure).toHaveCount(0)
+    // D10a: folded, the card is its one head line, the way to the tasks at its end.
+    const head = (await toggle.boundingBox())!
+    const all = (await section.getByTestId('m4-trip-tasks-all').boundingBox())!
+    expect(all.y + all.height / 2).toBeGreaterThan(head.y)
+    expect(all.y + all.height / 2).toBeLessThan(head.y + head.height)
+    const card = (await section.boundingBox())!
+    expect(card.y + card.height).toBeLessThanOrEqual(
+      Math.max(head.y + head.height, all.y + all.height) + 1,
+    )
 
     // FR-7.7: the window is made of preparations — what M4 keeps is what you
     // do as part of packing, and a trip's own chore is not in it.

@@ -59,21 +59,33 @@ defineExpose({ scrollIntoView })
     :class="{ done: state === 'allDone' }"
     data-testid="m4-trip-tasks"
   >
-    <button
-      class="tasks-header"
-      data-testid="m4-trip-tasks-toggle"
-      :aria-expanded="unfolded ? 'true' : 'false'"
-      @click="fold = !unfolded"
-    >
-      <IonIcon :icon="checkmarkDoneOutline" />
-      <span>
-        {{ t('tasks.whilePacking') }}
-        <template v-if="line">
-          · <span data-testid="m4-trip-tasks-status">{{ line }}</span>
-        </template>
-      </span>
-      <IonIcon :icon="chevronDownOutline" class="caret" :class="{ open: unfolded }" />
-    </button>
+    <div class="tasks-head">
+      <button
+        class="tasks-header"
+        data-testid="m4-trip-tasks-toggle"
+        :aria-expanded="unfolded ? 'true' : 'false'"
+        @click="fold = !unfolded"
+      >
+        <IonIcon :icon="checkmarkDoneOutline" />
+        <span>
+          {{ t('tasks.whilePacking') }}
+          <template v-if="line">
+            · <span data-testid="m4-trip-tasks-status">{{ line }}</span>
+          </template>
+        </span>
+        <IonIcon :icon="chevronDownOutline" class="caret" :class="{ open: unfolded }" />
+      </button>
+      <!-- D10a: folded, the card is its head line — the way out stands at its end. -->
+      <RouterLink
+        v-if="!unfolded"
+        class="tasks-all"
+        :to="tripSubPath(tripId, 'tasks')"
+        data-testid="m4-trip-tasks-all"
+      >
+        {{ t('tasks.openAll') }}
+        <IonIcon :icon="chevronForwardOutline" />
+      </RouterLink>
+    </div>
     <!-- FR-7.7: no composer. Everything this window shows hangs off a
          packing row, and a trip task typed here would be written into a
          list that cannot show it. It is written on M25, which the line
@@ -95,9 +107,10 @@ defineExpose({ scrollIntoView })
          (FR-7.7), and a reader who finds it empty is exactly the one who
          has to be told where the rest of the tasks are. Hiding the way
          out inside the fold would answer only the readers who did not
-         need it. -->
+         need it. Unfolded it closes the card, below the tasks. -->
     <RouterLink
-      class="tasks-all"
+      v-if="unfolded"
+      class="tasks-all tasks-foot"
       :to="tripSubPath(tripId, 'tasks')"
       data-testid="m4-trip-tasks-all"
     >
@@ -115,11 +128,17 @@ defineExpose({ scrollIntoView })
   overflow: hidden;
 }
 
-.tasks-header {
+.tasks-head {
   display: flex;
   align-items: center;
+}
+
+.tasks-header {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
   gap: 8px;
-  width: 100%;
   padding: 12px 14px;
   background: none;
   border: none;
@@ -148,10 +167,15 @@ defineExpose({ scrollIntoView })
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  padding: 2px 16px 10px;
+  flex: none;
+  padding: 12px 16px 12px 4px;
   color: var(--jp-action);
   font-size: var(--jp-text-sm);
   text-decoration: none;
+}
+
+.tasks-foot {
+  padding: 2px 16px 10px;
 }
 
 .tasks-all ion-icon {
