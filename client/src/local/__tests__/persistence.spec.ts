@@ -345,7 +345,7 @@ describe('the full copy of the device (FR-19.10)', () => {
         ],
         files: [],
       }),
-    ).rejects.toBeDefined()
+    ).rejects.toMatchObject({ name: 'TransactionInactiveError' })
     spy.mockRestore()
 
     await expectOldContents(store)
@@ -361,17 +361,34 @@ describe('the full copy of the device (FR-19.10)', () => {
     expect((await store.load()).map((r) => r.id).sort()).toEqual(['after', 'old'])
   })
 
-  it('takes no further write once a restore has committed, so the old state cannot land on top', async () => {
+  it('refuses every write once a restore has committed, so the old state cannot land on top', async () => {
     const store = await deviceWithOldContents()
     await store.replaceAll({
       rows: [{ table: 'items', id: 'i1', row: { name: 'Helm' } }],
-      files: [],
+      files: [{ key: 'kept-photo', type: 'image/jpeg', buffer: new Uint8Array([1]).buffer }],
     })
 
-    await store.save([change('items', 'late', { name: 'Spät' })])
-    await store.putImage('late-photo', new Blob([new Uint8Array([1])]))
+    await expect(store.save([change('items', 'late', { name: 'Spät' })])).rejects.toThrow(
+      /replaced by a restore/,
+    )
+    await expect(store.putImage('late-photo', new Blob([new Uint8Array([1])]))).rejects.toThrow(
+      /replaced by a restore/,
+    )
+    await expect(store.deleteImage('kept-photo')).rejects.toThrow(/replaced by a restore/)
 
     expect((await store.load()).map((r) => r.id)).toEqual(['i1'])
+    expect(await store.getImage('late-photo')).toBeNull()
+    expect(await store.getImage('kept-photo')).not.toBeNull()
+  })
+
+  it('refuses a photo whose bytes were still being read when the restore committed', async () => {
+    const store = await deviceWithOldContents()
+
+    const late = store.putImage('late-photo', new Blob([new Uint8Array([1])]))
+    const restored = store.replaceAll({ rows: [], files: [] })
+
+    await restored
+    await expect(late).rejects.toThrow(/replaced by a restore/)
     expect(await store.getImage('late-photo')).toBeNull()
   })
 })

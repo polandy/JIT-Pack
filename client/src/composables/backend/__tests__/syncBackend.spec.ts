@@ -83,6 +83,29 @@ describe('local SyncBackend (FR-19.2, invariant 5)', () => {
     expect(syncStatus.state.value).toBe('unsaved')
   })
 
+  it('says "not saved" for a change made after a restore committed, since the device took none of it (FR-19.10)', async () => {
+    const { backend, persistence, syncStatus } = build()
+    await persistence.replaceAll({ rows: [], files: [] })
+
+    backend.applied([trip])
+    await backend.whenWritten()
+
+    expect(syncStatus.state.value).toBe('unsaved')
+    expect(await persistence.load()).toEqual([])
+  })
+
+  it('touches the device store on neither build nor resume, so a tab still waiting for the lock reads and writes nothing (FR-19.12)', () => {
+    const persistence = new IndexedDBPersistence()
+    const touched = (
+      ['load', 'save', 'putImage', 'deleteImage', 'replaceAll', 'dump'] as const
+    ).map((verb) => vi.spyOn(persistence, verb))
+    const { backend } = build(persistence)
+
+    backend.resume()
+
+    for (const spy of touched) expect(spy).not.toHaveBeenCalled()
+  })
+
   it('has nothing to drain, queue or hold open: every network verb resolves to nothing', async () => {
     const { backend } = build()
     backend.enqueue(MASTER_PARTITION, [])

@@ -26,7 +26,7 @@ vi.mock('@/lib/download', () => ({
 }))
 
 const { restoreFullCopy, useDeviceBackup } = await import('../useDeviceBackup')
-const { encodeDeviceCopy } = await import('@/local/deviceCopy')
+const { MAX_DEVICE_COPY_BYTES, encodeDeviceCopy } = await import('@/local/deviceCopy')
 
 const NOW = Date.UTC(2026, 11, 3, 9)
 
@@ -99,6 +99,22 @@ describe('restoring a full copy (FR-19.10)', () => {
   function file(text: string) {
     return new Blob([text])
   }
+
+  it('refuses a file larger than any full copy without reading it', async () => {
+    const replaceAll = vi.fn(async () => {})
+    const text = vi.fn(async () => encodeDeviceCopy(COPY, NOW))
+    const s = steps(true)
+
+    await restoreFullCopy(
+      { size: MAX_DEVICE_COPY_BYTES + 1, text } as unknown as Blob,
+      { replaceAll },
+      s.steps,
+    )
+
+    expect(text).not.toHaveBeenCalled()
+    expect(replaceAll).not.toHaveBeenCalled()
+    expect(s.said).toEqual([t('settings.restoreCopyRefused')])
+  })
 
   it('replaces the device and reloads on a yes', async () => {
     const replaceAll = vi.fn(async () => {})

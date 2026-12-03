@@ -355,15 +355,15 @@ onMounted(async () => {
     setRouting(DEFAULT_ROUTER_URL)
   }
 
+  // U7: a second Local Mode tab waits here, before it has read a row it could later write back over the first's.
+  if (orchestrator?.local) {
+    await acquireTabLock((waiting) => (otherTabOpen.value = waiting))
+  }
   // Sync-API P-1: the app coming back — a tab unfrozen, the network back, a
   // page restored from the back-forward cache — is when a socket is most
   // likely to be dead without having said so, and when a frozen backoff
   // timer would otherwise keep the device deaf for another half minute.
   for (const type of RESUME_EVENTS) window.addEventListener(type, onResume)
-  // U7: a second Local Mode tab waits here, before it has read a row it could later write back over the first's.
-  if (orchestrator?.local) {
-    await acquireTabLock((waiting) => (otherTabOpen.value = waiting))
-  }
   // Awaited: in Local Mode this *is* the hydration from IndexedDB, and the
   // FR-27.4 sweep below must not run against a device whose rows have not
   // arrived yet.
@@ -517,7 +517,7 @@ async function saveBackup() {
 
 /** A4's full copy from the G-2 sheet; only Local Mode renders the button. */
 async function saveDeviceCopy() {
-  if (orchestrator?.local) await saveFullCopy(orchestrator.local)
+  if (orchestrator?.local) await saveFullCopy(orchestrator.local, orchestrator.now())
 }
 </script>
 

@@ -93,7 +93,8 @@ Restore it on **Settings → Restore a full copy**, on a device in Local Mode. T
 how many entries and photos or tracks the copy holds and that **everything on this device
 is replaced** by it — this is not a merge — and reloads once you confirm. If the device
 cannot store the copy, nothing is replaced and the app says so. A file that is not a full
-copy is refused; a YAML backup goes back in through *Import file* instead.
+copy, or is larger than 512 MiB, is refused; a YAML backup goes back in through *Import
+file* instead.
 
 The full copy is only for Local Mode devices. To move to a server, use the YAML backup
 (below): a server imports that, not the full copy.

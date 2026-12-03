@@ -16,6 +16,10 @@ const STORE = 'rows'
 // envelope) — the same separation the server makes with item_images.
 const IMAGES = 'images'
 const DB_VERSION = 2
+/** Why a write after a committed restore is refused. */
+const STORE_REPLACED = 'the device store was replaced by a restore'
+/** Why a restore the browser stopped part way failed. */
+const STORE_REPLACE_ABORTED = 'the restore was aborted'
 
 /** One stored row, as the row store keeps it. */
 export interface StoredRow {
@@ -58,7 +62,7 @@ export class IndexedDBPersistence {
    */
   private settled: Promise<void> = Promise.resolve()
 
-  /** Set once a restore has committed: the page reloads next, and a write from the old state must not land on top. */
+  /** Set once a restore has committed: the page reloads next, and a write from the old state is refused, not landed. */
   private replaced = false
 
   /**
@@ -100,10 +104,18 @@ export class IndexedDBPersistence {
    * about its own failure through the returned promise.
    */
   save(changes: PullChange[]): Promise<void> {
-    if (changes.length === 0 || this.replaced) return this.settled
-    const written = this.settled.then(() => this.write(changes))
-    this.settled = written.catch(() => {})
-    return written
+    if (changes.length === 0) return this.settled
+    return this.queue(() => this.write(changes))
+  }
+
+  /** Runs `work` after every earlier write, and refuses it once a restore has replaced the store. */
+  private queue(work: () => Promise<void>): Promise<void> {
+    const done = this.settled.then(() => {
+      if (this.replaced) throw new Error(STORE_REPLACED)
+      return work()
+    })
+    this.settled = done.catch(() => {})
+    return done
   }
 
   private async write(changes: PullChange[]): Promise<void> {
@@ -152,15 +164,16 @@ export class IndexedDBPersistence {
    * structured-clone identically across every runtime, whereas a Blob's
    * cloneability varies by engine. */
   async putImage(itemId: string, blob: Blob): Promise<void> {
-    if (this.replaced) return
     const buffer = await blob.arrayBuffer()
-    const db = await this.open()
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(IMAGES, 'readwrite')
-      tx.objectStore(IMAGES).put({ buffer, type: blob.type || 'image/jpeg' }, itemId)
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error)
+    return this.queue(async () => {
+      const db = await this.open()
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(IMAGES, 'readwrite')
+        tx.objectStore(IMAGES).put({ buffer, type: blob.type || 'image/jpeg' }, itemId)
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
     })
   }
 
@@ -178,15 +191,16 @@ export class IndexedDBPersistence {
   }
 
   /** deleteImage removes an item's stored photo (FR-22.5). */
-  async deleteImage(itemId: string): Promise<void> {
-    if (this.replaced) return
-    const db = await this.open()
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(IMAGES, 'readwrite')
-      tx.objectStore(IMAGES).delete(itemId)
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error)
+  deleteImage(itemId: string): Promise<void> {
+    return this.queue(async () => {
+      const db = await this.open()
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(IMAGES, 'readwrite')
+        tx.objectStore(IMAGES).delete(itemId)
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
     })
   }
 
@@ -214,7 +228,7 @@ export class IndexedDBPersistence {
 
   /** replaceAll swaps the device's contents for a full copy (A4), all or nothing, after pending saves. */
   replaceAll(contents: DeviceContents): Promise<void> {
-    const replaced = this.settled.then(async () => {
+    return this.queue(async () => {
       const db = await this.open()
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction([STORE, IMAGES], 'readwrite')
@@ -222,7 +236,8 @@ export class IndexedDBPersistence {
         const images = tx.objectStore(IMAGES)
         tx.oncomplete = () => resolve()
         tx.onerror = () => reject(tx.error)
-        tx.onabort = () => reject(tx.error)
+        // An explicit abort leaves `tx.error` null; the caller still needs an error to name.
+        tx.onabort = () => reject(tx.error ?? new DOMException(STORE_REPLACE_ABORTED, 'AbortError'))
         try {
           rows.clear()
           images.clear()
@@ -240,8 +255,6 @@ export class IndexedDBPersistence {
       })
       this.replaced = true
     })
-    this.settled = replaced.catch(() => {})
-    return replaced
   }
 
   /**

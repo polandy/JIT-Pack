@@ -9,6 +9,8 @@ export const DEVICE_COPY_FORMAT = 'jitpack-device'
 export const DEVICE_COPY_VERSION = 1
 /** The media type the file is saved under. */
 export const DEVICE_COPY_MEDIA_TYPE = 'application/json'
+/** The largest file a restore reads: past it, decoding would freeze the tab before anything could be refused. */
+export const MAX_DEVICE_COPY_BYTES = 512 * 1024 * 1024
 
 /** A file that is not a full copy this build can restore. */
 export class DeviceCopyError extends Error {

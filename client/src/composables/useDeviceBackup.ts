@@ -14,6 +14,7 @@ import { saveText } from '@/lib/download'
 import { backupFilename, buildBackup } from '@/local/backup'
 import {
   DEVICE_COPY_MEDIA_TYPE,
+  MAX_DEVICE_COPY_BYTES,
   decodeDeviceCopy,
   deviceCopyFilename,
   encodeDeviceCopy,
@@ -97,6 +98,10 @@ export async function restoreFullCopy(
   store: Pick<IndexedDBPersistence, 'replaceAll'>,
   steps: RestoreSteps,
 ): Promise<void> {
+  if (file.size > MAX_DEVICE_COPY_BYTES) {
+    await steps.notice(t('settings.restoreCopyRefused'))
+    return
+  }
   let contents: DeviceContents
   try {
     contents = decodeDeviceCopy(await file.text())
