@@ -229,7 +229,7 @@ test.describe('M28 ideas @local @planner', () => {
   test('E2E-M28-30: on a desktop width an idea is a side panel beside the board', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     const board = await openIdeas(page)
     await addIdea(page, { title: 'Muottas Muragl' })
     await addIdea(page, { title: 'Lej da Staz' })

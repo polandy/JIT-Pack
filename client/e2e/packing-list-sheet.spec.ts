@@ -266,7 +266,7 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     expect(phoneLine.height).toBeLessThan(phoneStats.height * 2)
     await expect(stats).toContainText('0/1')
 
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     const wideLine = (await header.boundingBox())!
     const wideStats = (await stats.boundingBox())!
     expect(wideLine.height).toBeLessThan(wideStats.height * 2)

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { countTripsByFilter, openingFilter, parseTripFilter, TRIP_FILTERS } from '../tripFilter'
+import {
+  countTripsByFilter,
+  groupBySeries,
+  openingFilter,
+  parseTripFilter,
+  TRIP_FILTERS,
+  tripsInFilter,
+} from '../tripFilter'
 
 /**
  * The vocabulary M18 and M2 share (FR-18.4): a restore names the segment it
@@ -85,5 +92,51 @@ describe('openingFilter — the segment M2 opens on (FR-2.8)', () => {
 
   it('prefers the earlier segment when the current one is empty', () => {
     expect(openingFilter('planned', { active: 1, planned: 0, archived: 5 })).toBe('active')
+  })
+})
+
+const trip = (name: string, status: string, start: string, series: string | null = null) => ({
+  name,
+  status,
+  start_date: start,
+  end_date: start,
+  year: Number(start.slice(0, 4)),
+  series_id: series,
+})
+
+describe('tripsInFilter — one segment of M2, newest first (ADR-114 shows all three at once)', () => {
+  const trips = [
+    trip('Herbst', 'planning', '2026-10-01'),
+    trip('Winter', 'planning', '2027-01-10'),
+    trip('Sommer', 'archived', '2025-07-01'),
+    trip('Jetzt', 'active', '2026-12-01'),
+  ]
+
+  it('keeps only the trips of the segment, the latest start first', () => {
+    expect(tripsInFilter(trips, 'planned').map((t) => t.name)).toEqual(['Winter', 'Herbst'])
+    expect(tripsInFilter(trips, 'archived').map((t) => t.name)).toEqual(['Sommer'])
+    expect(tripsInFilter(trips, 'active').map((t) => t.name)).toEqual(['Jetzt'])
+  })
+
+  it('leaves the list it was handed in its order', () => {
+    tripsInFilter(trips, 'planned')
+    expect(trips.map((t) => t.name)).toEqual(['Herbst', 'Winter', 'Sommer', 'Jetzt'])
+  })
+})
+
+describe('groupBySeries — FR-13.1: a series per group, the trips without one last', () => {
+  it('groups in first-seen order and puts the series-less group at the end', () => {
+    const trips = [
+      trip('Solo', 'planning', '2027-02-01'),
+      trip('Samedan 26', 'planning', '2026-08-01', 's1'),
+      trip('Arosa', 'planning', '2026-07-01', 's2'),
+      trip('Samedan 25', 'planning', '2025-08-01', 's1'),
+    ]
+    const groups = groupBySeries(trips, (id) => `name of ${id}`)
+    expect(groups.map((g) => [g.seriesName, g.trips.map((t) => t.name)])).toEqual([
+      ['name of s1', ['Samedan 26', 'Samedan 25']],
+      ['name of s2', ['Arosa']],
+      [null, ['Solo']],
+    ])
   })
 })

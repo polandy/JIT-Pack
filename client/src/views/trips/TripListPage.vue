@@ -49,10 +49,12 @@ import { useTripHero } from '@/composables/useTripHero'
 import { hasCollaborativeSession } from '@/mode'
 import {
   countTripsByFilter,
+  groupBySeries,
   openingFilter,
   parseTripFilter,
   TRIP_FILTERS,
   TRIP_FILTER_QUERY,
+  tripsInFilter,
   type TripFilter,
 } from './tripFilter'
 import { useOnFirstVisible } from '@/composables/useOnFirstVisible'
@@ -63,14 +65,9 @@ import type { AppliedChange, Trip } from '@/types/domain'
 import { TRIP_STATUS_ARCHIVED, TRIP_STATUS_PLANNING } from '@/types/domain'
 import { useIdentity } from '@/composables/shared/useTripIdentity'
 import SearchRow from '@/components/global/SearchRow.vue'
+import SectionHead from '@/components/global/SectionHead.vue'
 import UserAvatar from '@/components/global/UserAvatar.vue'
-import {
-  heroTripOf,
-  isActive,
-  tripOrderKey,
-  tripRowActions,
-  type TripRowAction,
-} from '@/domain/trips'
+import { heroTripOf, tripRowActions, type TripRowAction } from '@/domain/trips'
 import { useLongPress } from '@/composables/shared/useLongPress'
 import { t, type MessageKey } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
@@ -79,6 +76,7 @@ import { presentToast } from '@/composables/shared/toast'
 import { useContextSearch } from '@/composables/useContextSearch'
 import { useTripExport } from '@/composables/useTripExport'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
+import { useWideLayout } from '@/composables/shared/useDesktopLayout'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import {
   PATH,
@@ -119,17 +117,6 @@ watch(
   },
   { immediate: true },
 )
-
-function matchesFilter(trip: Trip): boolean {
-  switch (filter.value) {
-    case 'active':
-      return isActive(trip)
-    case 'planned':
-      return trip.status === TRIP_STATUS_PLANNING
-    case 'archived':
-      return trip.status === TRIP_STATUS_ARCHIVED
-  }
-}
 
 /**
  * Dev only (see src/dev/sampleTrip.ts): `import.meta.env.DEV` is false in
@@ -185,6 +172,14 @@ setHeaderTitle(() => t('trips.title'))
 // G-12, ADR-050: a tab root carries search and the ⋮; the imports, done a few times a year, are its words.
 setHeaderActions(() => [
   action(),
+  {
+    // G-9, ADR-114: the FAB's action, a labelled button in the wide head.
+    id: 'm2-new',
+    icon: addOutline,
+    label: t('trips.new'),
+    primary: true,
+    onClick: () => router.push(PATH.newTrip),
+  },
   {
     // M18: portable import (FR-18.4)
     id: 'm2-portable-import',
@@ -248,41 +243,22 @@ const tripWhen = formatTripPeriod
  */
 const searchedTrips = computed(() => tripStore.tripList.filter((trip) => matches(trip.name)))
 
-const filteredTrips = computed(() =>
-  searchedTrips.value
-    .filter((trip) => matchesFilter(trip))
-    // Newest first (Addendum, M2 default ordering). The key survives a
-    // trip that has only its year (FR-2.1b), which a raw date compare did
-    // not — it put such a trip wherever the sort happened to leave it.
-    .sort((a, b) => tripOrderKey(b).localeCompare(tripOrderKey(a))),
-)
-const isEmpty = computed(() => filteredTrips.value.length === 0)
-
-/**
- * FR-21.15: the trip you are on, as a card at the head of the screen.
- *
- * **Only on *Active*.** The hero answers „which one am I packing", and the
- * other two segments have no answer to give: a planned trip is not being
- * packed and an archived one is done, so a card over either would state
- * something untrue about the list under it. Exactly one per screen (FR-21.13)
- * follows from `heroTripOf` returning one trip rather than a list.
- *
- * It reads `filteredTrips`, so a search that excludes the trip removes the
- * hero with it — the card is a member of the list it heads, not a fixture
- * above it.
- */
-const heroTrip = computed(() =>
-  filter.value === 'active' ? heroTripOf(filteredTrips.value) : null,
+// ADR-114: from 1200px the three segments stand as stacked sections, so every slice is shown at once.
+const wide = useWideLayout()
+const shownFilters = computed<readonly FilterStatus[]>(() =>
+  wide.value ? TRIP_FILTERS : [filter.value],
 )
 
-/**
- * What the grouped list below the hero shows. The hero is *lifted out* rather
- * than repeated: two cards for one trip say two trips, and the count on the
- * series header counts what it shows for the same reason.
- */
-const listedTrips = computed(() =>
-  filteredTrips.value.filter((trip) => trip.id !== heroTrip.value?.id),
+const slices = computed(() =>
+  shownFilters.value.map((value) => ({ value, trips: tripsInFilter(searchedTrips.value, value) })),
 )
+const isEmpty = computed(() => slices.value.every((slice) => slice.trips.length === 0))
+
+/** FR-21.15/FR-21.13: one hero, only on Active, read from the searched active slice so a search can remove it. */
+const heroTrip = computed(() => {
+  const active = slices.value.find((slice) => slice.value === 'active')
+  return active ? heroTripOf(active.trips) : null
+})
 
 // FR-21.15: the hero states what M1's does, from the same list.
 const { heroOf } = useTripHero()
@@ -358,27 +334,20 @@ onMounted(enterScreen)
 onIonViewWillEnter(enterScreen)
 watch(countsKnown, decideOpeningSegment)
 
-/**
- * FR-13.1: trips grouped by series with a tappable header (→ M16);
- * series-less trips follow in a trailing unlabeled group.
- */
-const groupedTrips = computed(() => {
-  const groups: { seriesId: string | null; seriesName: string | null; trips: Trip[] }[] = []
-  const index = new Map<string | null, number>()
-  for (const trip of listedTrips.value) {
-    const key = trip.series_id
-    if (!index.has(key)) {
-      index.set(key, groups.length)
-      groups.push({
-        seriesId: key,
-        seriesName: key ? (masterStore.getSeries(key)?.name ?? t('trips.seriesFallback')) : null,
-        trips: [],
-      })
-    }
-    groups[index.get(key)!]!.trips.push(trip)
-  }
-  return groups.sort((a, b) => Number(a.seriesId === null) - Number(b.seriesId === null))
-})
+/** The grouped lists below the hero, one per shown slice; the hero is lifted out, not repeated (one card, one trip). */
+const sections = computed(() =>
+  slices.value
+    .filter((slice) => !wide.value || slice.trips.length > 0)
+    .map((slice) => ({
+      value: slice.value,
+      label: t(SEGMENT_LABELS[slice.value]),
+      count: slice.trips.length,
+      groups: groupBySeries(
+        slice.trips.filter((trip) => trip.id !== heroTrip.value?.id),
+        (id) => masterStore.getSeries(id)?.name ?? t('trips.seriesFallback'),
+      ),
+    })),
+)
 
 /**
  * ADR-033: a trip's rows live in its own partition, so a trip this device has
@@ -747,7 +716,7 @@ async function handleRefresh(event: CustomEvent) {
 
       <div class="ion-padding">
         <LocalOnlyChip />
-        <IonSegment :value="filter" @ionChange="onFilterChange">
+        <IonSegment v-if="!wide" :value="filter" @ionChange="onFilterChange">
           <IonSegmentButton
             v-for="segment in segments"
             :key="segment.value"
@@ -766,44 +735,6 @@ async function handleRefresh(event: CustomEvent) {
             </IonLabel>
           </IonSegmentButton>
         </IonSegment>
-      </div>
-
-      <!-- FR-21.15: the trip you are on, as a card rather than as one row
-           among five — the card M1 draws. Its actions are the rows' menu, on
-           a hold or right-click like any row; the ⋮ beside it is that menu's
-           door for a mouse, which has no hold to discover (UX-06). The ⋮ is a
-           sibling of the card, not inside it: the card is a link. -->
-      <div v-if="heroTrip" class="hero-wrap">
-        <TripHero
-          class="hero-card"
-          v-bind="heroOf(heroTrip)"
-          :to="tripOpenPath(heroTrip.id)"
-          :testid="`trip-hero-${heroTrip.name}`"
-          @click.capture="onHeroClick"
-          @contextmenu.prevent="openRowMenu(heroTrip!)"
-          @pointerdown="(e: PointerEvent) => hold.down(heroTrip!, e.clientX, e.clientY)"
-          @pointermove="(e: PointerEvent) => hold.move(e.clientX, e.clientY)"
-          @pointerup="hold.cancel()"
-          @pointercancel="hold.cancel()"
-        >
-          <TripChangeChips
-            :name="heroTrip.name"
-            :imported="heroTrip.imported"
-            :proposed="proposedCount(heroTrip)"
-            :applied="appliedChanges(heroTrip).length"
-            @open="openChanges(heroTrip!)"
-          />
-        </TripHero>
-        <button
-          type="button"
-          class="hero-more"
-          :data-testid="`m2-hero-more-${heroTrip.name}`"
-          :aria-label="t('common.moreActions')"
-          :title="t('common.moreActions')"
-          @click="openRowMenu(heroTrip!)"
-        >
-          <IonIcon :icon="ellipsisVerticalOutline" aria-hidden="true" />
-        </button>
       </div>
 
       <!--
@@ -846,117 +777,172 @@ async function handleRefresh(event: CustomEvent) {
         </IonButton>
       </EmptyState>
 
-      <!-- Trip list, grouped by series (FR-13.1) -->
-      <IonList v-else class="trip-list">
-        <template v-for="group in groupedTrips" :key="group.seriesId ?? 'none'">
-          <!-- Series header → M16 -->
-          <IonItem
-            v-if="group.seriesId"
-            button
-            detail
-            class="series-header"
-            :data-testid="`series-header-${group.seriesName}`"
-            :router-link="seriesPath(group.seriesId)"
-          >
-            <IonIcon slot="start" :icon="albumsOutline" />
-            <IonLabel>
-              <h2>{{ group.seriesName }}</h2>
-              <p>{{ t('trips.seriesCount', { n: group.trips.length }) }}</p>
-            </IonLabel>
-          </IonItem>
-          <div class="jp-card trip-card">
-            <IonItem
-              v-for="trip in group.trips"
-              :key="trip.id"
-              :ref="(el) => watchRow(el as Element | ComponentPublicInstance | null, trip.id)"
-              button
-              :data-testid="`trip-row-${trip.name}`"
-              :class="{ archived: trip.status === TRIP_STATUS_ARCHIVED }"
-              @click="openTrip(trip)"
-              @contextmenu.prevent="openRowMenu(trip)"
-              @pointerdown="(e: PointerEvent) => hold.down(trip, e.clientX, e.clientY)"
+      <!-- Trip list, grouped by series (FR-13.1); on the wide screen one section per segment (ADR-114) -->
+      <template v-if="!isEmpty">
+        <section
+          v-for="section in sections"
+          :key="section.value"
+          class="trip-section"
+          :class="{ 'section-archived': section.value === 'archived' }"
+          :data-testid="`m2-section-${section.value}`"
+        >
+          <SectionHead v-if="wide" :title="section.label" :count="section.count" card-list />
+          <!-- FR-21.15: the trip you are on, as a card rather than as one row
+               among five — the card M1 draws. Its actions are the rows' menu, on
+               a hold or right-click like any row; the ⋮ beside it is that menu's
+               door for a mouse, which has no hold to discover (UX-06). The ⋮ is a
+               sibling of the card, not inside it: the card is a link. -->
+          <div v-if="heroTrip && section.value === 'active'" class="hero-wrap">
+            <TripHero
+              class="hero-card"
+              v-bind="heroOf(heroTrip)"
+              :to="tripOpenPath(heroTrip.id)"
+              :testid="`trip-hero-${heroTrip.name}`"
+              @click.capture="onHeroClick"
+              @contextmenu.prevent="openRowMenu(heroTrip!)"
+              @pointerdown="(e: PointerEvent) => hold.down(heroTrip!, e.clientX, e.clientY)"
               @pointermove="(e: PointerEvent) => hold.move(e.clientX, e.clientY)"
               @pointerup="hold.cancel()"
               @pointercancel="hold.cancel()"
             >
-              <!-- UX-20: a planned trip has nothing packed to draw — M1's
-                   planned rows carry no ring either. Its count joins the
-                   dates line, so the row is name, dates, chip. -->
-              <div v-if="!isPlanned(trip)" slot="start" class="progress-ring">
-                <svg viewBox="0 0 36 36" class="ring-svg">
-                  <circle class="ring-bg" cx="18" cy="18" r="15.5" fill="none" stroke-width="3" />
-                  <circle
-                    class="ring-fg"
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    stroke-width="3"
-                    :stroke="progressColor(trip)"
-                    :stroke-dasharray="`${tripDataKnown(trip) ? progressPercent(trip) : 0} 100`"
-                    stroke-linecap="round"
-                  />
-                  <!-- font-size is an SVG attribute, not CSS: inside viewBox="0 0 36 36"
-                       it is 9 *user units*, a proportion of the ring, and a px token
-                       from the type scale would be meaningless here. -->
-                  <text x="18" y="20.5" font-size="9" class="ring-text">
-                    {{ tripDataKnown(trip) ? `${progressPercent(trip)}%` : '·' }}
-                  </text>
-                </svg>
-              </div>
-              <IonLabel>
-                <h2>{{ trip.name }}</h2>
-                <!-- FR-2.1b: a trip may have both dates, one, or neither.
-                     With neither, its year is what it is called by. -->
-                <p v-if="isPlanned(trip)">
-                  <span data-testid="trip-when">{{ tripWhen(trip) }}</span>
-                  <span aria-hidden="true"> · </span>
-                  <span data-testid="trip-item-summary">
-                    {{ tripDataKnown(trip) ? itemSummary(trip) : t('trips.itemsUnknown') }}
-                  </span>
-                </p>
-                <template v-else>
-                  <p data-testid="trip-when">{{ tripWhen(trip) }}</p>
-                  <p data-testid="trip-item-summary">
-                    {{ tripDataKnown(trip) ? itemSummary(trip) : t('trips.itemsUnknown') }}
-                  </p>
-                </template>
-                <TripChangeChips
-                  :name="trip.name"
-                  :imported="trip.imported"
-                  :proposed="proposedCount(trip)"
-                  :applied="appliedChanges(trip).length"
-                  @open="openChanges(trip)"
-                />
-              </IonLabel>
-              <!-- FR-2.1/8.1: who the trip is for. The *roster*, not the
-                     presence facepile, which G-10 keeps off this list. -->
-              <div
-                v-if="travelersOf(trip).length > 0"
-                slot="end"
-                class="traveler-faces"
-                :data-testid="`m2-travelers-${trip.name}`"
-              >
-                <UserAvatar
-                  v-for="traveler in shownTravelers(trip)"
-                  :key="traveler.id"
-                  :name="traveler.name"
-                  :seed="traveler.id"
-                  :size="20"
-                  data-testid="m2-traveler-face"
-                />
-                <span
-                  v-if="hiddenTravelers(trip) > 0"
-                  class="traveler-more"
-                  data-testid="m2-traveler-more"
-                >
-                  {{ t('trips.travelersMore', { n: hiddenTravelers(trip) }) }}
-                </span>
-              </div>
-            </IonItem>
+              <TripChangeChips
+                :name="heroTrip.name"
+                :imported="heroTrip.imported"
+                :proposed="proposedCount(heroTrip)"
+                :applied="appliedChanges(heroTrip).length"
+                @open="openChanges(heroTrip!)"
+              />
+            </TripHero>
+            <button
+              type="button"
+              class="hero-more"
+              :data-testid="`m2-hero-more-${heroTrip.name}`"
+              :aria-label="t('common.moreActions')"
+              :title="t('common.moreActions')"
+              @click="openRowMenu(heroTrip!)"
+            >
+              <IonIcon :icon="ellipsisVerticalOutline" aria-hidden="true" />
+            </button>
           </div>
-        </template>
-      </IonList>
+          <IonList class="trip-list">
+            <template v-for="group in section.groups" :key="group.seriesId ?? 'none'">
+              <!-- Series header → M16 -->
+              <IonItem
+                v-if="group.seriesId"
+                button
+                detail
+                class="series-header"
+                :data-testid="`series-header-${group.seriesName}`"
+                :router-link="seriesPath(group.seriesId)"
+              >
+                <IonIcon slot="start" :icon="albumsOutline" />
+                <IonLabel>
+                  <h2>{{ group.seriesName }}</h2>
+                  <p>{{ t('trips.seriesCount', { n: group.trips.length }) }}</p>
+                </IonLabel>
+              </IonItem>
+              <div class="jp-card trip-card">
+                <IonItem
+                  v-for="trip in group.trips"
+                  :key="trip.id"
+                  :ref="(el) => watchRow(el as Element | ComponentPublicInstance | null, trip.id)"
+                  button
+                  :data-testid="`trip-row-${trip.name}`"
+                  :class="{ archived: trip.status === TRIP_STATUS_ARCHIVED }"
+                  @click="openTrip(trip)"
+                  @contextmenu.prevent="openRowMenu(trip)"
+                  @pointerdown="(e: PointerEvent) => hold.down(trip, e.clientX, e.clientY)"
+                  @pointermove="(e: PointerEvent) => hold.move(e.clientX, e.clientY)"
+                  @pointerup="hold.cancel()"
+                  @pointercancel="hold.cancel()"
+                >
+                  <!-- UX-20: a planned trip has nothing packed to draw — M1's
+                     planned rows carry no ring either. Its count joins the
+                     dates line, so the row is name, dates, chip. -->
+                  <div v-if="!isPlanned(trip)" slot="start" class="progress-ring">
+                    <svg viewBox="0 0 36 36" class="ring-svg">
+                      <circle
+                        class="ring-bg"
+                        cx="18"
+                        cy="18"
+                        r="15.5"
+                        fill="none"
+                        stroke-width="3"
+                      />
+                      <circle
+                        class="ring-fg"
+                        cx="18"
+                        cy="18"
+                        r="15.5"
+                        fill="none"
+                        stroke-width="3"
+                        :stroke="progressColor(trip)"
+                        :stroke-dasharray="`${tripDataKnown(trip) ? progressPercent(trip) : 0} 100`"
+                        stroke-linecap="round"
+                      />
+                      <!-- font-size is an SVG attribute, not CSS: inside viewBox="0 0 36 36"
+                         it is 9 *user units*, a proportion of the ring, and a px token
+                         from the type scale would be meaningless here. -->
+                      <text x="18" y="20.5" font-size="9" class="ring-text">
+                        {{ tripDataKnown(trip) ? `${progressPercent(trip)}%` : '·' }}
+                      </text>
+                    </svg>
+                  </div>
+                  <IonLabel>
+                    <h2>{{ trip.name }}</h2>
+                    <!-- FR-2.1b: a trip may have both dates, one, or neither.
+                       With neither, its year is what it is called by. -->
+                    <p v-if="isPlanned(trip)">
+                      <span data-testid="trip-when">{{ tripWhen(trip) }}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span data-testid="trip-item-summary">
+                        {{ tripDataKnown(trip) ? itemSummary(trip) : t('trips.itemsUnknown') }}
+                      </span>
+                    </p>
+                    <template v-else>
+                      <p data-testid="trip-when">{{ tripWhen(trip) }}</p>
+                      <p data-testid="trip-item-summary">
+                        {{ tripDataKnown(trip) ? itemSummary(trip) : t('trips.itemsUnknown') }}
+                      </p>
+                    </template>
+                    <TripChangeChips
+                      :name="trip.name"
+                      :imported="trip.imported"
+                      :proposed="proposedCount(trip)"
+                      :applied="appliedChanges(trip).length"
+                      @open="openChanges(trip)"
+                    />
+                  </IonLabel>
+                  <!-- FR-2.1/8.1: who the trip is for. The *roster*, not the
+                       presence facepile, which G-10 keeps off this list. -->
+                  <div
+                    v-if="travelersOf(trip).length > 0"
+                    slot="end"
+                    class="traveler-faces"
+                    :data-testid="`m2-travelers-${trip.name}`"
+                  >
+                    <UserAvatar
+                      v-for="traveler in shownTravelers(trip)"
+                      :key="traveler.id"
+                      :name="traveler.name"
+                      :seed="traveler.id"
+                      :size="20"
+                      data-testid="m2-traveler-face"
+                    />
+                    <span
+                      v-if="hiddenTravelers(trip) > 0"
+                      class="traveler-more"
+                      data-testid="m2-traveler-more"
+                    >
+                      {{ t('trips.travelersMore', { n: hiddenTravelers(trip) }) }}
+                    </span>
+                  </div>
+                </IonItem>
+              </div>
+            </template>
+          </IonList>
+        </section>
+      </template>
 
       <TripChangesSheet
         :is-open="changesOpen"
@@ -976,6 +962,7 @@ async function handleRefresh(event: CustomEvent) {
         class="mobile-fab"
       >
         <IonFabButton
+          v-if="!wide"
           data-testid="trips-new"
           :aria-label="t('trips.new')"
           :router-link="PATH.newTrip"
@@ -1155,3 +1142,5 @@ ion-segment-button {
   }
 }
 </style>
+
+<style scoped src="./TripListPage.wide.css"></style>

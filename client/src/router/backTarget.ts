@@ -1,6 +1,7 @@
 import type { MessageKey } from '@/i18n'
 import type { TripViewId } from '@/lib/tripViews'
-import { ORIGIN_QUERY_PARAM } from './paths'
+import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
+import { ORIGIN_QUERY_PARAM, PATH } from './paths'
 
 export { ORIGIN_QUERY_PARAM }
 
@@ -61,6 +62,8 @@ declare module 'vue-router' {
      * being listed in the route table rather than by remembering to.
      */
     tripView?: TripViewId
+    /** ADR-114: a list screen that takes the wide measure from 1200px rather than the 600px column. */
+    wideMeasure?: boolean
   }
 }
 
@@ -115,6 +118,13 @@ export function originFrom(query: OriginQuery): string | null {
  */
 export function enteredFrom(fullPath: string): Record<string, string> {
   return { [ORIGIN_QUERY_PARAM]: encodeURIComponent(fullPath) }
+}
+
+/** Where the gear points, origin already in the href so the tap stays one navigation (ADR-049); unmatched has none. */
+export function settingsHref(route: RouteLocationNormalizedLoaded, router: Router): string {
+  return route.matched.length === 0
+    ? PATH.settings
+    : router.resolve({ path: PATH.settings, query: enteredFrom(route.fullPath) }).fullPath
 }
 
 /**

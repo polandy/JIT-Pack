@@ -30,7 +30,7 @@ import { computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SyncIndicator from './SyncIndicator.vue'
 import BrandMark from '@/components/global/BrandMark.vue'
-import { backTarget, enteredFrom } from '@/router/backTarget'
+import { backTarget, settingsHref as settingsHrefOf } from '@/router/backTarget'
 import { actionsFor, type HeaderAction } from '@/composables/shared/useHeaderActions'
 import { selectionFor } from '@/composables/shared/useHeaderSelection'
 import { backHandlerFor } from '@/composables/shared/useHeaderBack'
@@ -52,8 +52,10 @@ const props = withDefaults(
     syncLocal?: boolean
     /** G-24: the screen under the bar stands for nothing (a missing trip), so none of its actions are offered. */
     pageGone?: boolean
+    /** G-9, ADR-114: the wide frame, where the bar's parts join the page head and the sidebar takes the rest. */
+    inline?: boolean
   }>(),
-  { syncUpdateReady: false, syncLocal: false, pageGone: false },
+  { syncUpdateReady: false, syncLocal: false, pageGone: false, inline: false },
 )
 
 const emit = defineEmits<{
@@ -95,7 +97,10 @@ const barBudget = computed(() => (back.value ? MAX_BAR_ACTIONS : MAX_ROOT_BAR_AC
 // G-12: the current page's icon cluster, described by the page rather
 // than teleported into this toolbar — see useHeaderActions.
 const registered = computed(() => (props.pageGone ? [] : actionsFor(route.path)))
-const glyphActions = computed(() => registered.value.filter((a) => !a.overflow))
+const glyphActions = computed(() => registered.value.filter((a) => !a.overflow && !a.primary))
+const primaryActions = computed(() =>
+  props.inline ? registered.value.filter((a) => a.primary) : [],
+)
 
 const pageActions = computed(() => glyphActions.value.slice(0, barBudget.value))
 
@@ -154,7 +159,9 @@ const menuActions = computed(() =>
 )
 
 // ADR-111: inside a trip the gear leaves the trip, so where a ⋮ is shown it is the ⋮'s last word.
-const gearInMenu = computed(() => !!route.meta.tripView && menuActions.value.length > 0)
+const gearInMenu = computed(
+  () => !props.inline && !!route.meta.tripView && menuActions.value.length > 0,
+)
 
 const overflowActions = computed<HeaderAction[]>(() =>
   gearInMenu.value
@@ -216,28 +223,7 @@ async function openOverflow() {
 // only reopen the screen it is on.
 const onSettings = computed(() => route.path === PATH.settings)
 
-/**
- * Where the gear points — with the origin already in the href.
- *
- * The router would write the origin itself: `originStamp.ts` redirects any
- * entry into an `acceptsFrom` route that carries none. Writing it here is
- * not a second mechanism but the thing that keeps the tap a *single*
- * navigation, which is what the outlet needs — a redirect aborts the push
- * Ionic's `router-link` had already staged, Ionic keeps the staged params,
- * and from two pages deep the outlet then hides the wrong one (ADR-049
- * records the opaque page plane that shows it; the log entry of 2026-09-13
- * records the measurement). The guard stays for the entry points that navigate
- * programmatically; this is the one `router-link` into a stamped route.
- *
- * An unmatched path is no origin, which is the guard's own rule: `‹` would
- * carry the user to a URL that renders nothing, and the fallback parent has
- * to answer instead.
- */
-const settingsHref = computed(() =>
-  route.matched.length === 0
-    ? PATH.settings
-    : router.resolve({ path: PATH.settings, query: enteredFrom(route.fullPath) }).fullPath,
-)
+const settingsHref = computed(() => settingsHrefOf(route, router))
 
 function goHome() {
   ionRouter.navigate(PATH.dashboard, 'back', 'replace')
@@ -265,7 +251,78 @@ function goBack() {
 </script>
 
 <template>
-  <IonHeader>
+  <!-- ADR-114: the wide head — crumb above the title, the page's actions as words beside it. -->
+  <template v-if="inline">
+    <div v-if="back && !selection" class="head-crumb">
+      <button type="button" class="crumb" data-testid="header-back" @click="goBack">
+        <IonIcon :icon="chevronBackOutline" aria-hidden="true" />
+        {{ t('common.back') }}
+      </button>
+    </div>
+    <div v-if="selection" class="head-actions" :data-testid="`${selection.testid}-selbar`">
+      <button
+        type="button"
+        class="head-action"
+        :aria-label="t('selection.exit')"
+        :data-testid="`${selection.testid}-select-exit`"
+        @click="selection.onExit"
+      >
+        <IonIcon :icon="closeOutline" aria-hidden="true" />
+      </button>
+      <span class="selcount" aria-live="polite" :data-testid="`${selection.testid}-select-count`">
+        {{ selectionLabel(selection.count) }}
+      </span>
+      <button
+        type="button"
+        class="select-all"
+        :data-testid="`${selection.testid}-select-all`"
+        @click="selection.onAll"
+      >
+        {{ t('selection.all', { n: selection.total }) }}
+      </button>
+    </div>
+    <div v-else class="head-actions">
+      <button
+        v-for="action in pageActions"
+        :key="action.id"
+        type="button"
+        class="head-action"
+        :class="{ active: action.active }"
+        :data-testid="action.id"
+        :aria-label="action.label"
+        @click="action.onClick"
+      >
+        <IonIcon :icon="action.icon" aria-hidden="true" />
+        <span>{{ action.label }}</span>
+        <IonBadge v-if="action.badge" color="primary" class="action-badge">
+          {{ action.badge }}
+        </IonBadge>
+      </button>
+      <button
+        v-if="overflowActions.length > 0"
+        type="button"
+        class="head-action"
+        data-testid="header-overflow"
+        :aria-label="t('common.moreActions')"
+        :title="t('common.moreActions')"
+        @click="openOverflow"
+      >
+        <IonIcon :icon="ellipsisVerticalOutline" aria-hidden="true" />
+      </button>
+      <button
+        v-for="action in primaryActions"
+        :key="action.id"
+        type="button"
+        class="head-primary"
+        :data-testid="action.id"
+        @click="action.onClick"
+      >
+        <IonIcon :icon="action.icon" aria-hidden="true" />
+        {{ action.label }}
+      </button>
+    </div>
+  </template>
+  <IonHeader v-else>
     <IonToolbar v-if="selection" class="selecting" :data-testid="`${selection.testid}-selbar`">
       <IonButtons slot="start">
         <IonButton
@@ -436,6 +493,69 @@ function goBack() {
 .logo-dot {
   font-style: normal;
   color: var(--ion-color-primary);
+}
+
+/* ADR-114: the wide head's parts take their places in the frame head's grid (App.vue). */
+.head-crumb {
+  grid-area: crumb;
+  padding: 18px 16px 0;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ct-subtext0);
+  font-size: var(--jp-text-sm);
+  cursor: pointer;
+}
+
+.head-actions {
+  grid-area: actions;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 12px;
+}
+
+.head-action,
+.head-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ct-surface1);
+  border-radius: var(--jp-r-pill);
+  background: var(--jp-surface-card);
+  color: var(--ct-text);
+  font-size: var(--jp-text-base);
+  font-weight: var(--jp-weight-medium);
+  cursor: pointer;
+}
+
+.head-action.active {
+  border-color: var(--jp-action);
+  color: var(--jp-action);
+}
+
+.head-primary {
+  border-color: var(--jp-brand);
+  background: var(--jp-brand);
+  color: var(--jp-brand-contrast);
+  font-weight: var(--jp-weight-semibold);
+}
+
+.head-action:focus-visible,
+.head-primary:focus-visible,
+.crumb:focus-visible {
+  outline: 2px solid var(--jp-action);
+  outline-offset: 2px;
 }
 
 /* G-9: mark only on mobile, mark + wordmark on desktop */

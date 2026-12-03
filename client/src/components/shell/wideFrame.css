@@ -1,0 +1,48 @@
+/* ADR-114: the wide frame has no bar above the body. */
+.app-body.wide {
+  height: 100%;
+}
+
+.app-content.wide-measure {
+  /* 100% is the body's row, so the sidebar and any open pane come off before the 32px gutters. */
+  max-width: min(
+    100% - var(--jp-sidebar-w) - var(--jp-frame-pane-w) - 64px,
+    var(--jp-measure-wide)
+  );
+}
+
+/* The wide head: crumb over the name, the page's actions on the name's right, the trip's views across. */
+.frame-head.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'crumb crumb'
+    'title actions'
+    'meta actions'
+    'views views';
+  align-items: end;
+}
+
+/* PageHead's boxes step aside so its parts are the grid's items; its scroll collapse has no room to act here. */
+.frame-head.wide .page-head,
+.frame-head.wide .head-body {
+  display: contents;
+}
+
+.frame-head.wide .head-title {
+  grid-area: title;
+  padding: 18px 16px 0;
+}
+
+.frame-head.wide .head-meta {
+  grid-area: meta;
+  margin: 4px 0 0;
+  padding: 0 16px;
+}
+
+/* The trip's views in one row: the width that forced two rows is not there to save (ADR-114). */
+.frame-head.wide .trip-views {
+  grid-area: views;
+  grid-template-columns: repeat(var(--trip-view-count), minmax(0, 1fr));
+  margin: 14px 16px 12px;
+}

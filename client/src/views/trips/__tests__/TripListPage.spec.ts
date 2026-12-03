@@ -178,6 +178,12 @@ function mountPage() {
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
+  // jsdom has no matchMedia; „no" is the phone-width layout the segment cases assume.
+  window.matchMedia = vi.fn().mockReturnValue({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }) as unknown as typeof window.matchMedia
   segment = 'planned'
   pushed.length = 0
   sheets.length = 0

@@ -43,6 +43,9 @@ import { E2E_API_PORT, E2E_IDP_PORT, E2E_SERVER_API_PORT } from './e2e/backendPo
  */
 const MOBILE_VIEWPORT = { width: 390, height: 844 }
 
+/** The behaviour suite's window, inside the rail band where its cases were written; ADR-114's wide frame has its own. */
+const BEHAVIOUR_VIEWPORT = { width: 1100, height: 720 }
+
 const PORT = Number(process.env.E2E_PORT ?? 4173)
 const BASE_URL = `http://localhost:${PORT}`
 
@@ -186,7 +189,7 @@ export default defineConfig({
        * preload in the document (E2E-PWA-07). A case about packing gains
        * nothing from the worker but that lottery.
        */
-      use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' },
+      use: { ...devices['Desktop Chrome'], viewport: BEHAVIOUR_VIEWPORT, serviceWorkers: 'block' },
     },
     {
       name: 'webkit',
@@ -205,7 +208,7 @@ export default defineConfig({
        * dev-docs/e2e-ledger/: "a WebKit case lost its click to the FR-19.7
        * banner".
        */
-      use: { ...devices['Desktop Safari'], serviceWorkers: 'block' },
+      use: { ...devices['Desktop Safari'], viewport: BEHAVIOUR_VIEWPORT, serviceWorkers: 'block' },
     },
     /*
      * Backend-backed cases (UI-Test-Spec §2.2, mode `single`): a real
@@ -229,7 +232,7 @@ export default defineConfig({
             name: 'single',
             testMatch: BACKEND_SPECS,
             fullyParallel: false,
-            use: { ...devices['Desktop Chrome'] },
+            use: { ...devices['Desktop Chrome'], viewport: BEHAVIOUR_VIEWPORT },
           },
         ]
       : []),
@@ -249,7 +252,7 @@ export default defineConfig({
             name: 'server',
             testMatch: SERVER_SPECS,
             fullyParallel: false,
-            use: { ...devices['Desktop Chrome'], baseURL: SERVER_BASE_URL },
+            use: { ...devices['Desktop Chrome'], viewport: BEHAVIOUR_VIEWPORT, baseURL: SERVER_BASE_URL },
           },
         ]
       : []),
@@ -275,6 +278,13 @@ export default defineConfig({
       name: 'visual-desktop',
       testMatch: '**/visual.spec.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+    },
+    // The wide frame on a large monitor, for the two screens that lay out differently there (ADR-114).
+    {
+      name: 'visual-wide',
+      testMatch: '**/visual.spec.ts',
+      grep: /E2E-VIS-(02|11):/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 900 } },
     },
   ],
 

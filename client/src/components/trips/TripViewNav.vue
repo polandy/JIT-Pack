@@ -49,7 +49,7 @@ function go(view: TripViewEntry) {
     class="trip-views"
     :aria-label="t('packing.tripViews')"
     data-testid="trip-views"
-    :style="{ '--trip-view-columns': columns }"
+    :style="{ '--trip-view-columns': columns, '--trip-view-count': views.length }"
   >
     <button
       v-for="view in views"

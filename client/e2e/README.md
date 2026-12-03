@@ -254,8 +254,12 @@ them.
 
 ### The trap that costs an hour: the behaviour projects run at desktop width
 
+Below the wide frame's 1200 px (ADR-114), which has no app bar and no FAB on
+M2 and M4: a case about the wide frame sets its own viewport
+(`desktop-wide.spec.ts`, `WIDE_FRAME_MIN_WIDTH` in `helpers/trips.ts`).
+
 `chromium` and `webkit` use the `Desktop Chrome`/`Desktop Safari` device
-profiles, so every case runs at 1280×720 — above the 900 px
+profiles at 1100×720 (`BEHAVIOUR_VIEWPORT`) — above the 900 px
 `DESKTOP_BREAKPOINT`, where `TabBar` is `display: none` and `NavRail` takes
 over. Both are always in the DOM, so a case that leaves a screen by clicking
 `tab-items` does not fail fast: it times out after 60 s on an element that

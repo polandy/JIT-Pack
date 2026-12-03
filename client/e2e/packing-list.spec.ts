@@ -1025,7 +1025,7 @@ test.describe('M4 packing list @local @m4', () => {
     await expect(page.getByTestId('header-meta')).toHaveText(M4_TRIP.name)
 
     // Widened, nothing swaps: the head is the one place either way.
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     await expect(page.getByTestId('header-meta')).toHaveText(M4_TRIP.name)
     await expect(visible(page).getByTestId('m4-header')).not.toContainText(M4_TRIP.name)
   })

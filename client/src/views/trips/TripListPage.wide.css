@@ -1,0 +1,25 @@
+/* ADR-114: the wide list, sections stacked and each series a grid of cards; the FAB's host stays for toasts. */
+@media (min-width: 1200px) {
+  /* Archived trips are looked up, not opened daily, so they stay a compact list of rows. */
+  .trip-section:not(.section-archived) .trip-card {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .trip-section:not(.section-archived) .trip-card ion-item {
+    --background: var(--jp-surface-card);
+    --inner-border-width: 0;
+    border: 1px solid var(--ct-surface1);
+    border-radius: var(--jp-r-md);
+    box-shadow: var(--jp-shadow);
+  }
+
+  .hero-wrap,
+  .trip-section.section-archived .trip-card {
+    max-width: 720px;
+  }
+}

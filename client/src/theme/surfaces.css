@@ -67,6 +67,8 @@
    * flavours — rather than a second value.
    */
   --jp-measure: 600px;
+  /* G-9's wide frame (ADR-114): the measure of a list screen from 1200px. */
+  --jp-measure-wide: 1440px;
 
   /* --- Card-list inset ------------------------------------------------
    * How far a page of stacked cards (M7, M8) sets them in from the
@@ -113,6 +115,8 @@
    * viewport edge would cover the rail's first anchor.
    */
   --jp-nav-rail-w: 80px;
+  /* G-9's labelled sidebar, which replaces the rail from 1200px (ADR-114). */
+  --jp-sidebar-w: 232px;
 
   /* --- The second pane ------------------------------------------------
    * G-9's detail pane (M5 today). A frame measurement rather than the

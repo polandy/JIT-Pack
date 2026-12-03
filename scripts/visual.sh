@@ -64,5 +64,5 @@ exec docker run --rm \
   "${mounts[@]}" \
   -w /w/client \
   "${PLAYWRIGHT_IMAGE}" \
-  sh -c "${install}"'exec npx playwright test --project=visual-mobile --project=visual-desktop "$@"' \
+  sh -c "${install}"'exec npx playwright test --project=visual-mobile --project=visual-desktop --project=visual-wide "$@"' \
   sh "$@"

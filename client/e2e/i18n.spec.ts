@@ -25,7 +25,7 @@ import { PATH } from './routes'
 const MOBILE = { width: 390, height: 844 }
 
 /** Above the breakpoint, where the rail is the anchors' other presentation. */
-const DESKTOP = { width: 1280, height: 900 }
+const DESKTOP = { width: 1100, height: 900 }
 
 function onVisibleScreen(page: Page, testid: string) {
   return visiblePage(page).getByTestId(testid)

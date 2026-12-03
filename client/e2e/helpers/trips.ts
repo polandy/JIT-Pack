@@ -109,6 +109,9 @@ export async function expectTripOpen(page: Page, name: string) {
   await expect(page.getByTestId('header-meta')).toHaveText(name)
 }
 
+/** G-9's wide frame (ADR-114): the sidebar and the head's labelled actions from this width. */
+export const WIDE_FRAME_MIN_WIDTH = 1200
+
 /**
  * Open the quick-add composer — clicking the ＋ only when it is closed.
  *
@@ -124,7 +127,9 @@ export async function openQuickAdd(
 ) {
   const input = visiblePage(page).getByTestId('quick-add-input')
   if (await input.isVisible().catch(() => false)) return
-  await visiblePage(page).getByTestId(fab).click()
+  // ADR-114: from 1200px M4's ＋ is the head's labelled button, which the frame renders outside the page.
+  if (isWideFrame(page) && fab === 'm4-fab') await page.getByTestId('m4-add').click()
+  else await visiblePage(page).getByTestId(fab).click()
   await expect(input).toBeVisible()
 }
 
@@ -263,6 +268,16 @@ async function openTripMenu(page: Page) {
 /** The M2 segment each lifecycle state is listed on (FR-2.8). */
 const SEGMENTS = ['planned', 'active', 'archived'] as const
 
+/** Whether the window is in G-9's wide frame (ADR-114). */
+function isWideFrame(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 0) >= WIDE_FRAME_MIN_WIDTH
+}
+
+/** A trip's card on M2: its row, or the hero when it is the running trip. */
+function cardOf(scope: Locator, name: string): Locator {
+  return scope.getByTestId(`trip-row-${name}`).or(scope.getByTestId(`trip-hero-${name}`))
+}
+
 /** M2's anchor, whichever of the two navigations the width renders (G-9). */
 function tripsAnchor(page: Page): Locator {
   return page
@@ -282,11 +297,13 @@ function tripsAnchor(page: Page): Locator {
 async function tripCardOnM2(page: Page, name: string): Promise<Locator> {
   const live = visiblePage(page)
   await expect(live.getByTestId('m2-list-loading')).toHaveCount(0)
+  // ADR-114: the wide frame stacks every segment as a section, so the card is on the one screen.
+  if (isWideFrame(page)) return cardOf(live, name).first()
   for (const segment of SEGMENTS) {
     await live.getByTestId(`trips-filter-${segment}`).click()
     // The checked state is a class on the host — the idiom E2E-M2-33 uses.
     await expect(live.getByTestId(`trips-filter-${segment}`)).toHaveClass(/segment-button-checked/)
-    const card = live.getByTestId(`trip-row-${name}`).or(live.getByTestId(`trip-hero-${name}`))
+    const card = cardOf(live, name)
     if ((await card.count()) > 0) return card.first()
   }
   throw new Error(`no trip „${name}" on any of M2's segments`)
@@ -304,7 +321,11 @@ async function openTripMenuOnM2(page: Page) {
   const anchor = tripsAnchor(page)
   if ((await anchor.count()) > 0) await anchor.click()
   else await page.getByTestId('header-back').click()
-  await expect(visiblePage(page).getByTestId('trips-filter-planned')).toBeVisible()
+  // M2 is on screen: by its segment, or in the wide frame by the card itself, which every section shows.
+  const live = visiblePage(page)
+  await expect(
+    isWideFrame(page) ? cardOf(live, name).first() : live.getByTestId('trips-filter-planned'),
+  ).toBeVisible()
   return { sheet: await openCardMenu(page, name), name }
 }
 
