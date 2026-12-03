@@ -34,7 +34,8 @@ function gitCommand(args: string[]): string | undefined {
   }
 }
 
-const appVersion = process.env.APP_VERSION || gitCommand(['describe', '--tags', '--always', '--dirty']) || 'dev'
+const appVersion =
+  process.env.APP_VERSION || gitCommand(['describe', '--tags', '--always', '--dirty']) || 'dev'
 const appCommit = (
   process.env.APP_COMMIT ||
   gitCommand(['rev-parse', '--short=8', 'HEAD']) ||
@@ -115,6 +116,21 @@ export default defineConfig({
      * ADR-019.
      */
     modulePreload: false,
+    rolldownOptions: {
+      output: {
+        // Vendor chunks change only on a dependency bump, so a release leaves them cached (A5).
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-ionic', test: /node_modules[\\/](@ionic|ionicons)[\\/]/ },
+            {
+              name: 'vendor-vue',
+              test: /node_modules[\\/](@vue|vue|vue-router|pinia)[\\/]/,
+              priority: 1,
+            },
+          ],
+        },
+      },
+    },
   },
   /*
    * `vite preview` is the server the Playwright suite drives. The API sets

@@ -14,27 +14,20 @@
  */
 import { ref } from 'vue'
 
-import { de } from './messages/de'
 import { en } from './messages/en'
-import { mealsDe } from '@/meals/i18n/de'
 import { mealsEn } from '@/meals/i18n/en'
-import { plannerDe } from '@/planner/i18n/de'
 import { plannerEn } from '@/planner/i18n/en'
-import { shoppingDe } from '@/shopping/i18n/de'
 import { shoppingEn } from '@/shopping/i18n/en'
 import { ZONE_REGIONS } from './zoneRegions'
 
 export type Locale = 'en' | 'de'
 
-/**
- * The catalogue in its parts: the kernel's and one per feature module, each
- * kept beside the code that reads it (ADR-079). `t()` reads them as one.
- */
-export const CATALOGUE_PARTS = {
-  kernel: { en, de },
-  planner: { en: plannerEn, de: plannerDe },
-  shopping: { en: shoppingEn, de: shoppingDe },
-  meals: { en: mealsEn, de: mealsDe },
+/** The English catalogue in its parts, each beside the code that reads it (ADR-079); German mirrors them in `./de`. */
+export const EN_PARTS = {
+  kernel: en,
+  planner: plannerEn,
+  shopping: shoppingEn,
+  meals: mealsEn,
 } as const
 
 /** Message keys are those of the English parts, which are the source of truth. */
@@ -49,15 +42,28 @@ export const LOCALE_STORAGE_KEY = 'jitpack_locale'
 /** English is the default, so it is also the fallback for any untranslated key. */
 export const DEFAULT_LOCALE: Locale = 'en'
 
-const parts: Record<Locale, Record<string, string>>[] = Object.values(CATALOGUE_PARTS)
+type Catalogue = Record<string, string>[]
 
-/** A key's message in one locale, from whichever part defines it. */
+// English is every key's fallback, so it ships in the start-up bundle; any other locale is fetched when chosen (A5).
+const catalogues: Partial<Record<Locale, Catalogue>> = { en: Object.values(EN_PARTS) }
+
+const loaders: Record<Exclude<Locale, 'en'>, () => Promise<Catalogue>> = {
+  de: () => import('./de').then((m) => Object.values(m.DE_PARTS)),
+}
+
+/** A key's message in one locale, from whichever part defines it; nothing while the locale is not loaded. */
 function lookup(from: Locale, key: string): string | undefined {
-  for (const part of parts) {
-    const message = part[from][key]
+  for (const part of catalogues[from] ?? []) {
+    const message = part[key]
     if (message !== undefined) return message
   }
   return undefined
+}
+
+/** Fetches a locale's catalogue once; English is always present. */
+export async function loadLocale(next: Locale): Promise<void> {
+  if (next === 'en' || catalogues[next]) return
+  catalogues[next] = await loaders[next]()
 }
 
 const locale = ref<Locale>(DEFAULT_LOCALE)
@@ -84,8 +90,23 @@ function applyLocale(next: Locale): void {
   document.documentElement.lang = next
 }
 
-/** Reads the persisted choice and applies it; called before mount, like initTheme. */
-export function initLocale(): Locale {
+// The last locale asked for: a slower fetch for an earlier choice must not overrule it.
+let requested: Locale = DEFAULT_LOCALE
+
+/** Applies next once its catalogue is there — at once when it already is, so a loaded switch never flickers. */
+function chooseLocale(next: Locale): Promise<void> {
+  requested = next
+  if (catalogues[next]) {
+    applyLocale(next)
+    return Promise.resolve()
+  }
+  return loadLocale(next).then(() => {
+    if (requested === next) applyLocale(next)
+  })
+}
+
+/** Reads the persisted choice and applies it before mount, like initTheme; English when its catalogue cannot load. */
+export async function initLocale(): Promise<Locale> {
   let raw: string | null = null
   try {
     raw = localStorage.getItem(LOCALE_STORAGE_KEY)
@@ -93,18 +114,23 @@ export function initLocale(): Locale {
     // Storage unavailable (private mode) → fall back to the browser hint.
   }
   const next = resolveLocale(raw)
-  applyLocale(next)
-  return next
+  try {
+    await chooseLocale(next)
+    return next
+  } catch {
+    await chooseLocale(DEFAULT_LOCALE)
+    return DEFAULT_LOCALE
+  }
 }
 
-/** Persists and applies a language choice (the M17 Language setting). */
-export function setLocale(next: Locale): void {
+/** Persists and applies a language choice (the M17 Language setting); settles once the language shows. */
+export function setLocale(next: Locale): Promise<void> {
   try {
     localStorage.setItem(LOCALE_STORAGE_KEY, next)
   } catch {
     // Not persistable → still apply for this session.
   }
-  applyLocale(next)
+  return chooseLocale(next)
 }
 
 /** The active locale. Reactive: reading it in a template tracks language changes. */

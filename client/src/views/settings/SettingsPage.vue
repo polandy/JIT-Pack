@@ -150,8 +150,9 @@ function toggleSplash(enabled: boolean) {
 const language = ref<Locale>(currentLocale())
 
 function changeLanguage(next: Locale) {
-  setLocale(next)
   language.value = next
+  // A catalogue that could not be fetched leaves the language as it was.
+  setLocale(next).catch(() => (language.value = currentLocale()))
 }
 
 // FR-17.13: validated inline, but only after the field was touched — the

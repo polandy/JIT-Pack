@@ -10,8 +10,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { pinDeviceTimeZone } from '@/__tests__/deviceRegion'
 
 import { de } from '../messages/de'
+import { DE_PARTS } from '../de'
 import {
-  CATALOGUE_PARTS,
+  EN_PARTS,
   LOCALE_STORAGE_KEY,
   type Locale,
   currentLocale,
@@ -23,6 +24,14 @@ import {
   setLocale,
   t,
 } from '../index'
+
+/** Every part in both languages, for the checks that hold per part. */
+const CATALOGUE_PARTS = {
+  kernel: { en: EN_PARTS.kernel, de: DE_PARTS.kernel },
+  planner: { en: EN_PARTS.planner, de: DE_PARTS.planner },
+  shopping: { en: EN_PARTS.shopping, de: DE_PARTS.shopping },
+  meals: { en: EN_PARTS.meals, de: DE_PARTS.meals },
+}
 
 function stubNavigatorLanguages(languages: string[]): void {
   vi.stubGlobal('navigator', { ...globalThis.navigator, languages })
@@ -181,10 +190,52 @@ describe('setLocale / initLocale', () => {
     expect(currentLocale()).toBe('de')
   })
 
-  it('applies the persisted locale at boot', () => {
+  it('applies the persisted locale at boot', async () => {
     localStorage.setItem(LOCALE_STORAGE_KEY, 'de')
-    expect(initLocale()).toBe('de')
+    expect(await initLocale()).toBe('de')
     expect(t('common.cancel')).toBe('Abbrechen')
+  })
+})
+
+// A5: start-up carries English only and fetches German when chosen; each case takes a fresh, unloaded module.
+describe('loading only the active locale (A5)', () => {
+  async function freshI18n() {
+    vi.resetModules()
+    return import('../index')
+  }
+
+  it('shows German only once its catalogue has arrived', async () => {
+    const i18n = await freshI18n()
+
+    const loading = i18n.setLocale('de')
+    expect(i18n.t('common.cancel')).toBe('Cancel')
+    await loading
+
+    expect(i18n.t('common.cancel')).toBe('Abbrechen')
+    expect(i18n.currentLocale()).toBe('de')
+  })
+
+  it('keeps the later choice when an earlier one finishes loading after it', async () => {
+    const i18n = await freshI18n()
+
+    const german = i18n.setLocale('de')
+    await i18n.setLocale('en')
+    await german
+
+    expect(i18n.currentLocale()).toBe('en')
+    expect(i18n.t('common.cancel')).toBe('Cancel')
+  })
+
+  it('starts in English when the German catalogue cannot be fetched', async () => {
+    vi.doMock('../de', () => {
+      throw new Error('offline')
+    })
+    const i18n = await freshI18n()
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'de')
+
+    expect(await i18n.initLocale()).toBe('en')
+    expect(i18n.t('common.cancel')).toBe('Cancel')
+    vi.doUnmock('../de')
   })
 })
 
