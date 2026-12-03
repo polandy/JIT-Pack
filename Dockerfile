@@ -58,7 +58,13 @@ RUN apk add --no-cache ca-certificates wget
 COPY --from=build /jitpackd /usr/local/bin/jitpackd
 COPY --from=client /app/dist /srv/web
 
-RUN mkdir -p /data
+# The server runs unprivileged (C5); a fresh named volume takes /data's owner, an older one needs the chown in docs/upgrades.md.
+ARG APP_UID=10001
+RUN addgroup -S -g ${APP_UID} jitpack \
+	&& adduser -S -D -H -u ${APP_UID} -G jitpack jitpack \
+	&& mkdir -p /data \
+	&& chown jitpack:jitpack /data
+USER jitpack:jitpack
 
 # The bundle is part of the image, so the default points at it. Unsetting it
 # turns the container back into the API alone, for a deployment that serves the

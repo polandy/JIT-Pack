@@ -42,6 +42,26 @@ Most upgrades change nothing you would notice from outside. Four did, and all ar
   it. Set `JITPACK_ROUTING=false` to turn it off, or `JITPACK_ROUTING_URL` to use your own;
   [Route planning](configuration.md#route-planning) says what the planner sees.
 
+## The container no longer runs as root
+
+From the version that brings it, the image runs `jitpackd` as the unprivileged user `jitpack`, **uid and gid
+10001**, instead of as root. A fresh named volume picks that owner up by itself. A volume or host directory an
+**older** image wrote belongs to root, and the new image cannot write to it: it stops at start-up with an error
+from opening the database (SQLite reports it as unable to open the file or as a read-only database).
+
+Hand the data over once, with the instance stopped:
+
+```sh
+# a named volume (the compose examples' jitpack-data; compose prefixes it with the project name)
+docker run --rm -v jitpack_jitpack-data:/data alpine chown -R 10001:10001 /data
+
+# a host directory mounted at /data
+sudo chown -R 10001:10001 /srv/jitpack/data
+```
+
+Then start the new image. Nothing else changes: the port stays 8080, the paths stay `/data` and `/srv/web`. If
+your setup needs the old behaviour for a while, `user: "0:0"` in the compose service runs the image as root again.
+
 ## Knowing a new version is out
 
 Nothing tells you by default. If you want the instance to say so, set [`JITPACK_UPDATE_CHECK=true`](configuration.md#release-check): **Settings → About** then carries a line naming the newest release, with a link to its notes. It asks GitHub at most once a day, only when somebody opens that screen, and only on an instance running a released image.

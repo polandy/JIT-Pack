@@ -9,11 +9,14 @@
 package webui
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path"
+	"regexp"
 	"strings"
 )
 
@@ -33,6 +36,38 @@ const (
 	cacheRevalidate = "no-cache"
 )
 
+// inlineScript matches a bare <script> block, index.html's pre-bundle theme script; a src script falls under 'self'.
+var inlineScript = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
+
+// contentSecurityPolicy is every answer's policy (NFR-4.15 says why each source), inline scripts by hash.
+func contentSecurityPolicy(scriptHashes []string) string {
+	scriptSrc := append([]string{"'self'"}, scriptHashes...)
+	return strings.Join([]string{
+		"default-src 'self'",
+		"script-src " + strings.Join(scriptSrc, " "),
+		"style-src 'self' 'unsafe-inline'",
+		"img-src 'self' data: blob: https:",
+		"font-src 'self' data:",
+		"connect-src 'self' https: wss: data:",
+		"worker-src 'self'",
+		"manifest-src 'self'",
+		"object-src 'none'",
+		"base-uri 'self'",
+		"form-action 'self'",
+		"frame-ancestors 'none'",
+	}, "; ")
+}
+
+// inlineScriptHashes names each inline script the way CSP does: base64 sha256 of the exact text between the tags.
+func inlineScriptHashes(index []byte) []string {
+	var hashes []string
+	for _, m := range inlineScript.FindAllSubmatch(index, -1) {
+		sum := sha256.Sum256(m[1])
+		hashes = append(hashes, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
+	}
+	return hashes
+}
+
 // Handler serves the SPA built into root and delegates every request under one
 // of apiPrefixes to api. A prefix matches the path itself and everything below
 // it, so "/api/v1/" covers the versioned surface while "/ws" covers the socket.
@@ -48,21 +83,29 @@ func Handler(root string, api http.Handler, apiPrefixes ...string) (http.Handler
 	if err != nil {
 		return nil, fmt.Errorf("web root: %w", err)
 	}
-	if _, err := dir.Stat(indexFile); err != nil {
+	index, err := dir.ReadFile(indexFile)
+	if err != nil {
 		dir.Close()
 		return nil, fmt.Errorf("web root %s holds no %s — point JITPACK_WEB_ROOT at a built client bundle: %w",
 			root, indexFile, err)
 	}
-	return &handler{dir: dir, api: api, prefixes: apiPrefixes}, nil
+	return &handler{dir: dir, api: api, prefixes: apiPrefixes, csp: contentSecurityPolicy(inlineScriptHashes(index))}, nil
 }
 
 type handler struct {
 	dir      *os.Root
 	api      http.Handler
 	prefixes []string
+	csp      string
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Every answer, the API's included: a JSON error rendered as a page must not run anything either.
+	header := w.Header()
+	header.Set("Content-Security-Policy", h.csp)
+	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("Referrer-Policy", "no-referrer")
+
 	// The API answers on its own paths, and it answers with every method.
 	// Anything else that is not a plain read is the API's too — a POST to a
 	// path the SPA owns is a 404 from the mux, not an index.html with a 200.

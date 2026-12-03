@@ -212,7 +212,7 @@ func TestMigrations_AreOrderedAndNumberedFromOne(t *testing.T) {
 // it: its schema, stamped with its fingerprint, and no schema_meta.
 func seedBaselineDatabase(t *testing.T, dsn string) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("sqlite", withForeignKeys(dsn))
+	db, err := sql.Open("sqlite", withConnectionPragmas(dsn))
 	if err != nil {
 		t.Fatalf("open seed: %v", err)
 	}

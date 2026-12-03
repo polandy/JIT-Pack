@@ -1,6 +1,8 @@
 package webui_test
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -225,4 +227,48 @@ func TestHandler_RefusesARootWithNoIndex(t *testing.T) {
 			t.Error("an empty prefix list was accepted")
 		}
 	})
+}
+
+// C5: every answer, the app's and the API's, carries the browser-side defences.
+func TestHandler_SetsSecurityHeadersOnEveryAnswer(t *testing.T) {
+	h, _ := newHandler(t, bundle(t))
+	for _, path := range []string{"/", "/trips/x", "/assets/index-abc123.js", "/api/v1/me", "/assets/missing.js"} {
+		t.Run(path, func(t *testing.T) {
+			rec := get(t, h, path)
+			for name, want := range map[string]string{
+				"X-Content-Type-Options": "nosniff",
+				"Referrer-Policy":        "no-referrer",
+			} {
+				if got := rec.Header().Get(name); got != want {
+					t.Errorf("%s = %q, want %q", name, got, want)
+				}
+			}
+			csp := rec.Header().Get("Content-Security-Policy")
+			for _, directive := range []string{"default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'"} {
+				if !strings.Contains(csp, directive) {
+					t.Errorf("Content-Security-Policy %q lacks %q", csp, directive)
+				}
+			}
+		})
+	}
+}
+
+// The inline theme script runs before first paint; the policy names it by hash, never by 'unsafe-inline'.
+func TestHandler_PolicyAllowsTheIndexInlineScriptByHash(t *testing.T) {
+	root := t.TempDir()
+	inline := "\n      var t = 1\n    "
+	write(t, root, "index.html", "<!doctype html><head><script>"+inline+`</script><script type="module" src="/assets/a.js"></script></head>`)
+	h, _ := newHandler(t, root)
+
+	sum := sha256.Sum256([]byte(inline))
+	want := "script-src 'self' 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	csp := get(t, h, "/").Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, want) {
+		t.Errorf("Content-Security-Policy %q lacks %q", csp, want)
+	}
+	for _, directive := range strings.Split(csp, ";") {
+		if strings.HasPrefix(strings.TrimSpace(directive), "script-src") && strings.Contains(directive, "unsafe-inline") {
+			t.Errorf("script-src %q lets any inline script run", directive)
+		}
+	}
 }

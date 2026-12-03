@@ -19,7 +19,7 @@ One image is published on every `v*` tag:
 ghcr.io/polandy/jit-pack
 ```
 
-It is built from the repository root `Dockerfile`: the client is compiled by a Node stage into `/srv/web`, `./cmd/jitpackd` by a Go stage with `CGO_ENABLED=0`, and both are copied into Alpine — entrypoint `jitpackd`, `EXPOSE 8080`, `JITPACK_WEB_ROOT=/srv/web`, with an empty `/data` directory prepared for the database.
+It is built from the repository root `Dockerfile`: the client is compiled by a Node stage into `/srv/web`, `./cmd/jitpackd` by a Go stage with `CGO_ENABLED=0`, and both are copied into Alpine — entrypoint `jitpackd`, `EXPOSE 8080`, `JITPACK_WEB_ROOT=/srv/web`, with an empty `/data` directory prepared for the database. The server runs as the unprivileged user `jitpack` (uid and gid 10001), so a host directory mounted at `/data` must be writable by that uid ([upgrading from a root image](upgrades.md#the-container-no-longer-runs-as-root)).
 
 <!-- x-release-please-start-version -->
 ```yaml
