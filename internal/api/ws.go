@@ -17,18 +17,18 @@ import (
 // what keeps the hub's presence list (G-10) free of ghost devices.
 const wsIdleTimeout = 5 * time.Minute
 
-// wsAuth wraps authed for the WebSocket route: browsers cannot set
-// headers on WebSocket dials, so the token is also accepted as a
-// ?token= query parameter (spec §7).
+// wsAuth admits a dial by its one-time ticket or by header, never by a session token in the URL (spec §7).
 func (s *Server) wsAuth(next http.HandlerFunc) http.HandlerFunc {
 	authed := s.authed(next)
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") == "" {
-			if tok := r.URL.Query().Get("token"); tok != "" {
-				r.Header.Set("Authorization", "Bearer "+tok)
-			}
+		value := r.URL.Query().Get(WSQueryTicket)
+		if value == "" || r.Header.Get("Authorization") != "" {
+			authed(w, r)
+			return
 		}
-		authed(w, r)
+		if ctx, ok := s.ticketIdentity(w, r, value); ok {
+			next(w, r.WithContext(ctx))
+		}
 	}
 }
 

@@ -11,6 +11,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
@@ -68,7 +69,9 @@ func dialKeepalive(t *testing.T, srv *httptest.Server) *websocket.Conn {
 	// it was what turned a busy run into a red one.
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	ws, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/ws?token="+signed, nil)
+	ws, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/ws", &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": {"Bearer " + signed}},
+	})
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}

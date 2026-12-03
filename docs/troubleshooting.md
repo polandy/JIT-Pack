@@ -175,13 +175,11 @@ To confirm the socket is the problem, watch for a `101 Switching Protocols` in y
 access log when the client connects. If you reproduce the handshake with `curl`, send the
 `Origin` header too: the same-origin check is skipped entirely when it is absent, so
 without it the command succeeds against a proxy every real browser is refused by.
-Browsers cannot set headers on a WebSocket dial, so the client passes its token as a
-`?token=` query parameter instead — make sure your proxy does not strip the query string.
-
-On a **single-user instance** there is no token, and the client dials `/ws` with no query
-string at all. An access-log line without `?token=` is correct there, not a stripped
-parameter — so on such an instance, look at the routing and the upgrade headers rather
-than at the query string.
+Browsers cannot set headers on a WebSocket dial, so the client first fetches a one-time
+ticket with `POST /api/v1/me/ws-ticket` and dials `/ws?ticket=…` with it — make sure your
+proxy routes that `POST` to the backend and does not strip the query string. A ticket is
+valid for 30 seconds and for one dial only, so a `?ticket=` value copied from a log opens
+nothing; reproduce the handshake with a fresh one.
 
 **Start on the device itself.** Tap the sync glyph in the app bar: the detail sheet has a
 *Last synced* line (the time the device last completed a sync since the app was opened) and a
@@ -458,7 +456,7 @@ If the server's own clock is wrong instead, every device sees this message; corr
 
 | Message | Cause |
 |---|---|
-| `missing bearer token` | no `Authorization: Bearer …` header. On the WebSocket route a `?token=` query parameter is accepted instead — check your proxy is not stripping it. |
+| `missing bearer token` | no `Authorization: Bearer …` header. On the WebSocket route a `?ticket=` from `POST /api/v1/me/ws-ticket` stands in for it — check your proxy is not stripping the query string. An `unknown or expired ticket` there means the ticket was already used or older than 30 seconds. |
 | `invalid token` | the token is malformed, signed with a different secret, or **expired**. Access tokens are short-lived by design (15 minutes); the client is expected to refresh. If *every* client is stuck here after a restart, check that `JITPACK_SESSION_SECRET` did not change — rotating it invalidates every issued access token. |
 | `token has no subject` | an externally minted token without a `sub` claim. |
 | `unknown or expired session` | the refresh token is not on file. Either it was already used (they rotate on every refresh — a replay looks exactly like this), or the refresh chain hit its absolute 90-day bound. |

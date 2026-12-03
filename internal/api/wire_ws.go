@@ -131,6 +131,9 @@ type LiveLocation struct {
 
 // --- Client → server ---
 
+// WSQueryTicket names the query parameter that carries a WebSocket dial's ticket from RouteMeWSTicket.
+const WSQueryTicket = "ticket"
+
 // WSChannelTripPrefix starts a trip's channel name in a subscribe frame:
 // "trip:<id>". A "user:<id>" channel is accepted and ignored — a user's own
 // frames follow the connection's identity.

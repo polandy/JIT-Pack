@@ -1,7 +1,8 @@
 import { computed, reactive, ref } from 'vue'
 
-import { WS_CHANNEL_TRIP_PREFIX, type PullChange, type WSEvent } from '@/api/types'
-import { serverDidNotAnswer, type APIClient, type TokenProvider } from '@/sync/apiClient'
+import { API } from '@/api/routes'
+import { WS_CHANNEL_TRIP_PREFIX, type PullChange, type WSEvent, type WSTicket } from '@/api/types'
+import { serverDidNotAnswer, type APIClient } from '@/sync/apiClient'
 import type { HLCGenerator } from '@/sync/hlc'
 import type { NowMs } from '@/lib/clock'
 import { SyncOutbox, type ConflictReport, type RejectionReport } from '@/sync/outbox'
@@ -16,7 +17,6 @@ export interface ServerBackendDeps {
   client: APIClient
   hlc: HLCGenerator
   baseUrl: string
-  getToken: TokenProvider
   syncStatus: ReturnType<typeof useSyncStatus>
   now: NowMs
   /** Routes pulled rows into the stores. */
@@ -105,7 +105,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
 
   const ws = createWebSocket({
     baseUrl: deps.baseUrl,
-    getToken: deps.getToken,
+    ticket: async () => (await client.post<WSTicket>(API.meWSTicket)).ticket,
     onEvent: deps.onEvent,
     onLive: (live) => {
       deps.onLive(live)
@@ -243,7 +243,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
       for (const partition of restored) {
         await (partition.type === 'master' ? drainMaster() : drainTrip(partition.id!))
       }
-      ws.connect()
+      await ws.connect()
       deps.onConnected()
     },
     /**

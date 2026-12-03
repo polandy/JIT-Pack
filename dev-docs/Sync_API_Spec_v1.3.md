@@ -51,7 +51,10 @@ is what runs.
   must match the ID token's, OIDC
   Core §5.3.2), JIT-provisions the user row, and issues **JIT-Pack's own session tokens**: a 15-minute HS256 access
   token signed with `JITPACK_SESSION_SECRET` (`sub` = `users.id`) plus a single-use rotating refresh token (only its
-  SHA-256 hash is stored). The IdP token set never reaches the client; the IdP refresh token is retained server-side.
+  SHA-256 hash is stored). The IdP token set never reaches the client; the IdP refresh token is retained server-side,
+  sealed with AES-GCM under a key derived (HKDF-SHA256) from the session secret. A seal that will not open — a changed
+  secret, a damaged row — ends the session at the next refresh; a row from before sealing is read as is and sealed on
+  its next rotation.
 * **Refresh:** `POST /api/v1/auth/refresh` with the refresh token. The server replays the stored IdP refresh token
   against the IdP once per refresh — an IdP **rejection** deletes the session and answers 401 — and a rejection is only
   an RFC 6749 §5.2 error response (400/401 with a JSON `error` object) whose code is `invalid_grant`; **everything else
@@ -763,11 +766,13 @@ make this possible.
 
 ## 7. WebSocket — `GET /ws` (Upgrade)
 
-* Auth via `?token=` query param (implemented) or first frame `{"auth": "<JWT>"}` (reserved, not implemented).
-* **The parameter is omitted entirely when the client has no token.** `wsAuth` promotes any *non-empty* `?token=`
-  value to an `Authorization` header, so an interpolated absent token (`?token=null`) would send `Bearer null` and draw
-  `401 invalid token` where the truth is `401 missing bearer token`. Absent means absent; a present token is
-  percent-encoded. (Single-User Mode bypasses `authed` altogether and upgrades either way.)
+* Auth via a **one-time ticket**: the client first calls `POST /api/v1/me/ws-ticket` with its `Authorization`
+  header and receives `{"ticket": "<opaque>", "expires_in": 30}`, then dials `/ws?ticket=<ticket>`. The server
+  spends the ticket on its first dial and refuses an unknown, spent or expired one with `401`; an account deactivated
+  in between gets `403`. A session token is never accepted in the URL, where proxy logs and browser history would keep
+  it. Tickets live in memory, so a restart costs the client one more fetch. Every redial fetches a fresh ticket; a
+  failed fetch is retried on the redial schedule. A non-browser client may still send the `Authorization` header on
+  the dial itself. Single-User Mode mints and honours tickets the same way.
 * **The handshake is same-origin, and the port is part of the origin.** `websocket.Accept` runs with the library's
   default options: an `Origin` header is authorized only when its host — *port included* — equals the request's `Host`,
   and anything else is answered `403`. Nothing else on the wire is checked this way, so a reverse proxy that rewrites

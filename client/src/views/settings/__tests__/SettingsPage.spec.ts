@@ -32,6 +32,16 @@ const session = vi.hoisted(() => ({ on: true }))
 vi.mock('@/auth/tokens', () => ({
   loadTokens: () => (session.on ? { access_token: 'a' } : null),
 }))
+// A5: German is fetched when chosen; this switch makes that fetch fail.
+const localeFetch = vi.hoisted(() => ({ fails: false }))
+vi.mock('@/i18n', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/i18n')>()
+  return {
+    ...real,
+    setLocale: (next: Parameters<typeof real.setLocale>[0]) =>
+      localeFetch.fails ? Promise.reject(new Error('offline')) : real.setLocale(next),
+  }
+})
 vi.mock('@/notifications/push', () => ({
   pushSupported: () => false,
   pushRegistered: () => Promise.resolve(false),
@@ -131,6 +141,29 @@ describe('M17 notification preferences (NFR-4.12)', () => {
     expect(wrapper.text()).toContain('Kommentare zu Ideen')
     // And the English is gone rather than merely joined by the German.
     expect(wrapper.text()).not.toContain('Delegations')
+  })
+})
+
+describe('M17 language choice (A5)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    localStorage.removeItem(LOCALE_STORAGE_KEY)
+    localeFetch.fails = false
+  })
+
+  it('keeps the language it had when the chosen catalogue cannot be fetched', async () => {
+    localeFetch.fails = true
+    const wrapper = mountSettings()
+    const select = wrapper.find('[data-testid="settings-language"]')
+    expect((select.element as HTMLIonSelectElement).value).toBe('en')
+
+    select.element.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'de' } }))
+    await flushPromises()
+
+    expect((select.element as HTMLIonSelectElement).value).toBe('en')
   })
 })
 

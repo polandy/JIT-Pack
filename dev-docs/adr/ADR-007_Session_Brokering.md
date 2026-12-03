@@ -50,7 +50,9 @@ Opaque tokens kept; every request validated against Authelia's introspection end
 The broker exchanges the code as a **confidential client**, validates the **ID token** (signature via discovered JWKS,
 `iss`, `aud` = client id — the one token whose audience *is* this application), reads identity from **UserInfo**,
 JIT-provisions, and issues JIT-Pack's own tokens: a 15-minute HS256 access token (`sub` = `users.id`) plus a rotating
-single-use refresh token (SHA-256 hash stored in `sessions`, migration 017). Each refresh replays the stored IdP refresh
+single-use refresh token (SHA-256 hash stored in `sessions`, migration 017). The IdP refresh token rests in `sessions`
+sealed under a key derived from the session secret, so a copy of the database is no credential at the IdP; rotating the
+secret therefore signs OIDC users out once. Each refresh replays the stored IdP refresh
 token against Authelia — rejection ends the session, outage does not — and re-reads UserInfo to re-stamp FR-23.1. A
 rejection is only an RFC 6749 §5.2 `invalid_grant` error response; any other answer — network failure, 5xx, a proxy's
 error page while the IdP's route is down, or a non-`invalid_grant` OAuth error such as `invalid_client` (a deployment

@@ -36,6 +36,8 @@ const (
 type Server struct {
 	store         *store.Store
 	sessionSecret []byte
+	// idpSeal keeps the IdP refresh token encrypted at rest; nil in Single-User Mode, which has no broker.
+	idpSeal *idpSealer
 	// identity is the mode's answer to who is asking and whether anyone
 	// else can exist — chosen once, at construction (invariant 5).
 	identity identity
@@ -50,6 +52,7 @@ type Server struct {
 	// reminderAt is Options.TaskReminderAt, the daily reminder's time.
 	reminderAt time.Duration
 	hub        *Hub
+	wsTickets  *wsTickets
 	// oidcConfig is Options.OIDC: nil means the instance has no OIDC
 	// login at all, as opposed to one that is not resolved yet.
 	oidcConfig *OIDCConfig
@@ -160,6 +163,7 @@ func newServer(st *store.Store, opts Options) *Server {
 	// The gate reads s.identity, which both constructors fill in after
 	// this one returns — a method value is what makes that legal.
 	s.hub = NewHub(st.HeadSeq, s.mayReceiveTripEvents)
+	s.wsTickets = newWSTickets()
 	if s.now == nil {
 		s.now = time.Now
 	}
@@ -187,6 +191,11 @@ func newServer(st *store.Store, opts Options) *Server {
 func New(st *store.Store, secret []byte, opts Options) *Server {
 	s := newServer(st, opts)
 	s.sessionSecret = secret
+	seal, err := newIDPSealer(secret)
+	if err != nil {
+		panic("api.New: idp sealer: " + err.Error()) // fixed AES-256 key size: cannot fail
+	}
+	s.idpSeal = seal
 	s.identity = sessionIdentity{
 		keyFunc:      func(*jwt.Token) (any, error) { return secret, nil },
 		validMethods: []string{sessionSigningMethod.Alg()},
@@ -307,6 +316,7 @@ func (s *Server) Handler() http.Handler {
 	handle(http.MethodGet, RouteAuthConfig, s.handleAuthConfig)
 	handle(http.MethodGet, RouteInstanceConfig, s.handleInstanceConfig)
 	handle(http.MethodGet, RouteInstanceUpdate, s.handleInstanceUpdate)
+	handle(http.MethodPost, RouteMeWSTicket, s.authed(s.handleMintWSTicket))
 	handle(http.MethodGet, RouteWS, s.wsAuth(s.handleWS))
 	handle(http.MethodGet, RouteHealth, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)

@@ -73,8 +73,7 @@ func TestAuthed_DeactivatedAccount_Is403WithItsOwnCode(t *testing.T) {
 func TestWSAuth_TokenForASubjectNoAccountCarries_Is401(t *testing.T) {
 	srv := newTestServer(t)
 
-	resp, _ := doJSON(t, http.MethodGet,
-		srv.URL+"/ws?token="+token(t, "user-who-never-existed", testSecret), "", nil)
+	resp, _ := doJSON(t, http.MethodGet, srv.URL+"/ws", token(t, "user-who-never-existed", testSecret), nil)
 
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", resp.StatusCode)

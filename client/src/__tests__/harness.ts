@@ -16,11 +16,12 @@
 import { vi, type Mock } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-import type { Mutation, PullResponse, PushResponse } from '@/api/types'
+import { API } from '@/api/routes'
+import type { Mutation, PullResponse, PushResponse, WSTicket } from '@/api/types'
 
 /** What a spec gets back, so it can answer and inspect the network. */
 export interface Harness {
-  /** The stubbed global `fetch`. */
+  /** The stubbed `fetch`, for every request but the socket ticket. */
   fetch: Mock
   /** The stubbed global `WebSocket` constructor. */
   webSocket: Mock
@@ -86,7 +87,14 @@ export function installHarness(): Harness {
   setActivePinia(createPinia())
 
   const fetchMock = vi.fn()
-  vi.stubGlobal('fetch', fetchMock)
+  // The socket's ticket is answered here, so a spec's queued responses and call counts see only its own requests.
+  vi.stubGlobal('fetch', (url: RequestInfo | URL, init?: RequestInit) =>
+    String(url).endsWith(API.meWSTicket)
+      ? Promise.resolve(
+          jsonResponse({ ticket: 'harness-ticket', expires_in: 30 } satisfies WSTicket),
+        )
+      : fetchMock(url, init),
+  )
 
   const wsMock = vi.fn(function (this: SocketStub) {
     Object.assign(this, new SocketStub())

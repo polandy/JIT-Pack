@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -15,9 +16,8 @@ import (
 // declaration of which payload each value of the enum carries.
 const payloadsSuffix = "payloads"
 
-// channelConstPrefix marks an untyped constant the client spells a channel
-// name with — vocabulary of the WebSocket frame that is not a type.
-const channelConstPrefix = "WSChannel"
+// socketConstPrefixes mark the untyped socket constants the client needs: channel names and dial query parameters.
+var socketConstPrefixes = []string{"WSChannel", "WSQuery"}
 
 // frameUnion is one envelope's table: the enum discriminating it, and the
 // TypeScript payload type per enum value.
@@ -177,7 +177,7 @@ func writeFrameUnion(b *strings.Builder, name, doc string, st *ast.StructType, f
 	return nil
 }
 
-// writeChannelConsts emits each WSChannel* constant of a const block.
+// writeChannelConsts emits each WSChannel* and WSQuery* constant of a const block.
 func writeChannelConsts(b *strings.Builder, gen *ast.GenDecl) {
 	for _, spec := range gen.Specs {
 		vs, ok := spec.(*ast.ValueSpec)
@@ -185,7 +185,7 @@ func writeChannelConsts(b *strings.Builder, gen *ast.GenDecl) {
 			continue
 		}
 		name := vs.Names[0].Name
-		if !strings.HasPrefix(name, channelConstPrefix) {
+		if !slices.ContainsFunc(socketConstPrefixes, func(p string) bool { return strings.HasPrefix(name, p) }) {
 			continue
 		}
 		lit, ok := vs.Values[0].(*ast.BasicLit)

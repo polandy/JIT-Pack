@@ -79,6 +79,9 @@ export const API = {
   meExport: '/api/v1/me/export.json',
   meTokens: '/api/v1/me/tokens',
 
+  // A one-time ticket the WebSocket dial carries instead of a session token (Sync-API §7).
+  meWSTicket: '/api/v1/me/ws-ticket',
+
   // User scope.
   users: '/api/v1/users',
   userAvatar: (userID: string) => `/api/v1/users/${userID}/avatar`,

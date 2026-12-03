@@ -57,7 +57,7 @@ import { defaultErrorSink, installGlobalErrors } from './composables/globalError
 import { registerAppServiceWorker } from './pwa/register'
 
 initTheme()
-initLocale()
+const localeReady = initLocale()
 // FR-21.9: the last known currency, so an offline start keeps its labels.
 // The server's own answer replaces it once App.vue has asked (invariant 5:
 // Local Mode never asks, and its amounts stay unit-less).
@@ -84,6 +84,6 @@ app.use(IonicVue, { mode: 'md' })
 app.use(createPinia())
 app.use(router)
 
-router.isReady().then(() => {
+Promise.all([router.isReady(), localeReady]).then(() => {
   app.mount('#app')
 })

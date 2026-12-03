@@ -98,9 +98,16 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	newIDPRefresh := sess.IDPRefreshToken
-	if sess.IDPRefreshToken != "" {
-		id, err := broker.refresh(r.Context(), sess.IDPRefreshToken)
+	idpRefresh, err := s.idpSeal.open(sess.IDPRefreshToken)
+	if err != nil {
+		// Skipping the IdP check would keep a disowned account alive; a fresh login is the safe answer.
+		s.endSession(r.Context(), oldHash, sessionEndIDPUnreadable)
+		writeError(w, http.StatusUnauthorized, ErrUnauthorized, sessionEndIDPUnreadable)
+		return
+	}
+	newIDPRefresh := idpRefresh
+	if idpRefresh != "" {
+		id, err := broker.refresh(r.Context(), idpRefresh)
 		switch {
 		case errors.Is(err, errIDPRejected):
 			// The IdP disowned the session — only this ends it (§2).
@@ -147,7 +154,7 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 
 	newRefresh := newRefreshToken()
 	if _, err := s.store.RotateSession(r.Context(), oldHash, hashRefreshToken(newRefresh),
-		newIDPRefresh, now.Add(sessionRefreshTTL), now); err != nil {
+		s.idpSeal.seal(newIDPRefresh), now.Add(sessionRefreshTTL), now); err != nil {
 		// Consumed by a concurrent rotation between peek and here —
 		// indistinguishable from a replay, and answered the same way.
 		writeError(w, http.StatusUnauthorized, ErrUnauthorized, "unknown or expired session")
@@ -160,9 +167,10 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 // message the client is refused with and the one the cleanup is logged
 // under, so the two can never describe different events.
 const (
-	sessionEndIDPRejected = "IdP rejected the session"
-	sessionEndDeactivated = "account is deactivated"
-	sessionEndAccountGone = "account no longer exists"
+	sessionEndIDPRejected   = "IdP rejected the session"
+	sessionEndDeactivated   = "account is deactivated"
+	sessionEndAccountGone   = "account no longer exists"
+	sessionEndIDPUnreadable = "stored IdP session is unreadable; sign in again"
 )
 
 // Messages more than one handler answers with, named once
@@ -289,7 +297,7 @@ func (s *Server) issueSession(ctx context.Context, w http.ResponseWriter, userID
 	now := s.now().UTC()
 	refresh := newRefreshToken()
 	if _, err := s.store.CreateSession(ctx, userID, hashRefreshToken(refresh),
-		idpRefreshToken, now.Add(sessionRefreshTTL), now); err != nil {
+		s.idpSeal.seal(idpRefreshToken), now.Add(sessionRefreshTTL), now); err != nil {
 		writeError(w, http.StatusInternalServerError, ErrInternal, "session creation failed")
 		return
 	}

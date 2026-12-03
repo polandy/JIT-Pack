@@ -74,8 +74,10 @@ your deployment.
 
 **What this costs your users depends on how you authenticate them:**
 
-- **With OIDC** — nothing. Their browsers hold a refresh token that is not affected, so they get a
-  new session within fifteen minutes without noticing. This is the ordinary case.
+- **With OIDC** — everyone is signed out within fifteen minutes and logs in again once. The stored
+  copy of each person's identity-provider refresh token is encrypted with a key derived from the
+  session secret, so a new secret cannot read it, and the session ends rather than skip the check
+  at the identity provider.
 - **Without OIDC**, on an instance using externally minted session tokens — everyone is signed out
   and has to obtain a session again. There is no refresh path to recover through.
 

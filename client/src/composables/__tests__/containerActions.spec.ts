@@ -11,8 +11,12 @@ import { useTripStore } from '@/stores/tripStore'
 import { installHarness } from '@/__tests__/harness'
 import { fixedMutations, fixedClock } from '@/__tests__/fixedClock'
 
+let fetchMock: ReturnType<typeof vi.fn>
+
 beforeEach(() => {
-  installHarness().mockDrain()
+  const harness = installHarness()
+  harness.mockDrain()
+  fetchMock = harness.fetch
 })
 
 describe('container mutations', () => {
@@ -98,7 +102,6 @@ describe('orchestrator container actions', () => {
       table: string
       op: string
     }
-    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>
     await vi.waitFor(() => {
       const batch = deleteBatch(fetchMock)
       expect(batch).not.toBeNull()
