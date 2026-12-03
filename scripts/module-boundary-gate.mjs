@@ -36,7 +36,7 @@
  * Unlike that gate, the import scan here matches `from '…'` wherever it
  * stands, so a multi-line import (`} from '…'` on its own line) is seen.
  *
- * The kernel's catalogue (`i18n/index.ts`) names each module's own catalogue
+ * The kernel's catalogue (`i18n/index.ts`, German's in `i18n/de.ts`) names each module's own catalogue
  * (`<module>/i18n/en.ts`, `de.ts`), so the module's copy sits in its directory
  * and a diff that changes only its words stays a module-only diff (ADR-079).
  * The words are the module's like its code: **a key a module's catalogue
@@ -103,6 +103,7 @@ const ROOT_IMPORTS = {
   'featureModules.ts': publicFace,
   'router/index.ts': (rest) => rest.endsWith('Page.vue'),
   'i18n/index.ts': (rest) => /^i18n\/(en|de)(\.ts)?$/.test(rest),
+  'i18n/de.ts': (rest) => /^i18n\/de(\.ts)?$/.test(rest),
 }
 
 /** Where a module's own catalogue lives; its English half names the keys. */
@@ -176,7 +177,7 @@ for (const file of walk(SRC)) {
       if (allowed && allowed(rest)) continue
       problems.push(
         `client/src/${from}: imports \`${spec}\` — only the composition root (featureModules.ts via ` +
-          `the module's index, the router via a lazy page, i18n/index.ts via its catalogue) ` +
+          `the module's index, the router via a lazy page, i18n/index.ts and i18n/de.ts via its catalogue) ` +
           `may reach into \`${into}/\``,
       )
     }
