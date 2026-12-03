@@ -7,7 +7,11 @@ type LockCallback = (lock: { name: string } | null) => unknown
 
 /** The part of `navigator.locks` this needs. */
 export interface TabLocks {
-  request(name: string, options: { ifAvailable?: boolean }, callback: LockCallback): Promise<unknown>
+  request(
+    name: string,
+    options: { ifAvailable?: boolean },
+    callback: LockCallback,
+  ): Promise<unknown>
   request(name: string, callback: LockCallback): Promise<unknown>
 }
 

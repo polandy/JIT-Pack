@@ -52,7 +52,8 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.fullCopyHint':
     'Alles auf diesem Gerät — Einkauf, Aufgaben, Notizen, Ausflüge, Ideen, Mahlzeiten, Fotos und Tracks. Zurückspielen geht nur auf einem Gerät im Local Mode und ersetzt, was dort liegt.',
   'sync.detail.backupSaved': 'Sicherung gespeichert: {file}',
-  'sync.detail.fullCopyFailed': 'Die Vollkopie konnte nicht vom Gerät gelesen werden. „Jetzt sichern“ speichert trotzdem, was zu sehen ist.',
+  'sync.detail.fullCopyFailed':
+    'Die Vollkopie konnte nicht vom Gerät gelesen werden. „Jetzt sichern“ speichert trotzdem, was zu sehen ist.',
   'sync.detail.updateReady':
     'Eine neue Version von JIT-Pack ist bereit. Sie übernimmt beim nächsten Öffnen der App — oder jetzt.',
 

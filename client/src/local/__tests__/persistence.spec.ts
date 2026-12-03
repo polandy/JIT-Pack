@@ -262,7 +262,10 @@ describe('the full copy of the device (FR-19.10)', () => {
       change('items', 'i1', { name: 'Helm' }),
       change('shopping_entries', 's1', { name: 'Brot' }),
     ])
-    await store.putImage('track-1', new Blob([new Uint8Array([7, 8])], { type: 'application/gpx+xml' }))
+    await store.putImage(
+      'track-1',
+      new Blob([new Uint8Array([7, 8])], { type: 'application/gpx+xml' }),
+    )
 
     const dump = await store.dump()
 

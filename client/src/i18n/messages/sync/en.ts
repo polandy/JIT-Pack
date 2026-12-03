@@ -50,7 +50,8 @@ export const syncEn = {
   'sync.detail.fullCopyHint':
     'Everything on this device — shopping, tasks, notes, excursions, ideas, meals, photos and tracks. It restores only onto a device in Local Mode, replacing what that holds.',
   'sync.detail.backupSaved': 'Backup saved: {file}',
-  'sync.detail.fullCopyFailed': 'The full copy could not be read from this device. Back up now still saves what is on screen.',
+  'sync.detail.fullCopyFailed':
+    'The full copy could not be read from this device. Back up now still saves what is on screen.',
   'sync.detail.updateReady':
     'A new version of JIT-Pack is ready. It takes over the next time you open the app — or now.',
 

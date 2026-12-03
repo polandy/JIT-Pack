@@ -65,7 +65,10 @@ export function useDeviceBackup() {
   }
 
   /** A4: writes every stored row and file; no export stamp, since FR-19.8's move needs the YAML. */
-  async function saveFullCopy(persistence: IndexedDBPersistence, now: number = Date.now()): Promise<void> {
+  async function saveFullCopy(
+    persistence: IndexedDBPersistence,
+    now: number = Date.now(),
+  ): Promise<void> {
     let contents: DeviceContents
     try {
       contents = await persistence.dump()

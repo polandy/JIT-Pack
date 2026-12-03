@@ -864,7 +864,11 @@ test.describe('Local Mode full copy @local @m17', () => {
     await restored.goto(PATH.settings)
     await visible(restored)
       .getByTestId('settings-restore-copy-file')
-      .setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+      .setInputFiles({
+        name: 'notes.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from('{}'),
+      })
     const refused = restored.locator('ion-alert')
     await expect(refused).toContainText('not a full copy')
     await refused.getByRole('button', { name: 'OK' }).click()

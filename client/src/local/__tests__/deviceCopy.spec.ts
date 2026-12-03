@@ -1,7 +1,12 @@
 /** A4: the full copy of a Local Mode device — every row and every stored file in one file, and back. */
 import { describe, expect, it } from 'vitest'
 
-import { DeviceCopyError, decodeDeviceCopy, deviceCopyFilename, encodeDeviceCopy } from '../deviceCopy'
+import {
+  DeviceCopyError,
+  decodeDeviceCopy,
+  deviceCopyFilename,
+  encodeDeviceCopy,
+} from '../deviceCopy'
 import type { DeviceContents } from '../persistence'
 
 const NOW = Date.UTC(2026, 11, 3, 9)
@@ -12,7 +17,9 @@ function contents(): DeviceContents {
       { table: 'items', id: 'i1', row: { name: 'Helm' } },
       { table: 'shopping_entries', id: 's1', row: { name: 'Brot' } },
     ],
-    files: [{ key: 'track-1', type: 'application/gpx+xml', buffer: new Uint8Array([0, 7, 255]).buffer }],
+    files: [
+      { key: 'track-1', type: 'application/gpx+xml', buffer: new Uint8Array([0, 7, 255]).buffer },
+    ],
   }
 }
 
@@ -36,12 +43,50 @@ describe('the full copy (FR-19.10)', () => {
 
   it.each([
     ['not JSON', 'templates:\n  - name: Velo'],
-    ['another format', JSON.stringify({ format: 'jitpack-portable', version: 1, rows: [], files: [] })],
-    ['a newer version', JSON.stringify({ format: 'jitpack-device', version: 2, rows: [], files: [] })],
-    ['rows without a table', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [{ id: 'x', row: {} }], files: [] })],
-    ['a table this build does not know', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [{ table: 'nope', id: 'x', row: {} }], files: [] })],
-    ['a file without bytes', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [], files: [{ key: 'k', type: 't' }] })],
-    ['file bytes that are not base64', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [], files: [{ key: 'k', type: 't', data: '%%' }] })],
+    [
+      'another format',
+      JSON.stringify({ format: 'jitpack-portable', version: 1, rows: [], files: [] }),
+    ],
+    [
+      'a newer version',
+      JSON.stringify({ format: 'jitpack-device', version: 2, rows: [], files: [] }),
+    ],
+    [
+      'rows without a table',
+      JSON.stringify({
+        format: 'jitpack-device',
+        version: 1,
+        rows: [{ id: 'x', row: {} }],
+        files: [],
+      }),
+    ],
+    [
+      'a table this build does not know',
+      JSON.stringify({
+        format: 'jitpack-device',
+        version: 1,
+        rows: [{ table: 'nope', id: 'x', row: {} }],
+        files: [],
+      }),
+    ],
+    [
+      'a file without bytes',
+      JSON.stringify({
+        format: 'jitpack-device',
+        version: 1,
+        rows: [],
+        files: [{ key: 'k', type: 't' }],
+      }),
+    ],
+    [
+      'file bytes that are not base64',
+      JSON.stringify({
+        format: 'jitpack-device',
+        version: 1,
+        rows: [],
+        files: [{ key: 'k', type: 't', data: '%%' }],
+      }),
+    ],
   ])('refuses %s', (_case, text) => {
     expect(() => decodeDeviceCopy(text)).toThrow(DeviceCopyError)
   })

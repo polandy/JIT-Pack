@@ -31,7 +31,11 @@ export function encodeDeviceCopy(contents: DeviceContents, now: number): string 
     version: DEVICE_COPY_VERSION,
     exportedAt: new Date(now).toISOString(),
     rows: contents.rows,
-    files: contents.files.map((f): EncodedFile => ({ key: f.key, type: f.type, data: toBase64(f.buffer) })),
+    files: contents.files.map((f): EncodedFile => ({
+      key: f.key,
+      type: f.type,
+      data: toBase64(f.buffer),
+    })),
   })
 }
 
@@ -43,13 +47,21 @@ export function decodeDeviceCopy(text: string): DeviceContents {
   } catch {
     throw new DeviceCopyError('not JSON')
   }
-  if (!isRecord(doc) || doc.format !== DEVICE_COPY_FORMAT) throw new DeviceCopyError('not a full copy')
-  if (doc.version !== DEVICE_COPY_VERSION) throw new DeviceCopyError(`version ${String(doc.version)}`)
-  if (!Array.isArray(doc.rows) || !doc.rows.every(isStoredRow)) throw new DeviceCopyError('bad rows')
-  if (!Array.isArray(doc.files) || !doc.files.every(isEncodedFile)) throw new DeviceCopyError('bad files')
+  if (!isRecord(doc) || doc.format !== DEVICE_COPY_FORMAT)
+    throw new DeviceCopyError('not a full copy')
+  if (doc.version !== DEVICE_COPY_VERSION)
+    throw new DeviceCopyError(`version ${String(doc.version)}`)
+  if (!Array.isArray(doc.rows) || !doc.rows.every(isStoredRow))
+    throw new DeviceCopyError('bad rows')
+  if (!Array.isArray(doc.files) || !doc.files.every(isEncodedFile))
+    throw new DeviceCopyError('bad files')
   return {
     rows: doc.rows,
-    files: doc.files.map((f): StoredFile => ({ key: f.key, type: f.type, buffer: fromBase64(f.data) })),
+    files: doc.files.map((f): StoredFile => ({
+      key: f.key,
+      type: f.type,
+      buffer: fromBase64(f.data),
+    })),
   }
 }
 
@@ -64,12 +76,21 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 function isStoredRow(v: unknown): v is StoredRow {
   return (
-    isRecord(v) && typeof v.table === 'string' && Object.hasOwn(TABLE_PARTITION, v.table) && typeof v.id === 'string' && isRecord(v.row)
+    isRecord(v) &&
+    typeof v.table === 'string' &&
+    Object.hasOwn(TABLE_PARTITION, v.table) &&
+    typeof v.id === 'string' &&
+    isRecord(v.row)
   )
 }
 
 function isEncodedFile(v: unknown): v is EncodedFile {
-  return isRecord(v) && typeof v.key === 'string' && typeof v.type === 'string' && typeof v.data === 'string'
+  return (
+    isRecord(v) &&
+    typeof v.key === 'string' &&
+    typeof v.type === 'string' &&
+    typeof v.data === 'string'
+  )
 }
 
 function toBase64(buffer: ArrayBuffer): string {

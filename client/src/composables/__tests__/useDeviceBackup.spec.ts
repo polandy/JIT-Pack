@@ -17,7 +17,9 @@ vi.mock('@ionic/vue', () => ({
     },
   },
 }))
-vi.mock('@/lib/download', () => ({ saveText: (_text: string, filename: string) => saved.push(filename) }))
+vi.mock('@/lib/download', () => ({
+  saveText: (_text: string, filename: string) => saved.push(filename),
+}))
 
 const { useDeviceBackup } = await import('../useDeviceBackup')
 
@@ -35,14 +37,22 @@ beforeEach(() => {
 
 describe('saving the full copy (FR-19.10)', () => {
   it('writes the dated file and names it', async () => {
-    await useDeviceBackup().saveFullCopy(store(async () => ({ rows: [], files: [] })), NOW)
+    await useDeviceBackup().saveFullCopy(
+      store(async () => ({ rows: [], files: [] })),
+      NOW,
+    )
 
     expect(saved).toEqual(['jitpack-device-2026-12-03.json'])
-    expect(toasts).toEqual([t('sync.detail.backupSaved', { file: 'jitpack-device-2026-12-03.json' })])
+    expect(toasts).toEqual([
+      t('sync.detail.backupSaved', { file: 'jitpack-device-2026-12-03.json' }),
+    ])
   })
 
   it('says the copy failed, and writes nothing, when the store cannot be read', async () => {
-    await useDeviceBackup().saveFullCopy(store(() => Promise.reject(new Error('QuotaExceededError'))), NOW)
+    await useDeviceBackup().saveFullCopy(
+      store(() => Promise.reject(new Error('QuotaExceededError'))),
+      NOW,
+    )
 
     expect(saved).toEqual([])
     expect(toasts).toEqual([t('sync.detail.fullCopyFailed')])

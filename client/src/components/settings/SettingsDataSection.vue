@@ -271,7 +271,12 @@ async function exportTripCSV() {
           <p>{{ t('sync.detail.fullCopyHint') }}</p>
         </IonLabel>
       </IonItem>
-      <IonItem button :detail="false" data-testid="settings-restore-copy" @click="restoreInput?.click()">
+      <IonItem
+        button
+        :detail="false"
+        data-testid="settings-restore-copy"
+        @click="restoreInput?.click()"
+      >
         <IonIcon slot="start" :icon="cloudUploadOutline" />
         <IonLabel>
           <h3>{{ t('settings.restoreCopy') }}</h3>
