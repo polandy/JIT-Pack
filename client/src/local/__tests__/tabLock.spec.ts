@@ -39,7 +39,7 @@ class FakeLocks implements TabLocks {
   }
 }
 
-describe('the Local Mode tab lock (U7)', () => {
+describe('the Local Mode tab lock (FR-19.12)', () => {
   it('is taken at once when no other tab holds it', async () => {
     const onWaiting = vi.fn()
 

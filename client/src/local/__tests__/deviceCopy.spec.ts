@@ -16,7 +16,7 @@ function contents(): DeviceContents {
   }
 }
 
-describe('the full copy (A4)', () => {
+describe('the full copy (FR-19.10)', () => {
   it('comes back as it went in, file bytes included', () => {
     const back = decodeDeviceCopy(encodeDeviceCopy(contents(), NOW))
 
@@ -39,6 +39,7 @@ describe('the full copy (A4)', () => {
     ['another format', JSON.stringify({ format: 'jitpack-portable', version: 1, rows: [], files: [] })],
     ['a newer version', JSON.stringify({ format: 'jitpack-device', version: 2, rows: [], files: [] })],
     ['rows without a table', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [{ id: 'x', row: {} }], files: [] })],
+    ['a table this build does not know', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [{ table: 'nope', id: 'x', row: {} }], files: [] })],
     ['a file without bytes', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [], files: [{ key: 'k', type: 't' }] })],
     ['file bytes that are not base64', JSON.stringify({ format: 'jitpack-device', version: 1, rows: [], files: [{ key: 'k', type: 't', data: '%%' }] })],
   ])('refuses %s', (_case, text) => {

@@ -87,6 +87,7 @@ export const settingsEn = {
   'settings.restoreCopyConfirm':
     'The copy holds {rows} entries and {files} photos or tracks. Everything on this device now is replaced by it.',
   'settings.restoreCopyAction': 'Replace and reload',
+  'settings.restoreCopyFailed': 'The copy could not be written to this device. Nothing was replaced.',
   'settings.restoreCopyRefused':
     'This file is not a full copy of a JIT-Pack device. A YAML backup goes back in under Import.',
   'settings.storageDetailsHint': 'On-device usage',

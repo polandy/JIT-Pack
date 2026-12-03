@@ -93,6 +93,7 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   'settings.restoreCopyConfirm':
     'Die Kopie enthält {rows} Einträge und {files} Fotos oder Tracks. Alles, was jetzt auf diesem Gerät liegt, wird dadurch ersetzt.',
   'settings.restoreCopyAction': 'Ersetzen und neu laden',
+  'settings.restoreCopyFailed': 'Die Kopie konnte nicht auf das Gerät geschrieben werden. Es wurde nichts ersetzt.',
   'settings.restoreCopyRefused':
     'Diese Datei ist keine Vollkopie eines JIT-Pack-Geräts. Eine YAML-Sicherung kommt über den Import zurück.',
   'settings.storageDetailsHint': 'Belegung auf dem Gerät',

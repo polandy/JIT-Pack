@@ -121,12 +121,7 @@ async function restoreFullCopy(event: Event) {
     contents = await readFullCopy(file)
   } catch (err) {
     if (!(err instanceof DeviceCopyError)) throw err
-    const refused = await alertController.create({
-      header: t('settings.restoreCopy'),
-      message: t('settings.restoreCopyRefused'),
-      buttons: [t('common.ok')],
-    })
-    await refused.present()
+    await restoreNotice(t('settings.restoreCopyRefused'))
     return
   }
   const confirm = await alertController.create({
@@ -141,12 +136,24 @@ async function restoreFullCopy(event: Event) {
         text: t('settings.restoreCopyAction'),
         role: 'destructive',
         handler: () => {
-          void local.replaceAll(contents).then(() => window.location.reload())
+          void local.replaceAll(contents).then(
+            () => window.location.reload(),
+            () => restoreNotice(t('settings.restoreCopyFailed')),
+          )
         },
       },
     ],
   })
   await confirm.present()
+}
+
+async function restoreNotice(message: string) {
+  const notice = await alertController.create({
+    header: t('settings.restoreCopy'),
+    message,
+    buttons: [t('common.ok')],
+  })
+  await notice.present()
 }
 
 async function backupForMove() {

@@ -67,7 +67,7 @@ describe('local SyncBackend (FR-19.2, invariant 5)', () => {
     expect((await persistence.load()).map((r) => r.id)).toEqual(['t1'])
   })
 
-  it('says "not saved" when the device refuses a write, and keeps saying it after a later write lands (U7)', async () => {
+  it('says "not saved" when the device refuses a write, and keeps saying it after a later write lands (FR-19.11)', async () => {
     const { backend, persistence, syncStatus } = build()
     vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
 

@@ -188,7 +188,7 @@ describe('durability (FR-19.2)', () => {
 })
 
 // C7: the Local Mode store opens through the outbox's helper, so a blocked open ends instead of hanging the boot.
-describe('opening the device store (C7)', () => {
+describe('opening the device store (FR-19.12, C7)', () => {
   /** An `indexedDB` whose open hands the test the request and fires nothing. */
   function silentOpen(): IDBOpenDBRequest[] {
     const requests: IDBOpenDBRequest[] = []
@@ -255,7 +255,7 @@ describe('opening the device store (C7)', () => {
 })
 
 // A4: the full copy — every stored row and every stored file, and a restore that replaces the device's store.
-describe('the full copy of the device (A4)', () => {
+describe('the full copy of the device (FR-19.10)', () => {
   it('holds every row of every table and every stored file', async () => {
     const store = new IndexedDBPersistence()
     await store.save([

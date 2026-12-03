@@ -1,5 +1,6 @@
 /** The full copy of a Local Mode device (A4): every stored row and file as one JSON document, restorable only here. */
 
+import { TABLE_PARTITION } from '@/api/tables'
 import type { DeviceContents, StoredFile, StoredRow } from './persistence'
 
 /** The format name a full copy carries, so a restore refuses any other file. */
@@ -62,7 +63,9 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 function isStoredRow(v: unknown): v is StoredRow {
-  return isRecord(v) && typeof v.table === 'string' && typeof v.id === 'string' && isRecord(v.row)
+  return (
+    isRecord(v) && typeof v.table === 'string' && Object.hasOwn(TABLE_PARTITION, v.table) && typeof v.id === 'string' && isRecord(v.row)
+  )
 }
 
 function isEncodedFile(v: unknown): v is EncodedFile {

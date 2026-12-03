@@ -9,7 +9,7 @@ beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
 
-describe('openDatabase', () => {
+describe('openDatabase (FR-19.12, C7)', () => {
   it('creates what the version needs on first open', async () => {
     const db = await openDatabase({
       name: 'one',

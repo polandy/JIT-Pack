@@ -95,7 +95,7 @@ describe('Local Mode writes (FR-19.2)', () => {
   })
 
   // U7: a refused write leaves the change in memory only; nothing about the next write brings it back.
-  it('a refused local write reads "not saved", not "offline" — Local Mode has no connection to lose', () => {
+  it('a refused local write reads "not saved", not "offline" — Local Mode has no connection to lose (FR-19.11)', () => {
     const status = useSyncStatus(fixedClock)
     status.setLocal()
     status.setSyncing()
@@ -106,7 +106,7 @@ describe('Local Mode writes (FR-19.2)', () => {
     expect(status.label.value).toBe(t(SYNC_LABEL_KEYS.unsaved))
   })
 
-  it('stays "not saved" for the session, through later writes that land', () => {
+  it('stays "not saved" for the session, through later writes that land (FR-19.11)', () => {
     const status = useSyncStatus(fixedClock)
     status.setLocal()
     status.setUnsaved()

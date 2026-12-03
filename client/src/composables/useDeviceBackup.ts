@@ -60,15 +60,22 @@ export function useDeviceBackup() {
     const filename = backupFilename(now)
     saveText(yaml, filename)
     markExported(now)
-    await announceSaved(filename)
+    await announce(t('sync.detail.backupSaved', { file: filename }))
     return now
   }
 
   /** A4: writes every stored row and file; no export stamp, since FR-19.8's move needs the YAML. */
   async function saveFullCopy(persistence: IndexedDBPersistence, now: number = Date.now()): Promise<void> {
+    let contents: DeviceContents
+    try {
+      contents = await persistence.dump()
+    } catch {
+      await announce(t('sync.detail.fullCopyFailed'))
+      return
+    }
     const filename = deviceCopyFilename(now)
-    saveText(encodeDeviceCopy(await persistence.dump(), now), filename, DEVICE_COPY_MEDIA_TYPE)
-    await announceSaved(filename)
+    saveText(encodeDeviceCopy(contents, now), filename, DEVICE_COPY_MEDIA_TYPE)
+    await announce(t('sync.detail.backupSaved', { file: filename }))
   }
 
   return { hasBackupContent, saveBackup, saveFullCopy }
@@ -79,9 +86,9 @@ export async function readFullCopy(file: Blob): Promise<DeviceContents> {
   return decodeDeviceCopy(await file.text())
 }
 
-async function announceSaved(filename: string): Promise<void> {
+async function announce(message: string): Promise<void> {
   const toast = await toastController.create({
-    message: t('sync.detail.backupSaved', { file: filename }),
+    message,
     duration: BACKUP_TOAST_MS,
     position: 'top',
   })
