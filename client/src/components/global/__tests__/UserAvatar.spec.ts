@@ -10,6 +10,9 @@
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { ref } from 'vue'
+
+import { AVATAR_ROSTER } from '@/composables/shared/avatarRoster'
 
 import UserAvatar from '../UserAvatar.vue'
 
@@ -51,5 +54,36 @@ describe('UserAvatar — the picture, and what stands where there is none', () =
   it('falls back to the seed, then to a question mark, for the letters', () => {
     expect(mount(UserAvatar, { props: { seed: 'ab12' } }).text()).toBe('AB')
     expect(mount(UserAvatar, { props: {} }).text()).toBe('?')
+  })
+})
+
+describe('UserAvatar — the colour (D9)', () => {
+  const colour = (w: ReturnType<typeof mount>) => w.attributes('style')
+
+  it('takes the colour of the seat a provided roster gives the seed, whatever the id hashes to', () => {
+    const roster = ref<ReadonlyMap<string, number>>(
+      new Map([
+        ['t-x', 0],
+        ['t-y', 1],
+        ['t-z', 2],
+      ]),
+    )
+    const of = (seed: string) =>
+      colour(
+        mount(UserAvatar, { props: { seed }, global: { provide: { [AVATAR_ROSTER]: roster } } }),
+      )
+    const colours = ['t-x', 't-y', 't-z'].map(of)
+
+    expect(new Set(colours).size).toBe(3)
+    expect(colours[0]).toContain('var(--ct-glacier)')
+  })
+
+  it('falls back to the seed’s own colour for somebody the roster does not name', () => {
+    const roster = ref<ReadonlyMap<string, number>>(new Map([['t-x', 3]]))
+    const inRoster = mount(UserAvatar, {
+      props: { seed: 'u-other' },
+      global: { provide: { [AVATAR_ROSTER]: roster } },
+    })
+    expect(colour(inRoster)).toBe(colour(mount(UserAvatar, { props: { seed: 'u-other' } })))
   })
 })

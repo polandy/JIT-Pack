@@ -37,6 +37,7 @@ import { createAuthRefresher } from '@/auth/refresh'
 import { clearOnSessionEnd } from '@/auth/sessionEnd'
 import { useIdentityStore } from '@/stores/identityStore'
 import { onlineRows } from '@/lib/onlineRows'
+import { rosterOrder } from '@/lib/avatarRoster'
 import { loadTokens } from '@/auth/tokens'
 import {
   describeNotification,
@@ -88,6 +89,7 @@ import { FEATURE_MODULES } from '@/featureModules'
 import { defaultNowMs } from '@/lib/clock'
 import { tripTaskProgress, type TripTask } from '@/domain/tripTasks'
 import { useTripTasks } from '@/composables/useTripTasks'
+import { AVATAR_ROSTER } from '@/composables/shared/avatarRoster'
 import { LIVE_LOCATION, browserGeo, createLiveLocation } from '@/composables/shared/useLiveLocation'
 import { useTripStore } from '@/stores/tripStore'
 
@@ -452,6 +454,12 @@ const tripId = computed(() => {
   const id = route.params['tripId']
   return typeof id === 'string' && id ? id : null
 })
+
+// D9: the open trip's people take the palette in roster order.
+provide(
+  AVATAR_ROSTER,
+  computed(() => rosterOrder(tripId.value ? tripStore.getTravelers(tripId.value) : [])),
+)
 
 /** U3: a trip the device does not have, judged only once the trips have arrived. */
 const tripMissing = computed(
