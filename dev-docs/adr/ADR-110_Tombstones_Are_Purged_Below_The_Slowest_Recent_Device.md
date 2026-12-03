@@ -33,6 +33,8 @@ and deletes every row it held that the replay does not carry. A feed with no rec
   tombstone that would have refused the write is gone. Its *pull* is safe — the 410 replay drops the row.
 - Each pull with a device is one more write (an upsert into `pull_positions`).
 - A positions row per device the instance ever saw, until it ages out.
+- The device id is the client's claim, checked only for its shape: a member naming another device, or two tabs of one
+  device, can move a position backwards. That only delays a purge; it never makes one early.
 
 ### Option B — Keep every entry for ever (the status quo)
 

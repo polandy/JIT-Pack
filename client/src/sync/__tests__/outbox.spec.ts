@@ -993,7 +993,9 @@ describe('SyncOutbox with an expired cursor (ADR-110)', () => {
 
     client.get
       .mockRejectedValueOnce(expired())
-      .mockResolvedValueOnce(page([{ seq: 9, table: 'trip_items', id: 'kept', deleted: false, row: {} }], 9))
+      .mockResolvedValueOnce(
+        page([{ seq: 9, table: 'trip_items', id: 'kept', deleted: false, row: {} }], 9),
+      )
     await outbox.drain('trip', 'trip-1')
 
     expect(client.get.mock.calls.map((c) => c[1].cursor)).toEqual(['0', '2', '0'])
@@ -1039,6 +1041,30 @@ describe('SyncOutbox with an expired cursor (ADR-110)', () => {
     await outbox.drain('trip', 'trip-1')
 
     expect(delivered()).toEqual([])
+  })
+
+  it('finishes a replay a network error interrupted on the next drain', async () => {
+    client.get.mockResolvedValueOnce(
+      page([{ seq: 1, table: 'trip_items', id: 'gone', deleted: false, row: {} }], 1),
+    )
+    await outbox.drain('trip', 'trip-1')
+    onChanges.mockClear()
+
+    client.get
+      .mockRejectedValueOnce(expired())
+      .mockResolvedValueOnce({
+        ...page([{ seq: 4, table: 'trip_items', id: 'kept', deleted: false, row: {} }], 4),
+        has_more: true,
+      })
+      .mockRejectedValueOnce(new TypeError('network down'))
+    await expect(outbox.drain('trip', 'trip-1')).rejects.toBeInstanceOf(TypeError)
+    expect(delivered()).not.toContainEqual(expect.objectContaining({ id: 'gone', deleted: true }))
+
+    client.get.mockResolvedValueOnce(page([], 4))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(delivered()).toContainEqual(expect.objectContaining({ id: 'gone', deleted: true }))
+    expect(delivered()).not.toContainEqual(expect.objectContaining({ id: 'kept', deleted: true }))
   })
 
   it('still fails on any other refusal', async () => {

@@ -10,7 +10,7 @@ import (
 	"jitpack/internal/store"
 )
 
-func TestSweepSessions_RemovesExpiredSessionsOnStartAndOnEveryTick(t *testing.T) {
+func TestSweepDaily_RemovesExpiredSessionsOnStartAndOnEveryTick(t *testing.T) {
 	st, err := store.OpenForTest(t.TempDir())
 	if err != nil {
 		t.Fatalf("store.OpenForTest: %v", err)

@@ -286,7 +286,8 @@ trims it once a day on its own — nothing to configure:
   when it next connects, and drops whatever was deleted in the meantime. An edit it makes to such
   a deleted row *before* it has synced can bring that row back.
 
-A database that has been in use for years therefore stays close to the size of what it holds.
+A database that has been in use for years therefore stays close to the size of what it holds. A trip or
+your items that no device has synced within the 90 days keep their deletions until one does.
 `VACUUM INTO` (above) hands that saving on to your backups; the live file reuses its freed pages.
 
 ## Importing a spreadsheet you already keep

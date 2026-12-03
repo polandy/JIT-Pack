@@ -126,6 +126,36 @@ func TestPruneChangeLog_ADeviceAwayLongerThanTheRetentionNoLongerHoldsTombstones
 	}
 }
 
+func TestPruneChangeLog_ForgetsTheBookkeepingOfADeletedTrip(t *testing.T) {
+	s := openTestStore(t)
+	mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Socken"}, "0000000001000-0000-aaaaaaaa"))
+	del := mustApply(t, s, tripDelete("ti-1", "m2", "0000000002000-0000-aaaaaaaa"))
+	mustRecordTripPull(t, s, deviceA, del, retentionNow)
+	if err := s.RecordMasterPull(context.Background(), deviceA, 1, retentionNow); err != nil {
+		t.Fatalf("RecordMasterPull: %v", err)
+	}
+	mustPrune(t, s, retentionNow)
+	mustExec(t, s, `DELETE FROM trips WHERE id = ?`, testTrip)
+
+	mustPrune(t, s, retentionNow)
+
+	var positions, horizons int
+	if err := s.db.QueryRow(`SELECT (SELECT COUNT(*) FROM pull_positions WHERE feed = ?),
+	        (SELECT COUNT(*) FROM feed_horizons WHERE feed = ?)`, testTrip, testTrip).Scan(&positions, &horizons); err != nil {
+		t.Fatal(err)
+	}
+	if positions != 0 || horizons != 0 {
+		t.Errorf("deleted trip keeps %d positions and %d horizons, want none", positions, horizons)
+	}
+	var master int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM pull_positions WHERE feed = ''`).Scan(&master); err != nil {
+		t.Fatal(err)
+	}
+	if master != 1 {
+		t.Errorf("master positions = %d, want the device's position kept", master)
+	}
+}
+
 func TestPull_RefusesACursorBelowThePurgedTombstones(t *testing.T) {
 	s := openTestStore(t)
 	ctx := context.Background()

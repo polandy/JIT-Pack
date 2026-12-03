@@ -48,6 +48,17 @@ func TestPull_RefusesAMalformedDevice(t *testing.T) {
 	}
 }
 
+func TestPull_IsServedWhenItsPositionCannotBeRecorded(t *testing.T) {
+	srv, st, _ := newSeededServer(t, api.Options{Now: func() time.Time { return retentionNow }})
+	if _, err := st.DB().Exec(`DROP TABLE pull_positions`); err != nil {
+		t.Fatal(err)
+	}
+	resp, raw := doJSON(t, http.MethodGet, pushURL(srv)+"?cursor=0&device=cafebabe", token(t, userA, testSecret), nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("pull = %d %s, want 200: a lost position only delays the purge", resp.StatusCode, raw)
+	}
+}
+
 func TestPull_ACursorBelowAPurgedTombstoneIsGone(t *testing.T) {
 	srv, st, _ := newSeededServer(t, api.Options{Now: func() time.Time { return retentionNow }})
 	bearer := token(t, userA, testSecret)

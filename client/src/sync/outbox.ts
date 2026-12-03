@@ -161,6 +161,8 @@ export class SyncOutbox {
   private cursors = new Map<string, number>()
   /** Per partition, the `table/id` of every row this session's pulls left live (ADR-110). */
   private held = new Map<string, Set<string>>()
+  /** Per partition, the rows a replay from 0 has carried so far, kept until it reaches the end (ADR-110). */
+  private replays = new Map<string, Set<string>>()
   /** The drain currently running for a partition, while one is (see `drain`). */
   private draining = new Map<string, Promise<void>>()
   /** The one follow-up drain already promised to callers that arrived too late. */
@@ -416,7 +418,6 @@ export class SyncOutbox {
     // before the next is asked for, so a feed interrupted halfway keeps what
     // it already has rather than paying for it again.
     // A 410 cursor_expired: replay from 0; a held row the replay lacks was deleted (ADR-110).
-    let replay: Set<string> | null = null
     let hasMore = true
     while (hasMore) {
       const cursor = this.getCursor(type, id)
@@ -424,12 +425,13 @@ export class SyncOutbox {
       try {
         pullResp = await pullPartition(this.client, this.hlc, partition, cursor)
       } catch (err) {
-        if (replay || !isCursorExpired(err)) throw err
-        replay = new Set()
+        if (this.replays.has(key) || !isCursorExpired(err)) throw err
+        this.replays.set(key, new Set())
         this.cursors.set(key, 0)
         continue
       }
 
+      const replay = this.replays.get(key)
       if (replay) for (const c of pullResp.changes) if (!c.deleted) replay.add(rowKey(c))
       this.deliver(key, pullResp.changes)
 
@@ -438,7 +440,11 @@ export class SyncOutbox {
       // pullProtocol.ts, which the command line's pull follows too.
       hasMore = hasFurtherPage(pullResp, cursor)
     }
-    if (replay) this.dropMissedDeletes(key, replay)
+    const replay = this.replays.get(key)
+    if (replay) {
+      this.replays.delete(key)
+      this.dropMissedDeletes(key, replay)
+    }
   }
 
   /** Hands changes to the caller and keeps the partition's held rows in step. */
