@@ -65,12 +65,9 @@ import type { AppliedChange, Trip } from '@/types/domain'
 import { TRIP_STATUS_ARCHIVED, TRIP_STATUS_PLANNING } from '@/types/domain'
 import { useIdentity } from '@/composables/shared/useTripIdentity'
 import SearchRow from '@/components/global/SearchRow.vue'
+import SectionHead from '@/components/global/SectionHead.vue'
 import UserAvatar from '@/components/global/UserAvatar.vue'
-import {
-  heroTripOf,
-  tripRowActions,
-  type TripRowAction,
-} from '@/domain/trips'
+import { heroTripOf, tripRowActions, type TripRowAction } from '@/domain/trips'
 import { useLongPress } from '@/composables/shared/useLongPress'
 import { t, type MessageKey } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
@@ -793,9 +790,7 @@ async function handleRefresh(event: CustomEvent) {
           :class="{ 'section-archived': section.value === 'archived' }"
           :data-testid="`m2-section-${section.value}`"
         >
-          <h2 v-if="wide" class="section-head jp-section-head">
-            {{ section.label }} <span class="jp-section-count">{{ section.count }}</span>
-          </h2>
+          <SectionHead v-if="wide" :title="section.label" :count="section.count" card-list />
           <!-- FR-21.15: the trip you are on, as a card rather than as one row
                among five — the card M1 draws. Its actions are the rows' menu, on
                a hold or right-click like any row; the ⋮ beside it is that menu's

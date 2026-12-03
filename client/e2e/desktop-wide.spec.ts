@@ -103,7 +103,9 @@ test.describe('the wide frame', () => {
     await expect(visiblePage(page).getByTestId(`trip-row-${TRIP}`)).toBeVisible()
   })
 
-  test('E2E-G9-24: the list screens take the wide measure, settings keeps 600 px @local', async ({ page }) => {
+  test('E2E-G9-24: the list screens take the wide measure, settings keeps 600 px @local', async ({
+    page,
+  }) => {
     await page.setViewportSize(RAIL)
     await createTripViaWizard(page, { name: TRIP, travelers: ['Andy'] })
 
@@ -114,7 +116,10 @@ test.describe('the wide frame', () => {
           await page.getByTestId('rail-trips').click()
           await expect(visiblePage(page).getByTestId(`trip-row-${TRIP}`)).toBeVisible()
         }
-        const expected = Math.min(size.width - (await box(page.locator('.nav-rail'))).width - 2 * GUTTER, MEASURE_WIDE)
+        const expected = Math.min(
+          size.width - (await box(page.locator('.nav-rail'))).width - 2 * GUTTER,
+          MEASURE_WIDE,
+        )
         await expect.poll(async () => Math.round((await box(column(page))).width)).toBe(expected)
         const col = await box(column(page))
         expect(col.width).toBeGreaterThan(MEASURE)
@@ -129,7 +134,9 @@ test.describe('the wide frame', () => {
     }
   })
 
-  test('E2E-M2-37: wide M2 stacks its sections, planned trips as cards side by side @local', async ({ page }) => {
+  test('E2E-M2-37: wide M2 stacks its sections, planned trips as cards side by side @local', async ({
+    page,
+  }) => {
     await page.setViewportSize(RAIL)
     await createTripViaWizard(page, { name: 'Herbst Tessin', travelers: ['Andy'] })
     await createTripViaWizard(page, { name: 'Winter Arosa', travelers: ['Andy'] })
@@ -148,12 +155,19 @@ test.describe('the wide frame', () => {
     await expect(list.getByTestId('trips-filter-planned')).toHaveCount(0)
     await expect(list.getByTestId('m2-section-active')).toHaveCount(0)
     await expect(list.getByTestId('m2-section-planned').locator('.section-head')).toContainText('2')
-    await expect(list.getByTestId('m2-section-archived').locator('.section-head')).toContainText('1')
-    await expect(list.getByTestId('m2-section-archived').getByTestId('trip-row-Sommer 2025')).toBeVisible()
-    await expectTop(list.getByTestId('trip-row-Herbst Tessin'), list.getByTestId('trip-row-Winter Arosa'))
-    await expect.poll(async () => (await box(list.getByTestId('trip-row-Winter Arosa'))).x).not.toBe(
-      (await box(list.getByTestId('trip-row-Herbst Tessin'))).x,
+    await expect(list.getByTestId('m2-section-archived').locator('.section-head')).toContainText(
+      '1',
     )
+    await expect(
+      list.getByTestId('m2-section-archived').getByTestId('trip-row-Sommer 2025'),
+    ).toBeVisible()
+    await expectTop(
+      list.getByTestId('trip-row-Herbst Tessin'),
+      list.getByTestId('trip-row-Winter Arosa'),
+    )
+    await expect
+      .poll(async () => (await box(list.getByTestId('trip-row-Winter Arosa'))).x)
+      .not.toBe((await box(list.getByTestId('trip-row-Herbst Tessin'))).x)
 
     await expect(list.getByTestId('trips-new')).toHaveCount(0)
     await page.getByTestId('m2-new').click()
@@ -197,9 +211,9 @@ test.describe('the wide frame', () => {
     const aside = list.locator('.pack-aside')
     const main = list.locator('.pack-main')
     const first = list.getByTestId('m4-group-Sommer')
-    await expect.poll(async () => (await box(aside)).x + (await box(aside)).width).toBeLessThanOrEqual(
-      (await box(first)).x,
-    )
+    await expect
+      .poll(async () => (await box(aside)).x + (await box(aside)).width)
+      .toBeLessThanOrEqual((await box(first)).x)
     await expectTop(aside, main)
 
     await page.getByTestId('m4-search').click()
@@ -218,7 +232,9 @@ test.describe('the wide frame', () => {
 
     await list.getByTestId('m4-row-Badehose').getByRole('heading').click()
     await expect(page.getByTestId('m5-sheet')).toBeVisible()
-    await expect.poll(async () => Math.round((await box(second)).x)).toBe(Math.round((await box(first)).x))
+    await expect
+      .poll(async () => Math.round((await box(second)).x))
+      .toBe(Math.round((await box(first)).x))
     await expect.poll(async () => (await box(second)).y).toBeGreaterThan((await box(first)).y)
   })
 })

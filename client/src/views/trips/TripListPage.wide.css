@@ -1,9 +1,5 @@
 /* ADR-114: the wide list, sections stacked and each series a grid of cards; the FAB's host stays for toasts. */
 @media (min-width: 1200px) {
-  .section-head {
-    margin: 20px 16px 10px;
-  }
-
   /* Archived trips are looked up, not opened daily, so they stay a compact list of rows. */
   .trip-section:not(.section-archived) .trip-card {
     display: grid;

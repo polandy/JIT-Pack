@@ -140,4 +140,3 @@ describe('groupBySeries — FR-13.1: a series per group, the trips without one l
     ])
   })
 })
-

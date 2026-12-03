@@ -5,7 +5,10 @@
 
 .app-content.wide-measure {
   /* 100% is the body's row, so the sidebar and any open pane come off before the 32px gutters. */
-  max-width: min(100% - var(--jp-sidebar-w) - var(--jp-frame-pane-w) - 64px, var(--jp-measure-wide));
+  max-width: min(
+    100% - var(--jp-sidebar-w) - var(--jp-frame-pane-w) - 64px,
+    var(--jp-measure-wide)
+  );
 }
 
 /* The wide head: crumb over the name, the page's actions on the name's right, the trip's views across. */
