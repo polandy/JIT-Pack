@@ -112,12 +112,14 @@ func main() {
 		slog.Info("serving the client", "web_root", cfg.WebRoot)
 	}
 
+	// Short deadlines for the JSON routes; a route moving files or a partition lifts them per request (C6).
 	httpSrv := &http.Server{
-		Addr:         cfg.Listen,
-		Handler:      handler,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 30 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		Addr:              cfg.Listen,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	// Graceful shutdown on SIGINT/SIGTERM.
