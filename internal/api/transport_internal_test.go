@@ -33,7 +33,10 @@ func transportServer(t *testing.T) *Server {
 		t.Fatalf("store.OpenForTest: %v", err)
 	}
 	t.Cleanup(func() { st.Close() })
-	return New(st, []byte("secret"), Options{Now: func() time.Time { return transportNow }})
+	clock := connClock
+	connClock = func() time.Time { return transportNow }
+	t.Cleanup(func() { connClock = clock })
+	return New(st, []byte("secret"), Options{})
 }
 
 func TestHandler_TransferRoutesGetTheLongDeadlines(t *testing.T) {

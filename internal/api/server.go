@@ -198,7 +198,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	// transfer is handle for a route that moves a file or a whole partition: it gets transferWindow.
 	transfer := func(method, route string, next http.HandlerFunc) {
-		handle(method, route, s.withTransferWindow(next))
+		handle(method, route, withTransferWindow(next))
 	}
 	// Grouped by scope, because the scope is what the path leads with
 	// (NFR-4.14, ADR-027). The paths themselves are declared in wire.go and

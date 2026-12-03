@@ -25,10 +25,12 @@ onMounted(async () => {
   const state = params.get('state')
   const expectedState = sessionStorage.getItem('jitpack_pkce_state')
   const verifier = sessionStorage.getItem('jitpack_pkce_verifier')
+  const nonce = sessionStorage.getItem('jitpack_oidc_nonce')
   sessionStorage.removeItem('jitpack_pkce_state')
   sessionStorage.removeItem('jitpack_pkce_verifier')
+  sessionStorage.removeItem('jitpack_oidc_nonce')
 
-  if (!code || !verifier || !state || state !== expectedState) {
+  if (!code || !verifier || !nonce || !state || state !== expectedState) {
     error.value = t('login.interrupted')
     return
   }
@@ -41,6 +43,7 @@ onMounted(async () => {
         code,
         code_verifier: verifier,
         redirect_uri: `${window.location.origin}/auth/callback`,
+        nonce,
       }),
     })
     if (!resp.ok) {

@@ -77,7 +77,7 @@ func assertLoginPending(t *testing.T, srvURL string) {
 	}{
 		{http.MethodGet, "/api/v1/auth/config", nil},
 		{http.MethodPost, "/api/v1/auth/token", map[string]any{
-			"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+			"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 		}},
 		{http.MethodPost, "/api/v1/auth/refresh", map[string]any{"refresh_token": "any"}},
 	}

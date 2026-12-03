@@ -45,6 +45,7 @@ type fakeIDP struct {
 	idTokenKey      *rsa.PrivateKey // nil → key (set to a stranger's for forgery)
 	omitIDToken     bool
 	omitIDTokenSub  bool
+	idTokenNonce    string // "" → testNonce; omitNonce leaves the claim out
 	userinfoStatus  int    // 0 → 200; non-zero served verbatim (outage scenarios)
 	tokenStatus     int    // 0 → 200; e.g. 400 (rejection) or 503 (outage)
 	tokenBody       string // body served with tokenStatus; "" → empty
@@ -168,6 +169,12 @@ func (f *fakeIDP) refreshValue() string {
 	return "idp-refresh-1"
 }
 
+// testNonce is the nonce every test login sends, and the fake IdP echoes unless told otherwise.
+const testNonce = "nonce-1"
+
+// omitNonce makes the fake IdP leave the nonce claim out of the ID token.
+const omitNonce = "-"
+
 func (f *fakeIDP) signIDToken() string {
 	iss, aud, key := f.srv.URL, f.clientID, f.key
 	if f.idTokenIss != "" {
@@ -185,6 +192,13 @@ func (f *fakeIDP) signIDToken() string {
 	}
 	if f.omitIDTokenSub {
 		delete(claims, "sub")
+	}
+	switch f.idTokenNonce {
+	case "":
+		claims["nonce"] = testNonce
+	case omitNonce:
+	default:
+		claims["nonce"] = f.idTokenNonce
 	}
 	tok := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	tok.Header["kid"] = f.kid
@@ -251,7 +265,7 @@ func newBrokerServer(t *testing.T, idp *fakeIDP) (*httptest.Server, *store.Store
 func login(t *testing.T, srvURL string) (access, refresh string) {
 	t.Helper()
 	resp, raw := doJSON(t, http.MethodPost, srvURL+"/api/v1/auth/token", "", map[string]any{
-		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+		"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 	})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("login: status = %d, body %s", resp.StatusCode, raw)
@@ -271,7 +285,7 @@ func TestAuthToken_BrokersLoginAndIssuesFirstPartySession(t *testing.T) {
 	srv, st := newBrokerServer(t, idp)
 
 	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+		"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 	})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, body %s", resp.StatusCode, raw)
@@ -366,6 +380,17 @@ func TestAuthToken_RejectsInvalidIDToken(t *testing.T) {
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
+			// C9(b): an ID token minted for another login attempt, replayed into this one.
+			name:       "nonce of another login",
+			mutate:     func(_ *testing.T, f *fakeIDP) { f.idTokenNonce = "someone-elses" },
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
+			name:       "no nonce in the id token",
+			mutate:     func(_ *testing.T, f *fakeIDP) { f.idTokenNonce = omitNonce },
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
 			name:       "forged signature",
 			mutate:     func(t *testing.T, f *fakeIDP) { f.idTokenKey = generateRSAKey(t) },
 			wantStatus: http.StatusUnauthorized,
@@ -385,7 +410,7 @@ func TestAuthToken_RejectsInvalidIDToken(t *testing.T) {
 			srv, st := newBrokerServer(t, idp)
 
 			resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-				"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+				"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 			})
 			if resp.StatusCode != tc.wantStatus {
 				t.Errorf("status = %d, want %d (body %s)", resp.StatusCode, tc.wantStatus, raw)
@@ -407,7 +432,7 @@ func TestAuthToken_RejectsUserinfoSubMismatch(t *testing.T) {
 	srv, _ := newBrokerServer(t, idp)
 
 	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+		"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 	})
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("status = %d, want 401 (OIDC Core §5.3.2 sub mismatch, body %s)", resp.StatusCode, raw)
@@ -429,7 +454,7 @@ func TestAuthToken_DeactivatedAccountRefused(t *testing.T) {
 	}
 
 	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+		"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 	})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("status = %d, want 403 (body %s)", resp.StatusCode, raw)
@@ -773,7 +798,7 @@ func TestAuthToken_ClassifiesIdPFailures(t *testing.T) {
 			srv, _ := newBrokerServer(t, idp)
 
 			resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-				"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+				"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 			})
 			if resp.StatusCode != tc.wantStatus {
 				t.Errorf("status = %d, want %d (body %s)", resp.StatusCode, tc.wantStatus, raw)
@@ -790,7 +815,7 @@ func TestAuthToken_NonJSONSuccessIsAnOutage(t *testing.T) {
 	srv, _ := newBrokerServer(t, idp)
 
 	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+		"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 	})
 	if resp.StatusCode != http.StatusBadGateway {
 		t.Errorf("status = %d, want 502 (body %s)", resp.StatusCode, raw)
@@ -884,7 +909,7 @@ func TestAuthToken_RejectsIDTokenWithoutSubject(t *testing.T) {
 	srv, st := newBrokerServer(t, idp)
 
 	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+		"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 	})
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("status = %d, want 401 (body %s)", resp.StatusCode, raw)
@@ -906,7 +931,7 @@ func TestAuthToken_UserinfoOutageIs502(t *testing.T) {
 	srv, st := newBrokerServer(t, idp)
 
 	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
-		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+		"code": "abc", "code_verifier": "ver", "nonce": testNonce, "redirect_uri": "https://app/cb",
 	})
 	if resp.StatusCode != http.StatusBadGateway {
 		t.Errorf("status = %d, want 502 (body %s)", resp.StatusCode, raw)
@@ -935,5 +960,23 @@ func TestAuthed_TokenWithoutSubjectRejected(t *testing.T) {
 	resp, raw := doJSON(t, http.MethodGet, srv.URL+"/api/v1/me", signed, nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("status = %d, want 401 (body %s)", resp.StatusCode, raw)
+	}
+}
+
+// C9(b): a login that sends no nonce has nothing to bind the ID token to, so it is refused.
+func TestAuthToken_ALoginWithoutNonceIsRefused(t *testing.T) {
+	srv, st := newBrokerServer(t, newFakeIDP(t))
+	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
+		"code": "abc", "code_verifier": "ver", "redirect_uri": "https://app/cb",
+	})
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("status = %d, want 401 (body %s)", resp.StatusCode, raw)
+	}
+	var n int
+	if err := st.DB().QueryRow(`SELECT COUNT(*) FROM users`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("refused login provisioned %d user(s)", n)
 	}
 }

@@ -47,6 +47,7 @@ func (s *Server) handleAuthToken(w http.ResponseWriter, r *http.Request) {
 		Code         string `json:"code"`
 		CodeVerifier string `json:"code_verifier"`
 		RedirectURI  string `json:"redirect_uri"`
+		Nonce        string `json:"nonce"`
 	}
 	if err := decodeJSON(w, r, maxJSONBodyBytes, &req); err != nil {
 		writeDecodeError(w, err, msgAuthCodeRequired)
@@ -57,7 +58,7 @@ func (s *Server) handleAuthToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := broker.exchange(r.Context(), req.Code, req.CodeVerifier, req.RedirectURI)
+	id, err := broker.exchange(r.Context(), req.Code, req.CodeVerifier, req.RedirectURI, req.Nonce)
 	if err != nil {
 		writeAuthError(w, err)
 		return
@@ -188,6 +189,7 @@ var authErrorResponses = []errorResponse{
 	{errIDPUnreachable, http.StatusBadGateway, ErrIDPUnreachable, "IdP token endpoint unreachable"},
 	{errNoIDToken, http.StatusBadGateway, ErrIDPError, "IdP returned no id_token — is the openid scope configured for this client?"},
 	{errIDTokenInvalid, http.StatusUnauthorized, ErrUnauthorized, "ID token failed verification"},
+	{errNonceMismatch, http.StatusUnauthorized, ErrUnauthorized, "ID token belongs to another login"},
 	{errNoSubject, http.StatusUnauthorized, ErrUnauthorized, "ID token has no subject"},
 	{errSubjectMismatch, http.StatusUnauthorized, ErrUnauthorized, "UserInfo subject does not match ID token"},
 	{errUserinfoUnreachable, http.StatusBadGateway, ErrIDPUnreachable, "IdP UserInfo endpoint unreachable"},

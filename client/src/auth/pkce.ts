@@ -29,6 +29,7 @@ export function buildAuthorizeURL(opts: {
   redirectUri: string
   challenge: string
   state: string
+  nonce: string
 }): string {
   const url = new URL(opts.authorizeUrl)
   url.searchParams.set('response_type', 'code')
@@ -39,5 +40,6 @@ export function buildAuthorizeURL(opts: {
   url.searchParams.set('code_challenge', opts.challenge)
   url.searchParams.set('code_challenge_method', 'S256')
   url.searchParams.set('state', opts.state)
+  url.searchParams.set('nonce', opts.nonce)
   return url.toString()
 }

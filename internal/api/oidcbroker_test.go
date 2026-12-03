@@ -125,7 +125,7 @@ func TestBrokerRefresh_UsableAnswers(t *testing.T) {
 // verify an empty token.
 func TestBrokerExchange_NoIDTokenIsItsOwnFailure(t *testing.T) {
 	idp := stubIDP{http.StatusOK, `{"access_token":"at-1"}`, http.StatusOK, `{"sub":"u-1"}`}
-	if _, err := brokerAgainst(t, &idp).exchange(context.Background(), "code", "verifier", "https://app/cb"); err != errNoIDToken {
+	if _, err := brokerAgainst(t, &idp).exchange(context.Background(), "code", "verifier", "https://app/cb", "nonce"); err != errNoIDToken {
 		t.Fatalf("err = %v, want %v", err, errNoIDToken)
 	}
 }
@@ -135,7 +135,7 @@ func TestBrokerExchange_NoIDTokenIsItsOwnFailure(t *testing.T) {
 // rather than as a rejection of this user's grant.
 func TestBrokerExchange_A200ThatIsNotATokenSetIsAnOutage(t *testing.T) {
 	idp := stubIDP{http.StatusOK, `<html>sign in to the wifi</html>`, http.StatusOK, `{}`}
-	if _, err := brokerAgainst(t, &idp).exchange(context.Background(), "code", "verifier", "https://app/cb"); err != errIDPUnreachable {
+	if _, err := brokerAgainst(t, &idp).exchange(context.Background(), "code", "verifier", "https://app/cb", "nonce"); err != errIDPUnreachable {
 		t.Fatalf("err = %v, want %v", err, errIDPUnreachable)
 	}
 }
@@ -176,6 +176,7 @@ var brokerSentinels = map[string]error{
 	"errIDPUnreachable":      errIDPUnreachable,
 	"errNoIDToken":           errNoIDToken,
 	"errIDTokenInvalid":      errIDTokenInvalid,
+	"errNonceMismatch":       errNonceMismatch,
 	"errNoSubject":           errNoSubject,
 	"errSubjectMismatch":     errSubjectMismatch,
 	"errUserinfoUnreachable": errUserinfoUnreachable,

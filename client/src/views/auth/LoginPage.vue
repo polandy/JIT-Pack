@@ -59,8 +59,10 @@ async function signIn() {
 
     const verifier = generateVerifier()
     const state = generateVerifier()
+    const nonce = generateVerifier()
     sessionStorage.setItem('jitpack_pkce_verifier', verifier)
     sessionStorage.setItem('jitpack_pkce_state', state)
+    sessionStorage.setItem('jitpack_oidc_nonce', nonce)
 
     window.location.href = buildAuthorizeURL({
       authorizeUrl: config.authorize_url,
@@ -68,6 +70,7 @@ async function signIn() {
       redirectUri: `${window.location.origin}/auth/callback`,
       challenge: await challengeS256(verifier),
       state,
+      nonce,
     })
   } catch {
     error.value = t('login.startFailed')
