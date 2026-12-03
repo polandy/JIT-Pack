@@ -82,10 +82,7 @@ const defaultStartTimer = (ms: number, fn: () => void): (() => void) => {
   return () => clearTimeout(handle)
 }
 
-/**
- * The instance and account a mutation was made under (C2). `subject` is the
- * access token's `sub`, null where there is no session (Single-User Mode).
- */
+/** The instance and account (token `sub`, null without a session) a mutation was made under (C2). */
 export interface OutboxOwner {
   origin: string
   subject: string | null

@@ -29,10 +29,7 @@ export const REJECTION_REASON = Object.freeze({
 /** One of the reasons above. */
 export type RejectionReason = (typeof REJECTION_REASON)[keyof typeof REJECTION_REASON]
 
-/**
- * The reasons this device parks a mutation itself, without asking the server
- * (C2). Kept apart from the server's closed set, which is a wire contract.
- */
+/** Reasons the device parks a mutation itself (C2), apart from the server's wire set. */
 export const PARK_REASON = Object.freeze({
   otherAccount: 'other_account',
 } as const)

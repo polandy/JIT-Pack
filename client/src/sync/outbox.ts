@@ -119,10 +119,7 @@ export interface ConflictReport {
   id: string | null
 }
 
-/**
- * Whose a restored mutation is (C2). With nobody logged in yet the answer is
- * left open: the boot on the login screen must not park the last user's work.
- */
+/** Whose a restored mutation is (C2); unknown while nobody is logged in, so the login boot parks nothing. */
 function ownership(stamp: OutboxOwner, current: OutboxOwner): 'mine' | 'foreign' | 'unknown' {
   if (stamp.origin !== current.origin) return 'foreign'
   if (stamp.subject === current.subject) return 'mine'
@@ -163,10 +160,7 @@ export interface SyncOutboxOptions {
    * queue is not an edit — so only `enqueue` moves this number.
    */
   onCaptureChanged?: (uncaptured: number) => void
-  /**
-   * Who is sending right now (C2). Every queued mutation is stamped with it,
-   * and a restored one stamped for somebody else is parked, not sent.
-   */
+  /** Who is sending now (C2): stamped on every queued mutation; a restored one stamped otherwise is parked. */
   owner?: () => OutboxOwner
   /** Injected clock — parked entries are stamped with it, never Date.now(). */
   now: NowMs
