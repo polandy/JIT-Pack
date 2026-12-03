@@ -1,7 +1,4 @@
-/**
- * The server backend over its row cache (ADR-112): a cold start without
- * network shows what the last session pulled, and the pulls go on from there.
- */
+/** The server backend over its row cache (ADR-112): a cold start without network shows the last pull. */
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

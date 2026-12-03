@@ -1,7 +1,4 @@
-/**
- * The server-mode row cache (ADR-112): rows and per-partition cursors kept on
- * the device for one owner, cleared when another owner connects (C2).
- */
+/** The server-mode row cache (ADR-112): rows and cursors kept for one owner, cleared for another (C2). */
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

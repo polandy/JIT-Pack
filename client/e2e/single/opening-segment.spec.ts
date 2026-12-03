@@ -26,8 +26,7 @@ test.describe('M2 opening segment, backend-backed @single @m2', () => {
     await expect(setup.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await setup.close()
 
-    // A second device, which holds no cached rows (ADR-112), with its first master pull held. The
-    // gate is a promise this test resolves — nothing here waits on a clock.
+    // A second device (no cached rows, ADR-112) with its first master pull held on a promise, not a clock.
     const page = await serverModePage(await browser.newContext())
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))

@@ -753,14 +753,7 @@ test.describe('Single-User backend sync @single', () => {
     await ctxFresh.close()
   })
 
-  /**
-   * E2E-PWA-08 (A1, U2, ADR-112): a cold start without network shows the last sync.
-   *
-   * The shell came from the service worker before; the rows did not, so an
-   * offline start in Server Mode stood on the loading notice. The row cache
-   * keeps what was pulled, so the packing list and the trip list come back
-   * with the network cut — and without the G-24 banner, since master is held.
-   */
+  /** E2E-PWA-08 (A1, U2, ADR-112): a cold start without network shows the last sync, without the G-24 banner. */
   test('E2E-PWA-08: an offline cold start in server mode shows the cached packing list and trip list', async ({
     browser,
   }) => {

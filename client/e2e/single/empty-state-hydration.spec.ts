@@ -27,10 +27,7 @@ test.describe('M4 before its rows have arrived @single @m4', () => {
     await expect(setup.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await setup.close()
 
-    // A second device, which holds no cached rows (ADR-112), opened straight onto M4 with every
-    // trip pull held. Held rather than failed: an offline device is the G-2
-    // indicator's story (FR-2.8), and this case is about the moment before
-    // either answer exists.
+    // A second device (no cached rows, ADR-112) on M4 with every trip pull held, not failed: G-2's story is FR-2.8.
     const page = await serverModePage(await browser.newContext())
     let release!: () => void
     const gate = new Promise<void>((resolve) => (release = resolve))
