@@ -818,10 +818,9 @@ setHeaderTitle(
         </button>
       </BulkBar>
 
-      <!-- FR-30.9: the same search-or-create mask as a single entry's sheet,
-           titled for the batch and applying the pick to all of it at once.
-           Guarded by `bulkSheetOpen` itself — `is-open` alone only animates
-           the modal, and a test's stub renders the slot regardless. -->
+      <!-- FR-30.9: the same search-or-create mask as a single entry's sheet, titled for the batch
+           and applying the pick to all of it at once. Guarded by `bulkSheetOpen` itself — `is-open`
+           alone only animates the modal, and a test's stub renders the slot regardless. -->
       <SheetModal :is-open="bulkSheetOpen" testid="m6-bulk-sheet" @dismiss="bulkSheetOpen = false">
         <section v-if="bulkSheetOpen" class="entry-sheet">
           <SheetHead
@@ -880,10 +879,9 @@ setHeaderTitle(
           />
         </template>
       </EntrySheet>
-      <!-- FR-30.6: M4's ＋, bottom right — the one door to the composer
-           (FR-21.24), away while it is open: hidden rather than unmounted,
-           because the toasts are anchored on its box and would otherwise drop
-           onto the tab bar. Gone while selecting (FR-30.9, M9's own rule). -->
+      <!-- FR-30.6: M4's ＋, bottom right — the one door to the composer (FR-21.24), away while it is
+           open: hidden rather than unmounted, because the toasts are anchored on its box and would
+           otherwise drop onto the tab bar. Gone while selecting (FR-30.9, M9's own rule). -->
       <IonFab
         v-if="!selecting"
         :id="FAB_ANCHOR.m6"
