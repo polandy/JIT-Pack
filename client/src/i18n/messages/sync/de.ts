@@ -59,8 +59,7 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.conflictToastOpen': 'Ansehen',
   'sync.detail.conflicted':
     '{n} Feld deiner Änderungen wurde von einem anderen Gerät überschrieben | {n} Felder deiner Änderungen wurden von einem anderen Gerät überschrieben',
-  'sync.detail.parked':
-    'Der Server hat {n} Änderung abgelehnt | Der Server hat {n} Änderungen abgelehnt',
+  'sync.detail.parked': '{n} Änderung wurde nicht gesendet | {n} Änderungen wurden nicht gesendet',
   'sync.detail.parkedHint':
     'Sie wurden aus der Warteschlange genommen, damit der Rest rausgeht, und bleiben auf diesem Gerät. Erneut versucht werden sie nicht.',
   'sync.rejectionToast':
@@ -82,6 +81,8 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
     'Jemand hat den Eintrag gelöscht, nachdem Sie diese Änderung gemacht haben — der Server hat ihn nicht wieder angelegt.',
   'sync.detail.rejected.notATripMember':
     'Diese Person ist kein Mitglied dieser Reise — laden Sie sie ein, bevor Sie den Account verknüpfen.',
+  'sync.detail.rejected.otherAccount':
+    'Entstanden, als ein anderer Account auf diesem Gerät angemeldet war — beiseitegelegt statt unter Ihrem gesendet.',
 
   // G-2 Konfliktprotokoll (NFR-4.2a).
   'conflicts.title': 'Konfliktprotokoll',

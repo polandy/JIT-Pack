@@ -226,7 +226,10 @@ that address is stored *on the device*, so it can differ from the one you are se
 app from. Two actions:
 
 * **Log out** ends the session and returns the device to the login screen. Changes that
-  have not been sent yet stay on the device and go out after the next login.
+  have not been sent yet stay on the device and go out when the same account logs in
+  again; the confirmation says how many are waiting. If a different account logs in on
+  the device instead, those changes are set aside rather than sent under the wrong name —
+  the sync status lists them as not sent, made while another account was logged in.
 * **Reset connection** forgets the session, the mode and the stored server address and
   asks again on the next start — the first-launch question. Nothing on the device is
   deleted. Use it when the stored address is wrong, when the mode was chosen by mistake,

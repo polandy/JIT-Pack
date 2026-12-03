@@ -31,7 +31,8 @@ import {
   type PartitionRef,
   type PartitionType,
 } from '@/sync/partition'
-import type { OutboxStore, ParkedMutation, PartitionKey } from '@/sync/outboxStore'
+import type { OutboxOwner, OutboxStore, ParkedMutation, PartitionKey } from '@/sync/outboxStore'
+import { PARK_REASON } from '@/sync/parkReasons'
 import { REJECTION_REASON } from '@/sync/rejectionReasons'
 
 /** The partition key prefix a trip's queue carries in storage. */
@@ -119,6 +120,14 @@ export interface ConflictReport {
   id: string | null
 }
 
+/** Whose a restored mutation is (C2); unknown while nobody is logged in, so the login boot parks nothing. */
+function ownership(stamp: OutboxOwner, current: OutboxOwner): 'mine' | 'foreign' | 'unknown' {
+  if (stamp.origin !== current.origin) return 'foreign'
+  if (stamp.subject === current.subject) return 'mine'
+  if (current.subject === null) return 'unknown'
+  return 'foreign'
+}
+
 /** Optional wiring: without a store the outbox behaves exactly as before. */
 export interface SyncOutboxOptions {
   /** Where the queue is kept across sessions. Omitted → memory only. */
@@ -152,6 +161,8 @@ export interface SyncOutboxOptions {
    * queue is not an edit — so only `enqueue` moves this number.
    */
   onCaptureChanged?: (uncaptured: number) => void
+  /** Who is sending now (C2): stamped on every queued mutation; a restored one stamped otherwise is parked. */
+  owner?: () => OutboxOwner
   /** Injected clock — parked entries are stamped with it, never Date.now(). */
   now: NowMs
 }
@@ -176,6 +187,7 @@ export class SyncOutbox {
   private readonly onRejections?: (report: RejectionReport) => void
   private readonly onDurabilityChanged?: (durable: boolean) => void
   private readonly onCaptureChanged?: (uncaptured: number) => void
+  private readonly owner?: () => OutboxOwner
   private readonly now: NowMs
 
   /** Whether the last attempt to write the queue to the device succeeded. */
@@ -209,6 +221,7 @@ export class SyncOutbox {
     this.onRejections = options.onRejections
     this.onDurabilityChanged = options.onDurabilityChanged
     this.onCaptureChanged = options.onCaptureChanged
+    this.owner = options.owner
     this.now = options.now
   }
 
@@ -218,7 +231,8 @@ export class SyncOutbox {
     queue.push(mutation)
     this.queues.set(key, queue)
     this.setUncaptured(this.uncaptured + 1)
-    this.persist(() => this.store?.append(key, mutation))
+    const owner = this.owner?.()
+    this.persist(() => this.store?.append(key, mutation, owner))
     // `persist` has just extended the chain, so its tail is this append.
     // A device with no store resolves at once, which is the honest answer:
     // there is nothing left for the edit to arrive in.
@@ -309,7 +323,14 @@ export class SyncOutbox {
       return []
     }
     const order: string[] = []
-    for (const { partition, mutation } of pending) {
+    const current = this.owner?.()
+    for (const { partition, mutation, owner } of pending) {
+      const verdict = current && owner ? ownership(owner, current) : 'mine'
+      if (verdict === 'unknown') continue
+      if (verdict === 'foreign') {
+        this.park(partition, mutation, PARK_REASON.otherAccount)
+        continue
+      }
       const queue = this.queues.get(partition)
       if (queue) {
         queue.push(mutation)

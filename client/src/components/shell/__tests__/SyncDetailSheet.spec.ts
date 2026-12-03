@@ -357,7 +357,7 @@ describe('SyncDetailSheet — the durable queue', () => {
   it('names the changes the server refused, and says they left the queue', () => {
     const wrapper = mountSheet({ state: 'synced', parkedCount: 1, canOpenConflicts: true })
 
-    expect(text(wrapper, 'sync-detail-parked')).toBe('The server rejected 1 change')
+    expect(text(wrapper, 'sync-detail-parked')).toBe('1 change was not sent')
     expect(text(wrapper, 'sync-detail-parked-hint')).toContain('will not be tried again')
   })
 

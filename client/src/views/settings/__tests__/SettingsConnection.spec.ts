@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
 import SettingsPage from '../SettingsPage.vue'
@@ -39,8 +40,12 @@ vi.mock('@/auth/tokens', () => ({ loadTokens: () => session.value }))
 
 /** The answer the confirmation gives, decided per case. */
 const confirmed = vi.hoisted(() => ({ value: true }))
+const confirmAction = vi.hoisted(() => vi.fn())
 vi.mock('@/composables/shared/confirm', () => ({
-  confirmAction: () => Promise.resolve(confirmed.value),
+  confirmAction: (options: unknown) => {
+    confirmAction(options)
+    return Promise.resolve(confirmed.value)
+  },
   confirmDestructive: () => Promise.resolve(confirmed.value),
 }))
 
@@ -69,6 +74,7 @@ const orchestratorFake = {
     saveNotificationPrefs: vi.fn(),
   },
   drainAll: vi.fn(() => Promise.resolve()),
+  syncStatus: { pendingCount: ref(0) },
 }
 
 function mountSettings() {
@@ -91,6 +97,8 @@ describe('M17 connection (FR-19.9)', () => {
     confirmed.value = true
     endSession.mockReset()
     resetConnection.mockReset()
+    confirmAction.mockReset()
+    orchestratorFake.syncStatus.pendingCount.value = 0
     localStorage.setItem('jitpack_mode', 'server')
     localStorage.setItem('jitpack_server_url', 'https://jitpack.example.com')
   })
@@ -155,6 +163,37 @@ describe('M17 connection (FR-19.9)', () => {
     await flushPromises()
 
     expect(endSession).not.toHaveBeenCalled()
+  })
+
+  it('says how many changes are still waiting before logging out with them (C2)', async () => {
+    orchestratorFake.syncStatus.pendingCount.value = 3
+    const w = mountSettings()
+    await flushPromises()
+
+    await w.get(LOGOUT).trigger('click')
+    await flushPromises()
+
+    expect(confirmAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message:
+          '3 changes on this device have not been sent yet. They are sent when this account logs in again; another account logging in here sets them aside instead.',
+      }),
+    )
+  })
+
+  it('keeps the plain question when nothing is waiting', async () => {
+    const w = mountSettings()
+    await flushPromises()
+
+    await w.get(LOGOUT).trigger('click')
+    await flushPromises()
+
+    expect(confirmAction).toHaveBeenCalledWith(
+      expect.objectContaining({ testid: 'settings-logout-confirm' }),
+    )
+    expect(confirmAction.mock.calls[0]![0].message).toMatch(
+      /^This device returns to the login screen/,
+    )
   })
 
   it('forgets the connection once the reset is confirmed', async () => {

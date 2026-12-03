@@ -56,7 +56,7 @@ export const syncEn = {
   'sync.conflictToastOpen': 'Show',
   'sync.detail.conflicted':
     '{n} field of your changes was overwritten by another device | {n} fields of your changes were overwritten by another device',
-  'sync.detail.parked': 'The server rejected {n} change | The server rejected {n} changes',
+  'sync.detail.parked': '{n} change was not sent | {n} changes were not sent',
   'sync.detail.parkedHint':
     'They were taken out of the queue so the rest could be sent, and are kept on this device. They will not be tried again.',
   'sync.rejectionToast':
@@ -77,6 +77,8 @@ export const syncEn = {
     'Somebody deleted the entry after you made this change — the server did not bring it back.',
   'sync.detail.rejected.notATripMember':
     'That person is not a member of this trip — invite them before linking their account.',
+  'sync.detail.rejected.otherAccount':
+    'Made while another account was logged in on this device — set aside rather than sent under yours.',
 
   // G-2 conflict log (NFR-4.2a).
   'conflicts.title': 'Conflict log',

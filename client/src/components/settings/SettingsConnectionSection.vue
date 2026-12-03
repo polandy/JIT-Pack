@@ -12,6 +12,7 @@ import { loadTokens } from '@/auth/tokens'
 import { serverBaseUrl } from '@/config'
 import { confirmAction } from '@/composables/shared/confirm'
 import { confirmForgetConnection } from '@/composables/forgetConnection'
+import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { t } from '@/i18n'
 import SectionHead from '@/components/global/SectionHead.vue'
 
@@ -24,11 +25,17 @@ const serverUrl = serverBaseUrl()
  */
 const canLogOut = !!loadTokens()
 
+const { syncStatus } = useOrchestrator()
+
 /** FR-19.9: end the session; the app shell takes the device back to M16. */
 async function logOut() {
+  const pending = syncStatus.pendingCount.value
   const ok = await confirmAction({
     header: t('settings.logoutConfirmTitle'),
-    message: t('settings.logoutConfirmBody'),
+    message:
+      pending > 0
+        ? t('settings.logoutConfirmPending', { n: pending })
+        : t('settings.logoutConfirmBody'),
     confirmLabel: t('settings.logout'),
     testid: 'settings-logout-confirm',
   })

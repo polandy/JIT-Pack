@@ -121,7 +121,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-19.6 | E2E | G2-02, NFR-03 |
 | FR-19.8 | E2E+UNIT | M17-14 (the move, end to end, read back from the server), M17-14b (the guard, both directions), M17-14c (skip is not restore); the guard's rule and the card's absence outside Local Mode are unit-owned |
 | FR-19.7 | E2E | PWA-05 (a waiting version applied now), PWA-05b (*Später* leaves the old worker in control), PWA-06 (the announcement does not move the page) |
-| FR-19.9 | E2E | M17-15, M17-16 (logging out and resetting the connection) |
+| FR-19.9 | E2E | M17-15, M17-16 (logging out and resetting the connection), M17-19 (another account's queued change is parked) |
 | FR-20.1 | E2E+UNIT | M10-03 (the default mode, the read-only reverse list, and the cycle refused in words), M5-23; dependencies.ts; M10-31 (a name in either list leads to that item) |
 | FR-20.2 | E2E+UNIT | M4-40; dependencies.ts (incl. the anchor rule: a per-person twin or a second main item keeps a companion) |
 | FR-20.3 | E2E+UNIT | M3-07 (`trip-composition.spec.ts`); dependencies.ts |

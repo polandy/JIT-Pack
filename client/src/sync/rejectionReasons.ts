@@ -12,6 +12,7 @@
  */
 
 import { t, type MessageKey } from '@/i18n'
+import { PARK_REASON, type ParkReason } from '@/sync/parkReasons'
 
 /** The vocabulary, named once (CODING_PRINCIPLES §4a). */
 export const REJECTION_REASON = Object.freeze({
@@ -29,7 +30,7 @@ export const REJECTION_REASON = Object.freeze({
 /** One of the reasons above. */
 export type RejectionReason = (typeof REJECTION_REASON)[keyof typeof REJECTION_REASON]
 
-const REASON_KEYS: Record<RejectionReason, MessageKey> = {
+const REASON_KEYS: Record<RejectionReason | ParkReason, MessageKey> = {
   [REJECTION_REASON.notAuthorized]: 'sync.detail.rejected.notAuthorized',
   [REJECTION_REASON.outOfScope]: 'sync.detail.rejected.outOfScope',
   [REJECTION_REASON.stillReferenced]: 'sync.detail.rejected.stillReferenced',
@@ -39,6 +40,7 @@ const REASON_KEYS: Record<RejectionReason, MessageKey> = {
   [REJECTION_REASON.clockAhead]: 'sync.detail.rejected.clockAhead',
   [REJECTION_REASON.rowDeleted]: 'sync.detail.rejected.rowDeleted',
   [REJECTION_REASON.notATripMember]: 'sync.detail.rejected.notATripMember',
+  [PARK_REASON.otherAccount]: 'sync.detail.rejected.otherAccount',
 }
 
 /**
@@ -47,7 +49,7 @@ const REASON_KEYS: Record<RejectionReason, MessageKey> = {
  */
 export function rejectionReasonKey(reason: string | null | undefined): MessageKey | null {
   if (!reason) return null
-  return REASON_KEYS[reason as RejectionReason] ?? null
+  return REASON_KEYS[reason as RejectionReason | ParkReason] ?? null
 }
 
 /**

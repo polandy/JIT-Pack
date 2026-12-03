@@ -5,7 +5,7 @@ import { serverDidNotAnswer, type APIClient, type TokenProvider } from '@/sync/a
 import type { HLCGenerator } from '@/sync/hlc'
 import type { NowMs } from '@/lib/clock'
 import { SyncOutbox, type ConflictReport, type RejectionReport } from '@/sync/outbox'
-import { IndexedDBOutboxStore, type OutboxStore } from '@/sync/outboxStore'
+import { IndexedDBOutboxStore, type OutboxOwner, type OutboxStore } from '@/sync/outboxStore'
 import { createWebSocket } from '@/sync/webSocket'
 import type { SyncBackend } from './port'
 import type { useSyncStatus } from '../useSyncStatus'
@@ -30,6 +30,8 @@ export interface ServerBackendDeps {
   onRejections?: (report: RejectionReport) => void
   /** Defaults to IndexedDB. */
   outboxStore?: OutboxStore
+  /** The instance and account queued changes are stamped with (C2). */
+  owner: () => OutboxOwner
 }
 
 /** A `server` client (Single-User Mode included): an outbox, a socket and the REST client. */
@@ -59,6 +61,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     },
     onRejections: (report) => deps.onRejections?.(report),
     onDurabilityChanged: (durable) => syncStatus.setQueueDurable(durable),
+    owner: deps.owner,
     now,
   })
 

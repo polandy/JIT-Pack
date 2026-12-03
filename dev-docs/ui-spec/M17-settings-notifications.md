@@ -58,6 +58,8 @@ shell.
 It states the instance this device is connected to — the stored URL, which is what actually wins over the page's origin
 — and carries the two ways off it. ***Log out*** (*„Abmelden"*) ends the session and leaves the device on the login
 screen; it is offered only where there is a session, so not in Single-User Mode, where the button could do nothing.
+With changes still waiting, its confirmation names how many and what becomes of them: sent when this account logs in
+again, set aside if another one does (Sync-API §5.1) — G-2's parked line then says why.
 ***Reset connection*** (*„Verbindung zurücksetzen"*) forgets the session, the mode and the server URL and reloads, so
 **M19 asks again** — which is the point: M19 renders only while no mode is stored, so without it a device that had
 answered once could never see it again, and a token the instance refuses, a mode chosen by mistake or a server URL that

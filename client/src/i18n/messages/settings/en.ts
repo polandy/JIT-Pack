@@ -119,6 +119,8 @@ export const settingsEn = {
   'settings.logoutConfirmTitle': 'Log out?',
   'settings.logoutConfirmBody':
     'This device returns to the login screen. Nothing is deleted, and changes that have not been sent yet stay on the device until you log in again.',
+  'settings.logoutConfirmPending':
+    '{n} change on this device has not been sent yet. It is sent when this account logs in again; another account logging in here sets it aside instead. | {n} changes on this device have not been sent yet. They are sent when this account logs in again; another account logging in here sets them aside instead.',
   'settings.resetConnection': 'Reset connection',
   'settings.resetConnectionHint':
     'Forgets the session and the server address, then asks again on the next start. Use this when the app cannot reach its instance.',

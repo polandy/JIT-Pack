@@ -4,7 +4,8 @@ import { fixedClock } from '@/__tests__/fixedClock'
 import type { Mutation, PushResponse, MutationResult, PullResponse, PullChange } from '@/api/types'
 import { APIRequestError, type APIClient } from '@/sync/apiClient'
 import type { HLCGenerator } from '@/sync/hlc'
-import type { OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import { PARK_REASON } from '@/sync/parkReasons'
 
 function mockHLC(): HLCGenerator {
   let counter = 0
@@ -269,13 +270,13 @@ describe('SyncOutbox durability', () => {
     loadPending() {
       return Promise.resolve([...this.pending])
     }
-    append(partition: string, mutation: Mutation) {
+    append(partition: string, mutation: Mutation, owner?: OutboxOwner) {
       if (this.failAppendWith) {
         const err = this.failAppendWith
         this.failAppendWith = null
         return Promise.reject(err)
       }
-      this.pending.push({ partition, mutation })
+      this.pending.push(owner ? { partition, mutation, owner } : { partition, mutation })
       return Promise.resolve()
     }
     remove(ids: string[]) {
@@ -343,6 +344,82 @@ describe('SyncOutbox durability', () => {
     // Restoring must not talk to the server — the drain does that.
     expect(client.post).not.toHaveBeenCalled()
     expect(client.get).not.toHaveBeenCalled()
+  })
+
+  describe('whose changes a queue holds (C2)', () => {
+    const ORIGIN = 'https://jitpack.example.com'
+    const alice: OutboxOwner = { origin: ORIGIN, subject: 'user-alice' }
+    const bob: OutboxOwner = { origin: ORIGIN, subject: 'user-bob' }
+
+    /** A store holding one change Alice made in an earlier session. */
+    async function leftBehindBy(owner: OutboxOwner): Promise<FakeStore> {
+      const store = new FakeStore()
+      const first = makeOutbox(store, { owner: () => owner })
+      first.enqueue('master', null, makeMutation({ mutation_id: 'u1', table: 'items' }))
+      await first.whenPersisted()
+      return store
+    }
+
+    it('stamps each queued change with the instance and account it was made under', async () => {
+      const store = await leftBehindBy(alice)
+      expect(store.pending.map((p) => p.owner)).toEqual([alice])
+    })
+
+    it('sends the queue on when the same account comes back', async () => {
+      const store = await leftBehindBy(alice)
+      const second = makeOutbox(store, { owner: () => alice })
+
+      expect(await second.restore()).toEqual([{ type: 'master', id: null }])
+      expect(second.pendingCount('master', null)).toBe(1)
+      expect(second.parkedCount()).toBe(0)
+    })
+
+    it("parks another account's changes instead of sending them under this one", async () => {
+      const store = await leftBehindBy(alice)
+      const parked: ParkedMutation[] = []
+      const second = makeOutbox(store, { owner: () => bob, onParked: (e) => parked.push(e) })
+
+      expect(await second.restore()).toEqual([])
+      expect(second.totalPending()).toBe(0)
+      expect(second.parkedCount()).toBe(1)
+      expect(second.lastParkedReason()).toBe(PARK_REASON.otherAccount)
+      await second.whenPersisted()
+      expect(store.pending).toEqual([])
+      expect(store.parked.map((p) => [p.mutation.mutation_id, p.reason])).toEqual([
+        ['u1', PARK_REASON.otherAccount],
+      ])
+      expect(parked).toHaveLength(1)
+    })
+
+    it('parks changes made against another instance, whoever is logged in', async () => {
+      const store = await leftBehindBy({
+        origin: 'https://other.example.com',
+        subject: 'user-alice',
+      })
+      const second = makeOutbox(store, { owner: () => alice })
+
+      expect(await second.restore()).toEqual([])
+      expect(second.parkedCount()).toBe(1)
+    })
+
+    it('leaves the queue untouched while nobody is logged in yet', async () => {
+      const store = await leftBehindBy(alice)
+      const loggedOut = makeOutbox(store, { owner: () => ({ origin: ORIGIN, subject: null }) })
+
+      expect(await loggedOut.restore()).toEqual([])
+      expect(loggedOut.parkedCount()).toBe(0)
+      await loggedOut.whenPersisted()
+      expect(store.pending).toHaveLength(1)
+      expect(store.parked).toEqual([])
+    })
+
+    it('sends an unstamped change on, as every queue before stamping held one', async () => {
+      const store = new FakeStore()
+      store.pending.push({ partition: 'master', mutation: makeMutation({ mutation_id: 'old' }) })
+      const second = makeOutbox(store, { owner: () => bob })
+
+      expect(await second.restore()).toEqual([{ type: 'master', id: null }])
+    })
   })
 
   it('forgets a mutation on the device only once the server has acknowledged it', async () => {
