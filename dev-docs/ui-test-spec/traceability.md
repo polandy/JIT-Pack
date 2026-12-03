@@ -200,7 +200,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-25.13d | E2E | M8-22 (browse-sheet: tag axis, run, free-text handover); M4-47 (wiring); sheet rules also in `InventoryBrowseSheet.spec.ts` |
 | FR-25.11 | E2E | M4-15 (panel), M4-16 (OR/AND), M4-17 (counts), M4-18 (empty states), M4-19 (Gemeinsam) |
 | FR-25.11g | E2E | ~~M6-14 (same panel, shop facets, independent state)~~ retired, not built |
-| FR-25.11h | E2E | M4-20, M6-15 (last row clears the FAB) |
+| FR-25.11h | E2E | M4-20, M6-15, G14-08 (last row clears the FAB) |
 | FR-25.11i | E2E | M6-17; M4-14 (reveal, dimmed, still interactive) |
 | FR-25.11j | E2E | M6-17 (BUY_BEFORE leaves the list and comes back), M6-22 (the destination tab's own reveal) |
 | FR-25.11k | E2E | ~~M6-18~~ retired, not built; G12-01/04 (collapsed search, filter icon with badge, one header line); M4-155 (UX-18: M4's opened field in the progress card's place in the sticky band, held while the head yields, its ✕ the round control) |

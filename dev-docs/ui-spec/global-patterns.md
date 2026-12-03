@@ -139,7 +139,7 @@ These patterns apply to every screen and are specified once.
   row around it, so its holds disarm on `pointercancel`, past the travel slop, on leaving the button and on unmount. A
   timer of its own would let a flick beginning on ✚ either pack the row completely — the browser takes the pointer to
   scroll with it, so neither an up nor a leave ever arrives and the timer runs out undisturbed — or step it by one.
-  Leaving the 28 px circle cancels the tap, which is what a native button does, and the two holds are driven by unit
+  Leaving the 44 px target cancels the tap, which is what a native button does, and the two holds are driven by unit
   test rather than by Playwright: `pointercancel` is the browser taking the pointer away and cannot be asked for from a
   case.
   **The checkbox is a target, not a glyph (E2E-G6-03):** on a row it answers a tap within 12 px of the glyph on every
@@ -148,6 +148,12 @@ These patterns apply to every screen and are specified once.
   at all, and one just below it would open the sheet. The target is widened by an overlay, not by the box, so the glyph
   keeps its place and the name column (UX-9) its width. M5's large checkbox (FR-21.25) carries no overlay: it is its
   own target, and the skip button sits close beneath it.
+  **Every small control answers a 44 px square (E2E-G6-04, D8):** the stepper's − and ＋ are drawn at 28 px, a chip
+  at 28 px tall, M31's day ＋ smaller still; each carries `.jp-hit` (`surfaces.css`), an overlay centred on the
+  control that grows its target to 44 × 44 px while the glyph keeps its place. A control in a row of chips sets
+  `--jp-hit-w: 0px` and grows in height only, so its neighbours keep their own taps; the stepper's squares may cover
+  the count's outer 4 px, which a tap aimed at the count never reaches. The cases probe each side of the square at
+  21 px from the centre (`e2e/helpers/reach.ts`): M4's stepper, M25's due chip, M10's tag offer and M31's day ＋.
 * **G-7 (Empty States):** Every list screen defines an empty state with a single primary action (e.g., Templates empty →
   "Create first template" / "Import from spreadsheet"). **One component renders all of them**
   (`components/global/EmptyState.vue`): a centred column of illustration, the one sentence that names the state, an
