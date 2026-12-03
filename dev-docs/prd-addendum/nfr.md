@@ -97,8 +97,7 @@
   the FR-27.4 refresh state of every trip (see FR-18.3), so a restored device does not keep its Vorlagen and trips and
   start following them from zero. The storage figures are reported honestly: a browser that does not answer the
   Storage API produces "unknown", never a reassuring zero, and the eviction warning fires only where the browser *was*
-  asked and said no. On native Capacitor builds, storage is app-scoped and durable; the persistence warning does not
-  apply there, but the export reminder does. **What resets the reminder is the whole-device backup, and only that**
+  asked and said no. **What resets the reminder is the whole-device backup, and only that**
   (ADR-015, E2E-M17-07): M17's per-trip and per-template YAML downloads do not stamp `jitpack_last_export`, because
   exporting one trip must not clear the warning about everything the file does not hold. The banner is recomputed on
   entering M17 rather than by the export that clears it: the backup is taken on the G-2 sheet, another component, so a

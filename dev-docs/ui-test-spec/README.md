@@ -69,7 +69,7 @@ for completeness), or **DOC/N-A** (documentation-only or retired).
 
 ## 1.2 Tooling (proposed)
 
-**Playwright** (`@playwright/test`), headless Chromium + WebKit. WebKit matters: the Capacitor iOS WebView is WebKit,
+**Playwright** (`@playwright/test`), headless Chromium + WebKit. WebKit matters: the installed PWA on iOS runs in WebKit,
 and it is the only cross-browser runner with real WebKit. Rationale for choosing it over Cypress/Selenium and the CI
 wiring live in §8; the dependency-footprint justification (NFR-4.3 discipline) is recorded there.
 
@@ -77,7 +77,7 @@ wiring live in §8; the dependency-footprint justification (NFR-4.3 discipline) 
 
 * Pure algorithmic correctness already covered by unit tests (see §1.1) — E2E asserts the *outcome in the UI*, not every
   branch.
-* Native Capacitor shells (iOS/Android builds), real push-service delivery (APNs/FCM/UnifiedPush), and real OIDC
+* Real push-service delivery (APNs/FCM/UnifiedPush), and real OIDC
   provider integration — replaced by a mock IdP (§2.3).
 * Server-internal concerns without a UI surface: resource footprint (NFR-4.3), deployment/exposure guidance (NFR-4.9),
   JWT-vs-Authelia decoupling internals (NFR-4.4) — owned by Go tests and docs.
@@ -167,8 +167,6 @@ stable references for the traceability matrix.
 
 * **Visual regression** (screenshot diffing of G-11 themes, layouts) — deferred; would layer on Playwright's
   `toHaveScreenshot` if desired later.
-* **Native shell E2E** (Capacitor iOS/Android via Appium/Detox) — the web build is the coverage vehicle; the native
-  WebView is approximated by WebKit.
 * **Real IdP / real push-service delivery** — mocked (§2.3, §6); a smoke test against a real Authelia/UnifiedPush stack
   is a separate, manual pre-release check.
 * **Load/perf** — not part of functional E2E.

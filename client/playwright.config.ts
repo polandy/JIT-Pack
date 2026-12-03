@@ -13,7 +13,7 @@ import { E2E_API_PORT, E2E_IDP_PORT, E2E_SERVER_API_PORT } from './e2e/backendPo
  *
  * The suite drives the *built* client (`vite preview`) in a headless
  * browser. Chromium and WebKit both run; WebKit is deliberate — the
- * Capacitor iOS WebView is WebKit, so it must stay green.
+ * installed PWA on iOS runs in WebKit, so it must stay green.
  *
  * Run modes (spec §2) are selected per-test via localStorage seeding
  * (see e2e/fixtures.ts), not via separate builds: the client is one

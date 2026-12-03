@@ -1,4 +1,4 @@
-# ADR-002: Avatar Storage — Database BLOB vs. Filesystem
+# ADR-002: Binary Upload Storage — Database BLOB vs. Filesystem
 
 **Status:** Accepted
 **Related:** ADR-001 v2 (Go + embedded SQLite), Addendum v2.7 FR-17.13 (avatar customization), Schema v0.3
