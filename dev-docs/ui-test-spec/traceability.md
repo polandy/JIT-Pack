@@ -153,7 +153,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-21.23 | E2E | M4-75, G12-04 (the packing list draws its own progress) |
 | FR-21.24 | E2E | M4-76, M6-43, M8-25, M25-21, M29-21, M31-15 (one door per screen to the quick-add) |
 | FR-21.25 | E2E | M5-25 (M5 puts its weight on what it was opened for) |
-| FR-21.26 | E2E | M4-71, G9-20 (one content measure, capped flat on a desktop width) |
+| FR-21.26 | E2E | M4-71, G9-20 (one content measure, capped flat on a desktop width), G9-23, G9-24, M2-37, M4-164 (the wide frame, ADR-114) |
 | FR-21.27 | E2E | G9-19 (M1's greeting is its page head, drawn from the frame like every tab root's) |
 | FR-21.28 | E2E | M1-07, VIS-12 (M1's cards are the app's card, photographed below the hero) |
 | FR-22.1 | E2E+UNIT | M10-04 (add/replace/remove, rendered and read back), M9-01; the M5 rung in the ItemMark component unit (M5-12 retired) |
