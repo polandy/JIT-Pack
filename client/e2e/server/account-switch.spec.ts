@@ -1,10 +1,4 @@
-/**
- * E2E-M17-19 (C2, Sync-API §5.1): the durable outbox belongs to the account that filled it.
- *
- * Alice logs out with a change still waiting and Bob logs in on the same device. Sending the
- * change on Bob's boot would make it his on the server; it is set aside instead, and G-2 says why.
- * Only this project has two accounts to switch between.
- */
+/** E2E-M17-19 (C2): another account's queued change is set aside on login, never pushed. */
 import { test, expect, visiblePage } from '../fixtures'
 import { loginAs } from './fixtures'
 import { fillIonic } from '../helpers/ionic'

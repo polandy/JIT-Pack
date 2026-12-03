@@ -22,17 +22,18 @@ These patterns apply to every screen and are specified once.
   while it had not. **The count rides the glyph's upper corner** and takes no room in the bar: the glyph keeps one
   footprint in every state, so a queue that appears or drains never moves the glyphs beside it; the waiting-update dot
   (NFR-4.13) takes the lower corner.
-  The detail sheet adds two lines beneath the count: that the changes are **saved on this device**, or
-  — when the browser refused to keep them — that closing the app now would lose them; and, when the server has refused a
-  change outright, that it was taken out of the queue so the rest could go, is kept on the device and will not be
-  retried. Both are Server-Mode-only: Local Mode has no queue and no server to refuse anything. There is no screen
-  listing the refused changes individually (revisit trigger in Sync-API §5.1). **The refusal says why:** a third line
-  names the reason of the most recent one — not allowed, sent for another trip, other data still refers to it, the
-  two-level template rule, or something it refers to is gone — because a count on its own describes a divergence nobody
-  can act on: the app has usually already removed the row the server kept. Only the closed vocabulary Sync-API §5 lists
-  is rendered; anything else the server says is a diagnostic, and the general line above is what the user gets. **And
-  the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server holds —
-  it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears from the screen by
+  The detail sheet adds two lines beneath the count: that the changes are **saved on this device**, or — when the
+  browser refused to keep them — that closing the app now would lose them; and, when a change was not sent — refused by
+  the server outright, or set aside by this device because another account made it (Sync-API §5.1) — that it was taken
+  out of the queue so the rest could go, is kept on the device and will not be retried. Both are Server-Mode-only: Local
+  Mode has no queue and no server to refuse anything. There is no screen listing the refused changes individually
+  (revisit trigger in Sync-API §5.1). **The refusal says why:** a third line names the reason of the most recent one —
+  not allowed, sent for another trip, other data still refers to it, the two-level template rule, something it refers to
+  is gone, or made while another account was logged in — because a count on its own describes a divergence nobody can
+  act on: the app has usually already removed the row the server kept. Only the closed vocabulary Sync-API §5 lists is
+  rendered; anything else the server says is a diagnostic, and the general line above is what the user gets. **And the
+  refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server holds — it
+  arrives through the ordinary pull, because the refusal re-logs it — so the change disappears from the screen by
   itself. That is why it is also **said**: one toast per push, naming how many changes were refused and, where the
   vocabulary above has a sentence for it, why. One per push for the same reason the merge toast below is, and without an
   *Ansehen* action, because there is no screen listing refused changes to lead to; the detail sheet's reason line is the

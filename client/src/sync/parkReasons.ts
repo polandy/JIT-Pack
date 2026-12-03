@@ -1,7 +1,4 @@
-/**
- * The reasons this device parks a mutation itself, without asking the server (C2). Kept out of
- * `rejectionReasons.ts`, whose vocabulary `internal/api/reject_vocabulary_test.go` holds to the server's.
- */
+/** Reasons this device parks a mutation itself (C2); apart from the server-held `rejectionReasons.ts`. */
 
 /** The vocabulary, named once (CODING_PRINCIPLES §4a). */
 export const PARK_REASON = Object.freeze({
