@@ -57,7 +57,7 @@ function mergeLine(merge: MergedOverlap): string {
     <!-- FR-27.6: Ferien-Vorlagen first — they are what a trip starts from -->
     <template v-if="vacationTemplates.length > 0">
       <SectionHead :title="t('templates.sectionTemplates')" />
-      <IonList data-testid="wizard-section-templates">
+      <IonList class="jp-form" data-testid="wizard-section-templates">
         <IonItem v-for="row in vacationTemplates" :key="row.template.id">
           <IonCheckbox
             slot="start"
@@ -103,7 +103,7 @@ function mergeLine(merge: MergedOverlap): string {
 
     <template v-if="groupTemplates.length > 0">
       <SectionHead :title="t('wizard.sectionGroups')" />
-      <IonList data-testid="wizard-section-groups">
+      <IonList class="jp-form" data-testid="wizard-section-groups">
         <IonItem v-for="row in groupTemplates" :key="row.template.id">
           <IonCheckbox
             slot="start"
@@ -172,7 +172,11 @@ function mergeLine(merge: MergedOverlap): string {
         :placeholder="t('wizard.singleItemsSearch')"
         @close="itemQuery = ''"
       />
-      <IonList v-if="itemSuggestions.length > 0" data-testid="wizard-item-suggestions">
+      <IonList
+        class="jp-form"
+        v-if="itemSuggestions.length > 0"
+        data-testid="wizard-item-suggestions"
+      >
         <IonItem
           v-for="item in itemSuggestions"
           :key="item.id"

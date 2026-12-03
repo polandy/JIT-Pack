@@ -8,17 +8,7 @@
  * goes through the explicit export/import migration path (FR-19.5).
  * Rendered by App.vue before the router, so nothing else exists yet.
  */
-import {
-  IonPage,
-  IonContent,
-  IonButton,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardContent,
-  IonIcon,
-  IonNote,
-} from '@ionic/vue'
+import { IonPage, IonContent, IonButton, IonIcon, IonNote } from '@ionic/vue'
 import { phonePortraitOutline, serverOutline } from 'ionicons/icons'
 import { computed, ref } from 'vue'
 import BrandMark from '@/components/global/BrandMark.vue'
@@ -45,14 +35,12 @@ const serverUrlValid = computed(() => isValidServerUrl(serverUrl.value))
         <h1 class="jp-sheet-title">{{ t('firstRun.welcome') }}</h1>
         <p class="intro">{{ t('firstRun.intro') }}</p>
 
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle>
-              <IonIcon :icon="phonePortraitOutline" />
-              {{ t('firstRun.localTitle') }}
-            </IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
+        <section class="mode-card jp-card">
+          <h2 class="mode-title">
+            <IonIcon :icon="phonePortraitOutline" aria-hidden="true" />
+            {{ t('firstRun.localTitle') }}
+          </h2>
+          <div class="mode-body">
             <p>{{ t('firstRun.localBody') }}</p>
             <IonButton
               expand="block"
@@ -61,17 +49,15 @@ const serverUrlValid = computed(() => isValidServerUrl(serverUrl.value))
             >
               {{ t('firstRun.localAction') }}
             </IonButton>
-          </IonCardContent>
-        </IonCard>
+          </div>
+        </section>
 
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle>
-              <IonIcon :icon="serverOutline" />
-              {{ t('firstRun.serverTitle') }}
-            </IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
+        <section class="mode-card jp-card">
+          <h2 class="mode-title">
+            <IonIcon :icon="serverOutline" aria-hidden="true" />
+            {{ t('firstRun.serverTitle') }}
+          </h2>
+          <div class="mode-body">
             <p>{{ t('firstRun.serverBody') }}</p>
             <ServerUrlField
               v-model="serverUrl"
@@ -91,8 +77,8 @@ const serverUrlValid = computed(() => isValidServerUrl(serverUrl.value))
             >
               {{ t('firstRun.serverAction') }}
             </IonButton>
-          </IonCardContent>
-        </IonCard>
+          </div>
+        </section>
       </div>
     </IonContent>
   </IonPage>
@@ -114,14 +100,20 @@ const serverUrlValid = computed(() => isValidServerUrl(serverUrl.value))
   margin-bottom: 24px;
 }
 
-ion-card-title {
+.mode-card {
+  margin-bottom: 16px;
+  padding: 18px 18px 16px;
+}
+
+.mode-title {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0 0 8px;
   font-size: var(--jp-text-lg);
 }
 
-ion-card-content p {
-  margin-bottom: 12px;
+.mode-body p {
+  margin: 0 0 12px;
 }
 </style>

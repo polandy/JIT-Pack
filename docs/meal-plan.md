@@ -6,7 +6,7 @@ meal are on the shopping list straight away, and every meal stands on the [day p
 
 ## Opening it
 
-The meal plan is the **knife and fork** — the last icon in the row under the trip's name, after the day plan. Like the
+The meal plan is the **knife and fork** — the last tile under the trip's name, after the day plan. Like the
 day plan, it is there only once the trip has both a start and an end date.
 
 ## Reading it

@@ -86,7 +86,7 @@ function closeTokenSheet() {
 <template>
   <SectionHead :title="t('settings.apiTokens')" data-testid="settings-section-tokens" />
   <p class="jp-section-hint">{{ t('settings.apiTokensHint') }}</p>
-  <IonList>
+  <IonList class="jp-form">
     <IonItem lines="none">
       <IonInput
         :label="t('settings.tokenName')"

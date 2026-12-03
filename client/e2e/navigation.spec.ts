@@ -101,8 +101,8 @@ test('E2E-G9-06: back from a deep-linked child reaches its parent trip @local @g
 })
 
 // E2E-G9-07 (G-2/G-1): the right-hand group survives the drill-down —
-// the reason a bar per screen was rejected. Inside a trip the sync glyph
-// is the only route to the conflict log.
+// the reason a bar per screen was rejected. Local's glyph is in the bar but
+// hidden while it would only say "on this device" (ADR-111).
 test('E2E-G9-07: sync and settings stay present on a drill-down @local @g9', async ({
   page,
   seedMode,
@@ -111,7 +111,9 @@ test('E2E-G9-07: sync and settings stay present on a drill-down @local @g9', asy
   await page.goto(PATH.newTrip)
 
   await expect(page.locator('ion-header').getByLabel('Settings')).toBeVisible()
-  await expect(page.locator('ion-header .sync-indicator')).toBeVisible()
+  const sync = page.locator('ion-header .sync-indicator')
+  await expect(sync).toHaveAttribute('data-state', 'local')
+  await expect(sync).toBeHidden()
 })
 
 // E2E-G9-08: the everyday round trip — list → detail → back. Nothing

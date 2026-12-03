@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, openLocalSyncDetail } from './fixtures'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
 
@@ -49,8 +49,7 @@ const asksSeen = (page: Page) =>
 
 async function openStorageDetail(page: Page) {
   await page.goto(PATH.dashboard)
-  await page.getByTestId('sync-indicator').click()
-  await expect(page.getByTestId('sync-detail-sheet')).toBeVisible()
+  await openLocalSyncDetail(page)
   await expect(page.getByTestId('sync-detail-storage')).toBeVisible()
 }
 

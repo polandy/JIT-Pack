@@ -46,7 +46,7 @@ function travelerName(index: number | null): string | null {
 <template>
   <section data-testid="wizard-step-4">
     <SectionHead :title="t('wizard.sectionReview')" />
-    <IonList v-if="generation.items.length > 0">
+    <IonList class="jp-form" v-if="generation.items.length > 0">
       <IonItem
         v-for="item in generation.items"
         :key="reviewKeyOf(item)"
@@ -133,7 +133,7 @@ function travelerName(index: number | null): string | null {
       v-if="companionResolution.required.length > 0 || companionResolution.deduped.length > 0"
     >
       <SectionHead :title="t('wizard.sectionCompanions')" />
-      <IonList v-if="companionResolution.required.length > 0">
+      <IonList class="jp-form" v-if="companionResolution.required.length > 0">
         <IonItem v-for="c in companionResolution.required" :key="c.item_id">
           <IonLabel>
             <h3>{{ c.name }}</h3>
@@ -150,7 +150,7 @@ function travelerName(index: number | null): string | null {
     <!-- FR-20.4: suggested companions, one tap each -->
     <template v-if="companionResolution.suggested.length > 0">
       <SectionHead :title="t('wizard.sectionSuggestedCompanions')" />
-      <IonList>
+      <IonList class="jp-form">
         <IonItem
           v-for="s in companionResolution.suggested"
           :key="s.item_id"

@@ -11,6 +11,7 @@ import { quickAddItem } from './serverMode'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
 import { expectValueInABox } from './helpers/ionic'
+import { openLocalSyncDetail } from './helpers/trips'
 
 /**
  * M17 — the settings a device keeps to itself (UI-Test-Spec §4, unit
@@ -101,9 +102,7 @@ test.describe('M17 device settings @local @m17', () => {
     )
 
     // The device backup, through the one door that offers it (FR-19.6).
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(page)
     const backup = page.waitForEvent('download')
     await sheet.getByTestId('sync-detail-backup').click()
     expect((await backup).suggestedFilename()).toMatch(/^jitpack-backup-\d{4}-\d{2}-\d{2}\.yaml$/)

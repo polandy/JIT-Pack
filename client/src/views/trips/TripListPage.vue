@@ -40,6 +40,7 @@ import {
 import { ref, computed, onMounted, onUnmounted, watch, type ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/global/EmptyState.vue'
+import LocalOnlyChip from '@/components/trips/LocalOnlyChip.vue'
 import TripChangeChips from '@/components/trips/TripChangeChips.vue'
 import TripChangesSheet from '@/components/trips/TripChangesSheet.vue'
 import type { ChangeSummary } from '@/lib/refreshWording'
@@ -181,11 +182,7 @@ const {
 } = useContextSearch()
 setHeaderTitle(() => t('trips.title'))
 
-// The two import entries are screen-level actions, so they belong in the one
-// place a screen states those (G-12); the name is the frame's (ADR-050).
-// G-12: a tab root carries search and the ⋮, nothing else (ADR-050).
-// Both imports are done a few times a year at most, so they
-// are words — M18's own title and M15's — rather than glyphs to be guessed.
+// G-12, ADR-050: a tab root carries search and the ⋮; the imports, done a few times a year, are its words.
 setHeaderActions(() => [
   action(),
   {
@@ -749,6 +746,7 @@ async function handleRefresh(event: CustomEvent) {
       />
 
       <div class="ion-padding">
+        <LocalOnlyChip />
         <IonSegment :value="filter" @ionChange="onFilterChange">
           <IonSegmentButton
             v-for="segment in segments"

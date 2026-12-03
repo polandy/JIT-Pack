@@ -460,15 +460,21 @@ test.describe('M29 day plan — the ＋ opens the day’s sheet (FR-21.24) @loca
     // The six written, and the arrival the trip's first day carries.
     await expect(timelineLines(page)).toHaveCount(7)
 
-    // The time column: a time, a slot word, ganztags, and nothing — no dash anywhere.
+    // The time column: a time, a slot word, ganztags — and no column at all where there is no time.
     await expect(timeOf('Segantini-Museum')).toHaveText('10:00')
     await expect(timeOf('Picknick')).toHaveText('Mittag')
     await expect(timeOf('Pizza')).toHaveText('Abend')
     await expect(timeOf('Hüttentour')).toHaveText('ganztags')
-    await expect(timeOf('Briefkasten leeren')).toHaveText('')
-    await expect(timeOf('Wäsche abholen')).toHaveText('')
+    await expect(timeOf('Briefkasten leeren')).toHaveCount(0)
+    await expect(timeOf('Wäsche abholen')).toHaveCount(0)
     const arrival = timelineLines(page).and(page.locator('[data-kind="arrival"]'))
-    await expect(arrival.locator('[data-testid^="m29-time-"]')).toHaveText('')
+    await expect(arrival.locator('[data-testid^="m29-time-"]')).toHaveCount(0)
+    // A timeless line's words start where a timed line's time starts: no empty column in front.
+    const startOf = async (title: string, part: string) =>
+      (await line(title).locator(part).first().boundingBox())!.x
+    expect(await startOf('Wäsche abholen', '.kind')).toBe(
+      await startOf('Segantini-Museum', '[data-testid^="m29-time-"]'),
+    )
 
     // A share is a ring, named by its count.
     await expect(line('Picknick').getByTestId('progress-ring')).toHaveAttribute(
@@ -499,7 +505,7 @@ test.describe('M29 day plan — the ＋ opens the day’s sheet (FR-21.24) @loca
   /**
    * E2E-M29-24 (FR-7.18, FR-29.15): a task's reminder time is its line's
    * time — worn in the time column and putting it ahead of the day's task
-   * without one, which keeps the column empty.
+   * without one, which shows no time column at all.
    */
   test('E2E-M29-24: a task with a reminder time stands on the plan at that time, before one without', async ({
     page,
@@ -535,6 +541,6 @@ test.describe('M29 day plan — the ＋ opens the day’s sheet (FR-21.24) @loca
     await expect(tasks.first()).toContainText('Pass holen')
     await expect(tasks.first().locator('[data-testid^="m29-time-"]')).toHaveText('14:00')
     await expect(tasks.last()).toContainText('Ohne Zeit')
-    await expect(tasks.last().locator('[data-testid^="m29-time-"]')).toHaveText('')
+    await expect(tasks.last().locator('[data-testid^="m29-time-"]')).toHaveCount(0)
   })
 })

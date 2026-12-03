@@ -10,6 +10,7 @@ import {
   openQuickAdd,
   visiblePage as visible,
   useReducedMotion,
+  chooseBarEntry,
 } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -420,7 +421,7 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
    * The rule it replaces was the opposite one: FR-21.18 gave M4 a narrower
    * column than the screens around it, and this case asserted that they
    * *differed*. What that produced is the defect underneath FR-21.26 — the
-   * trip's four views are one tap apart (ADR-051), so the page moved and
+   * trip's four views are one tap apart (ADR-111), so the page moved and
    * changed width every time the reader used them.
    *
    * Two assertions, because either alone is passable by a broken build. The
@@ -467,7 +468,7 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
 
     // A sibling view of the same trip, reached the way the reader reaches
     // it — through the frame, which is what made the two measures untenable.
-    // The helper knows which shape the view is in (ADR-051); what
+    // The helper knows which shape the view is in (ADR-111); what
     // this case is measuring is the column it lands in, not the tap.
     await openTripView(page, 'luggage')
     await expect(visible(page).getByTestId('m11-unassigned-title')).toBeVisible()
@@ -479,7 +480,7 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
 
     // And a screen off the trip entirely, reached through the app's own
     // navigation rather than a reload.
-    await page.getByTestId('header-settings').click()
+    await chooseBarEntry(page, 'header-settings')
     await expect(visible(page).getByTestId('settings-language')).toBeVisible()
     expect(await columnWidth()).toBe(column)
     await page.getByTestId('header-back').click()
@@ -487,9 +488,9 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     await oneLivePage()
     await expect.poll(columnWidth).toBe(column)
 
-    // The page's cluster ends where the column ends (G-12, UX-14); the sync
-    // glyph and the gear stay in the window's corner, because they are the
-    // frame's. The ⋮ is the cluster's last glyph on M4. Measured with the
+    // The page's cluster ends where the column ends (G-12, UX-14); the frame's
+    // glyphs would stand in the window's corner, but on M4 in Local the gear is
+    // in the ⋮ and the sync glyph hidden (ADR-111). The ⋮ is the cluster's last glyph. Measured with the
     // detail pane shut and open, because the pane re-centres the column
     // (ADR-064) and a cluster pinned to one computed offset would pass the
     // first and stand over the pane in the second — which is what today's
@@ -498,12 +499,10 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
       locator.evaluate((el) => Math.round(el.getBoundingClientRect().right))
     const columnRight = () => rightEdge(page.locator('.app-content'))
     const clusterRight = () => rightEdge(page.getByTestId('header-overflow'))
-    const CORNER = 8
     for (const width of [VIEWPORT, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       const shut = await columnRight()
       await expect.poll(clusterRight).toBe(shut)
-      expect(await rightEdge(page.getByTestId('header-settings'))).toBeGreaterThan(width - CORNER)
 
       await visible(page).getByTestId('m4-row-Zelt').click()
       await expect(page.getByTestId('m5-sheet')).toBeVisible()
@@ -512,7 +511,6 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
       // first one again.
       expect(open).toBeLessThan(shut)
       await expect.poll(clusterRight).toBe(open)
-      expect(await rightEdge(page.getByTestId('header-settings'))).toBeGreaterThan(width - CORNER)
       await page.getByTestId('m5-close').click()
       await expect(page.getByTestId('m5-sheet')).toHaveCount(0)
     }

@@ -113,7 +113,8 @@
   longer is. M29 keeps its sheet rather than M6's composer.
 * **E2E-M29-22** `local` (FR-29.15, UX-09) — **implemented** (`planner/dayplan.spec.ts`, the browser's clock set): on
   a day holding every kind, in German, the time column reads *10:00* (an idea), *Mittag* and *Abend* (untimed meals),
-  *ganztags* (an excursion) and nothing for a task due that day without a time, an untimed entry and the arrival; the
+  *ganztags* (an excursion) and **no time column** for a task due that day without a time, an untimed entry and the
+  arrival, whose words start where a timed line's time does; the
   cooked meal's ring is named *„0 von 2 Zutaten"* and the excursion's *„0 von 1 gepackt"*; the task carries a checkbox
   named *„„Briefkasten leeren" abhaken"*; the idea, the entry and the eaten-out meal have their line's button and
   nothing else. The checkbox strikes the task through, and a tap on the meal's ring opens the meal's sheet. The words
@@ -125,7 +126,7 @@
   planner's write `planner/__tests__/sync.spec.ts`.
 * **E2E-M29-24** `local` (FR-7.18, FR-29.15) — **implemented** (`planner/dayplan.spec.ts`): of two tasks due on the
   first day, the one given a reminder time on M25's sheet stands first on the plan with *14:00* in its time column, the
-  other after it with an empty one. The line's time is `kernel/dayPlanSource.ts`'s, the order
+  other after it with no time column. The line's time is `kernel/dayPlanSource.ts`'s, the order
   `planner/domain/dayPlan.ts`'s.
 * **E2E-M29-25** `local` (FR-29.21, FR-29.15) — **implemented** (`planner/entryPreparation.spec.ts`): a step written
   in an entry's edit sheet with *Am Vortag* says under its lead *„Fällig …"* for the entry's day less one; the entry's

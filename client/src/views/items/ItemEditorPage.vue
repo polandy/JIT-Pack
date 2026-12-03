@@ -364,7 +364,7 @@ setHeaderTitle(() => (isCreating.value ? t('items.new') : (item.value?.name ?? t
           <SaveIndicator :pending="orchestrator.capturePending.value" />
         </div>
 
-        <IonList>
+        <IonList class="jp-form">
           <IonItem>
             <!-- G-15/FR-28.1: the mark sits left of the name field, and never
                  blocks — creating works with it untouched, which is what keeps
@@ -421,7 +421,7 @@ setHeaderTitle(() => (isCreating.value ? t('items.new') : (item.value?.name ?? t
 
         <!-- FR-1.9: optional, and not folded away — it is the point of the
              field that it is decided here rather than on every trip. -->
-        <IonList v-if="canAssign">
+        <IonList class="jp-form" v-if="canAssign">
           <IonItem>
             <IonSelect
               interface="popover"
@@ -454,7 +454,7 @@ setHeaderTitle(() => (isCreating.value ? t('items.new') : (item.value?.name ?? t
           <IonIcon slot="end" :icon="chevronDownOutline" />
         </IonButton>
 
-        <IonList v-if="!isCreating || showMore">
+        <IonList class="jp-form" v-if="!isCreating || showMore">
           <IonItem>
             <IonLabel position="stacked">{{ t('items.editor.weight') }}</IonLabel>
             <IonInput
@@ -585,7 +585,7 @@ setHeaderTitle(() => (isCreating.value ? t('items.new') : (item.value?.name ?? t
               data-testid="m10-section-comments"
             />
             <p class="jp-section-hint">{{ t('items.editor.tripCommentsHint') }}</p>
-            <IonList>
+            <IonList class="jp-form">
               <IonItem
                 v-for="entry in itemComments"
                 :key="entry.commentId"

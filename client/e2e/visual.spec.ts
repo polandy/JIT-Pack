@@ -8,6 +8,7 @@ import {
   visiblePage,
   useReducedMotion,
   tripAction,
+  openLocalSyncDetail,
 } from './fixtures'
 import { fillIonic } from './helpers/ionic'
 import { setClock, writesLanded } from './helpers/page'
@@ -405,8 +406,7 @@ test('E2E-G2-08, E2E-VIS-08: visual: G-2 sync detail sheet @local @visual', asyn
   await page.goto(PATH.trips)
   await expect(visiblePage(page)).toBeVisible()
 
-  await page.getByTestId('sync-indicator').click()
-  await expect(page.getByTestId('sync-detail-sheet')).toBeVisible()
+  await openLocalSyncDetail(page)
   // The storage block resolves asynchronously; baselining before it lands
   // would bake in whichever of its two states won the race.
   await expect(page.getByTestId('sync-detail-storage')).toBeVisible()

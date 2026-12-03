@@ -4,7 +4,7 @@
   hand (Addendum §3.29, ADR-078). Reasoning and the navigation variants, B chosen: `dev-docs/planner-concept.md`,
   `UI_Concept_PlannerNav_variants.html` at `6b148419` (`build-planner-nav-variants.mjs` at `6b148419`). The screen is
   the planner module's (`client/src/planner/`, FR-29.9).
-* **Where it lives:** the first pill of the G-9 switcher, before *Packliste*, glyph `bulbOutline` (`/trips/:id/ideas`,
+* **Where it lives:** the first tile of the G-9 switcher, before *Packliste*, glyph `bulbOutline` (`/trips/:id/ideas`,
   `meta.tripView: 'ideas'`). Its badge counts the ideas in *Ideen* — nobody has decided on them yet — grey. Back is M4.
 * **The board:** four segments, each with its count — *Ideen · Shortlist · Gemacht · Verworfen* (`m28-segment-<state>`,
   the count `m28-count-<state>`), *Ideen* first. Under them a chip row (`m28-chips`), drawn only where the segment

@@ -23,7 +23,7 @@ import { FOR_WHOM_M5, assignTraveler, row } from '../helpers/m4'
 import { bootPage, packItem, quickAddItem, uniq, watchSubscribed } from '../serverMode'
 import { PATH } from '../routes'
 import { API } from '../../src/api/routes'
-import { openTripView } from '../helpers/trips'
+import { openLocalSyncDetail, openTripView } from '../helpers/trips'
 import { openListComposer } from '../helpers/composer'
 
 // Both sync endpoints, whichever partition: the path leads with its scope
@@ -776,7 +776,7 @@ test.describe('Single-User backend sync @single', () => {
 
     const indicator = page.getByTestId('sync-indicator')
     const search = page.getByTestId('m4-search')
-    const settings = page.getByTestId('header-settings')
+    const settings = page.getByTestId('header-overflow')
     await expect(indicator).toHaveAttribute('data-state', 'synced')
     await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
     const before = {
@@ -1653,9 +1653,7 @@ test.describe('Single-User backend sync @single', () => {
     await expect(localPage.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
 
     // The G-2 detail is the only door to a backup — the one the user has.
-    await localPage.getByTestId('sync-indicator').click()
-    const sheet = localPage.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(localPage)
     const downloadPromise = localPage.waitForEvent('download')
     await sheet.getByTestId('sync-detail-backup').click()
     const backup = await readFile(await (await downloadPromise).path(), 'utf8')

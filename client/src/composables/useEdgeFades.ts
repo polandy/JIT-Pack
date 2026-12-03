@@ -1,12 +1,12 @@
 /**
- * The one rule for a row that scrolls sideways (G-13, ADR-051):
+ * The one rule for a row that scrolls sideways (G-13):
  * it fades out on each side that has more, a swipe comes to rest on a whole
  * item, and the item you stand on is scrolled to the row's centre. A chip or
  * pill cut at a hard edge reads as a layout bug, not as "there is more".
  *
  * The look is `edgeFades.css` (`jp-edge-fades` plus the two `more-*`
- * classes this reads out); the trip switcher, `ChipRow`'s scrolling mode and
- * the for-whom line all draw it from there, so no screen draws its own.
+ * classes this reads out); `ChipRow`'s scrolling mode and the for-whom line
+ * draw it from there, so no screen draws its own.
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref, type WatchSource } from 'vue'
 

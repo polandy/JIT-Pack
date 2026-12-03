@@ -13,9 +13,14 @@ These patterns apply to every screen and are specified once.
   the transaction closed would be a promise made before it was kept, which a reload in that window turns into apparent
   data loss; tapping it opens the storage & backup detail (FR-19.6: persistence status per NFR-4.11, last portable
   export, one-tap export, and the full copy of FR-19.10, each named for what it holds) instead of the conflict log —
-  conflicts cannot occur in Local Mode. A write that *fails* shows **not saved** (FR-19.11: warning glyph, danger
-  colour), never *offline* — Local Mode has no connection to lose. It outranks every other state and **stays for the
-  session**: a later write that lands does not bring the refused one back, so clearing the state would claim a change
+  conflicts cannot occur in Local Mode. **Its quiet states draw no glyph (ADR-111):** while all it would say is *on
+  this device* — or that a write is open, which in Local Mode lasts a moment and would pop the glyph in and push the
+  bar's controls aside — the bar shows nothing, and M2 says it once in words instead: the chip *„Nur auf diesem Gerät"*
+  under its head, which opens the same storage & backup sheet. The glyph appears for *not saved* and for a waiting
+  update; it stays in the markup, hidden, so its state remains readable. A write that *fails* shows **not saved**
+  (FR-19.11: warning glyph, danger colour), never *offline* — Local Mode has no connection to lose. It outranks every
+  other state and **stays for the session**: a later write that lands does not bring the refused one back, so clearing
+  the state would claim a change
   was kept that was not. The sheet's explanation is guidance — back up now, free storage, reload. A second tab of the
   same Local Mode device shows *open in another tab* in place of the frame until the first closes (FR-19.12).
   **Durable queue (B2/NFR-4.1):** the queued-changes count is a
@@ -194,9 +199,9 @@ These patterns apply to every screen and are specified once.
 * **G-8 (Single-User Mode):** Single-User Mode (Addendum FR-17.1) shows no banner — it is visually indistinguishable
   from normal operation except for the absence of sharing, delegation, and notification UI, hidden per screen as noted
   in M2, M3, M5, and M17 below. **Local Mode (Addendum FR-19.3)** hides the same collaboration UI the same way and
-  likewise shows no banner; its only visible marker is the G-2 *local* glyph. A screen only a server can fill is not
-  entered by a typed URL either: its route answers in Local Mode with its back target (`router/serverOnly.ts`, M30 —
-  UX-21), so no screen explains itself with a server the device does not have.
+  likewise shows no banner; its only visible marker is M2's *„Nur auf diesem Gerät"* chip (G-2, ADR-111). A screen only
+  a server can fill is not entered by a typed URL either: its route answers in Local Mode with its back target
+  (`router/serverOnly.ts`, M30 — UX-21), so no screen explains itself with a server the device does not have.
 * **An anchor switch is a root navigation, not a push (ADR-012).** The four anchors — in the bottom bar below the
   breakpoint and in the rail above it — are siblings with no back edge between them, so a switch *replaces* the outlet's
   page instead of stacking one on top. As plain pushes an interrupted switch would leave two pages live and the older
@@ -230,34 +235,30 @@ These patterns apply to every screen and are specified once.
   Sommer" as "S…" at 390 px beside M4's cluster, and an `h1` each screen writes into its own content by hand drifts from
   the others. Accepted cost: the head is a fixed band rather than part of the scroller, so it does not scroll away; the
   revisit trigger is in ADR-050.
-* **A trip's screen names the trip's other screens (FR-21.21, ADR-051).** Under the page
+* **A trip's screen names the trip's other screens (FR-21.21, ADR-111).** Under the page
   head, and inside it — so it yields with the name where a screen collapses its head (FR-21.17) — the views a trip is
-  *worked* in are a row of pills: *Ideen (n)* (§3.29), *Packliste*, *Einkaufen (n)*, *Aufgaben (n)*, *Notizen*
-  (FR-7.13), *Ausflüge (n)* (FR-31), *Tagesplan* (FR-29.15) and *Essen* (§3.33) — the last two only while the trip has
-  both dates — plus the view being looked at when it is none of them, so the row always marks where you are. **The
-  current one is marked, inert and the only one in words** (its glyph at `--jp-icon-sm` beside the word);
-  every other view is its G-12 glyph at `--jp-icon-md`, its count a badge on the glyph's corner, and its whole label
-  (*„Einkaufen (12)"*) its `aria-label` and `title` — six words and their counts do not fit a phone. **Holding a glyph
-  shows that label in a bubble** below it, which stays a moment after the release and does not navigate; a tap is one
-  tap, from any of the trip's screens. *Gepäck* and *Auswertung* are words in the bar's ⋮ instead — the frame puts them
-  there, from the same `meta.tripView` the row comes from, so the screens decide nothing in either shape and a view
-  cannot be named differently in the two. The row is laid out for the Pixel 9 Pro's 410 CSS px (ADR-051); six pills fill
-  it, and where they do not fit — a narrower phone, a longer word, a seventh pill while standing on one of the ⋮'s views
-  — **the row scrolls sideways, with the pill you stand on scrolled to its centre** (ADR-051; E2E-G12-07
-  measures both shapes), as near as the row's ends allow. **A 24 px fade marks each side that holds more pills**, and
-  a swipe rests on a whole pill (`scroll-snap-type: x proximity`), so a glyph is never cut at a hard edge — G-13's
-  sideways-row rule, which every scrolling row of chips shares. **The notes'
-  badge counts what is new for me, never the total, in the action colour** (`count-new`) where every other badge is
-  grey.
+  *worked* in are **labelled tiles in two rows**: *Ideen*, *Packliste*, *Einkaufen*, *Aufgaben*, *Notizen* (FR-7.13),
+  *Ausflüge* (FR-31), *Tagesplan* (FR-29.15) and *Essen* (§3.33) — the last two only while the trip has both dates —
+  plus the view being looked at when it is none of them, so the bar always marks where you are. Each tile is its G-12
+  glyph with its word under it; **the bar lays out ⌈n/2⌉ equal columns**, so it never wraps to a third row and never
+  scrolls: six tiles are 3 × 2, eight 4 × 2, nine 5 × 2, and every word is in sight on a 360 px phone. **The current
+  tile is marked in the action colour and inert**; a count is a badge on the tile's corner, and the whole label
+  (*„Einkaufen (12)"*) is its `aria-label`. A tap is one tap, from any of the trip's screens. *Gepäck* and *Auswertung*
+  are words in the bar's ⋮ instead — the frame puts them there, from the same `meta.tripView` the tiles come from, so
+  the screens decide nothing in either shape and a view cannot be named differently in the two. **The notes' badge
+  counts what is new for me, never the total, in the action colour** (`count-new`) where every other badge is grey.
 * **The bar's cluster is capped at three glyphs, one on a tab root (ADR-050).** A page describes its
   actions in registration order (G-12); the bar renders the first three that are not marked for the ⋮ and puts
   everything after them into the menu, ahead of the actions the page marked itself. Without a cap a screen gathers
   glyphs one at a time, because nothing says what full looks like. The right-hand group — ⋮ where anything is behind it,
   sync glyph, avatar/settings — is present on **every** screen, which is what keeps the conflict log reachable inside a
-  trip. **One exception:** the gear hides on M17 itself, where it would only reopen the screen it is on; the sync glyph
-  stays. **And because it is on every screen, M17 gives back the screen it was opened from:** a control offered
-  everywhere cannot declare one true parent, so the route records where it was entered from and `‹` returns there — the
-  gear tapped inside a trip comes back to that trip, not to the dashboard. The same holds for the two import flows (M15,
+  trip. **Two exceptions:** the gear hides on M17 itself, where it would only reopen the screen it is on; and on a
+  trip's view that has a ⋮ the gear is its last entry, *Einstellungen*, rather than a glyph beside it (ADR-111) — the
+  bar is where packing is done, and a settings glyph there is a target a thumb finds by mistake. Local Mode's quiet sync
+  glyph is not drawn (G-2). **And because it is on every screen, M17 gives back the screen it was opened from:** a
+  control offered everywhere cannot declare one true parent, so the route records where it was entered from and `‹`
+  returns there — the gear tapped inside a trip comes back to that trip, not to the dashboard. The same holds for the
+  two import flows (M15,
   M18), which are each entered from more than one screen. An entry that carries no origin — a notification deep link, a
   pasted URL — falls back to the declared parent (ADR-011, Navigation_Concept §7). There is exactly one header bar in
   the app, and exactly one page head; no screen supplies its own.
@@ -276,7 +277,7 @@ These patterns apply to every screen and are specified once.
   by `App.vue`. It is narrower than a reading column because this app has no page of prose: every screen is rows
   carrying a name at one edge and the control that acts on it at the other, and at 960 px that control would sit 855 px
   from its name on M8, 890 px on M12 and 857 px on M17. One measure rather than a per-screen choice because the trip's
-  four views are peers a tap apart (ADR-051), and a column that changed width between them would move the page under the
+  views are peers a tap apart (ADR-111), and a column that changed width between them would move the page under the
   reader. It is still inert below its own width. A flat 600 px cap would leave that margin static above its own width
   too: on an iPad mini it would run the same 600 px as a phone turned sideways, stranding the frame's native scrollbar
   in the unused gutter instead of at the screen edge. Between 600 px and the app's one other breakpoint (900 px, G-9's
@@ -368,7 +369,8 @@ These patterns apply to every screen and are specified once.
   **And a cluster has an overflow (UX-13):** a page may mark an action `overflow`, and the bar then renders it behind a
   single **⋮** that opens the action sheet the row menus already use, where each entry is a **word**. The bar decides
   nothing itself — an unmarked action is always a glyph. An action whose meaning a glyph never carries belongs there;
-  M4's *Suchen*, *Filter* and *Zuklappen* stay on the bar because they are tapped while packing.
+  M4's *Suchen* and *Filter* stay on the bar because they are tapped while packing; *Alle zuklappen* is a word in the
+  ⋮ (ADR-111), tapped once a session.
   **The cluster has a size (ADR-050):** the bar renders at most **three** glyphs from a page's list and puts the rest
   into the ⋮ in registration order, ahead of the entries the page marked itself. The page chooses which three, by
   writing them first; what it cannot do is add a fourth without noticing. **On a tab root the size is one (ADR-050,
@@ -378,14 +380,15 @@ These patterns apply to every screen and are specified once.
   into the screen (M9's sort and shown properties head its *Ansicht & Filter* sheet; its selection starts on a row's
   hold). `AppHeader` holds the root budget itself, so a root action added later becomes a word without its page
   remembering the rule. E2E-G12-02 reads the bar at 412 and 360 px. The trip's views are the switcher under the page
-  head (FR-21.21, ADR-051), except *Gepäck* and *Auswertung* (ADR-051): they are ⋮ entries, contributed by
+  head (FR-21.21, ADR-111), except *Gepäck* and *Auswertung*: they are ⋮ entries, contributed by
   the frame rather than by the page, and they **head** the sheet — where you can go first, what you do after. The page's
   own entries keep their order among themselves.
-  **A ⋮ holds its own context and nothing else (ADR-051).** *Gepäck* and *Auswertung* are packing's, so the
-  frame offers them only on packing's views (M4, M11, M12) — **M6 and M25 have no ⋮ at all**, and the packing pill is
+  **A ⋮ holds its own context and nothing else (ADR-111).** *Gepäck* and *Auswertung* are packing's, so the
+  frame offers them only on packing's views (M4, M11, M12) — **M6 and M25 have no ⋮ at all**, and the packing tile is
   the way from there. What changes the whole trip rather than the packing — *„Reise-Eigenschaften"*, *„Reise starten"*
   and *„Reise abschliessen"* — is **M2's alone** (the row's hold menu and the hero's buttons). M4's ⋮ holds packing's:
-  the two views, *„Packen abschliessen"* (FR-5.10) and *„Namen aus dem Inventar"* (FR-27.16).
+  the two views, *„Packen abschliessen"* (FR-5.10), *„Namen aus dem Inventar"* (FR-27.16), *„Alle zuklappen"* and, last,
+  *„Einstellungen"* (ADR-111).
   **An overflow entry runs after the sheet closes, never inside its handler:** while an overlay is up Ionic marks the
   router outlet `aria-hidden`, and an action that navigates from within the handler leaves that flag behind — the screen
   then renders and responds to every tap while being absent from the accessibility tree.
@@ -428,9 +431,8 @@ These patterns apply to every screen and are specified once.
     `overflow` and rendered behind the ⋮ **as a word**. A bubble would be a second, weaker answer — and a *third*
     meaning for a gesture the app already spends twice (FR-5.5's row menu, G-6's stepper holds), where colliding
     meanings are a defect. **Revisit trigger:** a bar glyph that turns out to be unlearnable moves behind the ⋮; if one
-    ever cannot, the bubble is back on the table. **It has fired once (ADR-051):** the trip switcher's
-    glyphs are destinations that are not in the ⋮, so a held glyph there shows its name (E2E-G12-08). The rule stands
-    everywhere else; a switcher pill carries no other hold for the gesture to collide with. Note also that the *four
+    ever cannot, the bubble is back on the table. It fired once, for the trip switcher's glyphs, and was retired when
+    the switcher's tiles took their words (ADR-111). Note also that the *four
     navigation anchors* are not subject to the naming rule at all: both the rail and the tab bar render a visible label.
   * **What stays out of the cluster:** identity and progress. Identity is the **page head** (ADR-050); the screen's own
     header line carries the figures. Neither belongs in the action cluster. The line stays **unfiltered**, so real
@@ -443,7 +445,7 @@ These patterns apply to every screen and are specified once.
     away.
   * **Budget.** The cluster holds at most **three glyphs** (ADR-050, `MAX_BAR_ACTIONS` in `AppHeader.vue`), and **one**
     on a tab root (`MAX_ROOT_BAR_ACTIONS`); a screen needing more has the surplus rendered behind the ⋮ as
-    words rather than widening the cluster. M4 fills the three with search, filter and fold-all.
+    words rather than widening the cluster. M4 shows two, search and filter.
 * **G-13 (Typography):** The app has two faces, and which one a piece of text takes is decided by its **role**, never by
   the screen it happens to be on (Addendum FR-21.5). This is the counterpart to G-11: G-11 says where colour comes from,
   G-13 says where type does. Without it the client declares **no `font-family` at all** and renders in whatever Ionic's
@@ -494,7 +496,7 @@ These patterns apply to every screen and are specified once.
     at all, so a face fetched at boot is a face that is sometimes absent.
   * **A word on a chip, pill or toggle is never cut (UX-08).** No ellipsis and no hard edge on the reference device or
     at 360 px: a row of chips **wraps** (`ChipRow`, the default), or, where a run is too long to wrap — a trip's days,
-    the trip switcher's pills, a long roster on the for-whom line — it is **a sideways row**, and every sideways row
+    a long roster on the for-whom line — it is **a sideways row**, and every sideways row
     follows one rule from one place (`useEdgeFades` and `edgeFades.css`): a 24 px fade on each side that holds more, a
     swipe resting on a whole item (`scroll-snap-type: x proximity`), and the chosen item scrolled to the row's centre
     when the row is laid out and whenever the choice changes (`ChipRow scroll`). A screen does not draw its own edge. A

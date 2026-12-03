@@ -1,6 +1,6 @@
 # ADR-051: The trip's views are a switcher in the page — vs. entries behind the bar's ⋮
 
-**Status:** Accepted
+**Status:** Superseded by ADR-111
 **Related:** ADR-050 (the page names itself, the bar's three-glyph budget), ADR-011 (one header bar, the back-target
 contract), ADR-046 (one live page per route), ADR-077 (excursions), ADR-078 (the planner), ADR-092 (the meal plan),
 UI-Spec G-9, G-12, G-13, M2, M4, M6, M11, M12, M25, M26, PRD §3.25, §3.29, FR-7.13, FR-9.3, FR-21.17, FR-21.18,

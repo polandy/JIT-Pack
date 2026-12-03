@@ -119,6 +119,7 @@ export const tripsDe: Record<keyof typeof tripsEn, string> = {
   'trips.appliedTasks': '„{group}“: {item} — Vorbereitung geändert',
   'trips.appliedChanged': '„{group}“: {item} geändert',
   // M2 Reiseliste (FR-2.x, FR-13.1).
+  'trips.localOnly': 'Nur auf diesem Gerät',
   'trips.title': 'Reisen',
   'trips.filterActive': 'Aktiv',
   'trips.filterPlanned': 'Geplant',

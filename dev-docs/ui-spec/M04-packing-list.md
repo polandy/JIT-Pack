@@ -42,10 +42,11 @@
     moving too.
   * **Actions live in the app bar (G-12), not in the header:** search (collapsed behind its icon; opened, its field
     takes the progress card's place in the sticky line and holds it while the head yields — UX-18), filter (badge =
-    active facet count), fold-all — the three glyphs the bar's budget allows, and the three tapped while packing. The
-    trip's *other views* are the **G-9 switcher under the page head** (FR-21.21, ADR-051): *Einkaufen* stands in the
-    switcher and carries its open count — things to buy, the same arithmetic M6's segments use — while *Gepäck* and
-    *Auswertung* head the ⋮ (ADR-051), ahead of packing's own entries (G-12).
+    active facet count) — the two tapped while packing. *Alle zuklappen* and *Einstellungen* are words at the foot of
+    the ⋮ (ADR-111): one is tapped once a session, the other belongs to no trip. The trip's *other views* are the
+    **G-9 switcher under the page head** (FR-21.21, ADR-111): *Einkaufen* is a tile carrying its open count — things to
+    buy, the same arithmetic M6's segments use — while *Gepäck* and *Auswertung* head the ⋮, ahead of packing's own
+    entries (G-12).
   * **One door to the quick-add** (FR-21.24): the ＋ FAB, and nothing else. A collapsed composer pill above the list
     would say the same thing as the FAB hovering over it — the FAB is what stays, because it is reachable from anywhere
     in a list and the pill only from the top of one. M8's editor makes the same choice, and M6 and M25 make it for
@@ -458,7 +459,7 @@
   naming the FR-20.2 companions it took along, with one undo for the whole cascade; a revealed skipped row carries
   *"Bewusst weggelassen"* — or its reason where a cascade put it there — in the line a packed row uses for its FR-25.17
   stamp. tap row → M5; long-press checkbox → complete item. M4's bar holds no lifecycle step: M6 is the switcher's
-  *Einkaufen* pill (G-9), and archiving is M2's *Reise abschliessen* (G-12), which opens M4's closing pass (FR-9.3)
+  *Einkaufen* tile (G-9), and archiving is M2's *Reise abschliessen* (G-12), which opens M4's closing pass (FR-9.3)
   and continues into M14. **Companions (Addendum 3.20):** skipping an item cascades to co-skip its dependent companion
   items, which are revealed with the other done rows carrying their reason (e.g., "weggelassen: „Drohne“ ist nicht
   dabei", FR-20.2); a quick-add that matches a master item pulls its missing required companions in automatically

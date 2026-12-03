@@ -3,7 +3,7 @@
 * **Purpose:** every task of one trip, in the two phases a trip has. *„Eine Salbe in der Apotheke holen"* is for
   before it; *„am Bahnhof die Zugverbindung abklären"* can only happen during it. The screen exists because the tasks
   outgrew the packing list: they are returned to across a whole trip, and half of them have nothing to do with packing.
-* **Where it lives:** the third pill of the trip's view switcher (G-11/FR-21.21), after *Packliste* and *Einkauf*,
+* **Where it lives:** the fourth tile of the trip's view switcher (G-11/FR-21.21), after *Packliste* and *Einkauf*,
   at `/trips/{id}/tasks`. The page head names it *Aufgaben* with the trip's name as its meta (G-9).
 * **One list in the data, two windows on it (ADR-071).** This screen shows **all** of a trip's tasks — both a
   preparation declared on a packing row (FR-7.3) and a chore of the trip itself (FR-7.4), which FR-7.6 already made one
@@ -168,7 +168,7 @@
 * **Modes:** all three. Local and Single-User lose the seat, the chip and the *who* of each stamp (G-8) and keep
   everything else — the phases, the move and the moments are client-side rules. **Before the trip partition has
   arrived** the screen shows nothing rather than an empty list (ADR-033).
-* **Navigation:** the pill row reaches it from M4 and M6 and back; M4's task section also carries *„Alle Aufgaben"* as
-  the way out of its window. M25 has no ⋮: *Gepäck* and *Auswertung* are packing's (G-12).
-* ~~**The notes segment (FR-7.9)**~~ — the notes are threads in a view of their own, **M26**, the fourth pill
+* **Navigation:** the view bar's tiles reach it from M4 and M6 and back; M4's task section also carries *„Alle
+  Aufgaben"* as the way out of its window. M25 has no ⋮: *Gepäck* and *Auswertung* are packing's (G-12).
+* ~~**The notes segment (FR-7.9)**~~ — the notes are threads in a view of their own, **M26**, a tile of its own
   (FR-7.13); M25 is one list, with no segment. ~~E2E-M25-10/11~~ moved to E2E-M26-01/03.

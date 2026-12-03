@@ -6,6 +6,7 @@ import {
   expect,
   createTripViaWizard,
   openQuickAdd,
+  openLocalSyncDetail,
 } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -208,7 +209,7 @@ test('E2E-G14-04: two sheets present the same way out @local @g14', async ({ pag
   await page.setViewportSize(MOBILE)
 
   await page.goto(PATH.trips)
-  await page.getByTestId('sync-indicator').click()
+  await openLocalSyncDetail(page)
   const fromSync = await closeControl(page, 'sync-detail-close')
   await page.getByTestId('sync-detail-close').click()
 
@@ -238,7 +239,7 @@ test('E2E-G14-07: two sheets set their body in by the same inset @local @g14', a
   await page.setViewportSize(MOBILE)
 
   await page.goto(PATH.trips)
-  await page.getByTestId('sync-indicator').click()
+  await openLocalSyncDetail(page)
   const fromSync = await bodyInset(page, 'sync-detail-close')
   await page.getByTestId('sync-detail-close').click()
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The trip's views under the page's name (FR-21.21, ADR-051).
+ * The trip's views under the page's name (FR-21.21, ADR-111).
  *
  * Three things live here that no screen test can see: which views the row
  * offers, in order; the one you are standing on is the one marked; and the
@@ -13,10 +13,9 @@
  * real wiring and not through a number the spec made up.
  */
 import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 
 import TripViewNav from '../TripViewNav.vue'
-import { LONG_PRESS_MS } from '@/composables/shared/useLongPress'
 import { useTripStore } from '@/stores/tripStore'
 import { installHarness } from '@/__tests__/harness'
 import { createPackingShoppingSource } from '@/kernel/packingShoppingSource'
@@ -155,7 +154,7 @@ describe('TripViewNav', () => {
   })
 
   /*
-   * ADR-051: the luggage and the analytics left the row, but the
+   * ADR-111: the luggage and the analytics left the row, but the
    * row still has to say where you are — so the view being looked at stands
    * in it while you are there, and leaves again when you go.
    */
@@ -249,72 +248,30 @@ describe('TripViewNav', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  /*
-   * ADR-051: the word stays where you stand, every other view is
-   * its glyph — and a glyph's number is a badge, since there is no word left
-   * to put it in.
-   */
-  it('words the view you stand on, and gives the others a glyph and a badge', () => {
+  // ADR-111: every view says its word, and its number is a badge beside it.
+  it('words every view, and badges the ones with a number', () => {
     seed()
     const wrapper = mountNav('packing')
     expect(wrapper.get('[data-testid="trip-view-packing"]').text()).toBe('Packing list')
-    expect(wrapper.get('[data-testid="trip-view-shopping"]').text()).toBe('1')
+    expect(wrapper.get('[data-testid="trip-view-tasks"]').text()).toBe('Tasks')
+    expect(wrapper.get('[data-testid="trip-view-shopping"]').text()).toBe('Shopping1')
     expect(wrapper.get('[data-testid="trip-view-shopping-count"]').text()).toBe('1')
-    expect(wrapper.get('[data-testid="trip-view-tasks"]').text()).toBe('')
-    // A hovering pointer is told the same name a screen reader is (G-12).
-    expect(wrapper.get('[data-testid="trip-view-shopping"]').attributes('title')).toBe(
-      'Shopping (1)',
-    )
   })
 
-  describe('the name on a held press', () => {
-    beforeEach(() => vi.useFakeTimers())
-    afterEach(() => vi.useRealTimers())
+  it('sets the columns on the row from the views it shows', () => {
+    seed()
+    const nav = mountNav('packing').get('[data-testid="trip-views"]')
+    expect(nav.attributes('style')).toContain('--trip-view-columns: 3')
+  })
 
-    const bubble = () => document.body.querySelector('[data-testid="trip-view-bubble"]')
-
-    it('shows the name after a hold, and the release does not navigate', async () => {
-      seed()
-      const wrapper = mountNav('packing')
-      const pill = wrapper.get('[data-testid="trip-view-shopping"]')
-
-      await pill.trigger('pointerdown')
-      // Not before the hold has lasted: a tap is a tap.
-      vi.advanceTimersByTime(LONG_PRESS_MS - 1)
-      await wrapper.vm.$nextTick()
-      expect(bubble()).toBeNull()
-      vi.advanceTimersByTime(1)
-      await wrapper.vm.$nextTick()
-      expect(bubble()?.textContent?.trim()).toBe('Shopping (1)')
-
-      await pill.trigger('pointerup')
-      await pill.trigger('click')
-      expect(push).not.toHaveBeenCalled()
-      wrapper.unmount()
-      expect(bubble()).toBeNull()
-    })
-
-    it('navigates on a plain tap, with no bubble in between', async () => {
-      seed()
-      const wrapper = mountNav('packing')
-      const pill = wrapper.get('[data-testid="trip-view-tasks"]')
-      await pill.trigger('pointerdown')
-      await pill.trigger('pointerup')
-      vi.advanceTimersByTime(LONG_PRESS_MS)
-      await pill.trigger('click')
-      expect(bubble()).toBeNull()
-      expect(push).toHaveBeenCalledWith(`/trips/${TRIP}/tasks`)
-      wrapper.unmount()
-    })
-
-    it('offers no bubble on the view you stand on, which already says its word', async () => {
-      seed()
-      const wrapper = mountNav('packing')
-      await wrapper.get('[data-testid="trip-view-packing"]').trigger('pointerdown')
-      vi.advanceTimersByTime(LONG_PRESS_MS)
-      await wrapper.vm.$nextTick()
-      expect(bubble()).toBeNull()
-      wrapper.unmount()
-    })
+  it('names no view in a bubble and no view in a title: the word is on the tile', async () => {
+    seed()
+    const wrapper = mountNav('packing')
+    const tile = wrapper.get('[data-testid="trip-view-shopping"]')
+    expect(tile.attributes('title')).toBeUndefined()
+    await tile.trigger('pointerdown')
+    await tile.trigger('click')
+    expect(document.body.querySelector('[data-testid="trip-view-bubble"]')).toBeNull()
+    expect(push).toHaveBeenCalledWith(`/trips/${TRIP}/shopping`)
   })
 })

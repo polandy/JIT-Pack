@@ -7,7 +7,7 @@ trip reads the same threads, and each person marks a thread as read for themselv
 
 ## Writing one
 
-Open the trip and tap the **Notizen** icon (two speech bubbles) in the row under the
+Open the trip and tap the **Notizen** tile (two speech bubbles) under the
 trip's name. Tap the round **+** button at the bottom right: a sheet opens with an
 optional **Titel** and the text. Tap **Teilen**.
 

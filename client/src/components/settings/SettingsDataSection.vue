@@ -222,7 +222,7 @@ async function exportTripCSV() {
       <span>{{ backupReminderText }}</span>
     </div>
     <IonNote>{{ t('settings.localBackupNote') }}</IonNote>
-    <IonList>
+    <IonList class="jp-form">
       <IonItem>
         <IonSelect
           :label="t('settings.tripYaml')"
@@ -300,7 +300,7 @@ async function exportTripCSV() {
     />
   </template>
   <template v-else>
-    <IonList>
+    <IonList class="jp-form">
       <IonItem button :detail="false" data-testid="settings-full-export" @click="exportFull">
         <IonIcon slot="start" :icon="downloadOutline" />
         <IonLabel>

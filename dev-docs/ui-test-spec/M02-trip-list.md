@@ -56,9 +56,10 @@
   export and the menu are the clauses that carry the lift: a card without the row's actions is the cost FR-21.13
   deferred the card over.
 * **E2E-M2-35** `local` (FR-21.15, UX-06): on its third of fifteen days the hero states the phase word and the day
-  counter **as M1 renders them** — read off M1's hero in the same run, not off a constant both could drift from — and
-  carries no button at all (the card is on screen first, so the absence is about the card); its ⋮ opens the rows' menu
-  with *Trip properties*, *Export trip*, *Finish trip* and *Delete trip* as words, without opening the trip.
+  counter **as M1 renders them**, the name as wide as the card's date line and the counter under it — read off M1's hero
+  in the same run, not off a constant both could drift from — and carries no button at all (the card is on screen first,
+  so the absence is about the card); its ⋮ opens the rows' menu with *Trip properties*, *Export trip*, *Finish trip* and
+  *Delete trip* as words, without opening the trip.
 * **E2E-M2-35b** `local` (UX-06), Chromium only: the ⋮ is there with a mouse, and gone once CDP switches touch on —
   the hold (a `contextmenu`) still opens the menu. Touch emulation is the one way to turn `(hover: hover) and
   (pointer: fine)` over inside a running page, and WebKit has no CDP.

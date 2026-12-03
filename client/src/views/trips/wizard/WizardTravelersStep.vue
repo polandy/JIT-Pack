@@ -46,7 +46,7 @@ const {
 <template>
   <section data-testid="wizard-step-2">
     <SectionHead :title="t('wizard.sectionTravelers')" />
-    <IonList v-if="travelers.length > 0">
+    <IonList class="jp-form" v-if="travelers.length > 0">
       <IonItem v-for="(traveler, index) in travelers" :key="index">
         <IonIcon slot="start" :icon="traveler.member ? peopleOutline : personOutline" />
         <IonInput
@@ -119,7 +119,7 @@ const {
     <!-- Sharing & roles (FR-4.5/4.7) — OIDC sessions only (G-8) -->
     <template v-if="collaborative">
       <SectionHead :title="t('wizard.sectionShare')" />
-      <IonList v-if="shares.length > 0">
+      <IonList class="jp-form" v-if="shares.length > 0">
         <IonItem
           v-for="(share, index) in shares"
           :key="share.userId"

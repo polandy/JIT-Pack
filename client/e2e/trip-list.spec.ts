@@ -530,6 +530,12 @@ test.describe('M2 hero @local @m2', () => {
     await page.goto(PATH.dashboard)
     const m1Head = visiblePage(page).getByTestId(`dashboard-trip-${ROAD_TRIP}`)
     await expect(m1Head.getByTestId('hero-counter')).toContainText('Day 3 of 15')
+    // FR-7.10: the name has the card's full width and the day counter stands under it, not beside it.
+    const nameBox = (await m1Head.getByTestId('hero-name').boundingBox())!
+    const counterBox = (await m1Head.getByTestId('hero-counter').boundingBox())!
+    const whenBox = (await m1Head.getByTestId('hero-when').boundingBox())!
+    expect(nameBox.width).toBeGreaterThan(whenBox.width - 1)
+    expect(counterBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height - 1)
     const m1Phase = (await m1Head.getByTestId('hero-phase').textContent()) ?? ''
     const m1Counter = (await m1Head.getByTestId('hero-counter').textContent()) ?? ''
 
