@@ -54,6 +54,7 @@ jobs:
   # one with the workflow_dispatch condition.
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       app_untouched: ${{ steps.check.outputs.app_untouched }}
       module: ${{ steps.check.outputs.module }}
@@ -95,6 +96,7 @@ jobs:
 
   go:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -123,6 +125,7 @@ jobs:
 
   go-lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -139,6 +142,7 @@ jobs:
   # length is `go`'s. `visual` waits on this job alone, not on the suite.
   client-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: client
@@ -224,6 +228,7 @@ jobs:
   client-test:
     name: client-test (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       # Both halves report, so a failure in one is not hidden by the other
       # being cancelled.
@@ -245,6 +250,7 @@ jobs:
     needs: [client-build, client-test]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
@@ -276,6 +282,7 @@ jobs:
     needs: [changes, client-build]
     if: needs.changes.outputs.app_untouched != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/client-setup
@@ -326,6 +333,7 @@ jobs:
     needs: [changes]
     if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.app_untouched != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       # Every shard reports, so a failure in one is not hidden by the
       # others being cancelled.
@@ -378,6 +386,7 @@ jobs:
     needs: [changes]
     if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.app_untouched != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -414,6 +423,7 @@ jobs:
     needs: [changes]
     if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.app_untouched != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -448,6 +458,7 @@ jobs:
   # locally, with `make fmt` as its fix.
   format:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -475,6 +486,7 @@ jobs:
   # serves the client from the same origin.
   docker-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       # Federates to AWS without a stored secret (ADR-102): the OIDC token
@@ -503,7 +515,15 @@ jobs:
         run: |
           aws ecr-public get-login-password --region us-east-1 \
             | docker login --username AWS --password-stdin public.ecr.aws
-      - run: docker build -t jitpack-ci .
+      # Layer cache written by main only, so PR runs read it without evicting the npm and Go caches.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          tags: jitpack-ci
+          load: true
+          cache-from: type=gha,scope=docker-build
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=docker-build,mode=max' || '' }}
       # A built image is not a served app: since ADR-043 the same container
       # answers the API and the client, and the one mistake that ships that
       # silently is a bundle that never reached /srv/web — the API stays green
@@ -533,6 +553,7 @@ jobs:
       && github.event_name == 'pull_request'
       && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: write
