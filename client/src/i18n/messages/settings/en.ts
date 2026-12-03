@@ -75,13 +75,22 @@ export const settingsEn = {
   'settings.backupStale':
     'Last backup was {n} day ago. Download a fresh copy (every {every} days is a good habit). | Last backup was {n} days ago. Download a fresh copy (every {every} days is a good habit).',
   'settings.localBackupNote':
-    'Backup in Local Mode is the portable YAML export — there is no server copy of your data. Files re-import via the trip/template import.',
+    'There is no server copy in Local Mode. The YAML export carries trips and templates and re-imports here or on a server; the full copy carries everything and restores only onto a Local Mode device.',
   'settings.tripYaml': 'Trip (YAML)',
   'settings.templateYaml': 'Template (YAML)',
   'settings.tripCsv': 'Trip packing list (CSV)',
   'settings.fullExport': 'Full export (JSON)',
   'settings.fullExportHint': 'Everything you can see, as a versioned backup file',
   'settings.storageDetails': 'Storage details',
+  'settings.restoreCopy': 'Restore a full copy',
+  'settings.restoreCopyHint': 'Replaces everything on this device with a full copy you saved.',
+  'settings.restoreCopyConfirm':
+    'The copy holds {rows} entries and {files} photos or tracks. Everything on this device now is replaced by it.',
+  'settings.restoreCopyAction': 'Replace and reload',
+  'settings.restoreCopyFailed':
+    'The copy could not be written to this device. Nothing was replaced.',
+  'settings.restoreCopyRefused':
+    'This file is not a full copy of a JIT-Pack device. A YAML backup goes back in under Import.',
   'settings.storageDetailsHint': 'On-device usage',
   'settings.move.title': 'Move to a server',
   'settings.move.intro': 'Your data stays on this device until step 3 is done.',

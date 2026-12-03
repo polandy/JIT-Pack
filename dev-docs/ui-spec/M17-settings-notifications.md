@@ -28,6 +28,11 @@ errors no screen caught on this device (*„1 neuer Fehler auf diesem Gerät"*, 
 *„Diagnose kopieren"* puts the version, the mode, the browser and those errors, newest first, on the clipboard,
 confirmed by a toast. The errors stay on the device; copying them is how they reach whoever helps.
 
+**The full copy (FR-19.10).** The Local Mode data section carries *„Vollkopie sichern"* — the same file as
+the G-2 sheet's — and *„Vollkopie zurückspielen"*, which picks a file, refuses one that is not a full copy
+with a pointer to Import, and otherwise confirms with the copy's entry and file counts and that everything on the device
+is replaced, then replaces and reloads. Absent in every other mode (G-8).
+
 **Leaving Local Mode (FR-19.8, ADR-045).** A card *„Auf einen Server umziehen"* at the end of the
 **Local Mode** data section, absent in every other mode (G-8). It carries three numbered steps and states, above them,
 the one sentence that matters: the data stays on this device until step 3 has been done. **Step 1 — *„Sicherung

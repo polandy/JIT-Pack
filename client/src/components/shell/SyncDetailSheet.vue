@@ -10,8 +10,8 @@
  * Two halves, decided by the run mode rather than by the glyph:
  *  * **Server Mode** explains the connection and the queue and leads to the
  *    conflict log (NFR-4.2a), which lives inside a trip.
- *  * **Local Mode** explains that no server exists and leads to a backup —
- *    the portable YAML export is the only copy there is (NFR-4.11). It never
+ *  * **Local Mode** explains that no server exists and leads to the two
+ *    backups — the portable YAML and the full copy (A4, NFR-4.11). It never
  *    offers the conflict log: a single writer produces no conflicts, so the
  *    entry would describe a mode the user is not in.
  *
@@ -133,6 +133,8 @@ const emit = defineEmits<{
   conflicts: []
   masterConflicts: []
   backup: []
+  /** A4: download everything the device holds as one file. */
+  fullCopy: []
   /** FR-19.7: apply the waiting version now. */
   applyUpdate: []
   /** FR-4.9: go to the trip somebody else is packing. */
@@ -402,6 +404,11 @@ const backupAge = computed(() => {
             <span>{{ t('sync.detail.backupNow') }}</span>
           </button>
           <p class="note">{{ t('sync.detail.backupHint') }}</p>
+          <button class="action" data-testid="sync-detail-full-copy" @click="emit('fullCopy')">
+            <IonIcon :icon="downloadOutline" />
+            <span>{{ t('sync.detail.fullCopy') }}</span>
+          </button>
+          <p class="note">{{ t('sync.detail.fullCopyHint') }}</p>
         </template>
         <p v-else class="note" data-testid="sync-detail-backup-empty">
           {{ t('sync.detail.backupEmpty') }}
@@ -434,6 +441,10 @@ const backupAge = computed(() => {
 
 .glyph.offline {
   color: var(--ion-color-warning);
+}
+
+.glyph.unsaved {
+  color: var(--ion-color-danger);
 }
 
 .block {

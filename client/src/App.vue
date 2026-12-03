@@ -27,6 +27,8 @@ import MigrationBanner from '@/components/shell/MigrationBanner.vue'
 import UpdateBanner from '@/components/shell/UpdateBanner.vue'
 import UnreachableBanner from '@/components/shell/UnreachableBanner.vue'
 import TripMissing from '@/components/shell/TripMissing.vue'
+import OtherTabNotice from '@/components/shell/OtherTabNotice.vue'
+import { acquireTabLock } from '@/local/tabLock'
 import SplashScreen from '@/components/shell/SplashScreen.vue'
 import { claimGreeting } from '@/lib/splash'
 import { PANEL_HOST_ID } from '@/lib/frameSlots'
@@ -334,6 +336,9 @@ const reach =
       })
     : null
 
+/** U7: another tab holds the Local Mode store, and this one waits for it. */
+const otherTabOpen = ref(false)
+
 onMounted(async () => {
   // The cold start's redirect ran before mount; only now is the tab bar there for the toast to clear.
   noticeUnknownRoute()
@@ -350,6 +355,10 @@ onMounted(async () => {
     setRouting(DEFAULT_ROUTER_URL)
   }
 
+  // U7: a second Local Mode tab waits here, before it has read a row it could later write back over the first's.
+  if (orchestrator?.local) {
+    await acquireTabLock((waiting) => (otherTabOpen.value = waiting))
+  }
   // Sync-API P-1: the app coming back — a tab unfrozen, the network back, a
   // page restored from the back-forward cache — is when a socket is most
   // likely to be dead without having said so, and when a frozen backoff
@@ -496,7 +505,7 @@ function openMasterConflicts() {
   router.push(PATH.masterConflicts)
 }
 
-const { hasBackupContent, saveBackup: writeDeviceBackup } = useDeviceBackup()
+const { hasBackupContent, saveBackup: writeDeviceBackup, saveFullCopy } = useDeviceBackup()
 
 /** FR-19.6's one-tap backup from the G-2 sheet; the file is the composable's. */
 async function saveBackup() {
@@ -505,12 +514,19 @@ async function saveBackup() {
   // The sheet's clock advances with the write it is describing.
   detailNow.value = now
 }
+
+/** A4's full copy from the G-2 sheet; only Local Mode renders the button. */
+async function saveDeviceCopy() {
+  if (orchestrator?.local) await saveFullCopy(orchestrator.local, orchestrator.now())
+}
 </script>
 
 <template>
   <IonApp>
     <!-- M19: one-time mode selection before anything else exists -->
     <ModeSelectionPage v-if="!mode" @select="chooseMode" />
+
+    <OtherTabNotice v-else-if="otherTabOpen" />
 
     <template v-else-if="syncStatus">
       <AppHeader
@@ -609,6 +625,7 @@ async function saveBackup() {
           @conflicts="openConflicts"
           @master-conflicts="openMasterConflicts"
           @backup="saveBackup"
+          @full-copy="saveDeviceCopy"
           @apply-update="applyUpdate()"
           @open-trip="openOnlineTrip"
         />

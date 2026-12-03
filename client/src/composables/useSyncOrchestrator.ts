@@ -466,6 +466,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
       await backend.whenSent(MASTER_PARTITION)
       await backend.whenSent(tripPartition(tripId))
     },
+    onRefused: () => syncStatus.setUnsaved(),
   })
   const excursionActions = createExcursionActions(ctx, {
     groups: masterDataActions,
@@ -573,6 +574,8 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
     syncStatus,
     capturePending,
     outbox,
+    // A4: the Local Mode store whole, for the full copy and its restore; null on a server.
+    local,
     // The FR-27.4 clock, exposed so a view asking "which trips does this
     // reach?" answers with the same date the refresh itself uses — two
     // clocks would let the warning and the behaviour disagree by a day.

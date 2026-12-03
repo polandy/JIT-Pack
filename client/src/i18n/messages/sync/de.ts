@@ -6,6 +6,7 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.syncing': 'Synchronisiert…',
   'sync.offline': 'Offline',
   'sync.local': 'Auf diesem Gerät',
+  'sync.unsaved': 'Nicht gespeichert',
   'sync.offlineQueued': 'Offline ({n} in der Warteschlange)',
 
   'sync.detail.explain.synced': 'Alle Änderungen von diesem Gerät sind beim Server angekommen.',
@@ -14,6 +15,8 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
     'Der Server ist nicht erreichbar. Deine Änderungen bleiben auf diesem Gerät und gehen raus, sobald er wieder da ist.',
   'sync.detail.explain.local':
     'Local Mode: Es gibt keinen Server. Alles, was du erfasst, bleibt in diesem Browser auf diesem Gerät.',
+  'sync.detail.explain.unsaved':
+    'Dieses Gerät hat eine Änderung nicht gespeichert — sie gibt es nur in diesem Tab. Zuerst „Jetzt sichern“ — diese Datei entsteht aus dem, was du siehst —, dann Speicherplatz schaffen und neu laden.',
   'sync.detail.lastSynced': 'Zuletzt synchronisiert: {when}',
   'sync.detail.online': 'Packen gerade',
   'sync.detail.onlineNobody': 'Gerade packt sonst niemand.',
@@ -44,10 +47,20 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.backupEmpty':
     'Noch nichts zu sichern — keine Reisen und keine Vorlagen auf diesem Gerät.',
   'sync.detail.backupHint':
-    'Eine YAML-Datei mit allen Reisen und Vorlagen. Zurückspielen geht über den Import.',
+    'Reisen und Vorlagen mit Packfortschritt als YAML — zurückspielen über den Import, hier oder auf einem Server.',
+  'sync.detail.fullCopy': 'Vollkopie sichern',
+  'sync.detail.fullCopyHint':
+    'Alles auf diesem Gerät — Einkauf, Aufgaben, Notizen, Ausflüge, Ideen, Mahlzeiten, Fotos und Tracks. Zurückspielen geht nur auf einem Gerät im Local Mode und ersetzt, was dort liegt.',
   'sync.detail.backupSaved': 'Sicherung gespeichert: {file}',
+  'sync.detail.fullCopyFailed':
+    'Die Vollkopie konnte nicht vom Gerät gelesen werden. „Jetzt sichern“ speichert trotzdem, was zu sehen ist.',
   'sync.detail.updateReady':
     'Eine neue Version von JIT-Pack ist bereit. Sie übernimmt beim nächsten Öffnen der App — oder jetzt.',
+
+  // U7 — Local Mode is open in another tab of this browser.
+  'sync.otherTab.title': 'JIT-Pack ist in einem anderen Tab offen',
+  'sync.otherTab.body':
+    'Der lokale Modus hält eine Kopie in diesem Browser, und zwei Tabs würden sich gegenseitig überschreiben. Schließe den anderen Tab — dieser übernimmt dann von selbst.',
 
   // B2/NFR-4.1 — der dauerhafte Ausgangskorb.
   'sync.detail.pendingDurable':

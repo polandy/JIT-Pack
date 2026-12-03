@@ -12,10 +12,13 @@ These patterns apply to every screen and are specified once.
   while a write to IndexedDB is still open: FR-19.2 calls an applied change durable, and saying "on this device" before
   the transaction closed would be a promise made before it was kept, which a reload in that window turns into apparent
   data loss; tapping it opens the storage & backup detail (FR-19.6: persistence status per NFR-4.11, last portable
-  export, one-tap export) instead of the conflict log — conflicts cannot occur in Local Mode. A write that *fails* shows
-  the offline state, since there is no truthful "on this device" to show; **the next write that lands clears it again**.
-  Local Mode has no connection to lose, so the state means only "the last write did not stick", and leaving it set would
-  strand the glyph on offline for the rest of the session. **Durable queue (B2/NFR-4.1):** the queued-changes count is a
+  export, one-tap export, and the full copy of FR-19.10, each named for what it holds) instead of the conflict log —
+  conflicts cannot occur in Local Mode. A write that *fails* shows **not saved** (FR-19.11: warning glyph, danger
+  colour), never *offline* — Local Mode has no connection to lose. It outranks every other state and **stays for the
+  session**: a later write that lands does not bring the refused one back, so clearing the state would claim a change
+  was kept that was not. The sheet's explanation is guidance — back up now, free storage, reload. A second tab of the
+  same Local Mode device shows *open in another tab* in place of the frame until the first closes (FR-19.12).
+  **Durable queue (B2/NFR-4.1):** the queued-changes count is a
   property of the *queue* rather than of the offline state — it stays on the glyph whenever something is unsent, because
   the outbox is durable and a queue outlives the connection state that produced it (a reload, or a trip partition still
   waiting for its trip to be opened); hiding it the moment the glyph says *synced* would claim everything had been sent

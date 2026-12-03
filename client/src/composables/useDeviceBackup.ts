@@ -12,7 +12,15 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import { saveText } from '@/lib/download'
 import { backupFilename, buildBackup } from '@/local/backup'
+import {
+  DEVICE_COPY_MEDIA_TYPE,
+  MAX_DEVICE_COPY_BYTES,
+  decodeDeviceCopy,
+  deviceCopyFilename,
+  encodeDeviceCopy,
+} from '@/local/deviceCopy'
 import { markExported } from '@/local/exportReminder'
+import type { DeviceContents, IndexedDBPersistence } from '@/local/persistence'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
 import { useTripExport } from '@/composables/useTripExport'
@@ -53,14 +61,72 @@ export function useDeviceBackup() {
     const filename = backupFilename(now)
     saveText(yaml, filename)
     markExported(now)
-    const toast = await toastController.create({
-      message: t('sync.detail.backupSaved', { file: filename }),
-      duration: BACKUP_TOAST_MS,
-      position: 'top',
-    })
-    await toast.present()
+    await announce(t('sync.detail.backupSaved', { file: filename }))
     return now
   }
 
-  return { hasBackupContent, saveBackup }
+  /** A4: writes every stored row and file; no export stamp, since FR-19.8's move needs the YAML. */
+  async function saveFullCopy(
+    persistence: IndexedDBPersistence,
+    now: number = Date.now(),
+  ): Promise<void> {
+    const filename = deviceCopyFilename(now)
+    try {
+      const contents = await persistence.dump()
+      saveText(encodeDeviceCopy(contents, now), filename, DEVICE_COPY_MEDIA_TYPE)
+    } catch (err) {
+      console.warn('full copy not saved', err)
+      await announce(t('sync.detail.fullCopyFailed'))
+      return
+    }
+    await announce(t('sync.detail.backupSaved', { file: filename }))
+  }
+
+  return { hasBackupContent, saveBackup, saveFullCopy }
+}
+
+/** What a restore asks of the screen it runs on: a yes to replacing, a notice, the reload. */
+export interface RestoreSteps {
+  confirm(contents: DeviceContents): Promise<boolean>
+  notice(message: string): Promise<void>
+  reload(): void
+}
+
+/** A4: reads the chosen file as a full copy and, on a yes, replaces the device's contents and reloads. */
+export async function restoreFullCopy(
+  file: Blob,
+  store: Pick<IndexedDBPersistence, 'replaceAll'>,
+  steps: RestoreSteps,
+): Promise<void> {
+  if (file.size > MAX_DEVICE_COPY_BYTES) {
+    await steps.notice(t('settings.restoreCopyRefused'))
+    return
+  }
+  let contents: DeviceContents
+  try {
+    contents = decodeDeviceCopy(await file.text())
+  } catch (err) {
+    // An unreadable file is as unusable as a wrong one: either way nothing is replaced.
+    console.warn('full copy refused', err)
+    await steps.notice(t('settings.restoreCopyRefused'))
+    return
+  }
+  if (!(await steps.confirm(contents))) return
+  try {
+    await store.replaceAll(contents)
+  } catch (err) {
+    console.warn('full copy not restored', err)
+    await steps.notice(t('settings.restoreCopyFailed'))
+    return
+  }
+  steps.reload()
+}
+
+async function announce(message: string): Promise<void> {
+  const toast = await toastController.create({
+    message,
+    duration: BACKUP_TOAST_MS,
+    position: 'top',
+  })
+  await toast.present()
 }

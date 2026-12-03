@@ -5,6 +5,7 @@ export const syncEn = {
   'sync.syncing': 'Syncing…',
   'sync.offline': 'Offline',
   'sync.local': 'On this device',
+  'sync.unsaved': 'Not saved',
   'sync.offlineQueued': 'Offline ({n} queued)',
 
   // G-2 detail sheet (FR-19.6): what the glyph's state means, and what to do about it.
@@ -14,6 +15,8 @@ export const syncEn = {
     'The server cannot be reached. Your changes are kept on this device and sent as soon as it is back.',
   'sync.detail.explain.local':
     'Local Mode: there is no server. Everything you enter stays in this browser, on this device.',
+  'sync.detail.explain.unsaved':
+    'This device refused to save a change, so it exists only in this tab. Use "Back up now" first — that file is built from what is on screen — then free up storage and reload.',
   'sync.detail.lastSynced': 'Last synced: {when}',
   'sync.detail.online': 'Packing right now',
   'sync.detail.onlineNobody': 'Nobody else is packing right now.',
@@ -41,10 +44,21 @@ export const syncEn = {
   'sync.detail.backupAge': 'Last backup {n} day ago | Last backup {n} days ago',
   'sync.detail.backupNow': 'Back up now',
   'sync.detail.backupEmpty': 'Nothing to back up yet — no trips and no templates on this device.',
-  'sync.detail.backupHint': 'One YAML file with every trip and template. Restore it under Import.',
+  'sync.detail.backupHint':
+    'Trips and templates with their packing progress, as YAML — restore it under Import, here or on a server.',
+  'sync.detail.fullCopy': 'Save a full copy',
+  'sync.detail.fullCopyHint':
+    'Everything on this device — shopping, tasks, notes, excursions, ideas, meals, photos and tracks. It restores only onto a device in Local Mode, replacing what that holds.',
   'sync.detail.backupSaved': 'Backup saved: {file}',
+  'sync.detail.fullCopyFailed':
+    'The full copy could not be read from this device. Back up now still saves what is on screen.',
   'sync.detail.updateReady':
     'A new version of JIT-Pack is ready. It takes over the next time you open the app — or now.',
+
+  // U7 — Local Mode is open in another tab of this browser.
+  'sync.otherTab.title': 'JIT-Pack is open in another tab',
+  'sync.otherTab.body':
+    'Local Mode keeps one copy in this browser, and two tabs would overwrite each other. Close the other tab — this one takes over by itself.',
 
   // B2/NFR-4.1 — the durable outbox.
   'sync.detail.pendingDurable':

@@ -122,6 +122,9 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-19.8 | E2E+UNIT | M17-14 (the move, end to end, read back from the server), M17-14b (the guard, both directions), M17-14c (skip is not restore); the guard's rule and the card's absence outside Local Mode are unit-owned |
 | FR-19.7 | E2E | PWA-05 (a waiting version applied now), PWA-05b (*Später* leaves the old worker in control), PWA-06 (the announcement does not move the page) |
 | FR-19.9 | E2E | M17-15, M17-16 (logging out and resetting the connection), M17-19 (another account's queued change is parked) |
+| FR-19.10 | E2E+UNIT | G2-18 (the full copy from G-2), M17-20 (the restore replaces the device's contents, a wrong file is refused); the file's codec and the store's dump and replace are unit-owned |
+| FR-19.11 | E2E+UNIT | G2-20 (a refused write shows *not saved*, and the change is gone after a reload); the sticky rule in `useSyncStatus.spec.ts`, `syncBackend.spec.ts`; a refused file in `blobBackend.spec.ts` |
+| FR-19.12 | E2E+UNIT | G2-19 (a second tab waits, then takes over); the lock's fallback without Web Locks and the shared open's blocked and timed-out paths are unit-owned |
 | FR-20.1 | E2E+UNIT | M10-03 (the default mode, the read-only reverse list, and the cycle refused in words), M5-23; dependencies.ts; M10-31 (a name in either list leads to that item) |
 | FR-20.2 | E2E+UNIT | M4-40; dependencies.ts (incl. the anchor rule: a per-person twin or a second main item keeps a companion) |
 | FR-20.3 | E2E+UNIT | M3-07 (`trip-composition.spec.ts`); dependencies.ts |

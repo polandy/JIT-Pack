@@ -81,13 +81,22 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   'settings.backupStale':
     'Letzte Sicherung vor {n} Tag. Lade eine frische Kopie herunter (alle {every} Tage ist eine gute Gewohnheit). | Letzte Sicherung vor {n} Tagen. Lade eine frische Kopie herunter (alle {every} Tage ist eine gute Gewohnheit).',
   'settings.localBackupNote':
-    'Die Sicherung im lokalen Modus ist der portable YAML-Export — es gibt keine Serverkopie deiner Daten. Dateien kommen über den Reise-/Vorlagen-Import zurück.',
+    'Im lokalen Modus gibt es keine Serverkopie. Der YAML-Export enthält Reisen und Vorlagen und lässt sich hier oder auf einem Server importieren; die Vollkopie enthält alles und lässt sich nur auf einem Gerät im lokalen Modus zurückspielen.',
   'settings.tripYaml': 'Reise (YAML)',
   'settings.templateYaml': 'Vorlage (YAML)',
   'settings.tripCsv': 'Packliste der Reise (CSV)',
   'settings.fullExport': 'Vollständiger Export (JSON)',
   'settings.fullExportHint': 'Alles, was du sehen kannst, als versionierte Sicherungsdatei',
   'settings.storageDetails': 'Speicherdetails',
+  'settings.restoreCopy': 'Vollkopie zurückspielen',
+  'settings.restoreCopyHint': 'Ersetzt alles auf diesem Gerät durch eine gesicherte Vollkopie.',
+  'settings.restoreCopyConfirm':
+    'Die Kopie enthält {rows} Einträge und {files} Fotos oder Tracks. Alles, was jetzt auf diesem Gerät liegt, wird dadurch ersetzt.',
+  'settings.restoreCopyAction': 'Ersetzen und neu laden',
+  'settings.restoreCopyFailed':
+    'Die Kopie konnte nicht auf das Gerät geschrieben werden. Es wurde nichts ersetzt.',
+  'settings.restoreCopyRefused':
+    'Diese Datei ist keine Vollkopie eines JIT-Pack-Geräts. Eine YAML-Sicherung kommt über den Import zurück.',
   'settings.storageDetailsHint': 'Belegung auf dem Gerät',
   'settings.move.title': 'Auf einen Server umziehen',
   'settings.move.intro': 'Die Daten bleiben auf diesem Gerät, bis Schritt 3 erledigt ist.',

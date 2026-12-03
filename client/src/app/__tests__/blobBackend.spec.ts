@@ -22,8 +22,10 @@ function store() {
 
 function backend(local: ImageStore | null) {
   const client = stubClient()
+  const refused = vi.fn()
   return {
     client,
+    refused,
     blobs: createBlobBackend({
       local,
       client,
@@ -32,6 +34,7 @@ function backend(local: ImageStore | null) {
       drainMaster: () => Promise.resolve(),
       drainTrip: () => Promise.resolve(),
       whenSent: () => Promise.resolve(),
+      onRefused: refused,
     }),
   }
 }
@@ -59,5 +62,19 @@ describe('createBlobBackend — ARCH-14c', () => {
     await blobs.pictures.forget(['p-1'])
 
     expect(client.calls).toEqual([])
+  })
+
+  it('reports a file the device refuses, and still fails the step that wrote it (FR-19.11)', async () => {
+    const local = store()
+    local.putImage.mockRejectedValueOnce(new Error('QuotaExceededError'))
+    const { blobs, refused } = backend(local)
+
+    await expect(
+      blobs.images.copyItemImage(ITEM, { ...ITEM, id: 'item-2', image_hash: null }),
+    ).rejects.toThrow('QuotaExceededError')
+    expect(refused).toHaveBeenCalledOnce()
+
+    await blobs.pictures.forget(['p-1'])
+    expect(refused).toHaveBeenCalledOnce()
   })
 })

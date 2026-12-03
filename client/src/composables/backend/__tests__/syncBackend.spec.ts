@@ -63,8 +63,47 @@ describe('local SyncBackend (FR-19.2, invariant 5)', () => {
     const { backend, persistence } = build()
     backend.applied([trip])
     expect(backend.capturePending.value).toBe(true)
-    await vi.waitFor(() => expect(backend.capturePending.value).toBe(false))
+    await backend.whenWritten()
+    expect(backend.capturePending.value).toBe(false)
     expect((await persistence.load()).map((r) => r.id)).toEqual(['t1'])
+  })
+
+  it('says "not saved" when the device refuses a write, and keeps saying it after a later write lands (FR-19.11)', async () => {
+    const { backend, persistence, syncStatus } = build()
+    vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
+
+    backend.applied([trip])
+    await backend.whenWritten()
+    expect(backend.capturePending.value).toBe(false)
+    expect(syncStatus.state.value).toBe('unsaved')
+
+    backend.applied([{ ...trip, id: 't2' }])
+    await backend.whenWritten()
+    expect(backend.capturePending.value).toBe(false)
+    expect(syncStatus.state.value).toBe('unsaved')
+  })
+
+  it('says "not saved" for a change made after a restore committed, since the device took none of it (FR-19.10)', async () => {
+    const { backend, persistence, syncStatus } = build()
+    await persistence.replaceAll({ rows: [], files: [] })
+
+    backend.applied([trip])
+    await backend.whenWritten()
+
+    expect(syncStatus.state.value).toBe('unsaved')
+    expect(await persistence.load()).toEqual([])
+  })
+
+  it('touches the device store on neither build nor resume, so a tab still waiting for the lock reads and writes nothing (FR-19.12)', () => {
+    const persistence = new IndexedDBPersistence()
+    const touched = (
+      ['load', 'save', 'putImage', 'deleteImage', 'replaceAll', 'dump'] as const
+    ).map((verb) => vi.spyOn(persistence, verb))
+    const { backend } = build(persistence)
+
+    backend.resume()
+
+    for (const spy of touched) expect(spy).not.toHaveBeenCalled()
   })
 
   it('has nothing to drain, queue or hold open: every network verb resolves to nothing', async () => {

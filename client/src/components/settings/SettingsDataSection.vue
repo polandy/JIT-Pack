@@ -2,8 +2,8 @@
 /**
  * M17's Data section (NFR-4.5). Server Mode: the full JSON export and a
  * trip's CSV. Local Mode: the portable YAML path instead (NFR-4.11) — one
- * trip, one template, the storage detail, the backup reminder and FR-19.8's
- * way off the device.
+ * trip, one template, the full copy and its restore (A4), the storage detail,
+ * the backup reminder and FR-19.8's way off the device.
  *
  * The page calls `refreshReminder` on every entry (`defineExpose`): Ionic's
  * view hooks reach the page, not a component inside it.
@@ -20,7 +20,7 @@ import {
   IonIcon,
   alertController,
 } from '@ionic/vue'
-import { downloadOutline, warningOutline } from 'ionicons/icons'
+import { cloudUploadOutline, downloadOutline, warningOutline } from 'ionicons/icons'
 import { computed, ref } from 'vue'
 import {
   EXPORT_REMINDER_DAYS,
@@ -38,7 +38,9 @@ import { useTripStore } from '@/stores/tripStore'
 import { formatNumber, t } from '@/i18n'
 import LeaveLocalModeCard from '@/components/settings/LeaveLocalModeCard.vue'
 import SectionHead from '@/components/global/SectionHead.vue'
-import { useDeviceBackup } from '@/composables/useDeviceBackup'
+import { restoreFullCopy, useDeviceBackup } from '@/composables/useDeviceBackup'
+import { DEVICE_COPY_MEDIA_TYPE } from '@/local/deviceCopy'
+import type { DeviceContents } from '@/local/persistence'
 import { useTripExport } from '@/composables/useTripExport'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 
@@ -98,7 +100,54 @@ defineExpose({ refreshReminder })
 
 // --- FR-19.8: leaving Local Mode (ADR-045) ---
 
-const { saveBackup: writeDeviceBackup } = useDeviceBackup()
+const { saveBackup: writeDeviceBackup, saveFullCopy } = useDeviceBackup()
+
+// --- A4: the full copy of the device, and its restore ---
+
+const restoreInput = ref<HTMLInputElement | null>(null)
+
+async function downloadFullCopy() {
+  if (orchestrator.local) await saveFullCopy(orchestrator.local, orchestrator.now())
+}
+
+/** Reads the chosen file, names what it holds and what it replaces, and restores only on a yes. */
+async function chooseFullCopy(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !orchestrator.local) return
+  await restoreFullCopy(file, orchestrator.local, {
+    confirm: confirmRestore,
+    notice: restoreNotice,
+    reload: () => window.location.reload(),
+  })
+}
+
+async function confirmRestore(contents: DeviceContents): Promise<boolean> {
+  const confirm = await alertController.create({
+    header: t('settings.restoreCopy'),
+    message: t('settings.restoreCopyConfirm', {
+      rows: contents.rows.length,
+      files: contents.files.length,
+    }),
+    buttons: [
+      { text: t('common.cancel'), role: 'cancel' },
+      { text: t('settings.restoreCopyAction'), role: 'destructive' },
+    ],
+  })
+  await confirm.present()
+  const { role } = await confirm.onDidDismiss()
+  return role === 'destructive'
+}
+
+async function restoreNotice(message: string) {
+  const notice = await alertController.create({
+    header: t('settings.restoreCopy'),
+    message,
+    buttons: [t('common.ok')],
+  })
+  await notice.present()
+}
 
 async function backupForMove() {
   await writeDeviceBackup()
@@ -208,6 +257,33 @@ async function exportTripCSV() {
           {{ t('common.download') }}
         </IonButton>
       </IonItem>
+      <IonItem button :detail="false" data-testid="settings-full-copy" @click="downloadFullCopy">
+        <IonIcon slot="start" :icon="downloadOutline" />
+        <IonLabel>
+          <h3>{{ t('sync.detail.fullCopy') }}</h3>
+          <p>{{ t('sync.detail.fullCopyHint') }}</p>
+        </IonLabel>
+      </IonItem>
+      <IonItem
+        button
+        :detail="false"
+        data-testid="settings-restore-copy"
+        @click="restoreInput?.click()"
+      >
+        <IonIcon slot="start" :icon="cloudUploadOutline" />
+        <IonLabel>
+          <h3>{{ t('settings.restoreCopy') }}</h3>
+          <p>{{ t('settings.restoreCopyHint') }}</p>
+        </IonLabel>
+      </IonItem>
+      <input
+        ref="restoreInput"
+        type="file"
+        hidden
+        :accept="DEVICE_COPY_MEDIA_TYPE"
+        data-testid="settings-restore-copy-file"
+        @change="chooseFullCopy"
+      />
       <IonItem button :detail="false" @click="showStorageDetails">
         <IonLabel data-testid="settings-storage-details">{{
           t('settings.storageDetails')
