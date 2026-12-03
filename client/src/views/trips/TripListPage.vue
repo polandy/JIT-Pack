@@ -334,11 +334,7 @@ onMounted(enterScreen)
 onIonViewWillEnter(enterScreen)
 watch(countsKnown, decideOpeningSegment)
 
-/**
- * What the grouped lists below the hero show, one per shown slice; an empty one gives way on the wide screen.
- * The hero is *lifted out* rather than repeated: two cards for one trip say two trips, and the count on the
- * series header counts what it shows for the same reason.
- */
+/** The grouped lists below the hero, one per shown slice; the hero is lifted out, not repeated (one card, one trip). */
 const sections = computed(() =>
   slices.value
     .filter((slice) => !wide.value || slice.trips.length > 0)

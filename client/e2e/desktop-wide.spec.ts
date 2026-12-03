@@ -14,12 +14,7 @@ import { createItem, backToInventory } from './helpers/m9'
 import { startTrip } from './helpers/m4'
 import { PATH } from './routes'
 
-/**
- * The wide frame (ADR-114, UI-Spec G-9, M2, M4): from 1200 px a labelled
- * sidebar, no app bar, the page's actions in its head and a wide measure for
- * the list screens. Each case reads the rail band (1100 px) as well, the
- * positive signal that the frame switched at 1200 px and not at 900.
- */
+/** The wide frame (ADR-114, G-9, M2, M4); each case also reads the 1100 px rail band as the positive signal. */
 
 const RAIL = { width: 1100, height: 900 }
 const DESKTOP = { width: 1280, height: 900 }

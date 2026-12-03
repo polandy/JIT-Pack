@@ -493,8 +493,8 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     // in the ⋮ and the sync glyph hidden (ADR-111). The ⋮ is the cluster's last glyph. Measured with the
     // detail pane shut and open, because the pane re-centres the column
     // (ADR-064) and a cluster pinned to one computed offset would pass the
-    // first and stand over the pane in the second. Only in the rail band:
-    // from 1200 px the bar is not drawn and its cluster is in the head (ADR-114).
+    // first and stand over the pane in the second.
+    // Only in the rail band: from 1200 px the bar is not drawn and its cluster is in the head (ADR-114).
     const rightEdge = (locator: Locator) =>
       locator.evaluate((el) => Math.round(el.getBoundingClientRect().right))
     const columnRight = () => rightEdge(page.locator('.app-content'))
