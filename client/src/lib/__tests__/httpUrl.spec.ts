@@ -41,6 +41,13 @@ describe('instanceUrl', () => {
     expect(instanceUrl('')).toBe('')
   })
 
+  it.each([
+    ['capacitor://localhost/', 'capacitor://localhost'],
+    ['file:///srv/jitpack/', 'file:///srv/jitpack'],
+  ])('keeps %s, whose origin reads "null", apart from every other such base', (url, expected) => {
+    expect(instanceUrl(url)).toBe(expected)
+  })
+
   it('tells different instances apart', () => {
     expect(instanceUrl('https://a.example.com')).not.toBe(instanceUrl('https://b.example.com'))
     expect(instanceUrl('https://a.example.com:8443')).not.toBe(instanceUrl('https://a.example.com'))

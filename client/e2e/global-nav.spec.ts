@@ -505,6 +505,47 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(sheet.getByTestId('sync-detail-backup-age')).toHaveText('Last backup today')
   })
 
+  // E2E-G2-18 (FR-19.10): the full copy holds the device's rows, read from the file rather than from its name.
+  test('E2E-G2-18: the storage detail saves a full copy of the device', async ({ page }) => {
+    await page.setViewportSize(DESKTOP)
+    await createTripViaWizard(page, TRIP)
+    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
+
+    await page.getByTestId('sync-indicator').click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    const downloadPromise = page.waitForEvent('download')
+    await sheet.getByTestId('sync-detail-full-copy').click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/^jitpack-device-\d{4}-\d{2}-\d{2}\.json$/)
+
+    const copy = JSON.parse(await readFile(await download.path(), 'utf8')) as {
+      format: string
+      rows: { table: string; row: { name?: string } }[]
+    }
+    expect(copy.format).toBe('jitpack-device')
+    expect(copy.rows.some((r) => r.table === 'trips' && r.row.name === TRIP.name)).toBe(true)
+    // The YAML reminder is not stamped: only the YAML moves the data to a server (FR-19.8).
+    await expect(sheet.getByTestId('sync-detail-backup-age')).toHaveText('Never backed up')
+  })
+
+  // E2E-G2-19 (FR-19.12): a second tab waits instead of writing over the first, and takes over once it closes.
+  test('E2E-G2-19: a second tab says the app is open elsewhere, then takes over', async ({
+    page,
+    context,
+  }) => {
+    await page.goto(PATH.trips)
+    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
+
+    const second = await context.newPage()
+    await second.goto(PATH.trips)
+    await expect(second.getByTestId('other-tab-notice')).toBeVisible()
+    await expect(second.getByTestId('sync-indicator')).toHaveCount(0)
+
+    await page.close()
+    await expect(second.getByTestId('other-tab-notice')).toHaveCount(0)
+    await expect(second.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
+  })
+
   /*
    * E2E-G2-08 (G-2): the sheet's state glyph is centred on its title.
    *

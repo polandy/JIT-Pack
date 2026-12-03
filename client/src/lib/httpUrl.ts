@@ -11,12 +11,15 @@ export function isHttpUrl(url: string | null | undefined): url is string {
   }
 }
 
-/** One spelling per instance: the URL's origin and path without trailing slashes; an unparseable base is only trimmed. */
+/** One spelling per instance: origin and path without trailing slashes; a base without a usable origin is only trimmed. */
 export function instanceUrl(baseUrl: string): string {
+  const trimmed = baseUrl.replace(/\/+$/, '')
   try {
     const url = new URL(baseUrl)
+    // A non-special scheme's origin is the opaque "null", which would make every such instance one.
+    if (url.origin === 'null') return trimmed
     return `${url.origin}${url.pathname}`.replace(/\/+$/, '')
   } catch {
-    return baseUrl.replace(/\/+$/, '')
+    return trimmed
   }
 }

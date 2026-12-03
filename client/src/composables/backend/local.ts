@@ -60,7 +60,7 @@ export function createLocalBackend(deps: LocalBackendDeps): SyncBackend {
         .then(() => {
           if (writes === 0) syncStatus.setLocal()
         })
-        .catch(() => syncStatus.setOffline())
+        .catch(() => syncStatus.setUnsaved())
     },
     enqueue() {},
     push() {},

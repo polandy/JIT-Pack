@@ -67,6 +67,19 @@ describe('local SyncBackend (FR-19.2, invariant 5)', () => {
     expect((await persistence.load()).map((r) => r.id)).toEqual(['t1'])
   })
 
+  it('says "not saved" when the device refuses a write, and keeps saying it after a later write lands (U7)', async () => {
+    const { backend, persistence, syncStatus } = build()
+    vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
+
+    backend.applied([trip])
+    await vi.waitFor(() => expect(backend.capturePending.value).toBe(false))
+    await vi.waitFor(() => expect(syncStatus.state.value).toBe('unsaved'))
+
+    backend.applied([{ ...trip, id: 't2' }])
+    await vi.waitFor(() => expect(backend.capturePending.value).toBe(false))
+    expect(syncStatus.state.value).toBe('unsaved')
+  })
+
   it('has nothing to drain, queue or hold open: every network verb resolves to nothing', async () => {
     const { backend } = build()
     backend.enqueue(MASTER_PARTITION, [])

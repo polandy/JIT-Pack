@@ -836,3 +836,52 @@ test.describe('M18 portable import preview @local @m18', () => {
     await expect(visible(page).getByTestId('m4-row-Zelt')).toBeVisible()
   })
 })
+
+test.describe('Local Mode full copy @local @m17', () => {
+  test.beforeEach(async ({ seedMode }) => {
+    await seedMode({ mode: 'local' })
+  })
+
+  // E2E-M17-20 (FR-19.10): a full copy saved on one device replaces what another holds; a fresh context, so nothing was already there.
+  test('E2E-M17-20: a full copy restores onto another device and replaces what it held', async ({
+    page,
+    browser,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await writesLanded(page)
+    await page.goto(PATH.settings)
+    const downloadPromise = page.waitForEvent('download')
+    await visible(page).getByTestId('settings-full-copy').click()
+    const copyPath = await (await downloadPromise).path()
+
+    const fresh = await browser.newContext({ baseURL: new URL(page.url()).origin })
+    const restored = await fresh.newPage()
+    await seed(restored, { mode: 'local' })
+    await createTripViaWizard(restored, { name: 'Wird ersetzt' })
+    await writesLanded(restored)
+
+    // A file that is not a full copy is refused, and the device keeps what it holds.
+    await restored.goto(PATH.settings)
+    await visible(restored)
+      .getByTestId('settings-restore-copy-file')
+      .setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+    const refused = restored.locator('ion-alert')
+    await expect(refused).toContainText('not a full copy')
+    await refused.getByRole('button', { name: 'OK' }).click()
+    await expect(refused).toHaveCount(0)
+
+    await visible(restored).getByTestId('settings-restore-copy-file').setInputFiles(copyPath)
+    const confirm = restored.locator('ion-alert')
+    await expect(confirm).toContainText('0 photos or tracks')
+    // The reload is the restore's own end; navigating before it would cancel the write it waits for.
+    const reloaded = restored.waitForEvent('load')
+    await confirm.getByRole('button', { name: 'Replace and reload' }).click()
+    await reloaded
+
+    await restored.goto(PATH.trips)
+    await visible(restored).getByTestId('trips-filter-planned').click()
+    await expect(visible(restored).getByTestId(`trip-row-${TRIP.name}`)).toBeVisible()
+    await expect(visible(restored).getByTestId('trip-row-Wird ersetzt')).toHaveCount(0)
+    await fresh.close()
+  })
+})

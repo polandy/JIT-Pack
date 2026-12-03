@@ -8,7 +8,8 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, it, expect, beforeEach } from 'vitest'
 
-import { IndexedDBOutboxStore, OutboxUnavailableError } from '../outboxStore'
+import { IndexedDBOutboxStore } from '../outboxStore'
+import { DatabaseUnavailableError } from '../idbOpen'
 import type { Mutation } from '@/api/types'
 
 function mutation(id: string, fields: Record<string, unknown> = { quantity: 1 }): Mutation {
@@ -175,7 +176,7 @@ describe('IndexedDBOutboxStore — an open that answers neither way', () => {
     const pending = store.loadPending()
     requests[0]!.onblocked!(new Event('blocked') as IDBVersionChangeEvent)
 
-    await expect(pending).rejects.toBeInstanceOf(OutboxUnavailableError)
+    await expect(pending).rejects.toBeInstanceOf(DatabaseUnavailableError)
     await expect(pending).rejects.toMatchObject({ failure: 'blocked' })
   })
 
@@ -210,7 +211,7 @@ describe('IndexedDBOutboxStore — an open that answers neither way', () => {
 
     const first = store.loadPending()
     requests[0]!.onblocked!(new Event('blocked') as IDBVersionChangeEvent)
-    await expect(first).rejects.toBeInstanceOf(OutboxUnavailableError)
+    await expect(first).rejects.toBeInstanceOf(DatabaseUnavailableError)
 
     // The other tab has gone away: a real database answers this time.
     globalThis.indexedDB = new IDBFactory()

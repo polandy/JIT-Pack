@@ -12,7 +12,14 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import { saveText } from '@/lib/download'
 import { backupFilename, buildBackup } from '@/local/backup'
+import {
+  DEVICE_COPY_MEDIA_TYPE,
+  decodeDeviceCopy,
+  deviceCopyFilename,
+  encodeDeviceCopy,
+} from '@/local/deviceCopy'
 import { markExported } from '@/local/exportReminder'
+import type { DeviceContents, IndexedDBPersistence } from '@/local/persistence'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
 import { useTripExport } from '@/composables/useTripExport'
@@ -53,14 +60,30 @@ export function useDeviceBackup() {
     const filename = backupFilename(now)
     saveText(yaml, filename)
     markExported(now)
-    const toast = await toastController.create({
-      message: t('sync.detail.backupSaved', { file: filename }),
-      duration: BACKUP_TOAST_MS,
-      position: 'top',
-    })
-    await toast.present()
+    await announceSaved(filename)
     return now
   }
 
-  return { hasBackupContent, saveBackup }
+  /** A4: writes every stored row and file; no export stamp, since FR-19.8's move needs the YAML. */
+  async function saveFullCopy(persistence: IndexedDBPersistence, now: number = Date.now()): Promise<void> {
+    const filename = deviceCopyFilename(now)
+    saveText(encodeDeviceCopy(await persistence.dump(), now), filename, DEVICE_COPY_MEDIA_TYPE)
+    await announceSaved(filename)
+  }
+
+  return { hasBackupContent, saveBackup, saveFullCopy }
+}
+
+/** A4: reads a chosen file as a full copy; throws `DeviceCopyError` on any other file. */
+export async function readFullCopy(file: Blob): Promise<DeviceContents> {
+  return decodeDeviceCopy(await file.text())
+}
+
+async function announceSaved(filename: string): Promise<void> {
+  const toast = await toastController.create({
+    message: t('sync.detail.backupSaved', { file: filename }),
+    duration: BACKUP_TOAST_MS,
+    position: 'top',
+  })
+  await toast.present()
 }

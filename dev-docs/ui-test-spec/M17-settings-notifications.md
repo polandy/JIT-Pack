@@ -102,6 +102,10 @@
   saves an item while pushes fail, logs out through a confirmation that names the waiting change, and Bob logs in on
   the same page. The change is not pushed under Bob — the recorded pushes after his login are none — and G-2's sheet
   lists it as parked with the other-account reason. The sheet's parked line is the positive signal for the absence.
+* **E2E-M17-20** `local` (FR-19.10) — **implemented**, in `e2e/backup-restore.spec.ts`: a full copy saved from M17 on
+  one device is restored on a second context that holds a trip of its own. A file that is not a full copy is refused
+  first, and the confirmation names what the copy holds. After the reload the copied trip is on M2 and the second
+  device's own trip is gone — the replace, not a merge.
 * **Not covered here, and deliberately:** that the block is **absent** in Single-User and Local Mode. Neither project
   can render it — `single` has no session and `local` no server — so the two absence cases live in
   `views/settings/__tests__/SettingsApiTokens.spec.ts`, mutation-proved against the removed gate, because a surface that

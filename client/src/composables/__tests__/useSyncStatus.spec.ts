@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { useSyncStatus } from '../useSyncStatus'
+import { SYNC_LABEL_KEYS, useSyncStatus } from '../useSyncStatus'
+import { t } from '@/i18n'
 import { fixedClock } from '@/__tests__/fixedClock'
 
 describe('useSyncStatus', () => {
@@ -93,26 +94,28 @@ describe('Local Mode writes (FR-19.2)', () => {
     expect(status.state.value).toBe('local')
   })
 
-  it('a failed local write shows offline rather than a false all-clear', () => {
+  // U7: a refused write leaves the change in memory only; nothing about the next write brings it back.
+  it('a refused local write reads "not saved", not "offline" — Local Mode has no connection to lose', () => {
     const status = useSyncStatus(fixedClock)
     status.setLocal()
     status.setSyncing()
 
-    status.setOffline()
+    status.setUnsaved()
 
-    expect(status.state.value).toBe('offline')
+    expect(status.state.value).toBe('unsaved')
+    expect(status.label.value).toBe(t(SYNC_LABEL_KEYS.unsaved))
   })
 
-  it('clears that offline state once a later write lands', () => {
+  it('stays "not saved" for the session, through later writes that land', () => {
     const status = useSyncStatus(fixedClock)
     status.setLocal()
-    status.setSyncing()
-    status.setOffline()
+    status.setUnsaved()
 
     status.setSyncing()
+    expect(status.state.value).toBe('unsaved')
     status.setLocal()
 
-    expect(status.state.value).toBe('local')
+    expect(status.state.value).toBe('unsaved')
   })
 })
 

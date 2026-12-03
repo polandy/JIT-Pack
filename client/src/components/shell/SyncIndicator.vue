@@ -85,6 +85,10 @@ const icon = computed(() => SYNC_GLYPHS[props.state])
   color: var(--ion-color-medium);
 }
 
+.sync-indicator.unsaved {
+  color: var(--ion-color-danger);
+}
+
 /* The waiting-update mark (NFR-4.13): anchored to the glyph's corner so it
    reads as an annotation of the status, not a fifth state. The lower corner,
    because the upper one is the queue count's. */

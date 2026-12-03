@@ -2,7 +2,7 @@
  * Reactive sync status — drives the G-2 sync indicator.
  *
  * Tracks connection state and pending mutation count so the UI can show
- * synced / syncing / offline at a glance.
+ * synced / syncing / offline — or, in Local Mode, local / not saved — at a glance.
  */
 
 import { ref, computed, type Ref, type ComputedRef } from 'vue'
@@ -11,7 +11,7 @@ import type { RequestFailure } from '@/sync/apiClient'
 import { t, type MessageKey } from '@/i18n'
 import type { NowMs } from '@/lib/clock'
 
-export type SyncState = 'synced' | 'syncing' | 'offline' | 'local'
+export type SyncState = 'synced' | 'syncing' | 'offline' | 'local' | 'unsaved'
 
 /**
  * The short label each state carries — the app-bar tooltip and the title of
@@ -23,6 +23,7 @@ export const SYNC_LABEL_KEYS: Record<SyncState, MessageKey> = {
   syncing: 'sync.syncing',
   offline: 'sync.offline',
   local: 'sync.local',
+  unsaved: 'sync.unsaved',
 }
 
 /** The sentence the detail sheet explains each state with (G-2, FR-19.6). */
@@ -31,6 +32,7 @@ export const SYNC_EXPLAIN_KEYS: Record<SyncState, MessageKey> = {
   syncing: 'sync.detail.explain.syncing',
   offline: 'sync.detail.explain.offline',
   local: 'sync.detail.explain.local',
+  unsaved: 'sync.detail.explain.unsaved',
 }
 
 export interface SyncStatus {
@@ -102,6 +104,8 @@ export interface SyncStatus {
   setOffline(): void
   /** Enter Local Mode (FR-19.6): a fixed state, no server involved. */
   setLocal(): void
+  /** A Local Mode write was refused (U7): that change lives in memory only, for the rest of the session. */
+  setUnsaved(): void
   /** Update the pending mutation count. */
   setPendingCount(n: number): void
   /**
@@ -124,6 +128,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
   const connectionState = ref<'connected' | 'offline'>('connected')
   const isSyncing = ref(false)
   const isLocal = ref(false)
+  const isUnsaved = ref(false)
   const pendingCount = ref(0)
   const parkedCount = ref(0)
   const parkedReason = ref<string | null>(null)
@@ -140,6 +145,8 @@ export function useSyncStatus(now: NowMs): SyncStatus {
   // "not on the device yet". Saying "Local" from the tap onwards would be
   // a promise made before it was kept.
   const state = computed<SyncState>(() => {
+    // U7: a later write that lands cannot bring back the one that did not, so this outranks everything.
+    if (isUnsaved.value) return 'unsaved'
     if (connectionState.value === 'offline') return 'offline'
     if (isSyncing.value) return 'syncing'
     if (isLocal.value) return 'local'
@@ -177,11 +184,11 @@ export function useSyncStatus(now: NowMs): SyncStatus {
   function setLocal() {
     isLocal.value = true
     isSyncing.value = false
-    // Local Mode has no connection to lose: 'offline' here only ever
-    // means a write did not land, and a write that *does* land is the
-    // evidence that the condition cleared. Leaving it set would strand
-    // the glyph on "offline" for the rest of the session.
-    connectionState.value = 'connected'
+  }
+
+  function setUnsaved() {
+    isUnsaved.value = true
+    isSyncing.value = false
   }
 
   function setPendingCount(n: number) {
@@ -225,6 +232,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     setSynced,
     setOffline,
     setLocal,
+    setUnsaved,
     setPendingCount,
     setParked,
     addConflicts,

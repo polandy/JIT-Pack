@@ -106,7 +106,10 @@ test.describe('G-22 start animation', () => {
     await expect(toggle).toHaveJSProperty('checked', false)
 
     // The next start is a new tab: a reload of this one is still the same start (E2E-G22-07).
-    const next = await page.context().newPage()
+    // This one closes first, or the new tab would wait for its Local Mode lock (U7).
+    const context = page.context()
+    await page.close()
+    const next = await context.newPage()
     await next.goto(PATH.dashboard)
     // The greeting mounts with the app; once the app bar is there, so would it be.
     await expect(next.getByTestId('header-logo').locator(`[${SPLASH_TARGET_ATTR}]`)).toBeVisible()

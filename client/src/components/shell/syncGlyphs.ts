@@ -10,6 +10,7 @@ import {
   cloudOfflineOutline,
   phonePortraitOutline,
   syncOutline,
+  warningOutline,
 } from 'ionicons/icons'
 
 import type { SyncState } from '@/composables/useSyncStatus'
@@ -20,4 +21,5 @@ export const SYNC_GLYPHS: Record<SyncState, string> = {
   syncing: syncOutline,
   offline: cloudOfflineOutline,
   local: phonePortraitOutline,
+  unsaved: warningOutline,
 }

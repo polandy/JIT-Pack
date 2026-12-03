@@ -82,6 +82,36 @@ declined is not offered again. A trip restored from an older backup file — one
 before this existed — starts following its groups from scratch instead, so it may ask
 again about a change you have already answered.
 
+### A full copy of the device
+
+The YAML backup leaves things out, as listed above. When you want **everything** on the
+device — every row of every list, every item photo, idea picture and GPX track — save a
+**full copy**: tap **Save a full copy** under *Back up now* in the status glyph's sheet, or
+in the data section on **Settings**. You get one file, `jitpack-device-YYYY-MM-DD.json`.
+
+Restore it on **Settings → Restore a full copy**, on a device in Local Mode. The app says
+how many entries and photos or tracks the copy holds and that **everything on this device
+is replaced** by it — this is not a merge — and reloads once you confirm. A file that is
+not a full copy is refused; a YAML backup goes back in through *Import file* instead.
+
+The full copy is only for Local Mode devices. To move to a server, use the YAML backup
+(below): a server imports that, not the full copy.
+
+### When the device stops saving
+
+If the browser refuses to store a change — usually because the device is out of space —
+the status glyph turns into a red warning, **Not saved**, and stays that way until you
+reload. Tap it for what to do: take a YAML backup straight away (it is built from what is
+on screen, so it still holds the change the device could not store), free up space, then
+reload.
+
+### One tab at a time
+
+Local Mode works in **one browser tab** at a time. Open the app in a second tab and it
+says it is *open in another tab* instead of showing your data; close the first tab and the
+second one takes over by itself. Two tabs writing the same storage would overwrite each
+other's changes.
+
 ### Moving to a server
 
 The same file is how you move to a server instance, and the app walks you through it on
