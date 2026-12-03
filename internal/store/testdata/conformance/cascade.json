@@ -1,0 +1,401 @@
+{
+  "actor": "user-a",
+  "cases": [
+    {
+      "name": "a deleted trip item takes its notes, their replies and their acks, and nothing else",
+      "spec": "Sync-API §4",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-a",
+          "row": { "trip_id": "t1", "name": "Zelt" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-b",
+          "row": { "trip_id": "t1", "name": "Schlafsack" }
+        },
+        {
+          "table": "comments",
+          "id": "c-a",
+          "row": {
+            "trip_id": "t1",
+            "trip_item_id": "ti-a",
+            "author_id": "user-a",
+            "body": "Heringe prüfen"
+          }
+        },
+        {
+          "table": "comments",
+          "id": "c-reply",
+          "row": {
+            "trip_id": "t1",
+            "trip_item_id": "ti-a",
+            "parent_id": "c-a",
+            "author_id": "user-a",
+            "body": "Erledigt"
+          }
+        },
+        {
+          "table": "note_acks",
+          "id": "ack-a",
+          "row": { "trip_id": "t1", "comment_id": "c-a", "user_id": "user-a" }
+        },
+        {
+          "table": "comments",
+          "id": "c-b",
+          "row": {
+            "trip_id": "t1",
+            "trip_item_id": "ti-b",
+            "author_id": "user-a",
+            "body": "Waschen"
+          }
+        },
+        {
+          "table": "comments",
+          "id": "c-trip",
+          "row": {
+            "trip_id": "t1",
+            "author_id": "user-a",
+            "body": "Abfahrt um sechs"
+          }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "delete",
+          "table": "trip_items",
+          "id": "ti-a",
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        { "table": "trip_items", "id": "ti-a", "row": null },
+        { "table": "comments", "id": "c-a", "row": null },
+        { "table": "comments", "id": "c-reply", "row": null },
+        { "table": "note_acks", "id": "ack-a", "row": null },
+        {
+          "table": "trip_items",
+          "id": "ti-b",
+          "row": { "name": "Schlafsack" }
+        },
+        { "table": "comments", "id": "c-b", "row": { "trip_item_id": "ti-b" } },
+        {
+          "table": "comments",
+          "id": "c-trip",
+          "row": { "body": "Abfahrt um sechs" }
+        }
+      ]
+    },
+    {
+      "name": "a deleted item takes its tags' links and its dependencies in both directions",
+      "spec": "Sync-API §4",
+      "rows": [
+        { "table": "items", "id": "i1", "row": { "name": "Kocher" } },
+        { "table": "items", "id": "i2", "row": { "name": "Gaskartusche" } },
+        { "table": "items", "id": "i3", "row": { "name": "Topf" } },
+        { "table": "tags", "id": "g1", "row": { "name": "Küche" } },
+        {
+          "table": "item_tags",
+          "id": "it1",
+          "row": { "item_id": "i1", "tag_id": "g1" }
+        },
+        {
+          "table": "item_tags",
+          "id": "it3",
+          "row": { "item_id": "i3", "tag_id": "g1" }
+        },
+        {
+          "table": "item_dependencies",
+          "id": "d12",
+          "row": { "item_id": "i1", "depends_on_item_id": "i2" }
+        },
+        {
+          "table": "item_dependencies",
+          "id": "d31",
+          "row": { "item_id": "i3", "depends_on_item_id": "i1" }
+        },
+        {
+          "table": "item_dependencies",
+          "id": "d23",
+          "row": { "item_id": "i2", "depends_on_item_id": "i3" }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "master",
+          "op": "delete",
+          "table": "items",
+          "id": "i1",
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        { "table": "items", "id": "i1", "row": null },
+        { "table": "item_tags", "id": "it1", "row": null },
+        { "table": "item_dependencies", "id": "d12", "row": null },
+        { "table": "item_dependencies", "id": "d31", "row": null },
+        { "table": "items", "id": "i2", "row": { "name": "Gaskartusche" } },
+        { "table": "tags", "id": "g1", "row": { "name": "Küche" } },
+        { "table": "item_tags", "id": "it3", "row": { "item_id": "i3" } },
+        {
+          "table": "item_dependencies",
+          "id": "d23",
+          "row": { "depends_on_item_id": "i3" }
+        }
+      ]
+    },
+    {
+      "name": "a deleted tag takes its links and leaves the items",
+      "spec": "Sync-API §4",
+      "rows": [
+        { "table": "items", "id": "i1", "row": { "name": "Kocher" } },
+        { "table": "tags", "id": "g1", "row": { "name": "Küche" } },
+        { "table": "tags", "id": "g2", "row": { "name": "Camping" } },
+        {
+          "table": "item_tags",
+          "id": "it1",
+          "row": { "item_id": "i1", "tag_id": "g1" }
+        },
+        {
+          "table": "item_tags",
+          "id": "it2",
+          "row": { "item_id": "i1", "tag_id": "g2" }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "master",
+          "op": "delete",
+          "table": "tags",
+          "id": "g1",
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        { "table": "tags", "id": "g1", "row": null },
+        { "table": "item_tags", "id": "it1", "row": null },
+        { "table": "items", "id": "i1", "row": { "name": "Kocher" } },
+        { "table": "item_tags", "id": "it2", "row": { "tag_id": "g2" } }
+      ]
+    },
+    {
+      "name": "a deleted trip takes every row of its own and leaves the other trip's",
+      "spec": "Sync-API §4",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trips",
+          "id": "t2",
+          "row": { "name": "Lenk", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "trip_members",
+          "id": "m2",
+          "row": { "trip_id": "t2", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "trip_id": "t1", "name": "Zelt" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-2",
+          "row": { "trip_id": "t2", "name": "Zelt" }
+        },
+        {
+          "table": "comments",
+          "id": "c-1",
+          "row": {
+            "trip_id": "t1",
+            "trip_item_id": "ti-1",
+            "author_id": "user-a",
+            "body": "Heringe"
+          }
+        },
+        {
+          "table": "meals",
+          "id": "meal-1",
+          "row": {
+            "trip_id": "t1",
+            "on_date": "2026-07-11",
+            "title": "Risotto"
+          }
+        },
+        {
+          "table": "meal_ingredients",
+          "id": "ing-1",
+          "row": { "trip_id": "t1", "meal_id": "meal-1", "name": "Reis" }
+        },
+        {
+          "table": "ideas",
+          "id": "idea-1",
+          "row": { "trip_id": "t1", "author_id": "user-a", "title": "Piz Nair" }
+        },
+        {
+          "table": "idea_votes",
+          "id": "vote-1",
+          "row": { "trip_id": "t1", "idea_id": "idea-1", "user_id": "user-a" }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "master",
+          "op": "delete",
+          "table": "trips",
+          "id": "t1",
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        { "table": "trips", "id": "t1", "row": null },
+        { "table": "trip_members", "id": "m1", "row": null },
+        { "table": "trip_items", "id": "ti-1", "row": null },
+        { "table": "comments", "id": "c-1", "row": null },
+        { "table": "meals", "id": "meal-1", "row": null },
+        { "table": "meal_ingredients", "id": "ing-1", "row": null },
+        { "table": "ideas", "id": "idea-1", "row": null },
+        { "table": "idea_votes", "id": "vote-1", "row": null },
+        { "table": "trips", "id": "t2", "row": { "name": "Lenk" } },
+        { "table": "trip_members", "id": "m2", "row": { "trip_id": "t2" } },
+        { "table": "trip_items", "id": "ti-2", "row": { "trip_id": "t2" } }
+      ]
+    },
+    {
+      "name": "a deleted meal takes its ingredients and leaves the other meal's",
+      "spec": "Sync-API §4",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "meals",
+          "id": "meal-1",
+          "row": {
+            "trip_id": "t1",
+            "on_date": "2026-07-11",
+            "title": "Risotto"
+          }
+        },
+        {
+          "table": "meals",
+          "id": "meal-2",
+          "row": { "trip_id": "t1", "on_date": "2026-07-12", "title": "Rösti" }
+        },
+        {
+          "table": "meal_ingredients",
+          "id": "ing-1",
+          "row": { "trip_id": "t1", "meal_id": "meal-1", "name": "Reis" }
+        },
+        {
+          "table": "meal_ingredients",
+          "id": "ing-2",
+          "row": { "trip_id": "t1", "meal_id": "meal-2", "name": "Kartoffeln" }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "delete",
+          "table": "meals",
+          "id": "meal-1",
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        { "table": "meals", "id": "meal-1", "row": null },
+        { "table": "meal_ingredients", "id": "ing-1", "row": null },
+        { "table": "meals", "id": "meal-2", "row": { "title": "Rösti" } },
+        {
+          "table": "meal_ingredients",
+          "id": "ing-2",
+          "row": { "name": "Kartoffeln" }
+        }
+      ]
+    },
+    {
+      "name": "a deleted idea takes its votes and keeps the task made from it",
+      "spec": "FR-29.13",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "ideas",
+          "id": "idea-1",
+          "row": { "trip_id": "t1", "author_id": "user-a", "title": "Piz Nair" }
+        },
+        {
+          "table": "idea_votes",
+          "id": "vote-1",
+          "row": { "trip_id": "t1", "idea_id": "idea-1", "user_id": "user-a" }
+        },
+        {
+          "table": "comments",
+          "id": "c-1",
+          "row": {
+            "trip_id": "t1",
+            "idea_id": "idea-1",
+            "author_id": "user-a",
+            "body": "Bahn buchen",
+            "is_task": 1,
+            "task_state": "open"
+          }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "delete",
+          "table": "ideas",
+          "id": "idea-1",
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        { "table": "ideas", "id": "idea-1", "row": null },
+        { "table": "idea_votes", "id": "vote-1", "row": null },
+        {
+          "table": "comments",
+          "id": "c-1",
+          "row": { "body": "Bahn buchen", "is_task": 1 }
+        }
+      ]
+    }
+  ]
+}

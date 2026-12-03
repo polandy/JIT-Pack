@@ -1,0 +1,262 @@
+{
+  "actor": "user-a",
+  "cases": [
+    {
+      "name": "an update lays its fields over the row and keeps every field it does not name",
+      "spec": "NFR-4.2a",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "insert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": {
+            "trip_id": "t1",
+            "name": "Zelt",
+            "quantity": 2,
+            "mode": "pack"
+          },
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        },
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "quantity": 3 },
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "name": "Zelt", "quantity": 3, "mode": "pack" }
+        }
+      ]
+    },
+    {
+      "name": "a later delete removes a row an earlier write created",
+      "spec": "NFR-4.2a",
+      "rows": [{ "table": "tags", "id": "g0", "row": { "name": "Camping" } }],
+      "mutations": [
+        {
+          "partition": "master",
+          "op": "insert",
+          "table": "tags",
+          "id": "g1",
+          "fields": { "name": "Küche" },
+          "hlc": "0000000009000-0000-aaaaaaaa"
+        },
+        {
+          "partition": "master",
+          "op": "upsert",
+          "table": "tags",
+          "id": "g1",
+          "fields": { "name": "Kochen" },
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        },
+        {
+          "partition": "master",
+          "op": "delete",
+          "table": "tags",
+          "id": "g1",
+          "hlc": "0000000009200-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        { "table": "tags", "id": "g1", "row": null },
+        { "table": "tags", "id": "g0", "row": { "name": "Camping" } }
+      ]
+    },
+    {
+      "name": "a stale write loses the field a newer one set and wins the field only an older one set",
+      "spec": "NFR-4.2a",
+      "only": "go",
+      "why": "Local Mode has one writer, so no write ever arrives older than the row it lands on",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "trip_id": "t1", "name": "Zelt", "quantity": 1 }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "quantity": 1 },
+          "hlc": "0000000009000-0000-bbbbbbbb"
+        },
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "name": "Tunnelzelt" },
+          "hlc": "0000000009200-0000-bbbbbbbb"
+        },
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "name": "Kuppelzelt", "quantity": 2 },
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "name": "Tunnelzelt", "quantity": 2 }
+        }
+      ]
+    },
+    {
+      "name": "a delete older than the row's last write loses",
+      "spec": "NFR-4.2a",
+      "only": "go",
+      "why": "Local Mode has one writer, so no write ever arrives older than the row it lands on",
+      "rows": [{ "table": "tags", "id": "g1", "row": { "name": "Küche" } }],
+      "mutations": [
+        {
+          "partition": "master",
+          "op": "upsert",
+          "table": "tags",
+          "id": "g1",
+          "fields": { "name": "Kochen" },
+          "hlc": "0000000009200-0000-bbbbbbbb"
+        },
+        {
+          "partition": "master",
+          "op": "delete",
+          "table": "tags",
+          "id": "g1",
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [{ "table": "tags", "id": "g1", "row": { "name": "Kochen" } }]
+    },
+    {
+      "name": "a feedback flag applies even from a write older than the row",
+      "spec": "FR-9.1",
+      "only": "go",
+      "why": "Local Mode has one writer, so no write ever arrives older than the row it lands on",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "trip_id": "t1", "name": "Zelt" }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "name": "Tunnelzelt" },
+          "hlc": "0000000009200-0000-bbbbbbbb"
+        },
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "flag_unused": true },
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "name": "Tunnelzelt", "flag_unused": true }
+        }
+      ]
+    },
+    {
+      "name": "packed beats an earlier-clocked packing_now claim that arrives later",
+      "spec": "FR-5.4",
+      "only": "go",
+      "why": "Local Mode has one writer, so no write ever arrives older than the row it lands on",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "trip_id": "t1", "name": "Zelt" }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "state": "packed", "packed_count": 1 },
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        },
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "state": "packing_now" },
+          "hlc": "0000000009200-0000-bbbbbbbb"
+        }
+      ],
+      "expect": [
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "state": "packed", "packed_count": 1 }
+        }
+      ]
+    }
+  ]
+}
