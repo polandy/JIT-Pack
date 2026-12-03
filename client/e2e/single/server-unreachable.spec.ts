@@ -10,7 +10,10 @@ test('E2E-G24-01: an unreachable instance is named, and retry recovers once it a
 }) => {
   await seed(page, { mode: 'server' })
   let refused = 0
-  await page.route(API_PATH, (route) => {
+  // Once set, the instance answers only after retry was pressed: a pull of the app's own must not beat the press.
+  let answered: Promise<void> | null = null
+  await page.route(API_PATH, async (route) => {
+    if (answered) return answered.then(() => route.fallback())
     refused += 1
     return route.abort('connectionrefused')
   })
@@ -22,8 +25,10 @@ test('E2E-G24-01: an unreachable instance is named, and retry recovers once it a
   await expect(banner).toContainText('not reachable')
   expect(refused).toBeGreaterThan(0)
 
-  await page.unroute(API_PATH)
+  let answer = () => {}
+  answered = new Promise((resolve) => (answer = resolve))
   await page.getByTestId('unreachable-retry').click()
+  answer()
 
   // Sync's own glyph is the positive signal that the instance answered; the banner must be gone with it.
   await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
