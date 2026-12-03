@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.31.0](https://github.com/polandy/JIT-Pack/compare/v0.30.0...v0.31.0) (2026-12-03)
+
+
+### Features
+
+* **ui:** contrast and touch targets (review slice 7) ([#952](https://github.com/polandy/JIT-Pack/issues/952)) ([bc7621d](https://github.com/polandy/JIT-Pack/commit/bc7621d61b5ecaed3d2a2d6af91d29cf77a36a84))
+* **ui:** labelled view bar, the list rule and Local's chip (ADR-111) ([#954](https://github.com/polandy/JIT-Pack/issues/954)) ([9c76c9d](https://github.com/polandy/JIT-Pack/commit/9c76c9dd081312d27a713a8eb0c3baabbae1b2d5))
+
 ## [0.30.0](https://github.com/polandy/JIT-Pack/compare/v0.29.0...v0.30.0) (2026-12-03)
 
 
