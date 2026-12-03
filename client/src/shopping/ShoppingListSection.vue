@@ -49,6 +49,8 @@ const props = withDefaults(
     bought: readonly ShoppingLine[]
     today: string
     nameOf: NameOf
+    /** The orchestrator's clock, read by the parent, so a stamp's day is the one a test sets. */
+    now: number
     /** The key a drop on `section` carries — the page reads it back. */
     dropKey: (section: ShoppingSection) => string
     /** FR-7.12: a closed list — no drop, no grip, no check-off, nothing put back. */
@@ -134,7 +136,9 @@ function dayDate(day: Date): string {
 
 /** „gekauft von Andy · 14:32" — who bought the line, and at what time of its day. */
 function boughtStamp(line: ShoppingLine): string | null {
-  return boughtStampText(line.boughtAt, line.boughtBy, props.nameOf, undefined, { withDay: false })
+  return boughtStampText(line.boughtAt, line.boughtBy, props.nameOf, new Date(props.now), {
+    withDay: false,
+  })
 }
 </script>
 

@@ -3,7 +3,7 @@
 **Document Status:** Proposed for Review
 **Basis:** Base PRD + Addendum v2.10 (Consolidated)
 
-**Platform Targets:** Mobile-first (Capacitor iOS/Android), responsive web — mobile is the primary design target, but
+**Platform Targets:** Mobile-first PWA (ADR-113), responsive web — mobile is the primary design target, but
 every screen must remain fully and comfortably usable on desktop (G-9). All screens must function fully offline
 (NFR-4.1); sync state is surfaced globally, not per screen.
 

@@ -156,10 +156,14 @@ export async function runImport(opts: ImportOptions, io: CommandIO): Promise<num
       const what = `${where} ${doc.kind} "${doc.name}"`
       // Reported on both paths: a dry run whose job is "what would this file
       // do?" must say what it would leave alone (ADR-030).
-      const duplicate = findExistingSubject(doc, {
-        templateList: master.templateList,
-        tripList: trips.tripList,
-      })
+      const duplicate = findExistingSubject(
+        doc,
+        {
+          templateList: master.templateList,
+          tripList: trips.tripList,
+        },
+        new Date(io.now()).getFullYear(),
+      )
       if (opts.dryRun) {
         io.write(`${what}: ${duplicate ? 'already here' : 'readable'} (dry run, not sent)`)
         continue
@@ -182,6 +186,7 @@ export async function runImport(opts: ImportOptions, io: CommandIO): Promise<num
           },
         },
         mutations,
+        thisYear: new Date(io.now()).getFullYear(),
         emit(partition, tripId, mutation) {
           const change = optimisticInsert(mutation)
           // Only the master partition is read back by the rules — a trip's own

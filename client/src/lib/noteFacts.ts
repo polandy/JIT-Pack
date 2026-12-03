@@ -30,13 +30,13 @@ export function writtenMeta(
   authorId: string | null,
   at: string | null,
   nameOf: NameOf,
-  now: Date = new Date(),
+  now: Date,
 ): string {
   return joined([nameOf(authorId) ?? '', when(at, now)])
 }
 
 /** „Ben · heute 14:32 · bearbeitet" — an entry's own line. */
-export function noteEntryMeta(entry: ItemComment, nameOf: NameOf, now: Date = new Date()): string {
+export function noteEntryMeta(entry: ItemComment, nameOf: NameOf, now: Date): string {
   return joined([
     writtenMeta(entry.author_id, entry.created_at, nameOf, now),
     entry.edited_at ? t('notes.edited') : '',
@@ -48,7 +48,7 @@ export function noteEntryMeta(entry: ItemComment, nameOf: NameOf, now: Date = ne
  * happened — or, with no reply yet, who wrote it, which is then the one fact
  * a count would hide.
  */
-export function noteThreadMeta(thread: NoteThread, nameOf: NameOf, now: Date = new Date()): string {
+export function noteThreadMeta(thread: NoteThread, nameOf: NameOf, now: Date): string {
   const n = thread.replies.length
   const lead = n > 0 ? t('notes.replies', { n }) : (nameOf(thread.root.author_id) ?? '')
   return joined([lead, when(thread.lastActivity || null, now)])

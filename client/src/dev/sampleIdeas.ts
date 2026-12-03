@@ -120,7 +120,7 @@ export function seedIdeas(tripId: string, orchestrator: Orchestrator): void {
     if (seed.state) actions.setState(idea, seed.state)
     const current = plannerStore.getIdea(idea.id)
     if (current && seed.plannedIn !== undefined) {
-      actions.planIdea(current, isoDay(seed.plannedIn), seed.plannedAt ?? null)
+      actions.planIdea(current, isoDay(orchestrator.now(), seed.plannedIn), seed.plannedAt ?? null)
     }
     if (seed.voted) {
       actions.vote(
@@ -144,7 +144,7 @@ export function seedIdeas(tripId: string, orchestrator: Orchestrator): void {
   // FR-29.15: an entry of the day plan's own, tonight.
   actions.addDayEntry(
     tripId,
-    isoDay(0),
+    isoDay(orchestrator.now(), 0),
     { title: 'Tisch im Gasthaus Bernina', note: '4 Personen', time: '19:30' },
     null,
   )
@@ -154,7 +154,7 @@ export function seedIdeas(tripId: string, orchestrator: Orchestrator): void {
     .find((traveler) => traveler.name === TRAVELERS[2])
   actions.addDayEntry(
     tripId,
-    isoDay(1),
+    isoDay(orchestrator.now(), 1),
     {
       title: 'Kinderclub',
       note: 'Abholen 12:00',

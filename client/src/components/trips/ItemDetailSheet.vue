@@ -329,7 +329,9 @@ const contextLine = computed(() => {
 })
 
 /** FR-25.17/25.19: who packed it and when, and who was responsible (U-2). */
-const packedStamp = computed(() => (item.value ? packingRecordText(item.value, nameOf) : null))
+const packedStamp = computed(() =>
+  item.value ? packingRecordText(item.value, nameOf, new Date(orchestrator.now())) : null,
+)
 </script>
 
 <template>
@@ -619,12 +621,10 @@ const packedStamp = computed(() => (item.value ? packingRecordText(item.value, n
           </IonSelectOption>
         </IonSelect>
       </IonItem>
-      <!-- FR-25.19: the *responsibility*, which is assigned deliberately and
-           notifies the person (FR-6.2) — never the packing record beside it,
-           which the server stamps and no control may pick. Absent rather than
-           disabled where there is nobody to hand it to (G-8): Local Mode has
-           no members, and in Single-User the sole user is already every row's
-           packer. -->
+      <!-- FR-25.19: the *responsibility*, which is assigned deliberately and notifies the person
+           (FR-6.2) — never the packing record beside it, which the server stamps and no control may
+           pick. Absent rather than disabled where there is nobody to hand it to (G-8): Local Mode
+           has no members, and in Single-User the sole user is already every row's packer. -->
       <IonItem v-if="assignable.length > 0">
         <IonLabel>{{ t('row.assignedTo') }}</IonLabel>
         <IonSelect

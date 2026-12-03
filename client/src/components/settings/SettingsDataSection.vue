@@ -150,7 +150,7 @@ async function restoreNotice(message: string) {
 }
 
 async function backupForMove() {
-  await writeDeviceBackup()
+  await writeDeviceBackup(orchestrator.now())
   refreshReminder()
 }
 

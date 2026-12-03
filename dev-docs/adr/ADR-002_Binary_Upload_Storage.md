@@ -1,4 +1,4 @@
-# ADR-002: Avatar Storage — Database BLOB vs. Filesystem
+# ADR-002: Binary Upload Storage — Database BLOB vs. Filesystem
 
 **Status:** Accepted
 **Related:** ADR-001 v2 (Go + embedded SQLite), Addendum v2.7 FR-17.13 (avatar customization), Schema v0.3
@@ -70,6 +70,10 @@ capability is lost relative to filesystem serving.
 The database was already chosen (ADR-001) specifically to make the entire deployment "one container, one file, trivial
 backup." Routing avatars around that file for a marginal, scale-inapplicable benefit would undermine the very property
 that decision was optimizing for.
+
+**Scope:** the rule holds for every binary upload — avatars, item images (§3.22), idea pictures and GPX tracks
+(§3.29): the bytes live in a BLOB column inside the one database file, size- and format-constrained there, and travel
+through their own upload endpoints, never the sync envelope; only their rows and hashes sync.
 
 ## Consequences
 

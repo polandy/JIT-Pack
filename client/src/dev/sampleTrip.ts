@@ -77,14 +77,14 @@ function row(name: string, category: string, over: Partial<PortableItem> = {}): 
   }
 }
 
-/** Today plus `days` as a local calendar day — what a due date is (FR-7.11). */
-function localDay(days: number): string {
-  const date = new Date()
+/** The orchestrator's day `now` plus `days` as a local calendar day — what a due date is (FR-7.11). */
+function localDay(now: number, days: number): string {
+  const date = new Date(now)
   date.setDate(date.getDate() + days)
   return localIsoDate(date.getTime())
 }
 
-function sampleDocument(): PortableDocument {
+function sampleDocument(now: number): PortableDocument {
   return {
     kind: 'trip',
     schema_version: PORTABLE_SCHEMA_VERSION,
@@ -102,9 +102,9 @@ function sampleDocument(): PortableDocument {
     generated: [],
     applied_changes: [],
     name: 'Samedan Sommer (Beispiel)',
-    year: new Date().getFullYear(),
-    start_date: isoDay(-2),
-    end_date: isoDay(12),
+    year: new Date(now).getFullYear(),
+    start_date: isoDay(now, -2),
+    end_date: isoDay(now, 12),
     travelers: TRAVELERS.map((name) => ({ name })),
     containers: [
       { name: 'Koffer', carrier: 'Andy', max_weight_grams: 23000 },
@@ -155,11 +155,14 @@ export function seedSampleTrip(
   // `source_item_id`, so a seed that imported everything as ad-hoc handed a
   // fresh device a packing list on which neither could ever appear.
   const merges = new Map<string, string>()
-  for (const item of sampleDocument().items) {
+  for (const item of sampleDocument(orchestrator.now()).items) {
     const id = masterItems[item.name]
     if (id) merges.set(item.name, id)
   }
-  const { id } = orchestrator.portable.commitPortableImport(sampleDocument(), merges)
+  const { id } = orchestrator.portable.commitPortableImport(
+    sampleDocument(orchestrator.now()),
+    merges,
+  )
   orchestrator.tripLifecycle.activateTrip(id)
   buyOneShoppingRow(id, orchestrator)
   notePackedRows(id, orchestrator)
@@ -317,7 +320,7 @@ function seedMeals(tripId: string, orchestrator: Orchestrator): void {
       tripId,
       null,
       {
-        day: isoDay(seed.day),
+        day: isoDay(orchestrator.now(), seed.day),
         slot: seed.slot,
         title: seed.title,
         kind: seed.out ? MEAL_KIND_OUT : MEAL_KIND_COOK,
@@ -368,8 +371,8 @@ function seedExcursions(tripId: string, orchestrator: Orchestrator): void {
     .map((traveler) => traveler.id)
   const hut = orchestrator.excursions.createExcursion(tripId, {
     name: 'Hüttentour Supramonte',
-    startsOn: localDay(1),
-    endsOn: localDay(2),
+    startsOn: localDay(orchestrator.now(), 1),
+    endsOn: localDay(orchestrator.now(), 2),
     travelerIds: goes,
     templateId: group?.id ?? null,
   })
@@ -464,7 +467,8 @@ function seedOwnTasks(tripId: string, orchestrator: Orchestrator): void {
     const tagged = live()
     if (tagId !== null && tagged) orchestrator.comments.setTaskTag(tagged, tagId)
     const dated = live()
-    if (due !== null && dated) orchestrator.comments.setTaskDueDate(dated, localDay(due))
+    if (due !== null && dated)
+      orchestrator.comments.setTaskDueDate(dated, localDay(orchestrator.now(), due))
   }
   const done = useTripStore()
     .getOwnTasks(tripId)
@@ -564,7 +568,13 @@ const SEED_BOUGHT_ENTRY = 'Mineralwasser'
 function seedShoppingEntries(tripId: string, orchestrator: Orchestrator): void {
   const actions = createShoppingActions(orchestrator.moduleHost, useShoppingStore())
   for (const { name, tag, due } of SEED_SHOPPING_ENTRIES) {
-    actions.addEntry(tripId, ITEM_MODE_BUY_LOCAL, name, tag, due === null ? null : localDay(due))
+    actions.addEntry(
+      tripId,
+      ITEM_MODE_BUY_LOCAL,
+      name,
+      tag,
+      due === null ? null : localDay(orchestrator.now(), due),
+    )
   }
   const bought = useShoppingStore()
     .getEntries(tripId)

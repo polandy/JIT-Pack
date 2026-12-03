@@ -624,10 +624,9 @@ setHeaderTitle(
         @toggle="acts.onToggle"
       />
 
-      <!-- An empty list means one of *three* things, and conflating them is how
-           a packing app tells someone they are finished when they are not. The
-           first is not a state of the list at all: until the partition is here
-           there is nothing to be narrowed, empty or done (ADR-033). -->
+      <!-- An empty list means one of *three* things, and conflating them is how a packing app tells
+           someone they are finished when they are not. The first is not a state of the list at all:
+           until the partition is here there is nothing to be narrowed, empty or done (ADR-033). -->
       <EmptyState
         v-else-if="!rowsLoaded"
         :title="t('packing.listUnknown')"
@@ -822,6 +821,7 @@ setHeaderTitle(
         @dismiss="tasks.close"
       >
         <TripTaskSheet
+          :now="orchestrator.now()"
           v-if="tasks.opened.value"
           :task="tasks.opened.value"
           :name-of="nameOf"

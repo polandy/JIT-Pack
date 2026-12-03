@@ -68,6 +68,11 @@ in `kernel/`, and a port a rule is handed (`ImportMutations`) is declared by the
 The composition root — `App.vue`, `featureModules.ts`, `main.ts`, `router/index.ts` and the dev seed in `dev/` — may
 import every layer and is imported by none.
 
+**The kernel carries at most three feature modules** — `shopping/`, `planner/` and `meals/` (owner, 2026-12-02). The
+kernel still names them in its bridges (`kernel/mealContext.ts`, `kernel/ideaBridge.ts`, ADR-097), so a fourth would
+touch every one of them: a new feature goes into the kernel or one of the three. Only when a fourth module is really
+due are the bridges generalised into a registration contract, as part of that work and not in advance.
+
 ```
 client/src/types, api, i18n, theme, assets, router/paths   the vocabulary: wire types, words, tokens, URLs
 client/src/domain/           entities, state machine, generation/analytics — pure, no I/O
@@ -128,6 +133,8 @@ client/src/views/            screens
   aside. Past that it holds several decisions, and every change reads all of them. `scripts/file-size-gate.mjs` is a
   ratchet: the files over the limit are named in `scripts/file-size-budget.txt` at their length, may only shrink (the
   budget is lowered with them), and the list takes no new entries — growth goes into a new file.
+  **A feature that touches a file over 1000 lines takes one part out of it in the same PR** — a composable or a child
+  component — so the long files shrink as they are worked on, never in a clean-up campaign of their own.
 * **No global state.** Everything enters through constructors (`New…`); `main` is the only place that wires.
 * Config exclusively via environment variables (PRD Section 2, declarative), parsed once at startup into a typed
   `Config` struct with validation.
@@ -240,6 +247,10 @@ a compile-time question.
   file with a targeted edit, never by rewriting it whole; an analysis run more than once (a transcript tally, a ledger
   count) is a script under `scripts/` called by name, not a heredoc retyped each session; a mechanical session (a
   rename sweep, a merge and clean-up, a ledger update) runs at a lower reasoning effort.
+* **The process is frozen at its current weight** (owner, 2026-12-02). A new gate — a script under `scripts/`, a CI
+  job, a `make ci` target — comes only in exchange for retiring an old one, named in the same PR. An ADR is written only
+  for a real trade-off: options weighed, one chosen at a cost; a feature's description belongs in its spec. Dependency
+  updates arrive once a week, one grouped Dependabot PR per ecosystem (`.github/dependabot.yml`).
 * Definition of Done per feature: tests green with `-race`, lint clean, coverage thresholds met, godoc on exported
   symbols, no TODO without an issue reference.
 

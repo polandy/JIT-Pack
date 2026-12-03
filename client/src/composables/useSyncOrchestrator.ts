@@ -260,7 +260,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
   const hlc = new HLCGenerator(now, config.deviceId ?? deviceId())
   const mutations = createMutations(hlc, nowIso)
 
-  const onLocalWrite = config.onLocalWrite ?? markLocalWrite
+  const onLocalWrite = config.onLocalWrite ?? (() => markLocalWrite(now()))
 
   // The one place the mode is asked about the write path (ARCH-14b): every
   // drain, queue, socket and save below goes through the port.

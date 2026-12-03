@@ -83,7 +83,7 @@ page, Web Push with self-generated VAPID (zero config needed), WebSocket hub, sy
 
 **Deliberately out of the MVP** (specified, decided, do not start): FR-27.13 group-picker search, §3.28 item mark
 (emoji), FR-24.3 delete lifecycle (all three built since), §3.26 calendar feed, North-Star phases, FR-27.8 usage
-history, FR-1.6 publish/fork. Also out: Capacitor native shell (ADR-006 stays planned — the PWA covers the vacation).
+history, FR-1.6 publish/fork. Also out: Capacitor native shell (dropped: the PWA is the target, ADR-113).
 
 ## 4. Tracks — designed for parallel agents
 

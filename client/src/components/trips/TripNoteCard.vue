@@ -25,6 +25,8 @@ const props = defineProps<{
   /** FR-7.15: the excursion the thread is about, or null. */
   excursion?: Excursion | null
   nameOf: NameOf
+  /** The orchestrator's clock, read by the parent, so a stamp's day is the one a test sets. */
+  now: number
 }>()
 
 const emit = defineEmits<{ open: [] }>()
@@ -41,7 +43,7 @@ const preview = computed(() => {
 })
 const last = computed(() => latestReply(props.thread))
 const newCount = computed(() => props.thread.unseen.length)
-const meta = computed(() => noteThreadMeta(props.thread, props.nameOf))
+const meta = computed(() => noteThreadMeta(props.thread, props.nameOf, new Date(props.now)))
 </script>
 
 <template>

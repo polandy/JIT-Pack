@@ -156,9 +156,10 @@ export function findTripByIdentity(trips: Trip[], name: string, year: number): T
 export function findExistingSubject(
   doc: Pick<PortableDocument, 'kind' | 'scope' | 'name' | 'year' | 'start_date' | 'end_date'>,
   master: Pick<PortableImportMasterView, 'templateList' | 'tripList'>,
+  thisYear: number,
 ): PortableImportResult | undefined {
   if (doc.kind === 'trip') {
-    const trip = findTripByIdentity(master.tripList, doc.name, portableYear(doc))
+    const trip = findTripByIdentity(master.tripList, doc.name, portableYear(doc, thisYear))
     return trip ? { kind: 'trip', id: trip.id, outcome: 'duplicate' } : undefined
   }
   const kind: TemplateKind =
@@ -170,6 +171,8 @@ export function findExistingSubject(
 export interface PortableImportEnv {
   master: PortableImportMasterView
   mutations: ImportMutations
+  /** The year of the import, FR-2.1b's last answer for a trip file that states none. */
+  thisYear: number
   /**
    * Record one write: apply it locally and queue it for the server. It must
    * be visible in `master` by the time it returns, because the rules above
@@ -405,7 +408,7 @@ export function importPortableDocument(
    * costs no master item, no tag, no template position and no trip row — a
    * re-run of a restore is a no-op rather than a second copy of the data.
    */
-  const existing = findExistingSubject(doc, env.master)
+  const existing = findExistingSubject(doc, env.master, env.thisYear)
   if (existing) return existing
 
   /*
@@ -480,7 +483,7 @@ export function importPortableDocument(
   // is what the document must yield, from its own field or its dates.
   const { mutation: tripMut, id: tripId } = env.mutations.createTrip(
     doc.name,
-    portableYear(doc),
+    portableYear(doc, env.thisYear),
     doc.start_date,
     doc.end_date,
     // FR-2.2/ADR-024: the status the file carried, or planning when it

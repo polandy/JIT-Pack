@@ -140,17 +140,18 @@ describe('packingRecordText (FR-25.17/25.19)', () => {
         packer_user_id: 'u-nina',
       }),
       nameOf,
+      NOW,
     )
     expect(text).toMatch(/^packed by Andy · .+ · assigned to Nina$/)
   })
 
   it('is the stamp alone where the packer was the one responsible', () => {
     const facts = row({ packed_by_user_id: 'u-andy', packer_user_id: 'u-andy' })
-    expect(packingRecordText(facts, nameOf)).toBe(packedStampText(facts, nameOf))
+    expect(packingRecordText(facts, nameOf, NOW)).toBe(packedStampText(facts, nameOf, NOW))
   })
 
   it('says nothing for a row with no stamp, whoever was responsible', () => {
-    expect(packingRecordText(row({ packer_user_id: 'u-nina' }), nameOf)).toBeNull()
+    expect(packingRecordText(row({ packer_user_id: 'u-nina' }), nameOf, NOW)).toBeNull()
   })
 })
 

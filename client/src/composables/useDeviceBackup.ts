@@ -40,7 +40,7 @@ export function useDeviceBackup() {
   )
 
   /** Writes the file, stamps the export time and returns that time. */
-  async function saveBackup(now: number = Date.now()): Promise<number> {
+  async function saveBackup(now: number): Promise<number> {
     const yaml = buildBackup({
       templates: masterStore.templateList.map((template) => ({
         template,
@@ -66,10 +66,7 @@ export function useDeviceBackup() {
   }
 
   /** A4: writes every stored row and file; no export stamp, since FR-19.8's move needs the YAML. */
-  async function saveFullCopy(
-    persistence: IndexedDBPersistence,
-    now: number = Date.now(),
-  ): Promise<void> {
+  async function saveFullCopy(persistence: IndexedDBPersistence, now: number): Promise<void> {
     const filename = deviceCopyFilename(now)
     try {
       const contents = await persistence.dump()

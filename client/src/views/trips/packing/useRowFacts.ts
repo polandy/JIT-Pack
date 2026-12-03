@@ -83,7 +83,7 @@ export function useRowFacts(core: PackingCore): RowFacts {
 
   /** FR-25.17: "gepackt von Andy · heute 14:32", on revealed rows only. */
   function packedStamp(item: TripItem): string | null {
-    return packedStampText(item, nameOf)
+    return packedStampText(item, nameOf, new Date(orchestrator.now()))
   }
 
   /**

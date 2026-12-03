@@ -1,6 +1,6 @@
 # CLAUDE.md — JIT-Pack
 
-Self-hosted, offline-first, multi-user packing-list app. Go backend with embedded SQLite, serving the built client from the same origin (one container, ADR-043); Vue 3 + Ionic client (a Capacitor native shell stays planned per ADR-006). Runs in three modes from one artifact: **Server** (multi-user, OIDC), **Single-User** (no auth, no membership) and **Local** (no backend at all, IndexedDB).
+Self-hosted, offline-first, multi-user packing-list app. Go backend with embedded SQLite, serving the built client from the same origin (one container, ADR-043); Vue 3 + Ionic client, installed as a PWA (ADR-113). Runs in three modes from one artifact: **Server** (multi-user, OIDC), **Single-User** (no auth, no membership) and **Local** (no backend at all, IndexedDB).
 
 This file is loaded in full by every session and every subagent, so it holds the rules and pointers only. The detail lives with the side it applies to — **`client/CLAUDE.md`** (the client's modules, design tokens, Vitest and Playwright conventions, the dev seed) and **`internal/CLAUDE.md`** (the Go packages, schema chain, server-stamped identity, Go tests). Read the one for the side you change.
 
@@ -79,7 +79,7 @@ Test-first: every behaviour starts as a failing test that reads as its specifica
 - **Never commit to `main`.** One git worktree per feature under `.claude/worktrees/`, branched from `origin/main` → PR → green CI → **wait for the merge go-ahead**. Merge with a hand-written squash subject; release-please derives the changelog from it. One open PR at a time.
 - **A feature PR is complete**: backend + the client UI that exposes it + the spec update in `dev-docs/` + an ADR when a real tradeoff was decided + the `docs/` page when visible to whoever runs the instance. Never "UI in a follow-up", never "docs later".
 - **A UI change ships a *running* Playwright case** (owner's rule; details in `client/CLAUDE.md`). Render a UI change and let the maintainer eyeball it before the case is finalized — never judge it from the stylesheet.
-- **An ADR is owed only for a real tradeoff** — options weighed, one chosen at a cost.
+- **An ADR is owed only for a real tradeoff** — options weighed, one chosen at a cost. A new gate only in exchange for an old one; the kernel carries at most three modules (CODING_PRINCIPLES §3, §6).
 - **English throughout — including quoting the owner** (translated, never a pasted „…" quote). Exception: German that is **content** (UI copy, seed data, mark keywords, the `de` catalogue). A type, file, i18n prefix or spec file takes its word from `dev-docs/glossary.md` (a *task*, never a todo; a *row* is the trip's, an *item* the inventory's). Comments justify *why*, never *what*; godoc on exported symbols is mandatory.
 - **No magic strings or numbers** (CODING_PRINCIPLES §4a): `store.Table*`/`RoleOwner` in Go, `TABLE` in `client/src/api/tables.ts` (generated).
 - Standard library first — a new dependency needs a one-line justification (NFR-4.3).

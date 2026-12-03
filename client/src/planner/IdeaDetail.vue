@@ -91,6 +91,8 @@ const props = defineProps<{
   othersShown: boolean
   myUserId: string | null
   nameOf: NameOf
+  /** The orchestrator's clock, read by the parent, so a stamp's day is the one a test sets. */
+  now: number
   /** Whether a picture is on its way up, so the add control waits for it. */
   uploading: boolean
   /** The trip's days, for planning the idea on one (FR-29.14); empty without both dates. */
@@ -274,14 +276,13 @@ const forLine = computed(() => {
   return names.length > 0 ? t('ideas.inFavour', { names: names.join(', ') }) : ''
 })
 
+/** Who wrote it and when, by the parent's clock — the author only where others' words are shown. */
+function stampOf(authorId: string, at: string | null): string {
+  return writtenMeta(props.othersShown ? authorId : null, at, props.nameOf, new Date(props.now))
+}
+
 const meta = computed(() =>
-  idea.value
-    ? writtenMeta(
-        props.othersShown ? idea.value.author_id : null,
-        idea.value.created_at,
-        props.nameOf,
-      )
-    : '',
+  idea.value ? stampOf(idea.value.author_id, idea.value.created_at) : '',
 )
 
 /** Where nobody else writes, every word is mine (Local Mode's one writer). */
@@ -316,11 +317,7 @@ function saveEdit(comment: IdeaComment) {
 
 /** „Sia · heute 14:32 · bearbeitet" — who wrote it and when, and whether it changed since. */
 function commentMeta(comment: IdeaComment): string {
-  const written = writtenMeta(
-    props.othersShown ? comment.author_id : null,
-    comment.created_at,
-    props.nameOf,
-  )
+  const written = stampOf(comment.author_id, comment.created_at)
   return comment.edited_at ? `${written} · ${t('notes.edited')}` : written
 }
 

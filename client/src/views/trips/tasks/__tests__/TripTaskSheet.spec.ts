@@ -65,10 +65,11 @@ const TimeFieldStub = {
 }
 
 const TODAY = '2026-07-08'
+const NOW = new Date(`${TODAY}T12:00:00`).getTime()
 
 function mountSheet(props: Record<string, unknown>) {
   return mount(TripTaskSheet, {
-    props: { task: task(), nameOf: () => null, today: TODAY, ...props },
+    props: { task: task(), nameOf: () => null, now: NOW, today: TODAY, ...props },
     global: { stubs: { DateField: DateFieldStub, TimeField: TimeFieldStub } },
   })
 }

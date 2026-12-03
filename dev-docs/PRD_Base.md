@@ -22,9 +22,8 @@ files (e.g., within a Docker Compose setup). No administrative infrastructure ch
   Connect (OIDC).
 * **Just-In-Time (JIT) Provisioning:** When a new user successfully authenticates via Authelia, the backend
   automatically provisions their local user profile (Subject ID, name, email) upon their first login.
-* **Mobile Authentication (PKCE):** For native mobile applications (iOS/Android built via Capacitor), the system
-  supports the *Authorization Code Flow with PKCE* utilizing a secure in-app browser overlay. This generates long-lived,
-  secure JWTs for the API.
+* **Mobile Authentication (PKCE):** The installed PWA on a phone (ADR-113) signs in with the *Authorization Code Flow
+  with PKCE*, like every browser. There is no native shell.
 
 ## 3. Functional Requirements (FR)
 

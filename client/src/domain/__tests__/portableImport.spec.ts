@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 
-import { importPortableBackup, importPortableDocument } from '@/domain/portableImport'
+import {
+  findExistingSubject,
+  importPortableBackup,
+  importPortableDocument,
+} from '@/domain/portableImport'
 import type { PortableImportEnv } from '@/domain/portableImport'
 import { parsePortable } from '@/domain/portable'
 import type { PortableDocument } from '@/domain/portable'
@@ -26,6 +30,9 @@ interface Recorded {
   mutation: Mutation
 }
 
+/** The year the fake import runs in, far from any year a fixture states. */
+const IMPORT_YEAR = 2031
+
 /**
  * A world made of three arrays. `emit` applies the write into them before it
  * returns, which is the contract the rules rely on when they read their own
@@ -43,6 +50,7 @@ function fakeEnv(
   const env: PortableImportEnv = {
     master: { itemList: items, tagList: tags, templateList: templates, tripList: trips },
     mutations: fixedMutations(),
+    thisYear: IMPORT_YEAR,
     emit(partition, tripId, mutation) {
       const { table, id } = mutation
       recorded.push({ partition, tripId, table, id, mutation })
@@ -396,6 +404,23 @@ items:
     // Nothing at all was written — not the trip, not its rows, not the
     // master item the rows would have needed.
     expect(recorded).toEqual([])
+  })
+
+  it('takes the year of the import when the file states neither a year nor a date (FR-2.1b, C10)', () => {
+    const { env, recorded } = fakeEnv({
+      trips: [{ id: 'trip-existing', name: 'Cannobio', year: 2024 } as Trip],
+    })
+    const doc = parse(`kind: trip
+name: Cannobio
+items: []
+`)
+
+    expect(findExistingSubject(doc, env.master, IMPORT_YEAR)).toBeUndefined()
+    importPortableDocument(doc, new Map(), env)
+
+    expect(rowsFor(recorded, TABLE.trips)).toEqual([
+      expect.objectContaining({ name: 'Cannobio', year: IMPORT_YEAR }),
+    ])
   })
 
   it('is a different trip in a different year', () => {

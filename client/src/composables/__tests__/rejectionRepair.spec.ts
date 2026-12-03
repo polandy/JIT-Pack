@@ -20,7 +20,7 @@ import { useTripStore } from '@/stores/tripStore'
 import { REJECTION_REASON } from '@/sync/rejectionReasons'
 import { TABLE } from '@/api/tables'
 import type { Mutation, PullResponse } from '@/api/types'
-import type { OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import { MemoryOutboxStore } from '@/__tests__/fakes'
 import { installHarness } from '@/__tests__/harness'
 
 let fetchMock: ReturnType<typeof vi.fn>
@@ -28,36 +28,6 @@ let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   ;({ fetch: fetchMock } = installHarness())
 })
-
-/** In-memory OutboxStore standing in for the device's IndexedDB. */
-class FakeStore implements OutboxStore {
-  constructor(
-    public pending: PendingMutation[] = [],
-    public parked: ParkedMutation[] = [],
-  ) {}
-  loadPending() {
-    return Promise.resolve([...this.pending])
-  }
-  append(partition: string, mutation: Mutation) {
-    this.pending.push({ partition, mutation })
-    return Promise.resolve()
-  }
-  remove(ids: string[]) {
-    this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
-    return Promise.resolve()
-  }
-  park(partition: string, mutation: Mutation, reason: string, at: number) {
-    this.pending = this.pending.filter((p) => p.mutation.mutation_id !== mutation.mutation_id)
-    this.parked.push({ partition, mutation, reason, at })
-    return Promise.resolve()
-  }
-  loadParked() {
-    return Promise.resolve([...this.parked])
-  }
-  whenSettled() {
-    return Promise.resolve()
-  }
-}
 
 const TRIP = 'trip-1'
 const ITEM = 'ti-1'
@@ -104,7 +74,9 @@ describe('a refused mutation stops diverging the device', () => {
    * it does not get in the way.
    */
   it('lets the repair the server re-logged replace the optimistic row', async () => {
-    const store = new FakeStore([{ partition: `trip:${TRIP}`, mutation: queuedRename('u1') }])
+    const store = new MemoryOutboxStore([
+      { partition: `trip:${TRIP}`, mutation: queuedRename('u1') },
+    ])
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
       getToken: () => null,
@@ -134,7 +106,9 @@ describe('a refused mutation stops diverging the device', () => {
    * here is a row it must not keep here.
    */
   it('drops the row itself when the server says it was never this trip', async () => {
-    const store = new FakeStore([{ partition: `trip:${TRIP}`, mutation: queuedRename('u1') }])
+    const store = new MemoryOutboxStore([
+      { partition: `trip:${TRIP}`, mutation: queuedRename('u1') },
+    ])
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
       getToken: () => null,
@@ -159,7 +133,9 @@ describe('a refused mutation stops diverging the device', () => {
    * which would delete rows the server is about to send back.
    */
   it('keeps the row for a refusal the server repairs, even before the repair arrives', async () => {
-    const store = new FakeStore([{ partition: `trip:${TRIP}`, mutation: queuedRename('u1') }])
+    const store = new MemoryOutboxStore([
+      { partition: `trip:${TRIP}`, mutation: queuedRename('u1') },
+    ])
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
       getToken: () => null,
@@ -183,7 +159,9 @@ describe('a refused mutation stops diverging the device', () => {
    * record; this is the one signal that arrives when it happens.
    */
   it('reports the refusal once per push, so the user is told it was undone', async () => {
-    const store = new FakeStore([{ partition: `trip:${TRIP}`, mutation: queuedRename('u1') }])
+    const store = new MemoryOutboxStore([
+      { partition: `trip:${TRIP}`, mutation: queuedRename('u1') },
+    ])
     const seen: { count: number; reason: string }[] = []
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',

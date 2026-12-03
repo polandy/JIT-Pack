@@ -12,6 +12,7 @@ import { useSyncStatus } from '@/composables/useSyncStatus'
 import { HLCGenerator } from '@/sync/hlc'
 import { MASTER_PARTITION, tripPartition } from '@/sync/partition'
 import type { APIClient } from '@/sync/apiClient'
+import { fakeApiClient } from '@/__tests__/fakes'
 import type { PullChange, PullResponse } from '@/api/types'
 
 const owner = { origin: 'https://pack.example', subject: 'alice' }
@@ -53,8 +54,10 @@ async function earlierSession(): Promise<void> {
 function build(get: APIClient['get'], rowCache?: RowCache) {
   const applied: PullChange[][] = []
   const hlc = new HLCGenerator(fixedClock, 'abcd1234')
+  const client = fakeApiClient()
+  client.get.mockImplementation(get)
   const backend = createServerBackend({
-    client: { get, post: vi.fn() } as unknown as APIClient,
+    client,
     hlc,
     baseUrl: owner.origin,
     syncStatus: useSyncStatus(fixedClock),

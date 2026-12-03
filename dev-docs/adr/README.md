@@ -16,11 +16,11 @@ cited by the ADR, and its section where one names the matter.
 | # | Decision | Status |
 |---|---|---|
 | [001](ADR-001_v2_Stack_Sync.md) | Stack & sync architecture — Go + embedded SQLite (v2, replacing central PostgreSQL) | Accepted |
-| [002](ADR-002_Avatar_Storage.md) | Avatar storage — database BLOB vs. filesystem | Accepted |
+| [002](ADR-002_Binary_Upload_Storage.md) | Binary uploads (avatars, item images, idea pictures, GPX tracks) — database BLOB vs. filesystem, outside the sync envelope | Accepted |
 | [003](ADR-003_Conflict_Resolution.md) | Conflict resolution strategy | Accepted |
 | [004](ADR-004_Auth_Strategy.md) | Authentication strategy | Accepted |
 | [005](ADR-005_Push_Notifications.md) | Push notifications | Accepted |
-| [006](ADR-006_Client_Framework.md) | Client framework | Accepted |
+| [006](ADR-006_Client_Framework.md) | Client framework | Superseded by ADR-113 |
 | [007](ADR-007_Session_Brokering.md) | First-party sessions brokered from the IdP | Accepted |
 | [008](ADR-008_Client_Side_Generation.md) | Generation and import run on the client, not the server | Accepted |
 | [009](ADR-009_Three_Run_Modes.md) | Three run modes from one artifact | Accepted |
@@ -127,6 +127,7 @@ cited by the ADR, and its section where one names the matter.
 | [110](ADR-110_Tombstones_Are_Purged_Below_The_Slowest_Recent_Device.md) | A daily sweep drops superseded change-feed entries and purges each feed's tombstones below the lowest cursor of the devices seen within 90 days, a pull below the purge answering 410 `cursor_expired` and the client replaying from 0, over keeping the log for ever (unbounded) or purging by age (silent divergence); a device away longer that pushes first may recreate a deleted row | Accepted |
 | [111](ADR-111_Trip_Views_Are_Labelled_Tiles.md) | The trip's views are labelled tiles in two rows of ⌈n/2⌉ equal columns inside the page head, with the settings gear and M4's fold-all as ⋮ words on trip views and Local Mode's quiet sync glyph replaced by M2's *„Nur auf diesem Gerät"* chip, over the scrolling glyph row with a hold bubble (a hold to read a name, a swipe to reach a view); accepted cost: a second row of head on every trip screen and settings two taps away inside a trip | Accepted |
 | [112](ADR-112_Server_Mode_Keeps_A_Row_Cache_On_The_Device.md) | Server mode keeps a write-through row cache in IndexedDB (`jitpack-server-cache`, Local Mode's adapter under another name), each partition's cursor and held rows saved behind its page's rows, stamped with origin and subject and cleared when another owner connects, so a cold start without network shows the trips and every list pulled before — over rows in the tab only (no offline start) and caching rows but pulling from 0 each start (a full replay for the same bookkeeping); accepted cost: a second copy of the account's rows on the device until another account signs in | Accepted |
+| [113](ADR-113_The_Client_Is_A_PWA.md) | The client ships as an installed PWA only — the container serves it, the browser installs it — over a Capacitor native shell (two toolchains, store review, a second runtime to test); accepted cost: evictable storage and home-screen-only push on iOS | Accepted |
 
 **Outbound Content Fetching** — `Vision_NorthStar` names this as the gate that must exist before any Plan-phase feature
 makes the server fetch external content. It had informally reserved number 007, which Session Brokering has since taken;

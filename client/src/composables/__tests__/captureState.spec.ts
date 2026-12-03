@@ -20,7 +20,7 @@ import { useSyncOrchestrator } from '../useSyncOrchestrator'
 import { fixedClock } from '@/__tests__/fixedClock'
 import { IndexedDBPersistence } from '@/local/persistence'
 import { installHarness } from '@/__tests__/harness'
-import type { OutboxStore } from '@/sync/outboxStore'
+import { MemoryOutboxStore } from '@/__tests__/fakes'
 import type { Mutation } from '@/api/types'
 
 beforeEach(() => {
@@ -29,24 +29,20 @@ beforeEach(() => {
 })
 
 /** A device store whose append can be held open, so "in flight" is a state. */
-function heldStore(): OutboxStore & { release: () => void; appended: number } {
-  let release: () => void = () => {}
-  const store = {
-    appended: 0,
-    release: () => release(),
-    async load() {
-      return {}
-    },
-    append(_key: string, _mutation: Mutation) {
-      store.appended += 1
-      return new Promise<void>((resolve) => {
-        release = resolve
-      })
-    },
-    async replace() {},
-    async clear() {},
+class HeldStore extends MemoryOutboxStore {
+  appended = 0
+  private releaseAppend: () => void = () => {}
+  release() {
+    this.releaseAppend()
   }
-  return store as unknown as OutboxStore & { release: () => void; appended: number }
+  override append(partition: string, mutation: Mutation) {
+    this.appended += 1
+    return new Promise<void>((resolve) => {
+      this.releaseAppend = () => {
+        void super.append(partition, mutation).then(resolve)
+      }
+    })
+  }
 }
 
 describe('capturePending (FR-25.15)', () => {
@@ -71,7 +67,7 @@ describe('capturePending (FR-25.15)', () => {
   })
 
   it('is true while the outbox has not yet written the mutation to the device', async () => {
-    const store = heldStore()
+    const store = new HeldStore()
     const orch = useSyncOrchestrator({
       baseUrl: '',
       getToken: () => null,
@@ -88,7 +84,7 @@ describe('capturePending (FR-25.15)', () => {
   })
 
   it('stays true offline — the state G-2 reports has no say in it', async () => {
-    const store = heldStore()
+    const store = new HeldStore()
     const orch = useSyncOrchestrator({
       baseUrl: '',
       getToken: () => null,
