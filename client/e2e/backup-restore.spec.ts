@@ -22,6 +22,7 @@ import {
 } from './fixtures'
 import { chooseBarEntry, writesLanded } from './helpers/page'
 import { addBuyRowOnM4 } from './helpers/m4'
+import { openLocalSyncDetail } from './helpers/trips'
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -79,9 +80,7 @@ test.describe('Local Mode backup and restore @local @m18', () => {
     await expect(page.getByTestId('m4-row-Zelt')).toHaveCount(0)
 
     // The G-2 detail is the only way to a backup — the same door the user has.
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await sheet.getByTestId('sync-detail-backup').click()
     const backup = await readFile(await (await downloadPromise).path(), 'utf8')
@@ -179,9 +178,7 @@ test.describe('Local Mode backup and restore @local @m18', () => {
     await page.getByTestId('m4-pass-finish').click()
     await expect(visible(page).getByTestId('m4-template-from-trip')).toBeVisible()
 
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await sheet.getByTestId('sync-detail-backup').click()
     const backup = await readFile(await (await downloadPromise).path(), 'utf8')
@@ -243,9 +240,7 @@ test.describe('Local Mode backup and restore @local @m18', () => {
     await backToList(page)
     await createTripViaWizard(page, TRIP)
 
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await sheet.getByTestId('sync-detail-backup').click()
     const backup = await readFile(await (await downloadPromise).path(), 'utf8')
@@ -329,9 +324,7 @@ test.describe('Local Mode backup and restore @local @m18', () => {
   }) => {
     await createTripViaWizard(page, TRIP)
 
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await sheet.getByTestId('sync-detail-backup').click()
     const oneDocument = await readFile(await (await downloadPromise).path(), 'utf8')
@@ -374,7 +367,7 @@ test.describe('Local Mode backup and restore @local @m18', () => {
     await includeGroup(page, 'Makro')
     await backToList(page)
 
-    await page.getByTestId('sync-indicator').click()
+    await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await page.getByTestId('sync-detail-sheet').getByTestId('sync-detail-backup').click()
     const backup = await readFile(await (await downloadPromise).path(), 'utf8')
@@ -498,7 +491,7 @@ test.describe('Local Mode backup and restore @local @m18', () => {
     await visible(page).getByTestId('m4-group-proposal-decline').click()
     await expect(visible(page).getByTestId('m4-group-proposal')).toHaveCount(0)
 
-    await page.getByTestId('sync-indicator').click()
+    await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await page.getByTestId('sync-detail-sheet').getByTestId('sync-detail-backup').click()
     const backup = await readFile(await (await downloadPromise).path(), 'utf8')
@@ -583,9 +576,7 @@ test.describe('Local Mode backup and restore @local @m18', () => {
       'Before the trip · nothing open · 1 bought',
     )
 
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await sheet.getByTestId('sync-detail-backup').click()
     const backup = await readFile(await (await downloadPromise).path(), 'utf8')

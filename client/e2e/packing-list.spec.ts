@@ -8,6 +8,7 @@ import {
   openQuickAdd,
   chooseInSelect,
   visiblePage as visible,
+  chooseBarEntry,
 } from './fixtures'
 import type { Page } from '@playwright/test'
 import { FAB_ANCHOR } from './fabAnchors'
@@ -352,10 +353,12 @@ test.describe('M4 packing list @local @m4', () => {
     await createTripViaWizard(page, M4_TRIP)
     await quickAddRows(page, ['Zelt', 'Kocher'])
 
-    await page.getByTestId('m4-fold-all').click()
+    // ADR-111: a word in the ⋮, since it is folded once a session.
+    await chooseBarEntry(page, 'm4-fold-all')
     await expect(page.getByTestId('m4-row-Zelt')).toHaveCount(0)
+    await expect(page.locator('ion-action-sheet')).toHaveCount(0)
 
-    await page.getByTestId('m4-fold-all').click()
+    await chooseBarEntry(page, 'm4-fold-all')
     await expect(page.getByTestId('m4-row-Zelt')).toBeVisible()
 
     // The fold is per group key, so a re-render of the list must not

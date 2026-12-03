@@ -71,6 +71,7 @@ const mapOpen = ref(false)
   >
     <button type="button" class="open" @click="emit('open')">
       <span
+        v-if="time.text"
         class="time jp-num"
         :class="{ word: time.word }"
         :data-testid="`m29-time-${line.key}`"

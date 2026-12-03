@@ -80,7 +80,14 @@ vi.mock('@ionic/vue', async () => {
   }
 })
 
-function mountHeader(extra: { syncUpdateReady?: boolean; pageGone?: boolean } = {}) {
+function mountHeader(
+  extra: {
+    syncUpdateReady?: boolean
+    syncLocal?: boolean
+    pageGone?: boolean
+    syncState?: 'local' | 'syncing' | 'unsaved'
+  } = {},
+) {
   return mount(AppHeader, {
     props: { syncState: 'synced' as const, syncPendingCount: 0, syncLabel: 'Synced', ...extra },
   })
@@ -273,13 +280,13 @@ describe('AppHeader — the G-12 overflow', () => {
 })
 
 /**
- * ADR-051: the switcher under the page's name keeps the two
+ * ADR-111: the switcher under the page's name keeps the two
  * views a trip is worked in, and the bar's ⋮ carries the rest — on every one
  * of the trip's four screens, filled by the frame from the route table.
  *
  * The half no screen test can see is that this happens **without the screen
  * asking**: a page that registers nothing still offers the views, which is
- * the property that makes forgetting impossible (ADR-051 driver 3).
+ * the property that makes forgetting impossible (ADR-111 driver 3).
  */
 describe('AppHeader — the trip views the switcher does not show', () => {
   const action = (id: string, overflow?: boolean) => ({
@@ -310,7 +317,7 @@ describe('AppHeader — the trip views the switcher does not show', () => {
 
     const { buttons } = await openMenu(mountHeader())
 
-    expect(buttons.map((b) => b.text)).toEqual(['Luggage', 'Analytics', 'Cancel'])
+    expect(buttons.map((b) => b.text)).toEqual(['Luggage', 'Analytics', 'Settings', 'Cancel'])
   })
 
   /*
@@ -329,6 +336,7 @@ describe('AppHeader — the trip views the switcher does not show', () => {
       'trip-view-luggage',
       'trip-view-analytics',
       'm4-close-packing',
+      'header-settings',
       undefined, // Cancel, which carries no id
     ])
   })
@@ -344,7 +352,7 @@ describe('AppHeader — the trip views the switcher does not show', () => {
 
     const { buttons } = await openMenu(mountHeader())
 
-    expect(buttons.map((b) => b.text)).toEqual(['Analytics', 'Cancel'])
+    expect(buttons.map((b) => b.text)).toEqual(['Analytics', 'Settings', 'Cancel'])
   })
 
   it('goes there when the entry is chosen, once the sheet is gone', async () => {
@@ -392,6 +400,61 @@ describe('AppHeader — the trip views the switcher does not show', () => {
     // The positive half: the bar rendered, it simply has no ⋮ to show.
     expect(wrapper.find('[data-testid="header-settings"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="header-overflow"]').exists()).toBe(false)
+  })
+})
+
+// ADR-111: inside a trip the gear leaves the trip, so where the bar has a ⋮ it is the ⋮'s last word.
+describe('AppHeader — the gear inside a trip', () => {
+  beforeEach(() => clearActionsFor(M4_PATH))
+
+  it('moves into the ⋮ on a trip screen that has one, and leaves the bar', async () => {
+    route.meta = { parent: '/tabs/trips', tripView: 'packing' }
+    route.fullPath = `${M4_PATH}?item=item-1`
+
+    const wrapper = mountHeader()
+    expect(wrapper.find('[data-testid="header-settings"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="header-overflow"]').trigger('click')
+    await flushPromises()
+    const [sheet] = sheets
+    const gear = (sheet!.buttons as SheetButton[]).find(
+      (b) => b.htmlAttributes?.['data-testid'] === 'header-settings',
+    )
+    gear?.handler?.()
+    sheet!.dismiss()
+    await flushPromises()
+    expect(pushed).toEqual([`${PATH.settings}?from=${enteredFrom(route.fullPath).from}`])
+  })
+
+  it('stays on the bar of a trip screen without a ⋮', () => {
+    route.path = M6_PATH
+    route.meta = { parent: M4_PATH, tripView: 'shopping' }
+
+    const wrapper = mountHeader()
+
+    expect(wrapper.find('[data-testid="header-settings"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="header-overflow"]').exists()).toBe(false)
+  })
+})
+
+// ADR-111: Local Mode's plain state is said once, on the trip list, not as a glyph in every bar.
+describe('AppHeader — the sync glyph in Local Mode (G-2)', () => {
+  const display = (extra: Parameters<typeof mountHeader>[0]) =>
+    mountHeader(extra).get<HTMLElement>('[data-testid="sync-indicator"]').element.style.display
+
+  it('shows no glyph while all it would say is "on this device"', () => {
+    expect(display({ syncLocal: true, syncState: 'local' })).toBe('none')
+  })
+
+  // A write's moment of "syncing" would otherwise pop the glyph in and push the bar's controls aside.
+  it('shows none while a write is still open either', () => {
+    expect(display({ syncLocal: true, syncState: 'syncing' })).toBe('none')
+    expect(display({ syncState: 'syncing' })).toBe('')
+  })
+
+  it('shows it while a new version waits, or while a change could not be kept', () => {
+    expect(display({ syncLocal: true, syncState: 'local', syncUpdateReady: true })).toBe('')
+    expect(display({ syncLocal: true, syncState: 'unsaved' })).toBe('')
   })
 })
 

@@ -3,7 +3,7 @@
 * **What it is:** what the family eats on each day of the trip — the meals, who cooks them and what is still to buy
   for them (Addendum §3.33, ADR-092). The rendered concept is `mockup-meal-plan.html`, the screen's layout
   `mockup-meal-plan-agenda.html` (2026-10-04). The screen is the meals module's (`client/src/meals/MealPlanPage.vue`).
-* **Where it lives:** the last pill of the G-9 switcher, after *Tagesplan*, glyph `restaurantOutline`
+* **Where it lives:** the last tile of the G-9 switcher, after *Tagesplan*, glyph `restaurantOutline`
   (`/trips/:id/meals`, `meta.tripView: 'meals'`, `trip-view-meals`), **drawn only while the trip has both dates**, as
   the day plan's (`absentViews`). The page's name is *Essen*, its meta line the trip's name. Back is M4. A trip without
   both dates opened on the route says *„Der Essensplan braucht Start- und Enddatum der Reise."* (`m31-no-dates`).

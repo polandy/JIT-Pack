@@ -527,9 +527,9 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
   /*
    * E2E-M4-57 (G-12, UX-13): the bar keeps the actions used while packing
    * and puts the once-per-trip ones behind the ⋮, where they are read as
-   * words — six glyphs plus the gear do not fit a phone's bar. The ⋮ holds
-   * packing's own and nothing else: the trip's properties and its lifecycle
-   * steps are M2's, where the trip itself is the subject.
+   * words — fold-all and the gear among them (ADR-111). The ⋮ holds
+   * packing's own and the gear, nothing else: the trip's properties and its
+   * lifecycle steps are M2's, where the trip itself is the subject.
    */
   test('E2E-M4-57: the rare packing actions move behind the bar menu, and the trip-wide ones leave it', async ({
     page,
@@ -537,10 +537,11 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     await createTripViaWizard(page, { name: 'Elba' })
     await expect(visible(page).getByTestId('m4-header')).toBeVisible()
 
-    // What stays: the three tapped while packing.
+    // What stays: the two tapped while packing.
     await expect(page.getByTestId('m4-search')).toBeVisible()
     await expect(page.getByTestId('m4-filter')).toBeVisible()
-    await expect(page.getByTestId('m4-fold-all')).toBeVisible()
+    await expect(page.getByTestId('m4-fold-all')).toHaveCount(0)
+    await expect(page.getByTestId('header-settings')).toHaveCount(0)
 
     await page.getByTestId('header-overflow').click()
 
@@ -551,6 +552,8 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     await expect(sheet).toContainText('Luggage')
     await expect(sheet).toContainText('Analytics')
     await expect(sheet).toContainText('Finish packing')
+    await expect(sheet.getByTestId('m4-fold-all')).toBeVisible()
+    await expect(sheet.getByTestId('header-settings')).toHaveText('Settings')
     await expect(sheet).not.toContainText('Trip properties')
     await expect(sheet).not.toContainText('Start trip')
 
@@ -780,9 +783,8 @@ test.describe('M4 packing list — the rendered remainder @local @m4', () => {
    * The entry itself is always there — M6 is a screen, not a notification — so
    * the count is the part that carries information, and a `(0)` is worse than
    * no number at all. ADR-050 put it in the word because an action sheet
-   * renders no badge; under ADR-051 the pill of a view you are
-   * not standing on is a glyph, and there the number is a badge — the name
-   * still carries it, so a screen reader hears the same count.
+   * renders no badge; on a tile (ADR-111) the number is a badge
+   * beside the word — the name still carries it, so a screen reader hears the same count.
    */
   test('E2E-M4-11: the shopping entry carries a count only once something is to be bought @shopping', async ({
     page,
@@ -808,7 +810,7 @@ test.describe('M4 packing list — the rendered remainder @local @m4', () => {
     await expect(page.getByTestId('m5-sheet')).toHaveCount(0)
 
     await expect(page.getByTestId('trip-view-shopping')).toHaveAccessibleName('Shopping (1)')
-    // On M4 the shopping view is a glyph (ADR-051): the number a
+    // On M4 the shopping view is a tile (ADR-111): the number a
     // reader sees is the badge, and the name above is what it is read as.
     await expect(page.getByTestId('trip-view-shopping-count')).toHaveText('1')
   })

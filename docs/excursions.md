@@ -7,7 +7,7 @@ trip.
 
 ## Creating one
 
-Open the trip and tap the **Ausflüge** icon (a signpost) in the row under the trip's name, then the round **+** at the
+Open the trip and tap the **Ausflüge** tile (a signpost) under the trip's name, then the round **+** at the
 bottom right. The sheet asks for:
 
 - a **Name** — *Tageswanderung*, *Hüttentour*;

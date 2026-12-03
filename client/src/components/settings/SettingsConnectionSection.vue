@@ -50,7 +50,7 @@ function forgetConnection() {
 
 <template>
   <SectionHead :title="t('settings.connection')" data-testid="settings-section-connection" />
-  <IonList>
+  <IonList class="jp-form">
     <IonItem lines="none">
       <IonLabel>
         <h3>{{ t('settings.connectionServer') }}</h3>

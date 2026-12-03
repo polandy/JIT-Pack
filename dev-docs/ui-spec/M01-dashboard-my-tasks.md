@@ -76,9 +76,9 @@
   * **Date line:** the dates, then a dot and the phase word (*Vor Ort* once the trip is past its packing, *Packen* until
     then, on every trip card), in `--jp-done` once past and `--ct-subtext0` before. The word is `pastPacking`, not
     `listInFocus` (FR-7.10).
-  * **Name row:** the trip's name, and opposite it the day counter in the action ink with its second line in
-    `--ct-subtext0` — *in 3 Tagen*, *Abreise heute*, *Tag 2 von 7* / *noch 5 Tage*, *Letzter Tag*, nothing afterwards;
-    without an end date *Tag 2*, without a start date none. The meta line follows.
+  * **Name row:** the trip's name across the card's full width, and under it the day counter in the action ink with its
+    second line in `--ct-subtext0` — *in 3 Tagen*, *Abreise heute*, *Tag 2 von 7* / *noch 5 Tage*, *Letzter Tag*,
+    nothing afterwards; without an end date *Tag 2*, without a start date none. The meta line follows.
   * **The blocks**, in this order: *Heute*, *Heute essen* (on the trip's days), *Einkauf*, *Aufgaben* — the day
     first. The two lists in the sunken surface (G-14) side by side, stacked below the width where both do not fit at
     300 px.
@@ -99,7 +99,7 @@
     was), scrolled to the top of the column and ringed once in the action colour; where M1 shows no such block the tap
     opens M25 or M6. The purchases are counted by M6's *Fällig* rule — overdue, today or within two days — over every
     line M1's card would badge, the own entries and the sources' lines alike, a meal's ingredient on its day (FR-33.3),
-    on both lists: one tally (`shoppingTally`) behind the line, the card, M6's block and the view bar's pill, so no two
+    on both lists: one tally (`shoppingTally`) behind the line, the card, M6's block and the view bar's tile, so no two
     of them disagree (U6). Summed over more than one trip, the line says so: *„· über 2 Reisen"*. Said in all three
     modes, once the rows are on the device (ADR-033); when nothing is due the head keeps *„Was beim Packen ansteht"*.
     **No toast is raised on arrival** — a toast is the answer to something just done (FR-25.2), and this is the trip's

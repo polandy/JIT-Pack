@@ -60,6 +60,7 @@ import { IndexedDBPersistence } from '@/local/persistence'
 import SheetModal from '@/components/global/SheetModal.vue'
 import SyncDetailSheet from '@/components/shell/SyncDetailSheet.vue'
 import { useDeviceBackup } from '@/composables/useDeviceBackup'
+import { OPEN_SYNC_DETAIL } from '@/composables/syncDetail'
 import { lastExportAt } from '@/local/exportReminder'
 import { readStorageStatus, type StorageStatus } from '@/local/storageStatus'
 import { applyUpdate, swUpdateApplying, swUpdateDismissed, swUpdateReady } from '@/pwa/register'
@@ -497,6 +498,8 @@ async function onSyncTap() {
   syncDetailOpen.value = true
 }
 
+provide(OPEN_SYNC_DETAIL, () => void onSyncTap())
+
 function openConflicts() {
   const id = tripId.value
   syncDetailOpen.value = false
@@ -542,6 +545,7 @@ async function saveDeviceCopy() {
         :sync-pending-count="syncStatus.pendingCount.value"
         :sync-label="syncStatus.label.value"
         :sync-update-ready="swUpdateReady"
+        :sync-local="!capabilitiesOf(mode).serverConnection"
         :page-gone="tripMissing"
         @sync-tap="onSyncTap"
       />
@@ -684,7 +688,7 @@ async function saveDeviceCopy() {
      a screen that will forget. Below the measure the cap is inert, which
      is why it needs no breakpoint of its own. One measure rather than the
      two of FR-21.18, because the trip's four views are peers a tap apart
-     (ADR-051) and a column that changed width between them moved the page
+     (ADR-111) and a column that changed width between them moved the page
      under the reader — see FR-21.26. */
 }
 

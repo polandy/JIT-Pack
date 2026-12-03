@@ -598,7 +598,7 @@ const packedStamp = computed(() => (item.value ? packingRecordText(item.value, n
       <span v-if="!detailsOpen" class="details-hint">{{ t('row.detailsHint') }}</span>
     </button>
 
-    <IonList v-if="detailsOpen" class="details-body">
+    <IonList v-if="detailsOpen" class="details-body jp-form">
       <IonItem>
         <IonLabel>{{ t('facet.mode') }}</IonLabel>
         <IonSelect

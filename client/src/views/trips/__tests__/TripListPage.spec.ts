@@ -25,6 +25,8 @@ import type { AppliedChange } from '@/types/domain'
 import { identityStub } from '@/composables/shared/__tests__/identityStub'
 import { masterDataStub } from '@/composables/__tests__/masterDataStub'
 import { ORCHESTRATOR } from '@/composables/shared/useOrchestrator'
+import { chooseMode } from '@/mode'
+import { OPEN_SYNC_DETAIL } from '@/composables/syncDetail'
 import { tripClosingPath, tripOpenPath, tripStartingPath, tripSubPath } from '@/router/paths'
 
 vi.mock('@/composables/shared/useHeaderTitle', () => ({ setHeaderTitle: vi.fn() }))
@@ -1039,5 +1041,31 @@ describe('TripListPage — the hero (FR-21.15)', () => {
     const page = mountPage()
 
     expect(page.find('[data-testid="hero-detail"]').text()).toBe(t('dashboard.openCount', { n: 1 }))
+  })
+})
+
+// ADR-111: Local Mode's plain state is said once, here, in words, instead of as a glyph in every bar.
+describe('TripListPage — the Local Mode chip', () => {
+  it('says the trips live only on this device in Local Mode', () => {
+    chooseMode('local', null)
+    expect(mountPage().get('[data-testid="m2-local-only"]').text()).toBe(t('trips.localOnly'))
+  })
+
+  // G-2: the bars carry no Local glyph, so the chip is the way to the storage and backup sheet.
+  it('opens the frame’s storage and backup sheet when tapped', async () => {
+    chooseMode('local', null)
+    const open = vi.fn()
+    const wrapper = mount(TripListPage, {
+      global: { provide: { [ORCHESTRATOR]: orchestratorFake, [OPEN_SYNC_DETAIL]: open } },
+    })
+    await wrapper.get('[data-testid="m2-local-only"]').trigger('click')
+    expect(open).toHaveBeenCalledOnce()
+  })
+
+  it('says nothing of the kind against a server', () => {
+    chooseMode('server', 'https://example.test')
+    const wrapper = mountPage()
+    expect(wrapper.find('[data-testid="trips-filter-planned"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="m2-local-only"]').exists()).toBe(false)
   })
 })

@@ -162,20 +162,18 @@ withDefaults(
   text-decoration: none;
 }
 
+/* FR-7.10: the name has the full width and the day counter is the line under it, so a long name is not squeezed. */
 .title-row {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
 }
 
 .counter {
   display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  margin: 0;
-  padding-bottom: 4px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 0 0 4px;
   line-height: 1.2;
 }
 

@@ -1,37 +1,13 @@
 <script setup lang="ts">
-/**
- * The trip's views a trip is worked in, under the page's name (FR-21.21,
- * ADR-051): a row that says where you are as well as where you can go, so
- * the step from one view to a sibling does not go back through the packing
- * list. The luggage and the analytics are read once a trip, so they are
- * words in the bar's ⋮, which `AppHeader` fills from the same table; while
- * you stand on one, its pill joins the row so the row still marks you.
- *
- * Only the view you stand on keeps its word: every other view is its glyph,
- * with its number as a badge, because the words and their counts do not fit
- * a phone's row. A glyph without a word names itself three ways —
- * `aria-label`, a `title` for a hovering pointer, and a bubble on a held
- * press for a finger, which is the one a phone has.
- *
- * The row is laid out for the Pixel 9 Pro's 410 px and scrolls sideways
- * where its pills do not fit. The scroll is visible: the pill you stand on
- * is scrolled to the row's centre, the row fades out on each side that has
- * more, and a swipe comes to rest on a whole pill — a glyph cut at a hard
- * edge reads as a layout bug, not as "there is more".
- *
- * The frame renders it, once, from `meta.tripView` — the same shape as the
- * content column it sits in (G-9): a screen that had to remember to offer
- * its siblings is a screen that will forget.
- */
+/** The trip's views under the page's name, each a labelled tile in two rows (FR-21.21, ADR-111). */
 import { IonIcon, useIonRouter } from '@ionic/vue'
-import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { useRouter } from 'vue-router'
-import { useEdgeFades } from '@/composables/useEdgeFades'
-import { useLongPress } from '@/composables/shared/useLongPress'
 import { t } from '@/i18n'
 import { useTripStore } from '@/stores/tripStore'
 import {
   absentViews,
+  tripViewColumns,
   tripViewEntry,
   tripViewPills,
   type TripViewEntry,
@@ -41,14 +17,13 @@ import { TRIP_VIEW_COUNTS } from '@/kernel/tripViewCounts'
 
 const props = defineProps<{
   tripId: string
-  /** Which of the four this screen is; it renders as the current one. */
+  /** Which view this screen is; its tile renders as the current one. */
   current: TripViewId
 }>()
 
 const router = useRouter()
 const ionRouter = useIonRouter()
-// FR-30.3: the count is the shopping module's, provided by the composition
-// root — the frame does not import the module behind the pill.
+// FR-30.3: the composition root provides the counts, so the frame imports no module.
 const counts = inject(TRIP_VIEW_COUNTS, {})
 
 const tripStore = useTripStore()
@@ -59,97 +34,22 @@ const views = computed(() =>
   ),
 )
 
-/**
- * The packing list is the parent of the other three (ADR-011's declared
- * back target), so arriving at it from a sibling is a return and not a push:
- * the same `navigate(..., 'back', 'replace')` the bar's chevron makes, which
- * is what keeps one live page per route rather than two (ADR-046).
- */
+const columns = computed(() => tripViewColumns(views.value.length))
+
+/** The packing list is the others' parent (ADR-011), so reaching it is a return, not a push (ADR-046). */
 function go(view: TripViewEntry) {
-  // The release that ends a hold still fires a click; the hold was the
-  // answer to "what is this", so it must not also be a "take me there".
-  if (swallowClick) {
-    swallowClick = false
-    return
-  }
   if (view.id === props.current) return
   if (view.id === 'packing') ionRouter.navigate(view.path, 'back', 'replace')
   else router.push(view.path)
-}
-
-/** Where the bubble points, in viewport coordinates — it is teleported out of the scrolling row. */
-interface Bubble {
-  label: string
-  x: number
-  y: number
-}
-
-/** How long the name stays once the finger has lifted — long enough to read two words. */
-const BUBBLE_LINGER_MS = 1200
-/** Half the widest name (*Auswertung*) plus a gutter: the nearest the bubble's centre comes to an edge. */
-const BUBBLE_EDGE_PX = 56
-
-const bubble = ref<Bubble | null>(null)
-let swallowClick = false
-let lingerTimer: ReturnType<typeof setTimeout> | null = null
-
-function hideBubble() {
-  if (lingerTimer !== null) clearTimeout(lingerTimer)
-  lingerTimer = null
-  bubble.value = null
-}
-
-const press = useLongPress<{ view: TripViewEntry; el: HTMLElement }>(({ view, el }) => {
-  const box = el.getBoundingClientRect()
-  // Centred under the glyph, but never so near an edge that the word is cut.
-  const x = Math.min(
-    Math.max(box.left + box.width / 2, BUBBLE_EDGE_PX),
-    innerWidth - BUBBLE_EDGE_PX,
-  )
-  bubble.value = { label: view.label, x, y: box.bottom }
-  swallowClick = true
-})
-
-function onDown(view: TripViewEntry, event: PointerEvent) {
-  hideBubble()
-  swallowClick = false
-  // The current pill already says its word; holding it has nothing to add.
-  if (view.id === props.current) return
-  press.down({ view, el: event.currentTarget as HTMLElement }, event.clientX, event.clientY)
-}
-
-function onRelease() {
-  press.cancel()
-  if (bubble.value && lingerTimer === null) lingerTimer = setTimeout(hideBubble, BUBBLE_LINGER_MS)
-}
-
-// A bubble belongs to the screen it was asked on.
-watch(() => props.current, hideBubble)
-onBeforeUnmount(hideBubble)
-
-const row = ref<HTMLElement | null>(null)
-// The fades and the centring are G-13's one rule for a sideways row.
-// The pills change under a mounted row too — the day plan and the meals join
-// once the trip has loaded with both dates, a count lengthens the word.
-const { moreStart, moreEnd, readEdges } = useEdgeFades(row, {
-  current: '[aria-current="page"]',
-  recentreOn: () => [props.current, views.value.map((view) => `${view.id}:${view.label}`).join()],
-})
-
-function onScroll() {
-  hideBubble()
-  readEdges()
 }
 </script>
 
 <template>
   <nav
-    ref="row"
-    class="trip-views jp-edge-fades"
+    class="trip-views"
     :aria-label="t('packing.tripViews')"
     data-testid="trip-views"
-    :class="{ 'more-start': moreStart, 'more-end': moreEnd }"
-    @scroll.passive="onScroll"
+    :style="{ '--trip-view-columns': columns }"
   >
     <button
       v-for="view in views"
@@ -159,19 +59,12 @@ function onScroll() {
       :data-testid="view.testid"
       :aria-current="view.id === props.current ? 'page' : undefined"
       :aria-label="view.label"
-      :title="view.id === props.current ? undefined : view.label"
-      @pointerdown="onDown(view, $event)"
-      @pointermove="press.move($event.clientX, $event.clientY)"
-      @pointerup="onRelease"
-      @pointercancel="onRelease"
-      @pointerleave="onRelease"
-      @contextmenu.prevent
       @click="go(view)"
     >
       <IonIcon :icon="view.icon" aria-hidden="true" />
-      <span v-if="view.id === props.current" aria-hidden="true">{{ view.label }}</span>
+      <span class="name" aria-hidden="true">{{ view.name }}</span>
       <span
-        v-else-if="view.count > 0"
+        v-if="view.count > 0 && view.id !== props.current"
         class="count jp-num"
         :class="{ 'count-new': view.countIsNew }"
         aria-hidden="true"
@@ -180,72 +73,53 @@ function onScroll() {
       >
     </button>
   </nav>
-  <Teleport to="body">
-    <div
-      v-if="bubble"
-      class="trip-view-bubble"
-      role="tooltip"
-      data-testid="trip-view-bubble"
-      :style="{ left: `${bubble.x}px`, top: `${bubble.y}px` }"
-    >
-      {{ bubble.label }}
-    </div>
-  </Teleport>
 </template>
 
 <style scoped>
-/* The row scrolls rather than wraps: a second line would push the list down
-   by as much as the head above it, and eight pills fit no phone. The top
-   padding is the badges' — a scroller clips whatever overhangs it. */
+/* Two rows of equal columns: every view in sight, its word under its glyph (ADR-111). */
 .trip-views {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(var(--trip-view-columns), minmax(0, 1fr));
   gap: 6px;
-  margin-top: 4px;
-  /* A pixel past the last pill: WebKit rounds the scroll width down, and a
-     pill ending on a fraction could otherwise never scroll wholly into view. */
-  padding: 6px 1px 0 0;
+  margin-top: 10px;
 }
 
 .view {
   position: relative;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  flex: 0 0 auto;
-  padding: 5px 12px;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 2px;
   border: 1px solid var(--ct-surface1);
-  border-radius: var(--jp-r-pill);
+  border-radius: var(--jp-r-sm);
   background: var(--ct-surface0);
   color: var(--ct-subtext0);
-  font-size: var(--jp-text-sm);
   cursor: pointer;
-  white-space: nowrap;
-  /* A held press is the bubble's; the browser's own callout and text
-     selection would answer it first. */
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 
-/* A glyph standing alone is its own tap target (G-13's md step); beside a
-   word it is the smaller step it has always been. */
 .view ion-icon {
-  font-size: var(--jp-icon-md);
+  font-size: var(--jp-icon-sm);
 }
 
-/* Where you are, in the action role — the same blue a chosen thing wears
-   everywhere else (G-11), so the row reads as one control and not as a set
-   of buttons of which one is broken. It keeps its word: a row of glyphs
-   that marked nothing in words would have stopped saying where you are. */
+.name {
+  max-width: 100%;
+  font-size: var(--jp-text-2xs);
+  font-weight: var(--jp-weight-semibold);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Where you are, in the action role a chosen thing wears everywhere (G-11). */
 .view.current {
-  padding: 5px 10px;
   border-color: var(--jp-action);
+  background: color-mix(in srgb, var(--jp-action) 12%, transparent);
   color: var(--jp-action);
   cursor: default;
-}
-
-.view.current ion-icon {
-  font-size: var(--jp-icon-sm);
 }
 
 .count {
@@ -264,24 +138,9 @@ function onScroll() {
   text-align: center;
 }
 
-/* FR-7.13: something new waits there — the colour the notes' own *neu*
-   marker wears, so the pill and the thread say it the same way. */
+/* FR-7.13: something new waits there, in the colour the notes' own *neu* marker wears. */
 .count.count-new {
   background: var(--jp-action);
   color: var(--ct-base);
-}
-
-.trip-view-bubble {
-  position: fixed;
-  z-index: 1000;
-  transform: translate(-50%, 8px);
-  padding: 5px 10px;
-  border-radius: var(--jp-r-sm);
-  background: var(--ct-text);
-  color: var(--ct-base);
-  box-shadow: var(--jp-shadow);
-  font-size: var(--jp-text-sm);
-  white-space: nowrap;
-  pointer-events: none;
 }
 </style>

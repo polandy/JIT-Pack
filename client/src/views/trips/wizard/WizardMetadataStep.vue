@@ -39,7 +39,7 @@ const {
 <template>
   <section data-testid="wizard-step-1">
     <SectionHead :title="t('wizard.sectionTrip')" />
-    <IonList>
+    <IonList class="jp-form">
       <IonItem>
         <IonInput
           data-testid="wizard-name"
@@ -110,7 +110,7 @@ const {
         @enter="stepDefaultAction"
       />
       <SectionHead :title="t('wizard.sectionAttributes')" />
-      <IonList>
+      <IonList class="jp-form">
         <IonItem>
           <IonSelect
             :label="t('wizard.season')"

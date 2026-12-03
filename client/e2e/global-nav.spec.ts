@@ -14,6 +14,7 @@ import {
   expectTripActionOffered,
   visiblePage,
   setClock,
+  openLocalSyncDetail,
 } from './fixtures'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -21,7 +22,6 @@ import { navigateWhileWriting } from './helpers/navigation'
 import { backToInventory, createItem, openViewSheet } from './helpers/m9'
 import { addTripNote, openThread } from './helpers/m4'
 import { openListComposer } from './helpers/composer'
-import { CUE_PHONES, rowCue } from './helpers/rows'
 
 /**
  * Global navigation and the app bar (UI-Test-Spec §3: G-1, G-9, G-12).
@@ -90,11 +90,11 @@ async function dismissMenu(page: Page) {
  * one and a leaked stack shows more — which is the only way to see the
  * ADR-012 defect from outside, since the URL is right either way.
  */
-/**
- * The phone the trip switcher is laid out for (ADR-051): the Pixel 9 Pro, in
- * CSS pixels. Narrower phones scroll the row rather than wrap it.
- */
+/** The phone the view bar is laid out for (ADR-111): the Pixel 9 Pro, in CSS pixels. */
 const PIXEL_9_PRO = { width: 410, height: 914 }
+
+/** The narrowest phone the view bar still keeps every tile in view at (ADR-111). */
+const NARROW_PHONE_WIDTH = 360
 
 const ANCHOR_RUN = ['trips', 'templates', 'items', 'trips', 'dashboard', 'trips'] as const
 
@@ -434,17 +434,20 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(page.getByTestId('wizard-more-summary')).toHaveText('Samedan')
   })
 
-  // E2E-G2-02 (G-2/FR-19.6): the glyph names the state, so a symbol alone
-  // never has to explain itself — on every screen, not only while a trip is
-  // open. Here there is no trip, where a trip-bound glyph would be silent.
-  test('E2E-G2-02: the sync glyph explains its state on any screen', async ({ page }) => {
+  // E2E-G2-02 (G-2/FR-19.6): Local Mode's state is said once, in words, on the
+  // trip list — not as a glyph in every bar (ADR-111) — and it opens the detail.
+  test('E2E-G2-02: the trip list says Local Mode in words and opens its detail', async ({
+    page,
+  }) => {
     await page.setViewportSize(DESKTOP)
     await page.goto(PATH.trips)
 
-    // The distinct device glyph is half of what G-2 promises in this mode —
-    // the detail is what the other half is *behind*.
-    await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
-    await page.getByTestId('sync-indicator').click()
+    // In the bar, but hidden: all it would say is what the chip says.
+    const glyph = page.getByTestId('sync-indicator')
+    await expect(glyph).toHaveAttribute('data-state', 'local')
+    await expect(glyph).toBeHidden()
+    await expect(visiblePage(page).getByTestId('m2-local-only')).toHaveText('Only on this device')
+    await visiblePage(page).getByTestId('m2-local-only').click()
 
     const sheet = page.getByTestId('sync-detail-sheet')
     await expect(sheet).toBeVisible()
@@ -468,8 +471,7 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     // The write has to have landed before it can be in a backup (FR-19.2).
     await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
 
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
+    const sheet = await openLocalSyncDetail(page)
     await expect(sheet.getByTestId('sync-detail-backup-age')).toHaveText('Never backed up')
 
     const downloadPromise = page.waitForEvent('download')
@@ -496,8 +498,7 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await createTripViaWizard(page, TRIP)
     await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'local')
 
-    await page.getByTestId('sync-indicator').click()
-    const sheet = page.getByTestId('sync-detail-sheet')
+    const sheet = await openLocalSyncDetail(page)
     const downloadPromise = page.waitForEvent('download')
     await sheet.getByTestId('sync-detail-full-copy').click()
     const download = await downloadPromise
@@ -587,10 +588,7 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     // width-independent, but the number below is not a desktop artefact.
     await page.setViewportSize(MOBILE)
     await page.goto(PATH.trips)
-    await page.getByTestId('sync-indicator').click()
-
-    const sheet = page.getByTestId('sync-detail-sheet')
-    await expect(sheet).toBeVisible()
+    const sheet = await openLocalSyncDetail(page)
     await expect(sheet.getByTestId('sync-detail-glyph')).toBeVisible()
     // The display face is self-hosted: measuring before it resolves would
     // measure the fallback's line box. A settled state, not a wait.
@@ -722,8 +720,8 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(onVisibleScreen(page, 'trip-edit-name')).toHaveCount(0)
   })
   /*
-   * E2E-G1-04 (G-1, ADR-011): the gear is offered on every
-   * screen, so /tabs/settings cannot name one parent that is true — a
+   * E2E-G1-04 (G-1, ADR-011): the gear is offered on every screen (on M4 as
+   * the ⋮'s last word, ADR-111), so /tabs/settings cannot name one parent that is true — a
    * declared /tabs/dashboard carries the user out of their trip. The route
    * records where it was entered from.
    */
@@ -731,7 +729,9 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await page.setViewportSize(MOBILE)
     const trip = await createTripViaWizard(page, TRIP)
 
-    await page.getByTestId('header-settings').click()
+    // On a trip view with a ⋮ the gear is its last word (ADR-111).
+    await page.getByTestId('header-overflow').click()
+    await page.locator('ion-action-sheet').getByTestId('header-settings').click()
     await expect(onVisibleScreen(page, 'settings-language')).toBeVisible()
 
     await page.getByTestId('header-back').click()
@@ -786,7 +786,8 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await openTripFromList(page, TRIP.name)
     await expect(onVisibleScreen(page, 'm4-fab')).toBeVisible()
 
-    await page.getByTestId('header-settings').click()
+    await page.getByTestId('header-overflow').click()
+    await page.locator('ion-action-sheet').getByTestId('header-settings').click()
 
     await expect(onVisibleScreen(page, 'settings-language')).toBeVisible()
     await expect(visiblePages(page)).toHaveCount(1)
@@ -946,12 +947,11 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
       return icon.evaluate((el) => (el as unknown as { icon?: string }).icon ?? '')
     }
 
-    // The shopping list wears its glyph on the trip's switcher — at every
-    // width under ADR-051, where the glyph is all a view you are
-    // not standing on shows. Read off the element Ionic renders.
+    // The shopping list wears its glyph on the trip's view bar, above its
+    // word (ADR-111). Read off the element Ionic renders.
     const glyphs = [await glyph('trip-view-shopping')]
 
-    // The other two are words in the bar's ⋮ (ADR-051), and
+    // The other two are words in the bar's ⋮ (ADR-111), and
     // carry the same glyph there — which is the point: a reader who learned
     // the icon in one shape must not meet a different one in the other.
     await page.getByTestId('header-overflow').click()
@@ -971,29 +971,17 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
    *
    * The spec sentence says "every unlabelled navigation icon", and read
    * against the app that is a smaller set than it sounds: the four anchors
-   * carry visible labels in both presentations, and the trip's three
-   * destinations are words in a menu (ADR-050). What is left unlabelled is
-   * the bar's own cluster — back and the settings gear need a `title` as
-   * well as an `aria-label`, or a pointer hovering them is told nothing.
-   *
-   * Under ADR-051 the trip's switcher has unlabelled glyphs of
-   * its own — every view but the current one — so its pills are read here
-   * too. Their bubble on a held press is E2E-G12-08's.
+   * carry visible labels in both presentations, and the trip's views carry
+   * their word on the view bar or in the ⋮ (ADR-111). What is left unlabelled
+   * is the bar's own cluster, which needs a `title` as well as an
+   * `aria-label`, or a pointer hovering it is told nothing.
    */
   test('E2E-G12-06: every unlabelled icon names itself, and a plain tap just navigates @shopping', async ({
     page,
   }) => {
     await createTripViaWizard(page, TRIP)
 
-    for (const testid of [
-      'm4-search',
-      'm4-filter',
-      'm4-fold-all',
-      'header-overflow',
-      'trip-view-shopping',
-      'trip-view-tasks',
-      'trip-view-notes',
-    ]) {
+    for (const testid of ['m4-search', 'm4-filter', 'header-overflow']) {
       const el = page.getByTestId(testid)
       await expect(el).toBeVisible()
       const title = (await el.getAttribute('title')) ?? ''
@@ -1005,35 +993,25 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
       await expect(el, testid).toHaveAccessibleName(title)
     }
 
-    // One tap, and it is the navigation — no bubble in between to dismiss.
+    // One tap on a view's tile, and it is the navigation.
     await openTripView(page, 'shopping')
     await expect(onVisibleScreen(page, 'm6-page')).toBeVisible()
   })
 
   /*
-   * E2E-G12-07 (G-12, ADR-050, ADR-051): the trip's
-   * destinations are named — the ones it is worked in on the screen, the
-   * other two as words in the bar's ⋮ — and every one of them is reachable
-   * from every one.
-   *
-   * The bar holds two pills (ADR-051): four would make the two
-   * views read once a trip as loud as the two worked in daily. Only the
-   * current pill carries its word, because the row with its
-   * counts does not fit a 390 px phone. What this pins: every view
-   * **named**, the one you stand on in a word, where you are marked, and
-   * every view reachable from every one — the luggage and the analytics
-   * through the packing list, whose views they are.
+   * E2E-G12-07 (G-12, ADR-050, ADR-111): the trip's destinations are named —
+   * the ones it is worked in as labelled tiles on the screen, the other two
+   * as words in the bar's ⋮ — and every one of them is reachable from every
+   * one. The tiles stand in two rows of equal columns, so every view is in
+   * sight at a phone's width and none is scrolled to (ADR-111).
    */
-  test("E2E-G12-07: the trip's views are named, and reachable from each other @shopping @planner", async ({
+  test("E2E-G12-07: the trip's views are named, and reachable from each other @shopping @planner @meals", async ({
     page,
   }) => {
-    // Both dates, so the day plan and the meals stand in the row too: eight
-    // pills, the row's longest shape, and one with a middle to centre in.
+    // Both dates, so the day plan and the meals stand among the tiles too: eight, the bar's longest shape.
     const tripUrl = await createTripViaWizard(page, { ...TRIP, startDate: '2026-12-20' })
 
-    // Named, not merely present — a glyph is read by its name — and the view
-    // you stand on says its word on screen, because a row of glyphs that
-    // marked nothing in words would have stopped saying where you are.
+    // Named, and every tile says its word on screen, not only the one you stand on (ADR-111).
     for (const [id, name] of [
       ['trip-view-ideas', 'Ideas'],
       ['trip-view-packing', 'Packing list'],
@@ -1045,66 +1023,44 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
       await expect(page.getByTestId(id)).toHaveAccessibleName(name)
     }
     await expect(page.getByTestId('trip-view-packing')).toHaveText('Packing list')
-    await expect(page.getByTestId('trip-view-shopping')).toHaveText('')
+    await expect(page.getByTestId('trip-view-shopping')).toHaveText('Shopping')
 
-    // The row is measured rather than assumed, at the width it is laid out
-    // for — the Pixel 9 Pro's 410 px (ADR-051). Six pills fill it to the edge
-    // and more do not fit, so the row scrolls sideways (ADR-051). What holds in every shape: one
-    // line, since a row that wrapped would have „fitted" by every width
-    // assertion on its own, and the pill you stand on wholly in view — inside
-    // the row's own clip, not merely the viewport's.
+    // Measured rather than assumed, at the Pixel 9 Pro's 410 px and at 360:
+    // two rows, every tile wholly in view, and a bar that does not scroll —
+    // eight views, and nine standing on the luggage (ADR-111).
     const viewport = page.viewportSize()!
-    const pillIds = [
+    const tileIds = [
       'trip-view-ideas',
       'trip-view-packing',
       'trip-view-shopping',
       'trip-view-tasks',
       'trip-view-notes',
       'trip-view-excursions',
+      'trip-view-dayplan',
+      'trip-view-meals',
     ]
-    const oneLine = async (ids: readonly string[]) => {
+    const twoRows = async (ids: readonly string[]) => {
       const boxes = await Promise.all(
         ids.map(async (id) => (await page.getByTestId(id).boundingBox())!),
       )
-      expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1)
+      expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(2)
+      for (const id of ids) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 })
+      const bar = page.getByTestId('trip-views')
+      expect(await bar.evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true)
     }
-    await page.setViewportSize({ width: PIXEL_9_PRO.width, height: PIXEL_9_PRO.height })
-    await oneLine(pillIds)
-    await expect(page.getByTestId('trip-view-packing')).toBeInViewport({ ratio: 1 })
-
-    await openTripView(page, 'luggage')
-    await expect(onVisibleScreen(page, 'm11-empty')).toBeVisible()
-    const row = page.getByTestId('trip-views')
-    expect(await row.evaluate((nav) => nav.scrollWidth > nav.clientWidth)).toBe(true)
-    await expect(page.getByTestId('trip-view-luggage')).toBeInViewport({ ratio: 1 })
-    await oneLine([...pillIds, 'trip-view-luggage'])
-
-    // That the row scrolls must be visible (ADR-051): the pill you
-    // stand on rests at the row's centre, as near as the row's ends allow, and
-    // the row fades out on exactly the sides that hold more — a glyph cut at a
-    // hard edge read as a layout bug. Measured at both phone widths, at the
-    // row's start, its end and its middle.
-    for (const phone of CUE_PHONES) {
-      await page.setViewportSize(phone)
-      for (const [view, cue] of [
-        ['packing', { rest: 'start', faded: 'end' }],
-        ['luggage', { rest: 'end', faded: 'start' }],
-        ['notes', { rest: 'centred', faded: 'both' }],
-      ] as const) {
-        await openTripView(page, view)
-        await expect
-          .poll(() => rowCue(page.getByTestId('trip-views'), '[aria-current="page"]'), {
-            message: `${view} at ${phone.width} px`,
-          })
-          .toEqual(cue)
-      }
+    for (const width of [PIXEL_9_PRO.width, NARROW_PHONE_WIDTH]) {
+      await page.setViewportSize({ width, height: PIXEL_9_PRO.height })
+      await openTripView(page, 'packing')
+      await twoRows(tileIds)
+      await openTripView(page, 'luggage')
+      await expect(onVisibleScreen(page, 'm11-empty')).toBeVisible()
+      await twoRows([...tileIds, 'trip-view-luggage'])
     }
     await openTripView(page, 'packing')
     await page.setViewportSize(viewport)
     await openTripView(page, 'packing')
     await expect(onVisibleScreen(page, 'm4-header')).toBeVisible()
-    // The two the row leaves out are not gone: they are words in the ⋮, which
-    // is the half of ADR-051 that keeps them reachable at all.
+    // The two the tiles leave out are not gone: they are words in the ⋮ (ADR-111).
     await expect(page.getByTestId('trip-view-luggage')).toHaveCount(0)
     await page.getByTestId('header-overflow').click()
     await expect(page.locator('ion-action-sheet').getByTestId('trip-view-luggage')).toHaveText(
@@ -1128,15 +1084,15 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(onVisibleScreen(page, 'm6-page')).toBeVisible()
     await expect(page.getByTestId('trip-view-shopping')).toHaveAttribute('aria-current', 'page')
 
-    // … but not sideways into packing's own views (ADR-051): a ⋮
+    // … but not sideways into packing's own views (ADR-111): a ⋮
     // acts on the context it sits in, so the shopping list has none, and the
-    // luggage is reached through the packing pill.
+    // luggage is reached through the packing tile.
     await expect(page.getByTestId('header-overflow')).toHaveCount(0)
     await openTripView(page, 'packing')
     await openTripView(page, 'luggage')
     await expect(onVisibleScreen(page, 'm11-empty')).toBeVisible()
     // Standing in a view the row does not otherwise show, it says so: the
-    // pill appears for as long as you are there (ADR-051).
+    // tile appears for as long as you are there (ADR-111).
     await expect(page.getByTestId('trip-view-luggage')).toHaveAttribute('aria-current', 'page')
     await openTripView(page, 'analytics')
     await expect(onVisibleScreen(page, 'analytics-dim-category')).toBeVisible()
@@ -1188,45 +1144,11 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(onVisibleScreen(page, 'm9-fab')).toBeVisible()
   })
 
-  /*
-   * E2E-G12-08 (G-12, ADR-051): a glyph on the trip's switcher
-   * says its name when it is held, and the hold is not a tap.
-   *
-   * A phone has no hover, so the `title` E2E-G12-06 reads is a desktop's
-   * answer; the held press is the finger's. The release that ends a hold
-   * still fires a click, which is the defect this case exists for: a reader
-   * who asked "what is this" must not be taken there.
-   */
-  test('E2E-G12-08: holding a glyph on the switcher shows its name and goes nowhere @shopping', async ({
-    page,
-  }) => {
-    await createTripViaWizard(page, TRIP)
-    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
-
-    const box = (await page.getByTestId('trip-view-shopping').boundingBox())!
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await expect(page.getByTestId('trip-view-bubble')).toHaveText('Shopping')
-    await page.mouse.up()
-
-    // The bubble lingers and then goes on its own; by the time it has gone,
-    // a navigation the release had started would long have landed — so the
-    // packing list still being current is a settled answer, not an early one.
-    await expect(page.getByTestId('trip-view-bubble')).toHaveCount(0)
-    await expect(onVisibleScreen(page, 'm4-header')).toBeVisible()
-    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
-
-    // And a plain tap on the same glyph is still the navigation.
-    await openTripView(page, 'shopping')
-    await expect(onVisibleScreen(page, 'm6-page')).toBeVisible()
-    await expect(page.getByTestId('trip-view-bubble')).toHaveCount(0)
-  })
-
   /**
-   * E2E-G12-09 (G-12, FR-29.7): the day plan is the row's last pill, and only
+   * E2E-G12-09 (G-12, FR-29.7): the day plan is a tile of the view bar only
    * on a trip with both dates. Standing in it at the Pixel 9 Pro's 410 px it
-   * is wholly in view on a row that scrolls; it is reached by its pill,
-   * carries no ⋮, and its back is the packing list.
+   * is wholly in view; it is reached by its tile, carries no ⋮, and its back
+   * is the packing list.
    */
   test('E2E-G12-09: the day plan joins the row with both dates, in view where you stand @planner', async ({
     page,

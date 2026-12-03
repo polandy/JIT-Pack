@@ -282,7 +282,7 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
           @crop="onAvatarCropped"
           @cancel="cropOpen = false"
         />
-        <IonList>
+        <IonList class="jp-form">
           <IonItem>
             <IonInput
               :label="t('settings.displayName')"
@@ -325,7 +325,7 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
 
       <!-- Appearance (FR-21.3, FR-21.29) — every mode, this device only -->
       <SectionHead :title="t('settings.appearance')" data-testid="settings-section-appearance" />
-      <IonList>
+      <IonList class="jp-form">
         <IonItem>
           <IonLabel>
             <h3>{{ t('settings.lightTheme') }}</h3>
@@ -374,7 +374,7 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
       <!-- Default travelers (FR-2.5a) — every mode, this device only -->
       <SectionHead :title="t('settings.defaultTravelers')" />
       <p class="jp-section-hint">{{ t('settings.defaultTravelersHint') }}</p>
-      <IonList>
+      <IonList class="jp-form">
         <IonItem v-for="(traveler, index) in travelerNames" :key="`${traveler}-${index}`">
           <IonIcon slot="start" :icon="personOutline" />
           <IonLabel>{{ traveler }}</IonLabel>
@@ -444,7 +444,7 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
            admins with an OIDC session only — same gating as M20. -->
       <template v-if="collaborative && me?.is_instance_admin">
         <SectionHead :title="t('settings.administration')" data-testid="settings-section-admin" />
-        <IonList>
+        <IonList class="jp-form">
           <IonItem
             button
             lines="none"
@@ -466,7 +466,7 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
            the conflict log because both are corrective surfaces rather than
            browsing ones, reached after something went wrong. -->
       <SectionHead :title="t('settings.retired')" data-testid="settings-section-retired" />
-      <IonList>
+      <IonList class="jp-form">
         <IonItem
           button
           lines="none"
@@ -492,7 +492,7 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
 
       <!-- App info -->
       <SectionHead :title="t('settings.about')" data-testid="settings-section-about" />
-      <IonList>
+      <IonList class="jp-form">
         <IonItem lines="none">
           <IonLabel>
             <h3>JIT-Pack</h3>

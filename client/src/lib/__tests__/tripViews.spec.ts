@@ -1,6 +1,6 @@
 /**
- * Which of a trip's four views stands in the page and which stands in the
- * bar's ⋮ (FR-21.21, ADR-051).
+ * Which of a trip's views stands in the page and which stands in the
+ * bar's ⋮ (FR-21.21, ADR-111).
  *
  * The split is a rule rather than two lists, and this is where the rule is
  * readable: two screens render from it — the switcher under the page's name
@@ -17,6 +17,7 @@ import {
   PACKING_VIEWS,
   absentViews,
   tripViewPills,
+  tripViewColumns,
   type TripViewId,
 } from '@/lib/tripViews'
 
@@ -152,6 +153,13 @@ describe('what a view is called and where it goes', () => {
     expect(tripViewEntry('shopping', TRIP).label).toBe('Shopping')
   })
 
+  // ADR-111: the tile says the word and wears the number as a badge, so its name has none.
+  it('keeps the bare word beside the counted one, for the tile', () => {
+    const counts = { shopping: () => 3, notes: () => 2 }
+    expect(tripViewEntry('shopping', TRIP, counts).name).toBe('Shopping')
+    expect(tripViewEntry('notes', TRIP, counts).name).toBe('Notes')
+  })
+
   // FR-7.13: the notes count only what is new, and say so by colour.
   it('marks the notes’ count as new, and no other view’s', () => {
     const counts = { shopping: () => 3, notes: () => 2 }
@@ -191,5 +199,18 @@ describe('what a view is called and where it goes', () => {
     ).toEqual(TRIP_VIEW_IDS.map((id) => [id, true, true]))
     const glyphs = entries.map((entry) => entry.icon)
     expect(new Set(glyphs).size).toBe(glyphs.length)
+  })
+})
+
+// ADR-111: two rows of equal columns, never a third row and never a sideways scroll.
+describe('how many columns the view bar lays out', () => {
+  it.each([
+    [2, 1],
+    [6, 3],
+    [7, 4],
+    [8, 4],
+    [9, 5],
+  ])('lays %i views out in %i columns', (views, columns) => {
+    expect(tripViewColumns(views)).toBe(columns)
   })
 })

@@ -24,7 +24,7 @@ this page except this section is about the server modes.
 
 Back it up from inside the app:
 
-1. Tap the **status glyph** in the top bar — in Local Mode it is a phone icon.
+1. On the Trips screen, tap **Nur auf diesem Gerät** under the heading.
 2. The sheet reports how much space the data uses and whether the browser has marked it
    **persistent**. If it has not, the browser is allowed to delete the data when space
    runs short, and that warning is the reason this backup matters.

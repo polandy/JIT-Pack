@@ -4,10 +4,10 @@
   ideas, excursions, tasks, arrival and departure — with entries of its own beside them (Addendum FR-29.15). Reasoning:
   `dev-docs/planner-concept.md` §4.4. The screen is the planner module's (`client/src/planner/DayPlanPage.vue`); the
   excursions and tasks reach it from the packing side through `kernel/dayPlanSources.ts`, bound by `App.vue`.
-* **Where it lives:** the last pill of the G-9 switcher, glyph `calendarOutline` (`/trips/:id/dayplan`, `meta.tripView:
-  'dayplan'`, `trip-view-dayplan`), **drawn only while the trip has both dates** (`absentViews`). The page's name is
-  *Tagesplan*, its meta line the trip's name. Back is M4. A trip without both dates that is opened on the route says
-  *„Der Tagesplan braucht Start- und Enddatum der Reise."* (`m29-no-dates`).
+* **Where it lives:** a tile of the G-9 switcher, after *Ausflüge*, glyph `calendarOutline` (`/trips/:id/dayplan`,
+  `meta.tripView: 'dayplan'`, `trip-view-dayplan`), **drawn only while the trip has both dates** (`absentViews`). The
+  page's name is *Tagesplan*, its meta line the trip's name. Back is M4. A trip without both dates that is opened on the
+  route says *„Der Tagesplan braucht Start- und Enddatum der Reise."* (`m29-no-dates`).
 * **A trip opens here during the trip (FR-29.7).** A tap on a trip from outside it — M1, M2, M20 — goes to
   `/trips/:id/open` (`tripOpenPath`), which the router replaces with the view the dates decide (`router/tripOpening.ts`,
   the rule in `lib/tripOpening.ts`): from the first day to the last, or once started early, the day plan on today —
@@ -26,8 +26,9 @@
     say it (*Morgen · Mittag · Znüni/Zvieri · Abend*, §3.33; *Znüni/Zvieri* breaks at its slash); *ganztags* for an
     untimed excursion; a task's reminder time where it has one (FR-7.18), which puts it ahead of the day's untimed
     lines; **nothing** for every other line without one — a task without a time, an untimed idea or entry, arrival
-    and departure. It is 56 px, as wide as *ganztags*, so every
-    title starts on one line; the words a shade lighter than a time.
+    and departure. Where there is a time it is a 56 px column, as wide as *ganztags*, the words a shade lighter than a
+    time; **where there is none the column is not drawn** and the line's words take its place (ADR-111), so a
+    timeless line does not open on a blank.
   * **The trailing shape:** a **ring** for a share — a meal's bought ingredients, an excursion's packed rucksack —
     named by its count (*„2 von 4 Zutaten"*, *„3 von 8 gepackt"*), not its percentage, and part of the line's tap:
     it is read, never operated. **M25's checkbox** for a task (`m29-tick-<key>`, the 24 px box with a 44 px target).

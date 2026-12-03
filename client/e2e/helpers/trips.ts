@@ -414,7 +414,7 @@ const TRIP_VIEW = {
 } as const
 
 /**
- * The views that stand in the switcher; the others are behind the ⋮ (ADR-051).
+ * The views that stand in the switcher; the others are behind the ⋮ (ADR-111).
  * Restated here rather than imported, like every other binding
  * in this file: the suite reads the app from the outside, and a helper that
  * imported the rule would agree with a wrong app.
@@ -431,9 +431,9 @@ const PILL_VIEWS: readonly (keyof typeof TRIP_VIEW)[] = [
 ]
 
 /**
- * One of the trip's eight views → another (FR-21.21, ADR-051). The views a
- * trip is worked in are pills under the page's name and the rest are words
- * in the bar's ⋮ (ADR-051; the tasks' screen from FR-7.7, the notes'
+ * One of the trip's eight views → another (FR-21.21, ADR-111). The views a
+ * trip is worked in are labelled tiles under the page's name and the rest are
+ * words in the bar's ⋮ (ADR-111; the tasks' screen from FR-7.7, the notes'
  * from FR-7.13). Either way this reaches them from any of the six screens,
  * so the luggage is one step from the shopping list rather than going back
  * through M4.
@@ -637,4 +637,14 @@ export async function rowTexts(rows: Locator): Promise<string[]> {
   return rows.evaluateAll((els) =>
     els.map((el) => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim()),
   )
+}
+
+/** Local Mode's way to the G-2 storage and backup sheet: M2's chip, since no bar carries a Local glyph (ADR-111). */
+export async function openLocalSyncDetail(page: Page): Promise<Locator> {
+  await pageSettled(page)
+  await tripsAnchor(page).click()
+  await visiblePage(page).getByTestId('m2-local-only').click()
+  const sheet = page.getByTestId('sync-detail-sheet')
+  await expect(sheet).toBeVisible()
+  return sheet
 }

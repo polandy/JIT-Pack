@@ -223,6 +223,6 @@
 * **States:** An empty screen, once the trip partition is here (ADR-033), shows the G-7 empty state with the hint *„Trag
   oben ein, was ihr kaufen wollt. Was auf der Packliste gekauft statt eingepackt wird, erscheint hier von selbst."* —
   the one place the screen says where its other lines come from. Both lists empty → the G-9 switcher keeps the
-  **shopping pill** and drops only its **count**: the destination exists either way.
-* **Navigation:** From the G-9 trip switcher, which carries M6's pill on every one of the trip's views (FR-21.21);
+  **shopping tile** and drops only its **count**: the destination exists either way.
+* **Navigation:** From the G-9 trip switcher, which carries M6's tile on every one of the trip's views (FR-21.21);
   deep-linkable.

@@ -263,8 +263,10 @@ test.describe('app shell offline (NFR-4.13)', () => {
   }) => {
     await page.goto(PATH.dashboard)
     await serviceWorkerControlsPage(page)
+    // Local Mode's glyph is hidden while it would only say "on this device" (ADR-111).
     const indicator = page.getByTestId('sync-indicator')
-    const footprint = await indicator.boundingBox()
+    await expect(indicator).toHaveAttribute('data-state', 'local')
+    await expect(indicator).toBeHidden()
 
     // Two positive signals, because "nothing happens to the running app" is
     // otherwise an absence nobody watched: a marker no reload survives, and a
@@ -301,12 +303,12 @@ test.describe('app shell offline (NFR-4.13)', () => {
     expect(waiting.waiting).toContain('e2e-update=1')
     expect(waiting.controller).not.toContain('e2e-update=1')
 
-    // Announced: the dot on the glyph and the sentence in the G-2 sheet. The
-    // dot annotates the glyph's lower corner — the upper one is the queue
-    // count's — and, like the count, takes no room in the bar (G-2).
+    // Announced: the glyph appears with the dot on it, and the sentence is in
+    // the G-2 sheet. The dot annotates the glyph's lower corner — the upper
+    // one is the queue count's (G-2).
     const dot = page.getByTestId('sync-indicator-update')
     await expect(dot).toBeVisible()
-    expect(await indicator.boundingBox()).toEqual(footprint)
+    const footprint = await indicator.boundingBox()
     const dotBox = await dot.boundingBox()
     expect(dotBox!.y + dotBox!.height / 2).toBeGreaterThan(footprint!.y + footprint!.height / 2)
     await indicator.click()
@@ -422,7 +424,7 @@ test.describe('app shell offline (NFR-4.13)', () => {
    * **Three measurements, because "moves nothing" is only the first of
    * them.** Rendered over a list that has rows, a layer can cover the
    * frame's own head rather than the top of the outlet — the screen's name
-   * gone, and M4's view switcher (ADR-051) sliced in half, leaving a sliver
+   * gone, and M4's view switcher (ADR-111) sliced in half, leaving a sliver
    * that still reads as a control and takes the press. And out of the column
    * it is not the width of it: 1176 px of banner over a 600 px column at
    * 1280. Both are geometry the case can hold, so it holds them.

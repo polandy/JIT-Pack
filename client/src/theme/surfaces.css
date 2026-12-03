@@ -238,6 +238,13 @@ ion-list:has(.jp-card) {
   background: transparent;
 }
 
+/* G-14: a form's section is a block with the card's corners and rim, so it does not stand square beside a card. */
+ion-list.jp-form {
+  border: 1px solid var(--jp-surface-border);
+  border-radius: var(--jp-r);
+  overflow: hidden;
+}
+
 /* --- The sheet pane ---------------------------------------------------
  * A sheet's body shown beside the list on a desktop (G-9: M5, M27's line,
  * M28's idea) rather than in a sheet. The pane is the frame's second pane,

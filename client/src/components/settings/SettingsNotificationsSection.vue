@@ -91,7 +91,7 @@ async function togglePush(enabled: boolean) {
 
 <template>
   <SectionHead :title="t('settings.notifications')" data-testid="settings-section-notifications" />
-  <IonList v-if="prefs">
+  <IonList class="jp-form" v-if="prefs">
     <IonItem v-for="p in shownPrefRows" :key="p.kind" :data-testid="`settings-pref-${p.kind}`">
       <IonLabel>
         <h3>{{ t(p.label) }}</h3>

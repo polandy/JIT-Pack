@@ -6,7 +6,7 @@ add one, say what they think of it, vote for or against it, and decide together 
 
 ## Adding an idea
 
-Open the trip and tap the **light bulb** — the first icon in the row under the trip's name — then the round **+** at
+Open the trip and tap the **light bulb** — the first tile under the trip's name — then the round **+** at
 the bottom right. The sheet asks for:
 
 - a **title** — *Bernina Express nach Tirano*;
@@ -26,7 +26,7 @@ the bottom right. The sheet asks for:
 - one **kind** — *Wandern*, *Baden*, *Kultur*, *Essen* or *Ausflug*, or none;
 - **Geht auch bei Regen** — for what works in bad weather too.
 
-Tap **Hinzufügen**. The idea appears at the top of **Ideen**, and the light bulb in the row counts the ideas nobody
+Tap **Hinzufügen**. The idea appears at the top of **Ideen**, and the light bulb's tile counts the ideas nobody
 has decided on yet.
 
 ## The board

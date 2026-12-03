@@ -6,15 +6,15 @@ want to remember for a day — a table you booked, the hire car to pick up.
 
 ## Opening it
 
-The day plan is the **calendar** — the last icon in the row under the trip's name. It is there only once the trip has
+The day plan is the **calendar** — the tile after **Ausflüge** under the trip's name. It is there only once the trip has
 both a start and an end date. A new trip asks for them on its first step, right under the name and year; for an
-existing trip, set them in the trip's properties if the icon is missing.
+existing trip, set them in the trip's properties if the tile is missing.
 
 **During the trip you land on it.** From the trip's first day to its last — or from *Reise starten* if you started it
 early — tapping the trip on the overview or in the trip list opens the day plan on today. On a day with nothing planned
 it opens the shopping list instead — or the tasks, if nothing is to buy but a task is still open. Before the trip, the
 trip opens where you last left it on this device (on a first visit the ideas, while nothing is on the packing list yet);
-after the trip, on the packing list. The pills under the trip's name still take you to any view.
+after the trip, on the packing list. The tiles under the trip's name still take you to any view.
 
 **Today on the overview.** On each day of the trip, the overview shows a **Heute** card under the trip: the next three
 things still to come today, as the day plan lists them — something with a time leaves once its time has passed, a

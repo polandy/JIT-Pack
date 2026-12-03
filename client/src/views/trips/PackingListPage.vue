@@ -13,9 +13,7 @@
  *    a finished trip. It hides on scroll-down and returns on any upward
  *    scroll, which is where the list height comes from — and the page head
  *    above it goes with it, deliberately.
- *  - **Actions in the app bar** (G-12): search behind its icon (FR-25.11k)
- *    and fold-all (FR-25.16). No ⋯ overflow — three destinations behind an
- *    unlabelled glyph is exactly where concept testing kept failing.
+ *  - **Actions in the app bar** (G-12): search (FR-25.11k) and filter; fold-all (FR-25.16) is in the ⋮ (ADR-111).
  *  - **Rows** come from `buildPackingView`: per-person clusters (FR-25.1),
  *    done rows dropping out (FR-25.2), one avatar at the right edge that
  *    is the assignee while open and the packer once packed (FR-25.19).
@@ -372,6 +370,8 @@ setHeaderActions(() => {
       id: 'm4-fold-all',
       icon: allFolded.value ? expandOutline : contractOutline,
       label: allFolded.value ? t('packing.unfoldAll') : t('packing.foldAll'),
+      // ADR-111: folded once a session, so a word in the ⋮ rather than a glyph on the bar.
+      overflow: true,
       onClick: toggleFoldAll,
     },
   ]
@@ -412,7 +412,7 @@ setHeaderActions(() => {
   // FR-32.2: who changed what in this trip. A place to go rather than an
   // act, last because it is the rarest — and here, on the trip's home, rather
   // than on every view: the other views keep a ⋮ only for their own context
-  // (ADR-051). Only where a server recorded a log (G-8).
+  // (ADR-111). Only where a server recorded a log (G-8).
   if (capabilitiesOf().activityLog) {
     items.push({
       id: 'm4-activity',
@@ -440,10 +440,9 @@ async function handleRefresh(event: CustomEvent) {
  * like every other view of a trip (G-9, ADR-050): a head that read the trip
  * here and the view's name everywhere else would jump on every switch.
  *
- * The bar names no page — beside search, filter, fold-all, the lifecycle
- * step, the sync glyph and the gear, 54 px are left and "Samedan 2026"
- * renders as "S…" — so nothing turns on the viewport and the header line is
- * one row of figures at every width.
+ * The bar names no page — beside its glyphs too few pixels are left and
+ * "Samedan 2026" renders as "S…" — so nothing turns on the viewport and the
+ * header line is one row of figures at every width.
  *
  * The third argument is why the head is *still* the header line's business:
  * scrolling down takes the whole line, and the head yields on the same

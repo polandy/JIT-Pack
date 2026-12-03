@@ -3,8 +3,8 @@
  * The app's one header bar (G-9, ADR-011).
  *
  * There is exactly one; no screen supplies its own. The right-hand group
- * — sync indicator (G-2) and settings/avatar (G-1) — is unconditional,
- * which is what keeps the conflict log reachable from inside a trip.
+ * — sync indicator (G-2) and settings (G-1) — is on every screen, inside a
+ * trip's ⋮ where it has one (ADR-111), which keeps the conflict log reachable.
  * The left slot switches: the logo on a tab root, `‹ back` everywhere
  * else. The page's *name* is not here — it is in the page, at a
  * size a bar cannot give it (PageHead, ADR-050).
@@ -48,10 +48,12 @@ const props = withDefaults(
     syncLabel: string
     /** NFR-4.13: a newer build waits — shown as a dot on the G-2 glyph. */
     syncUpdateReady?: boolean
+    /** G-2, ADR-111: the device keeps its data only here (Local Mode), so its quiet states draw no glyph. */
+    syncLocal?: boolean
     /** G-24: the screen under the bar stands for nothing (a missing trip), so none of its actions are offered. */
     pageGone?: boolean
   }>(),
-  { syncUpdateReady: false, pageGone: false },
+  { syncUpdateReady: false, syncLocal: false, pageGone: false },
 )
 
 const emit = defineEmits<{
@@ -101,15 +103,15 @@ const pageActions = computed(() => glyphActions.value.slice(0, barBudget.value))
 const counts = inject(TRIP_VIEW_COUNTS, {})
 
 /**
- * The trip's other views, for the screens that are one (ADR-051).
+ * The trip's other views, for the screens that are one (ADR-111).
  *
- * The switcher under the page's name shows the two views a trip is worked in;
+ * The tiles under the page's name show the views a trip is worked in;
  * the ones it leaves out are offered here, as words, on all four trip screens
- * — which is what keeps the sideways step ADR-051 bought. The frame fills
+ * — which keeps every view one step from its neighbours. The frame fills
  * this from the route table, so none of the four screens registers it and
  * none of them can forget to.
  *
- * Read from the same table the pills are read from, so a view cannot change
+ * Read from the same table the tiles are read from, so a view cannot change
  * its name or its destination by moving between the two shapes; the id is the
  * same too, because a menu entry is the same action wearing other clothes.
  */
@@ -141,7 +143,7 @@ const tripViewActions = computed<HeaderAction[]>(() => {
  * ahead of the declared overflow, so a page that overruns the budget reads as
  * the list it wrote rather than as a reshuffle.
  */
-const overflowActions = computed(() =>
+const menuActions = computed(() =>
   props.pageGone
     ? []
     : [
@@ -149,6 +151,31 @@ const overflowActions = computed(() =>
         ...glyphActions.value.slice(barBudget.value),
         ...registered.value.filter((a) => a.overflow),
       ],
+)
+
+// ADR-111: inside a trip the gear leaves the trip, so where a ⋮ is shown it is the ⋮'s last word.
+const gearInMenu = computed(() => !!route.meta.tripView && menuActions.value.length > 0)
+
+const overflowActions = computed<HeaderAction[]>(() =>
+  gearInMenu.value
+    ? [
+        ...menuActions.value,
+        {
+          id: 'header-settings',
+          icon: settingsOutline,
+          label: t('settings.title'),
+          overflow: true,
+          onClick: () => router.push(settingsHref.value),
+        },
+      ]
+    : menuActions.value,
+)
+
+// G-2, ADR-111: M2 says Local in words; a write's blink would shift the bar; hidden, not removed, for data-state.
+const showSync = computed(
+  () =>
+    props.syncUpdateReady ||
+    !(props.syncLocal && (props.syncState === 'local' || props.syncState === 'syncing')),
 )
 
 async function openOverflow() {
@@ -263,6 +290,7 @@ function goBack() {
           {{ t('selection.all', { n: selection.total }) }}
         </button>
         <SyncIndicator
+          v-show="showSync"
           :state="syncState"
           :pending-count="syncPendingCount"
           :label="syncLabel"
@@ -326,6 +354,7 @@ function goBack() {
       </IonButtons>
       <IonButtons slot="end">
         <SyncIndicator
+          v-show="showSync"
           :state="syncState"
           :pending-count="syncPendingCount"
           :label="syncLabel"
@@ -333,7 +362,7 @@ function goBack() {
           @tap="emit('syncTap')"
         />
         <IonButton
-          v-if="!onSettings"
+          v-if="!onSettings && !gearInMenu"
           :router-link="settingsHref"
           data-testid="header-settings"
           :aria-label="t('settings.title')"

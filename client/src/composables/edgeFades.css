@@ -1,8 +1,8 @@
 /**
- * `useEdgeFades`' visual contract (G-13, ADR-051): a row that
+ * `useEdgeFades`' visual contract (G-13): a row that
  * scrolls sideways fades out on the side that has more and comes to rest on a
- * whole item. Global on purpose: the trip switcher, `ChipRow`'s scrolling
- * mode and the for-whom line are one rule, and three screens drawing three
+ * whole item. Global on purpose: `ChipRow`'s scrolling mode and the
+ * for-whom line are one rule, and two screens drawing two
  * different edges would read as three features.
  */
 .jp-edge-fades {

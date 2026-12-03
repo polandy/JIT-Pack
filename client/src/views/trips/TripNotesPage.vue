@@ -2,9 +2,9 @@
 /**
  * M26 — a trip's notes (FR-7.13), the fourth view a trip is worked in.
  *
- * As a thread a note is a place people write in, which is the form ADR-051's
+ * As a thread a note is a place people write in, which is the form ADR-111's
  * revisit trigger names, and a note *is not work*: so it has a view of its
- * own, the fourth pill (ADR-051 made the room).
+ * own, a tile of the view bar (ADR-111).
  *
  * The list is the threads, the one with the latest activity first, each a
  * card that shows its words — the notes are looked things up in — and opens

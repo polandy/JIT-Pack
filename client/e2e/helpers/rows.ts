@@ -5,7 +5,7 @@ import type { Locator } from '@playwright/test'
  * scrolls sideways says so: read off the rendered row, never off its classes.
  */
 
-/** The narrowest phone still in use and the Pixel 9 Pro's rendered width (ADR-051). */
+/** The narrowest phone still in use and the Pixel 9 Pro's rendered width (G-13). */
 export const CUE_PHONES = [
   { width: 360, height: 800 },
   { width: 412, height: 915 },
