@@ -745,8 +745,9 @@ These patterns apply to every screen and are specified once.
     ändern*. A 4xx is an answer and never raises it. Retry asks again and pulls the master data again; the banner
     leaves once either arrives. While a retry runs, only retry is refused. *Verbindung ändern* is M17's *Verbindung
     zurücksetzen* — the same confirmation, then M19.
-    The probe is `composables/useServerReach.ts`; Local Mode has no instance and no banner. Server Mode still needs
-    the network for a cold start until it keeps its rows on the device.
+    The probe is `composables/useServerReach.ts`; Local Mode has no instance and no banner. A device whose master
+    rows are cached (ADR-112) has its master data, so a cold start offline shows the cached trips with G-2 saying
+    offline, and no banner (E2E-PWA-08).
   * **The trip is not on the device.** Once the master data has loaded, a trip id no trip on the device carries — it
     was deleted, or the person left it — shows *„Diese Reise gibt es nicht (mehr)"* over the trip's screen, with a
     button back to M3. The view bar and the screen's actions in the app bar are gone, ‹ back stays, and the screen

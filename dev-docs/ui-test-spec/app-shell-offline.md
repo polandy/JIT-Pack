@@ -63,6 +63,11 @@
   — a reload that loses a preload to ERR_ABORTED leaves the module graph unsettled and the page blank, with no error —
   and it cannot be provoked on demand; a duplicate-fetch count is no stand-in either, since the CI image's Chromium
   shares the preload with the loader where a desktop build fetches twice. Red against a build with hints (61 found).
+* **E2E-PWA-08** `single` (A1, U2, ADR-112) — `e2e/single/server-sync.spec.ts`: a server-mode cold start without
+  network shows the packing list. A trip with a row is created and opened under the worker, the row cache settles, the
+  network is cut and the page reloaded on the packing list: the row is visible, M2 lists the trip, G-2 reads offline
+  and the *Server nicht erreichbar* banner is absent. Red against a build without the cache (the list stays on its
+  loading notice).
 
 *Chromium only:* Playwright hosts service workers only there; the worker under test is engine-independent and identical
 in WebKit.
