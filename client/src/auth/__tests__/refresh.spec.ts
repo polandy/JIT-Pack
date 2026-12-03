@@ -255,6 +255,73 @@ describe('createAuthRefresher', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
+  /** Two tabs of one device: both wake, both see the token expiring, and the server rotates it once. */
+  describe('two tabs on one storage (C1)', () => {
+    const ROTATED = { access_token: 'b-access', refresh_token: 'b-refresh', expires_in: 300 }
+
+    /** A lock manager that runs one holder at a time, as the browser's does across tabs. */
+    function installSerialLocks() {
+      let tail: Promise<unknown> = Promise.resolve()
+      const locks = {
+        request: (_name: string, callback: () => Promise<unknown>) => {
+          const run = tail.then(callback)
+          tail = run.catch(() => undefined)
+          return run
+        },
+      }
+      Object.defineProperty(navigator, 'locks', { value: locks, configurable: true })
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'locks')
+    })
+
+    it('takes the token the other tab won instead of ending the session the server rotated away', async () => {
+      storeTokens({ expires_at: 0 })
+      let releaseA!: (r: Response) => void
+      fetchSpy
+        .mockReturnValueOnce(new Promise<Response>((resolve) => (releaseA = resolve)))
+        .mockResolvedValueOnce(tokenResponse(ROTATED))
+      const expired = vi.fn()
+      window.addEventListener(AUTH_EXPIRED_EVENT, expired)
+      const tabA = createAuthRefresher('http://server', clock)
+      const tabB = createAuthRefresher('http://server', clock)
+
+      const a = tabA.freshToken()
+      expect(await tabB.freshToken()).toBe('b-access')
+      // The server already rotated the refresh token A sent, so A's request loses.
+      releaseA(tokenResponse({ error: { code: 'unauthorized' } }, 401))
+
+      expect(await a).toBe('b-access')
+      expect(loadTokens()?.refresh_token).toBe('b-refresh')
+      expect(expired).not.toHaveBeenCalled()
+      window.removeEventListener(AUTH_EXPIRED_EVENT, expired)
+    })
+
+    it("asks the server once when the browser serialises the tabs, the second tab taking the first one's token", async () => {
+      installSerialLocks()
+      storeTokens({ expires_at: 0 })
+      fetchSpy.mockResolvedValueOnce(tokenResponse(ROTATED))
+      const tabA = createAuthRefresher('http://server', clock)
+      const tabB = createAuthRefresher('http://server', clock)
+
+      const [a, b] = await Promise.all([tabA.freshToken(), tabB.freshToken()])
+
+      expect([a, b]).toEqual(['b-access', 'b-access'])
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('still ends the session when the refused token is the one on the device', async () => {
+      installSerialLocks()
+      storeTokens({ expires_at: 0 })
+      fetchSpy.mockResolvedValueOnce(tokenResponse({ error: { code: 'unauthorized' } }, 401))
+      const refresher = createAuthRefresher('http://server', clock)
+
+      expect(await refresher.freshToken()).toBeNull()
+      expect(loadTokens()).toBeNull()
+    })
+  })
+
   it('forces a refresh via refresh() even when the token looks fresh (401 path)', async () => {
     storeTokens() // fresh by expiry, but the server said 401
     fetchSpy.mockResolvedValueOnce(

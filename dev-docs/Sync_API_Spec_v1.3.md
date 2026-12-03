@@ -58,7 +58,10 @@ is what runs.
   untouched — then re-reads UserInfo (re-stamping FR-23.1, best-effort), rotates its own refresh token (a replayed one
   answers 401), and slides the chain's 90-day absolute expiry (NFR-4.4). Client behavior: the access token is refreshed
   proactively when it expires within 30 s, and reactively after a 401 (the failed request is retried once with the fresh
-  token); concurrent refreshes coalesce into a single call. A refresh that could not be **delivered** keeps the current
+  token); concurrent refreshes coalesce into a single call, and across the tabs of one origin they run one at a time
+  under the Web Lock `jitpack-auth-refresh`: a tab that waited and finds the stored refresh token changed takes the
+  other tab's tokens instead of presenting the rotated one, and a refusal of a token another tab has since replaced
+  does not end the session (C1). A refresh that could not be **delivered** keeps the current
   token — offline is normal, not a logout: a network error, a 5xx, or one of the 4xx whose cause is a moment rather than
   a verdict (408, 425, 429). A refresh that was **answered and refused** ends the session: the client clears its tokens
   and returns to the login page. That is every other 4xx, not only 401 (ADR-059): a client that retried a 403 or a 400
@@ -100,6 +103,10 @@ is what runs.
   value that decides a correctness question, which invariant 3 says is never trusted: the server refuses a mutation
   whose `hlc` is not exactly what the generator would have written for its own parts, with `malformed_hlc` (§5), and
   the rest of the batch still applies.
+* **A clock more than 24 h past the server's now is refused** with `clock_ahead` (§5, C3). A well-formed clock from a
+  device whose date is set ahead would otherwise outrank every honest write to that field until the date arrives. The
+  client applies the same horizon to what it observes: a remote clock beyond its own now + 24 h is not adopted, so one
+  misdated device cannot drag the others' clocks along.
 
 ## 4. Pull Protocol
 
@@ -480,6 +487,7 @@ copy until it discards it (lazy, same semantics as trip deletes).
   | `template_scope` | the FR-27.1 two-level rule, or an FR-27.6 scope switch that would break it |
   | `constraint_violated` | the schema itself refused: a foreign key, a `UNIQUE`, a `CHECK` |
   | `malformed_hlc` | the mutation's clock is outside the §3 format, so it cannot be ordered — a client bug |
+  | `clock_ahead` | the mutation's clock lies more than 24 h past the server's — the device's date is wrong (§3) |
   | `row_deleted` | the row is gone and the delete is newer than this write — see the bullet below |
 
   It is a vocabulary rather than a sentence because the sentence belongs to whoever renders it, in a language the server

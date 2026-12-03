@@ -153,6 +153,10 @@ const (
 	// a parse failure but a permanent one: stored once, it outranks every
 	// clock a device can generate and the field can never be written again.
 	ReasonMalformedHLC RejectReason = "malformed_hlc"
+	// ReasonClockAhead is a clock more than a day past the server's (C3): a
+	// device with its date set ahead would otherwise win every field it
+	// touches until that date arrives. The person fixes the device's date.
+	ReasonClockAhead RejectReason = "clock_ahead"
 	// ReasonConstraintViolated is everything the schema itself refused: a
 	// foreign key whose parent is gone, a UNIQUE two devices raced into, a
 	// CHECK the mutation's values fail.

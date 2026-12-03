@@ -44,6 +44,9 @@ const EXPIRY_SKEW_MS = 30_000
  */
 const REFRESH_BACKOFF_MS = [5_000, 30_000, 120_000, 600_000] as const
 
+/** The Web Locks name every tab of this origin refreshes under, so the server sees one rotation at a time. */
+const REFRESH_LOCK = 'jitpack-auth-refresh'
+
 /** Dispatched on window when the session is over and cannot be renewed. */
 export const AUTH_EXPIRED_EVENT = 'jitpack:auth-expired'
 
@@ -144,10 +147,21 @@ export function createAuthRefresher(baseUrl: string, now: NowMs): AuthRefresher 
       const tokens = loadTokens()
       return Promise.resolve(tokens ? unexpired(tokens) : null)
     }
-    inflight ??= doRefresh().finally(() => {
+    inflight ??= acrossTabs(loadTokens()?.refresh_token ?? null).finally(() => {
       inflight = null
     })
     return inflight
+  }
+
+  /** C1: one tab asks at a time; a tab that waited and finds the token rotated takes it instead of asking. */
+  function acrossTabs(seen: string | null): Promise<string | null> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+    if (!locks) return doRefresh()
+    return locks.request(REFRESH_LOCK, () => {
+      const tokens = loadTokens()
+      if (tokens && tokens.refresh_token !== seen) return unexpired(tokens)
+      return doRefresh()
+    })
   }
 
   async function doRefresh(): Promise<string | null> {
@@ -172,6 +186,9 @@ export function createAuthRefresher(baseUrl: string, now: NowMs): AuthRefresher 
     // wrongly, and no later attempt asks better. Retrying either of them is
     // what made an expired session indistinguishable from a bad radio.
     if (isClientError(resp.status) && !isTransientClientStatus(resp.status)) {
+      // Without a lock another tab can have rotated the token while this request was out; its tokens stand.
+      const current = loadTokens()
+      if (current && current.refresh_token !== tokens.refresh_token) return unexpired(current)
       endSession()
       return null
     }

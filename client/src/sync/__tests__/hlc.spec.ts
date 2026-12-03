@@ -73,6 +73,20 @@ describe('HLC observe', () => {
     const { millis } = parseHLC(hlc)
     expect(millis).toBe(5000)
   })
+
+  it('C3: ignores a remote clock more than a day ahead, so one misdated device cannot drag this one along', () => {
+    const now = 1783862400000
+    const gen = new HLCGenerator(() => now, 'abcd1234')
+    gen.observe('1783948800001-0000-deadbeef') // a day and a millisecond ahead
+    expect(parseHLC(gen.next()).millis).toBe(now)
+  })
+
+  it('C3: still adopts a remote clock exactly a day ahead', () => {
+    const now = 1783862400000
+    const gen = new HLCGenerator(() => now, 'abcd1234')
+    gen.observe('1783948800000-0000-deadbeef')
+    expect(parseHLC(gen.next()).millis).toBe(1783948800000)
+  })
 })
 
 describe('HLCGenerator validation', () => {

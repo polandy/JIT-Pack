@@ -37,6 +37,12 @@ func newTestServerWithStore(t *testing.T) (*httptest.Server, *store.Store) {
 // need something the HTTP surface does not expose — WaitDetached.
 func newTestServerWithAPI(t *testing.T) (*httptest.Server, *store.Store, *api.Server) {
 	t.Helper()
+	return newSeededServer(t, api.Options{})
+}
+
+// newSeededServer is newTestServerWithAPI with the options a test sets, such as its own clock.
+func newSeededServer(t *testing.T, opts api.Options) (*httptest.Server, *store.Store, *api.Server) {
+	t.Helper()
 	st, err := store.OpenForTest(t.TempDir())
 	if err != nil {
 		t.Fatalf("store.OpenForTest: %v", err)
@@ -56,7 +62,7 @@ func newTestServerWithAPI(t *testing.T) (*httptest.Server, *store.Store, *api.Se
 			t.Fatalf("seed %q: %v", q, err)
 		}
 	}
-	apiSrv := api.New(st, testSecret, api.Options{})
+	apiSrv := api.New(st, testSecret, opts)
 	srv := httptest.NewServer(apiSrv.Handler())
 	t.Cleanup(srv.Close)
 	return srv, st, apiSrv

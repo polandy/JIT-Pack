@@ -3,6 +3,7 @@ package sync
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeClock makes HLC behavior deterministic per CODING_PRINCIPLES §2:
@@ -191,5 +192,20 @@ func TestValid_AcceptsEveryClockTheGeneratorProduces(t *testing.T) {
 		if h := g.Next(); !Valid(h) {
 			t.Fatalf("Valid(%q) = false for a generated clock", h)
 		}
+	}
+}
+
+func TestAhead_RefusesOnlyAClockPastTheDayHorizon(t *testing.T) {
+	now := time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC)
+	at := func(d time.Duration) HLC { return format(now.Add(d).UnixMilli(), 0, "a1b2c3d4") }
+
+	if Ahead(at(MaxClockAhead), now) {
+		t.Error("a clock exactly at the horizon counted as ahead")
+	}
+	if !Ahead(at(MaxClockAhead+time.Millisecond), now) {
+		t.Error("a clock past the horizon was not ahead")
+	}
+	if Ahead(HLC("~"), now) {
+		t.Error("a malformed clock counted as ahead — Valid owns that refusal")
 	}
 }
