@@ -404,13 +404,12 @@ test.describe('M5 item detail @local @m5', () => {
     await toggle.click()
     await expect(toggle).toHaveJSProperty('checked', true)
     await page.getByTestId('m5-close').click()
-    await expect(page.getByTestId('m4-row-Zelt').locator('ion-checkbox')).toHaveJSProperty(
-      'checked',
-      true,
-    )
+    await expect(visible(page).getByTestId('m4-progress')).toContainText('1/1')
 
     // The pill stays where it says what the toggle cannot: an item left behind on purpose.
-    await page.getByTestId('m4-row-Zelt').getByRole('heading').click()
+    await openQuickAdd(page)
+    await addInComposer(page, 'Topf')
+    await page.getByTestId('m4-row-Topf').getByRole('heading').click()
     await page.getByTestId('m5-skip').click()
     await expect(pack.getByTestId('m5-pack-state')).toHaveText(/skipped/i)
   })
