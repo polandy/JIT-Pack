@@ -387,7 +387,8 @@ test('E2E-M3-27: one back, no tab bar, and a disabled Next that reads as disable
   await expect(page.getByTestId('wizard-step-1')).toBeVisible()
 
   await expect(page.locator('nav.tab-bar')).toHaveCount(0)
-  await expect(page.getByTestId('wizard-back')).toHaveCount(0)
+  // The footer holds the way forward alone; back is the app bar's.
+  await expect(page.getByTestId('wizard-footer').locator('ion-button')).toHaveCount(1)
   await expect(page.getByTestId('header-back')).toBeVisible()
 
   const next = page.getByTestId('wizard-next')
