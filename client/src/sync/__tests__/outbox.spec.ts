@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { SyncOutbox, type SyncOutboxOptions } from '../outbox'
 import { fixedClock } from '@/__tests__/fixedClock'
 import type { Mutation, PushResponse, MutationResult, PullResponse, PullChange } from '@/api/types'
-import { APIRequestError, type APIClient } from '@/sync/apiClient'
+import { APIRequestError } from '@/sync/apiClient'
+import { fakeApiClient, type FakeApiClient } from '@/__tests__/fakes'
 import type { HLCGenerator } from '@/sync/hlc'
 import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
 import { PARK_REASON } from '@/sync/parkReasons'
@@ -35,7 +36,7 @@ describe('SyncOutbox', () => {
   // is asserted beside it, or a builder returning nothing would pass too.
   describe('the partition a push is addressed to', () => {
     it('names the trip', async () => {
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
       outbox.enqueue('trip', 'trip-1', makeMutation())
@@ -44,7 +45,7 @@ describe('SyncOutbox', () => {
     })
 
     it('names the master partition', async () => {
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
       outbox.enqueue('master', null, makeMutation({ table: 'items' }))
@@ -53,7 +54,7 @@ describe('SyncOutbox', () => {
     })
 
     it('refuses a trip partition without a trip id instead of pushing to "null"', async () => {
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
       outbox.enqueue('trip', null, makeMutation())
@@ -61,23 +62,22 @@ describe('SyncOutbox', () => {
       expect(client.post).not.toHaveBeenCalled()
     })
   })
-  let client: { get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn> }
+  let client: FakeApiClient
   let hlc: HLCGenerator
   let onChanges: (changes: PullChange[]) => void
   let onConflicts: SyncOutboxOptions['onConflicts'] & ReturnType<typeof vi.fn>
 
   beforeEach(() => {
-    client = {
-      get: vi.fn().mockResolvedValue({
-        changes: [],
-        next_cursor: 0,
-        has_more: false,
-      } satisfies PullResponse),
-      post: vi.fn().mockResolvedValue({
-        results: [],
-        pull_hint: { next_cursor: 0 },
-      } satisfies PushResponse),
-    }
+    client = fakeApiClient()
+    client.get.mockResolvedValue({
+      changes: [],
+      next_cursor: 0,
+      has_more: false,
+    } satisfies PullResponse)
+    client.post.mockResolvedValue({
+      results: [],
+      pull_hint: { next_cursor: 0 },
+    } satisfies PushResponse)
     hlc = mockHLC()
     onChanges = vi.fn()
     onConflicts = vi.fn() as typeof onConflicts
@@ -85,7 +85,7 @@ describe('SyncOutbox', () => {
 
   describe('a merged push (NFR-4.2a)', () => {
     it('reports the fields the server merged away, with the partition they came from', async () => {
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
         onConflicts,
       })
@@ -113,7 +113,7 @@ describe('SyncOutbox', () => {
     })
 
     it('says nothing when the server merged nothing', async () => {
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
         onConflicts,
       })
@@ -133,7 +133,7 @@ describe('SyncOutbox', () => {
     })
 
     it('still forgets the mutation — a merge applied, it was not refused', async () => {
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
         onConflicts,
       })
@@ -158,7 +158,7 @@ describe('SyncOutbox', () => {
   })
 
   it('queues mutations and reports pending count', () => {
-    const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    const outbox = new SyncOutbox(client, hlc, onChanges, {
       now: fixedClock,
     })
     expect(outbox.pendingCount('trip', 'trip-1')).toBe(0)
@@ -183,7 +183,7 @@ describe('SyncOutbox', () => {
       has_more: false,
     } satisfies PullResponse)
 
-    const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    const outbox = new SyncOutbox(client, hlc, onChanges, {
       now: fixedClock,
     })
     outbox.enqueue('trip', 'trip-1', makeMutation({ mutation_id: 'u1' }))
@@ -208,7 +208,7 @@ describe('SyncOutbox', () => {
       has_more: false,
     } satisfies PullResponse)
 
-    const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    const outbox = new SyncOutbox(client, hlc, onChanges, {
       now: fixedClock,
     })
     outbox.enqueue('master', null, makeMutation({ mutation_id: 'u2', table: 'items' }))
@@ -226,7 +226,7 @@ describe('SyncOutbox', () => {
       has_more: false,
     } satisfies PullResponse)
 
-    const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    const outbox = new SyncOutbox(client, hlc, onChanges, {
       now: fixedClock,
     })
     await outbox.drain('trip', 'trip-1')
@@ -237,7 +237,7 @@ describe('SyncOutbox', () => {
   })
 
   it('total pending count across all partitions', () => {
-    const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    const outbox = new SyncOutbox(client, hlc, onChanges, {
       now: fixedClock,
     })
     outbox.enqueue('trip', 'trip-1', makeMutation())
@@ -254,7 +254,7 @@ describe('SyncOutbox', () => {
  * `OutboxStore` interface — the real IndexedDB one has its own unit.
  */
 describe('SyncOutbox durability', () => {
-  let client: { get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn> }
+  let client: FakeApiClient
   let hlc: HLCGenerator
   let onChanges: (changes: PullChange[]) => void
 
@@ -306,7 +306,7 @@ describe('SyncOutbox durability', () => {
   }
 
   function makeOutbox(store: OutboxStore, opts: Partial<SyncOutboxOptions> = {}) {
-    return new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    return new SyncOutbox(client, hlc, onChanges, {
       store,
       now: fixedClock,
       ...opts,
@@ -314,17 +314,16 @@ describe('SyncOutbox durability', () => {
   }
 
   beforeEach(() => {
-    client = {
-      get: vi.fn().mockResolvedValue({
-        changes: [],
-        next_cursor: 0,
-        has_more: false,
-      } satisfies PullResponse),
-      post: vi.fn().mockResolvedValue({
-        results: [],
-        pull_hint: { next_cursor: 0 },
-      } satisfies PushResponse),
-    }
+    client = fakeApiClient()
+    client.get.mockResolvedValue({
+      changes: [],
+      next_cursor: 0,
+      has_more: false,
+    } satisfies PullResponse)
+    client.post.mockResolvedValue({
+      results: [],
+      pull_hint: { next_cursor: 0 },
+    } satisfies PushResponse)
     hlc = mockHLC()
     onChanges = vi.fn()
   })
@@ -639,7 +638,7 @@ describe('SyncOutbox durability', () => {
    * *where to start*.
    */
   it('pulls from the cursor it has applied, not from the seq its own push landed at', async () => {
-    const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    const outbox = new SyncOutbox(client, hlc, onChanges, {
       now: fixedClock,
     })
 
@@ -679,7 +678,7 @@ describe('SyncOutbox durability', () => {
    * cursor to the beginning and re-pulls the entire partition on every drain.
    */
   it('does not rewind its cursor when a push changed nothing', async () => {
-    const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+    const outbox = new SyncOutbox(client, hlc, onChanges, {
       now: fixedClock,
     })
 
@@ -723,8 +722,8 @@ describe('SyncOutbox durability', () => {
       // Every unawaited `drainMaster()` — the WebSocket `master.changed`
       // handler is one — can land on top of a drain already running.
       const held = deferred<PullResponse>()
-      client.get = vi.fn().mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
       outbox.enqueue('master', null, makeMutation({ table: 'items' }))
@@ -743,15 +742,12 @@ describe('SyncOutbox durability', () => {
 
     it('does not pull the same page twice when a second drain arrives mid-flight', async () => {
       const held = deferred<PullResponse>()
-      client.get = vi
-        .fn()
-        .mockReturnValueOnce(held.promise)
-        .mockResolvedValue({
-          changes: [],
-          next_cursor: 500,
-          has_more: false,
-        } satisfies PullResponse)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockReturnValueOnce(held.promise).mockResolvedValue({
+        changes: [],
+        next_cursor: 500,
+        has_more: false,
+      } satisfies PullResponse)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -786,8 +782,8 @@ describe('SyncOutbox durability', () => {
      */
     it('still sends a mutation that was enqueued while a drain was running', async () => {
       const held = deferred<PullResponse>()
-      client.get = vi.fn().mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -809,8 +805,8 @@ describe('SyncOutbox durability', () => {
 
     it('coalesces every caller that arrives during one drain into a single follow-up', async () => {
       const held = deferred<PullResponse>()
-      client.get = vi.fn().mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -831,8 +827,8 @@ describe('SyncOutbox durability', () => {
       // The guard is per partition: a trip must not wait behind the master
       // feed, which on a real instance is the long one.
       const held = deferred<PullResponse>()
-      client.get = vi.fn().mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockReturnValueOnce(held.promise).mockResolvedValue(emptyPage)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -848,8 +844,8 @@ describe('SyncOutbox durability', () => {
       // A guard that is not released by a rejection would take the partition
       // out of sync for the rest of the session — the failure mode of the
       // fix would be worse than the double work it prevents.
-      client.get = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(emptyPage)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(emptyPage)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -861,8 +857,8 @@ describe('SyncOutbox durability', () => {
 
     it("reports the follow-up drain's own failure to the caller that waited for it", async () => {
       const held = deferred<PullResponse>()
-      client.get = vi.fn().mockReturnValueOnce(held.promise).mockRejectedValue(new Error('offline'))
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockReturnValueOnce(held.promise).mockRejectedValue(new Error('offline'))
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -898,8 +894,8 @@ describe('SyncOutbox durability', () => {
 
     it('keeps asking until the server says there is no more', async () => {
       const server = pagedServer(717)
-      client.get = server.get
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockImplementation(server.get)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -926,12 +922,12 @@ describe('SyncOutbox durability', () => {
      */
     it('advances the clock to the clocks the pulled rows carry', async () => {
       const seen = '0000000005000-0001-deadbeef'
-      client.get = vi.fn().mockResolvedValue({
+      client.get.mockResolvedValue({
         changes: [{ seq: 1, table: 'items', id: 'i1', deleted: false, row: { updated_hlc: seen } }],
         next_cursor: 1,
         has_more: false,
       } satisfies PullResponse)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -942,7 +938,7 @@ describe('SyncOutbox durability', () => {
 
     it('keeps the rest of a page whose one clock cannot be parsed', async () => {
       const good = '0000000005000-0001-deadbeef'
-      client.get = vi.fn().mockResolvedValue({
+      client.get.mockResolvedValue({
         changes: [
           { seq: 1, table: 'items', id: 'i1', deleted: false, row: { updated_hlc: 'not-a-clock' } },
           { seq: 2, table: 'items', id: 'i2', deleted: false, row: { updated_hlc: good } },
@@ -950,7 +946,7 @@ describe('SyncOutbox durability', () => {
         next_cursor: 2,
         has_more: false,
       } satisfies PullResponse)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -965,12 +961,12 @@ describe('SyncOutbox durability', () => {
     it('stops rather than spinning when the server does not advance the cursor', async () => {
       // A server that claims more and hands back nothing would otherwise be an
       // infinite loop on the boot path — a hung tab, not a failed request.
-      client.get = vi.fn().mockResolvedValue({
+      client.get.mockResolvedValue({
         changes: [],
         next_cursor: 0,
         has_more: true,
       } satisfies PullResponse)
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -990,16 +986,16 @@ describe('SyncOutbox durability', () => {
      */
     it('reads the feed from the start again in a new session, because the rows do not persist', async () => {
       const server = pagedServer(717)
-      client.get = server.get
+      client.get.mockImplementation(server.get)
 
-      const first = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const first = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
       await first.drain('master', null)
       expect(server.asked).toEqual([0, 500])
 
       server.asked.length = 0
-      const second = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const second = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
       await second.drain('master', null)
@@ -1014,7 +1010,7 @@ describe('SyncOutbox durability', () => {
       const TOTAL = 3
       let calls = 0
       const asked: number[] = []
-      client.get = vi.fn((_path: string, params: Record<string, string>) => {
+      client.get.mockImplementation((_path: string, params: Record<string, string>) => {
         calls++
         const cursor = Number(params['cursor'])
         asked.push(cursor)
@@ -1027,7 +1023,7 @@ describe('SyncOutbox durability', () => {
           has_more: seq < TOTAL,
         } satisfies PullResponse)
       })
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -1043,8 +1039,8 @@ describe('SyncOutbox durability', () => {
 
     it('pages a trip partition by the same rule', async () => {
       const server = pagedServer(1200)
-      client.get = server.get
-      const outbox = new SyncOutbox(client as unknown as APIClient, hlc, onChanges, {
+      client.get.mockImplementation(server.get)
+      const outbox = new SyncOutbox(client, hlc, onChanges, {
         now: fixedClock,
       })
 
@@ -1067,7 +1063,7 @@ describe('SyncOutbox durability', () => {
 
 // ADR-110: a 410 cursor_expired replays the feed from 0 and drops the rows it no longer carries.
 describe('SyncOutbox with an expired cursor (ADR-110)', () => {
-  let client: { get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn> }
+  let client: FakeApiClient
   let onChanges: ReturnType<typeof vi.fn<(changes: PullChange[]) => void>>
   let outbox: SyncOutbox
 
@@ -1080,9 +1076,9 @@ describe('SyncOutbox with an expired cursor (ADR-110)', () => {
   const delivered = () => onChanges.mock.calls.flatMap((c) => c[0])
 
   beforeEach(() => {
-    client = { get: vi.fn(), post: vi.fn() }
+    client = fakeApiClient()
     onChanges = vi.fn<(changes: PullChange[]) => void>()
-    outbox = new SyncOutbox(client as unknown as APIClient, mockHLC(), onChanges, {
+    outbox = new SyncOutbox(client, mockHLC(), onChanges, {
       now: fixedClock,
     })
   })
@@ -1186,7 +1182,7 @@ describe('SyncOutbox with an expired cursor (ADR-110)', () => {
 
 // ADR-112: the row cache hands a partition's cursor and held rows back on start, and keeps them in step per page.
 describe('SyncOutbox partition state for the row cache (ADR-112)', () => {
-  let client: { get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn> }
+  let client: FakeApiClient
   let onChanges: ReturnType<typeof vi.fn<(changes: PullChange[]) => void>>
   let onPulled: ReturnType<typeof vi.fn<NonNullable<SyncOutboxOptions['onPulled']>>>
   let outbox: SyncOutbox
@@ -1205,10 +1201,10 @@ describe('SyncOutbox partition state for the row cache (ADR-112)', () => {
   })
 
   beforeEach(() => {
-    client = { get: vi.fn(), post: vi.fn() }
+    client = fakeApiClient()
     onChanges = vi.fn<(changes: PullChange[]) => void>()
     onPulled = vi.fn<NonNullable<SyncOutboxOptions['onPulled']>>()
-    outbox = new SyncOutbox(client as unknown as APIClient, mockHLC(), onChanges, {
+    outbox = new SyncOutbox(client, mockHLC(), onChanges, {
       now: fixedClock,
       onPulled,
     })

@@ -3,9 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { SyncOutbox } from '@/sync/outbox'
 import type { Mutation, PushResponse, PullResponse } from '@/api/types'
-import type { APIClient } from '@/sync/apiClient'
 import type { HLCGenerator } from '@/sync/hlc'
-import type { OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import { MemoryOutboxStore, fakeApiClient } from '@/__tests__/fakes'
 
 /**
  * The push envelope is the one shape two codebases have to agree on, and
@@ -46,34 +45,6 @@ function makeMutation(id: string): Mutation {
   }
 }
 
-class FakeStore implements OutboxStore {
-  pending: PendingMutation[] = []
-  parked: ParkedMutation[] = []
-
-  loadPending() {
-    return Promise.resolve([...this.pending])
-  }
-  append(partition: string, mutation: Mutation) {
-    this.pending.push({ partition, mutation })
-    return Promise.resolve()
-  }
-  remove(ids: string[]) {
-    this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
-    return Promise.resolve()
-  }
-  park(partition: string, mutation: Mutation, reason: string, at: number) {
-    this.pending = this.pending.filter((p) => p.mutation.mutation_id !== mutation.mutation_id)
-    this.parked.push({ partition, mutation, reason, at })
-    return Promise.resolve()
-  }
-  loadParked() {
-    return Promise.resolve([...this.parked])
-  }
-  whenSettled() {
-    return Promise.resolve()
-  }
-}
-
 describe('the push response contract', () => {
   it('names its per-mutation answer `outcome`, as the server writes it', () => {
     const parsed = serverResponse()
@@ -86,16 +57,15 @@ describe('the push response contract', () => {
   })
 
   it('parks the rejection a real server response carries', async () => {
-    const store = new FakeStore()
-    const client = {
-      get: vi.fn().mockResolvedValue({
-        changes: [],
-        next_cursor: 0,
-        has_more: false,
-      } satisfies PullResponse),
-      post: vi.fn().mockResolvedValue(serverResponse()),
-    }
-    const outbox = new SyncOutbox(client as unknown as APIClient, mockHLC(), vi.fn(), {
+    const store = new MemoryOutboxStore()
+    const client = fakeApiClient()
+    client.get.mockResolvedValue({
+      changes: [],
+      next_cursor: 0,
+      has_more: false,
+    } satisfies PullResponse)
+    client.post.mockResolvedValue(serverResponse())
+    const outbox = new SyncOutbox(client, mockHLC(), vi.fn(), {
       store,
       now: () => 1234,
     })

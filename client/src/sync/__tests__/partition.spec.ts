@@ -7,16 +7,16 @@ import {
   syncPath,
   tripPartition,
 } from '../partition'
-import type { APIClient } from '@/sync/apiClient'
+import { fakeApiClient, type FakeApiClient } from '@/__tests__/fakes'
 import type { PullResponse, PushResponse } from '@/api/types'
 import type { HLCGenerator } from '@/sync/hlc'
 
-function mockClient(responses: PullResponse[]): APIClient {
-  const get = vi.fn()
+function mockClient(responses: PullResponse[]): FakeApiClient {
+  const client = fakeApiClient()
   for (const r of responses) {
-    get.mockResolvedValueOnce(r)
+    client.get.mockResolvedValueOnce(r)
   }
-  return { get, post: vi.fn() } as unknown as APIClient
+  return client
 }
 
 function mockHLC(hlcValue = '0000000001000-0000-abcd1234'): HLCGenerator {
@@ -149,14 +149,15 @@ describe('pullPartitionAll', () => {
    * unfixed loop fails this case by name instead of exhausting the heap —
    * which is what it did when the case was first written against it.
    */
-  function stuckServer(): APIClient {
+  function stuckServer(): FakeApiClient {
     let calls = 0
     const stuck: PullResponse = { changes: [], next_cursor: 7, has_more: true }
-    const get = vi.fn(async () => {
+    const client = fakeApiClient()
+    client.get.mockImplementation(async () => {
       if (++calls > 3) throw new Error('asked again from a cursor that had not moved')
       return stuck
     })
-    return { get, post: vi.fn() } as unknown as APIClient
+    return client
   }
 
   it('stops rather than spinning when the server does not advance the cursor', async () => {
@@ -178,8 +179,10 @@ describe('pullPartitionAll', () => {
 })
 
 describe('pushPartition', () => {
-  function pushClient(resp: PushResponse): APIClient {
-    return { get: vi.fn(), post: vi.fn().mockResolvedValue(resp) } as unknown as APIClient
+  function pushClient(resp: PushResponse): FakeApiClient {
+    const client = fakeApiClient()
+    client.post.mockResolvedValue(resp)
+    return client
   }
 
   const applied: PushResponse = {

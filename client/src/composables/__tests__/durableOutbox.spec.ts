@@ -9,7 +9,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useSyncOrchestrator } from '../useSyncOrchestrator'
 import { fixedClock } from '@/__tests__/fixedClock'
 import type { Mutation, PullResponse, PushResponse } from '@/api/types'
-import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import type { PendingMutation } from '@/sync/outboxStore'
+import { MemoryOutboxStore } from '@/__tests__/fakes'
 import { PARK_REASON } from '@/sync/parkReasons'
 import { REJECTION_REASON } from '@/sync/rejectionReasons'
 import { installHarness } from '@/__tests__/harness'
@@ -20,36 +21,6 @@ let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   ;({ fetch: fetchMock } = installHarness())
 })
-
-/** In-memory OutboxStore standing in for the device's IndexedDB. */
-class FakeStore implements OutboxStore {
-  constructor(
-    public pending: PendingMutation[] = [],
-    public parked: ParkedMutation[] = [],
-  ) {}
-  loadPending() {
-    return Promise.resolve([...this.pending])
-  }
-  append(partition: string, mutation: Mutation, owner?: OutboxOwner) {
-    this.pending.push(owner ? { partition, mutation, owner } : { partition, mutation })
-    return Promise.resolve()
-  }
-  remove(ids: string[]) {
-    this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
-    return Promise.resolve()
-  }
-  park(partition: string, mutation: Mutation, reason: string, at: number) {
-    this.pending = this.pending.filter((p) => p.mutation.mutation_id !== mutation.mutation_id)
-    this.parked.push({ partition, mutation, reason, at })
-    return Promise.resolve()
-  }
-  loadParked() {
-    return Promise.resolve([...this.parked])
-  }
-  whenSettled() {
-    return Promise.resolve()
-  }
-}
 
 function queued(id: string): Mutation {
   return {
@@ -68,7 +39,7 @@ function jsonOnce(body: unknown) {
 
 describe('durable outbox on boot', () => {
   it('replays what an earlier session queued, before this one pulls anything', async () => {
-    const store = new FakeStore([{ partition: 'trip:trip-1', mutation: queued('u1') }])
+    const store = new MemoryOutboxStore([{ partition: 'trip:trip-1', mutation: queued('u1') }])
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
       getToken: () => null,
@@ -103,7 +74,7 @@ describe('durable outbox on boot', () => {
   })
 
   it('reports the restored queue as still waiting while the device is offline', async () => {
-    const store = new FakeStore([{ partition: 'trip:trip-1', mutation: queued('u1') }])
+    const store = new MemoryOutboxStore([{ partition: 'trip:trip-1', mutation: queued('u1') }])
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
       getToken: () => null,
@@ -121,7 +92,7 @@ describe('durable outbox on boot', () => {
   })
 
   it('counts mutations the server parked so G-2 can name them', async () => {
-    const store = new FakeStore(
+    const store = new MemoryOutboxStore(
       [],
       [
         {
@@ -151,7 +122,7 @@ describe('durable outbox on boot', () => {
    * the whole path — push answer → parked entry → status → the sheet's prop.
    */
   it('carries the reason of the refusal all the way to the status', async () => {
-    const store = new FakeStore([{ partition: 'trip:trip-1', mutation: queued('u1') }])
+    const store = new MemoryOutboxStore([{ partition: 'trip:trip-1', mutation: queued('u1') }])
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
       getToken: () => null,
@@ -179,7 +150,7 @@ describe('durable outbox on boot', () => {
   })
 
   it('remembers the reason of a refusal an earlier session parked', async () => {
-    const store = new FakeStore(
+    const store = new MemoryOutboxStore(
       [],
       [
         {
@@ -213,7 +184,7 @@ describe('durable outbox on boot', () => {
   })
 
   it('withdraws the durability promise when the device refuses the write', async () => {
-    const store = new FakeStore()
+    const store = new MemoryOutboxStore()
     store.append = () => Promise.reject(new DOMException('quota', 'QuotaExceededError'))
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
@@ -261,7 +232,7 @@ describe('durable outbox across an account switch (C2)', () => {
     owner: { origin: 'http://localhost', subject: 'user-alice' },
   })
 
-  function bootAs(subject: string | null, store: FakeStore) {
+  function bootAs(subject: string | null, store: MemoryOutboxStore) {
     return useSyncOrchestrator({
       baseUrl: 'http://localhost/',
       getToken: () => null,
@@ -272,7 +243,7 @@ describe('durable outbox across an account switch (C2)', () => {
   }
 
   it("sets the last account's waiting changes aside instead of sending them as the new one", async () => {
-    const store = new FakeStore([left()])
+    const store = new MemoryOutboxStore([left()])
     const orch = bootAs('user-bob', store)
     jsonOnce({ changes: [], next_cursor: 0, has_more: false } satisfies PullResponse)
 
@@ -287,7 +258,7 @@ describe('durable outbox across an account switch (C2)', () => {
   })
 
   it('sends them on when the same account logs in again', async () => {
-    const store = new FakeStore([left()])
+    const store = new MemoryOutboxStore([left()])
     const orch = bootAs('user-alice', store)
     jsonOnce({
       results: [{ mutation_id: 'u1', outcome: 'applied' }],

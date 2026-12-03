@@ -6,8 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { useSyncOrchestrator } from '../useSyncOrchestrator'
 import { fixedClock } from '@/__tests__/fixedClock'
-import type { Mutation } from '@/api/types'
-import type { OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import { MemoryOutboxStore } from '@/__tests__/fakes'
 import { installHarness } from '@/__tests__/harness'
 
 let fetchMock: ReturnType<typeof vi.fn>
@@ -15,31 +14,6 @@ let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   fetchMock = installHarness().fetch
 })
-
-class FakeStore implements OutboxStore {
-  pending: PendingMutation[] = []
-  parked: ParkedMutation[] = []
-  loadPending() {
-    return Promise.resolve([...this.pending])
-  }
-  append(partition: string, mutation: Mutation) {
-    this.pending.push({ partition, mutation })
-    return Promise.resolve()
-  }
-  remove(ids: string[]) {
-    this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
-    return Promise.resolve()
-  }
-  park() {
-    return Promise.resolve()
-  }
-  loadParked() {
-    return Promise.resolve([...this.parked])
-  }
-  whenSettled() {
-    return Promise.resolve()
-  }
-}
 
 /** A fresh Response per call: a body can be read once. */
 function answerEmpty() {
@@ -63,7 +37,7 @@ function orchestrator() {
   return useSyncOrchestrator({
     baseUrl: 'http://localhost',
     getToken: () => null,
-    outboxStore: new FakeStore(),
+    outboxStore: new MemoryOutboxStore(),
     now: fixedClock,
   })
 }
