@@ -1,13 +1,23 @@
 version: 2
+# E8: one Monday run, minor and patch folded into one PR per ecosystem; a major stays alone so it cannot hold the group.
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
+      day: monday
+    groups:
+      all-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: npm
     directory: /client
     schedule:
       interval: weekly
+      day: monday
     groups:
       # oxlint and eslint-plugin-oxlint are released in lockstep and the plugin
       # peer-depends on the exact minor, so a PR carrying one of them alone
@@ -17,10 +27,24 @@ updates:
         patterns:
           - oxlint
           - eslint-plugin-oxlint
+      all-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+    groups:
+      all-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: docker
     # One Dockerfile, both toolchains (ADR-043): golang and node build the
     # single published image. Majors included, deliberately — a build-image
@@ -31,6 +55,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: monday
+    groups:
+      all-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
     ignore:
       # Odd-numbered Node majors never become LTS: they are Current for six
       # months and then end of life. Even majors do reach LTS in the October
@@ -55,6 +87,14 @@ updates:
       - /deploy/multi-user-pocket-id
     schedule:
       interval: weekly
+      day: monday
+    groups:
+      all-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
     ignore:
       # release-please rewrites JIT-Pack's own tag with each release.
       - dependency-name: ghcr.io/polandy/jit-pack
@@ -64,3 +104,11 @@ updates:
     directory: /docs
     schedule:
       interval: weekly
+      day: monday
+    groups:
+      all-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
