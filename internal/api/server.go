@@ -36,6 +36,8 @@ const (
 type Server struct {
 	store         *store.Store
 	sessionSecret []byte
+	// idpSeal keeps the IdP refresh token encrypted at rest; nil in Single-User Mode, which has no broker.
+	idpSeal *idpSealer
 	// identity is the mode's answer to who is asking and whether anyone
 	// else can exist — chosen once, at construction (invariant 5).
 	identity identity
@@ -189,6 +191,11 @@ func newServer(st *store.Store, opts Options) *Server {
 func New(st *store.Store, secret []byte, opts Options) *Server {
 	s := newServer(st, opts)
 	s.sessionSecret = secret
+	seal, err := newIDPSealer(secret)
+	if err != nil {
+		panic("api.New: idp sealer: " + err.Error()) // fixed AES-256 key size: cannot fail
+	}
+	s.idpSeal = seal
 	s.identity = sessionIdentity{
 		keyFunc:      func(*jwt.Token) (any, error) { return secret, nil },
 		validMethods: []string{sessionSigningMethod.Alg()},

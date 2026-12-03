@@ -51,7 +51,10 @@ is what runs.
   must match the ID token's, OIDC
   Core §5.3.2), JIT-provisions the user row, and issues **JIT-Pack's own session tokens**: a 15-minute HS256 access
   token signed with `JITPACK_SESSION_SECRET` (`sub` = `users.id`) plus a single-use rotating refresh token (only its
-  SHA-256 hash is stored). The IdP token set never reaches the client; the IdP refresh token is retained server-side.
+  SHA-256 hash is stored). The IdP token set never reaches the client; the IdP refresh token is retained server-side,
+  sealed with AES-GCM under a key derived (HKDF-SHA256) from the session secret. A seal that will not open — a changed
+  secret, a damaged row — ends the session at the next refresh; a row from before sealing is read as is and sealed on
+  its next rotation.
 * **Refresh:** `POST /api/v1/auth/refresh` with the refresh token. The server replays the stored IdP refresh token
   against the IdP once per refresh — an IdP **rejection** deletes the session and answers 401 — and a rejection is only
   an RFC 6749 §5.2 error response (400/401 with a JSON `error` object) whose code is `invalid_grant`; **everything else
