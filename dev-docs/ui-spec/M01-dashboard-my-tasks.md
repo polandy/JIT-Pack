@@ -92,16 +92,18 @@
     earliest first, ahead of the phase rule. The block's field writes *during* (FR-7.12: it is shown only once the
     packing is finished, and a finished packing closes *before*).
   * **The due line (FR-7.11, FR-30.10)** is the page head's meta line while anything is due by tomorrow across the
-    active trips — the open tasks and the purchases still to buy, the overdue included: *„2 Aufgaben (1 überfällig) ·
-    3 Einkäufe fällig"*; one kind alone carries its own word, *„2 Aufgaben fällig (1 überfällig)"*, *„1 Einkauf
-    überfällig"*. The counts are links in the action colour, the overdue part in the overdue pill's colour. A tap
-    brings that block forward on the first trip that has some due: unfolded for the visit (the remembered fold stays
-    as it was), scrolled to the top of the column and ringed once in the action colour; where M1 shows no such block
-    the tap opens M25 or M6. The purchases are every line M1's card would badge — the own entries and the sources'
-    lines alike, a meal's ingredient on its day (FR-33.3) — on both lists. Said in all three modes, once the rows are
-    on the device (ADR-033); when nothing is due the head keeps *„Was beim Packen ansteht"*. **No toast is raised on
-    arrival** — a toast is the answer to something just done (FR-25.2), and this is the trip's state, which the rows
-    below wear too (UX-15).
+    active trips — the open tasks and the purchases still to buy, the overdue included: *„2 Aufgaben (1 überfällig) · 3
+    Einkäufe fällig"*; one kind alone carries its own word, *„2 Aufgaben fällig (1 überfällig)"*, *„1 Einkauf
+    überfällig"*. The counts are links in the action colour, the overdue part in the overdue pill's colour. A tap brings
+    that block forward on the first trip that has some due: unfolded for the visit (the remembered fold stays as it
+    was), scrolled to the top of the column and ringed once in the action colour; where M1 shows no such block the tap
+    opens M25 or M6. The purchases are counted by M6's *Fällig* rule — overdue, today or within two days — over every
+    line M1's card would badge, the own entries and the sources' lines alike, a meal's ingredient on its day (FR-33.3),
+    on both lists: one tally (`shoppingTally`) behind the line, the card, M6's block and the view bar's pill, so no two
+    of them disagree (U6). Summed over more than one trip, the line says so: *„· über 2 Reisen"*. Said in all three
+    modes, once the rows are on the device (ADR-033); when nothing is due the head keeps *„Was beim Packen ansteht"*.
+    **No toast is raised on arrival** — a toast is the answer to something just done (FR-25.2), and this is the trip's
+    state, which the rows below wear too (UX-15).
   * **Folding:** the head is a button (`aria-expanded`), the arrow turns, the rows collapse over about 0.3 s while
     fading and the blocks below follow; `prefers-reduced-motion` skips the motion. A folded block keeps head, count and
     field; its rows leave the tab order. Both start open, and the state is remembered per block on this device.
