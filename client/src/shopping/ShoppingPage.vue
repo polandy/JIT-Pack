@@ -70,6 +70,7 @@ import {
 import { isPackingClosed, standingOf } from '@/domain/shared/tripPhase'
 import { createShoppingActions, ownEntriesSource } from './actions'
 import { canDrop, listInFocus, planDrop, shoppingBoard, type ShoppingSection } from './list'
+import { lineSource } from './lineSource'
 import ShoppingListSection, { type AgainState } from './ShoppingListSection.vue'
 import ShoppingRows from './ShoppingRows.vue'
 import ShoppingTagPicker from './ShoppingTagPicker.vue'
@@ -187,10 +188,7 @@ const nothingAtAll = computed(
 
 /** A line in the *Fällig* block stands outside its group, so its row names it. */
 function tagOfDue(line: ShoppingLine): string | null {
-  if (line.tag) return line.tag
-  // FR-31.8/FR-33.3: a source that names its heading names it here too.
-  if (line.section) return line.section
-  return line.edit ? t('shopping.ownEntries') : t('shopping.packingList')
+  return lineSource(line) ?? t('shopping.ownEntries')
 }
 
 /**
@@ -904,7 +902,7 @@ setHeaderTitle(
 /* FR-25.11h's rule, for M6's FAB (FR-30.6): the list scrolls clear of its
    footprint, so the last row is never under the ＋. M4's measure. */
 .shop-content {
-  --padding-bottom: 96px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 /* FR-21.24: no target for a tap or a screen reader while the composer is

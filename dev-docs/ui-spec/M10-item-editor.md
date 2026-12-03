@@ -11,7 +11,9 @@
   tags, in the create form and on a saved item, with a one-line hint. It is not folded behind „Mehr", because the point
   is to decide it once here. Shown only where the directory holds more than one account (G-8) — absent in Local and
   Single-User Mode. Editing commits immediately like every other field (G-5).
-* **Elements:** Name, **multi-tag selector** (`TagChooser` — the same control M9's FR-24.11 sheet uses) — a search field
+* **Elements:** Name, **multi-tag selector** under the head *Kategorien / Tags*, with *Mehrere möglich.* as the hint
+  line beneath it — the head names the section, and an instruction set in the display face read as part of its name
+  (D10d) (`TagChooser` — the same control M9's FR-24.11 sheet uses) — a search field
   filters the tag chips, **assigned tags stay pinned above the matches** so the filter can never hide what the item
   already carries; ＋/Enter creates an unmatched name as a new tag and assigns it (FR-24.1, filter-or-create; there is no
   single category picker). **With an empty query the offers are every unassigned tag, folded to two lines** in the

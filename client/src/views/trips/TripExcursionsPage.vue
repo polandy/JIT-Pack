@@ -278,7 +278,7 @@ setHeaderTitle(
 .excursions-content {
   --padding-top: 10px;
   /* Room for the FAB over the last row. */
-  --padding-bottom: 88px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 .excursion ion-label {

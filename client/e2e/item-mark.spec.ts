@@ -12,6 +12,7 @@ import {
   useReducedMotion,
 } from './fixtures'
 import { fillIonic } from './helpers/ionic'
+import { WIDE_PNG } from './helpers/images'
 import { openCluster } from './helpers/m4'
 import { backToInventory, commitNewItem, createItem } from './helpers/m9'
 import { PATH } from './routes'
@@ -351,5 +352,42 @@ test.describe('§3.28 the item mark', () => {
     await unmarkedRow.click()
     await expect(page.getByTestId('m5-sheet').getByTestId('m5-name')).toHaveText('Zwischenringe')
     await expect(page.getByTestId('m5-sheet').getByTestId('item-mark-slot')).toHaveCount(0)
+  })
+  // E2E-G15-03 (FR-28.4, D6): M9's media column is one 40 px slot — photo,
+  // mark, tag initial or the empty slot under its own heading — so every name
+  // starts at one x, and a mark is a glyph inside the slot, not the slot.
+  test('E2E-G15-03: every M9 row holds one 40 px media slot and its name starts where the others do @local @g15', async ({
+    page,
+  }) => {
+    await createItem(page, 'Fernglas')
+    await visiblePage(page)
+      .getByTestId('m10-photo-file')
+      .setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: WIDE_PNG })
+    await expect(visiblePage(page).getByTestId('m10-photo-preview')).toBeVisible()
+    await backToInventory(page)
+    await createItem(page, 'Zelt', { mark: '⛺' })
+    await backToInventory(page)
+    await createItem(page, 'Zwischenringe')
+    await backToInventory(page)
+    await createItem(page, 'Stativ', { tags: ['Technik'] })
+    await backToInventory(page)
+
+    const names = ['Fernglas', 'Zelt', 'Zwischenringe', 'Stativ']
+    // Each rung is on screen, so the boxes below measure all four.
+    await expect(m9Row(page, 'Fernglas').locator('img.item-thumbnail')).toBeVisible()
+    await expect(m9Row(page, 'Zelt').getByTestId('item-mark')).toHaveText('⛺')
+    await expect(m9Row(page, 'Zwischenringe').getByTestId('item-mark-initial')).toBeVisible()
+    await expect(m9Row(page, 'Stativ').getByTestId('item-mark-slot')).toHaveText('')
+
+    for (const name of names) {
+      const box = await m9Row(page, name).locator('.row-mark').boundingBox()
+      expect([box?.width, box?.height], name).toEqual([40, 40])
+    }
+    const starts = await Promise.all(
+      names.map(async (name) => (await m9Row(page, name).locator('h2').boundingBox())!.x),
+    )
+    expect(new Set(starts).size).toBe(1)
+    const glyph = await m9Row(page, 'Zelt').getByTestId('item-mark').boundingBox()
+    expect(glyph!.height).toBeLessThanOrEqual(28)
   })
 })

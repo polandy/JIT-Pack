@@ -9,10 +9,10 @@
   line follows; deleting it asks first and takes the line away.
 * **E2E-M29-03** `local` (FR-29.14/29.15) — **implemented** (`planner/dayplan.spec.ts`): a shortlisted idea's card says
   *not planned yet*; *Einplanen…* in its detail opens M29's sheet on the idea, and a day chosen there with a time typed
-  as *1430* puts the idea on that day of the plan at *14:30*, which its card then says. The pool bar names the one still
-  without a day; its sheet plans it on another day with a chip and says every idea has a day, and the bar is gone. The
-  idea's line opens it, *Done* set there is counted on M28, and its line on the plan is struck through (UX-09: no tick
-  of its own on M29).
+  as *1430* puts the idea on that day of the plan at *14:30*, which its card then says. The pool bar, a line under the
+  plan clear of the FAB (D8), names the one still without a day; its sheet plans it on another day with a chip and says
+  every idea has a day, and the bar is gone. The idea's line opens it, *Done* set there is counted on M28, and its line
+  on the plan is struck through (UX-09: no tick of its own on M29).
 * **E2E-M29-04** `local` (FR-29.15) — **implemented** (`planner/dayplan.spec.ts`): an excursion with two days stands on
   both — *Excursion · Start* on the first, *Excursion · Return* on the last — and a tap opens its list on M27. The line
   comes from the packing side through `kernel/dayPlanSources.ts`, so the case also proves `App.vue`'s binding (it

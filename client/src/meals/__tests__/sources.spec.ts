@@ -8,7 +8,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PullChange } from '@/api/types'
-import { setLocale } from '@/i18n'
+import { setLocale, t } from '@/i18n'
 import { TABLE } from '@/api/tables'
 import type { MealActions } from '../actions'
 import { useMealSheet } from '../sheet'
@@ -212,6 +212,7 @@ describe('one name summed into one line (FR-33.13/33.14)', () => {
     expect(butter[0]).toMatchObject({
       key: 'meal:b-mo',
       total: '1.5 kg',
+      serves: t('meals.forMeals', { n: 3 }),
       fresh: false,
       dueDate: '2026-10-12',
       detail: expect.stringMatching(/^Mo\.? Abend 200 g · Di\.? Morgen 300 g · Fr\.? Abend 1 kg$/),
@@ -228,6 +229,7 @@ describe('one name summed into one line (FR-33.13/33.14)', () => {
       [null, '2026-10-16', true],
     ])
     expect(cream[1]!.parts).toBeUndefined()
+    expect(cream[1]!.serves).toBeUndefined()
   })
 
   it('buys, puts back and places every part of a summed line', () => {

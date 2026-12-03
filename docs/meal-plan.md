@@ -82,7 +82,7 @@ meal under it (*„1 kg · Mo. Abend · Raclette"*). Buy it there or tick it in 
 places show it at once. An ingredient moves into **Fällig** on the day of its meal; the days before, it waits under
 **Essensplan**. Once the meal's day has passed, whatever was not bought leaves the open list — you ate something else.
 
-The same ingredient of several meals is **one line**, its amounts added up — *„Butter · 600 g · 3×"*, the meals and
+The same ingredient of several meals is **one line**, its amounts added up — *„Butter · 600 g · für 3 Mahlzeiten"*, the meals and
 their amounts under it; tap the line to see each one. Ticking it buys all of them. Food that keeps is added up over
 the whole trip and is due at the first meal that needs it, so you buy it once. Fresh food is added up only for meals
 at most a day apart: Monday's and Tuesday's cream are one line, Friday's is a line of its own. Amounts in g and kg, in

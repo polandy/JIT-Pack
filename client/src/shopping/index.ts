@@ -4,16 +4,14 @@
  * through (the router's lazy page import aside). The dev seed uses it too, to
  * write its entries through the module's own actions.
  */
-import { dueTally } from '@/domain/shared/dueDay'
 import { IDEA_RESULT_SHOPPING, type IdeaResultSource } from '@/domain/shared/ideaBridge'
 import { tripSubPath } from '@/router/paths'
 import type { FeatureModule } from '@/kernel/moduleContribution'
 import type { ShoppingSource } from '@/kernel/shoppingSources'
 import type { DuePurchases } from '@/kernel/tripCards'
-import { SHOPPING_MODES } from '@/types/domain'
-import { createShoppingActions, shoppingCloseCrossing } from './actions'
+import { createShoppingActions, ownEntriesSource, shoppingCloseCrossing } from './actions'
 import { shoppingActivityReaders } from './activity'
-import { openCount } from './list'
+import { shoppingTally } from './list'
 import ShoppingDashboardCard from './ShoppingDashboardCard.vue'
 import { shoppingFeatureStore, useShoppingStore } from './store'
 
@@ -24,52 +22,37 @@ export const shoppingModule: FeatureModule = {
   featureStore: shoppingFeatureStore,
   contribute(host) {
     const shoppingStore = useShoppingStore()
+    const actions = createShoppingActions(host.module, shoppingStore)
+    const own = ownEntriesSource(shoppingStore, actions)
+    // U6: the own entries are one source among the others for every count.
+    const sources = () => [own, ...host.shoppingSources()]
     return {
       activityReaders: shoppingActivityReaders,
       // FR-30.7: the trip's shopping card on the dashboard.
       tripCards: [ShoppingDashboardCard],
       ideaResults: [shoppingIdeaResults()],
-      viewCounts: { shopping: shoppingCount(host.shoppingSources) },
-      duePurchases: duePurchases(host.shoppingSources),
+      viewCounts: { shopping: shoppingCount(sources, () => host.today()) },
+      duePurchases: duePurchases(sources),
       // FR-7.12: closing the packing ends *before departure* on the shopping list too.
-      closeCrossings: [
-        shoppingCloseCrossing(shoppingStore, createShoppingActions(host.module, shoppingStore)),
-      ],
+      closeCrossings: [shoppingCloseCrossing(shoppingStore, actions)],
     }
   },
 }
 
-/**
- * The trip switcher's shopping count: the list's own open entries plus every
- * source's open lines, on both lists (FR-21.21).
- */
+/** The trip switcher's shopping count (FR-21.21): {@link shoppingTally}'s `open`, both lists. */
 export function shoppingCount(
   sources: () => readonly ShoppingSource[],
+  today: () => string,
 ): (tripId: string) => number {
-  const shoppingStore = useShoppingStore()
-  return (tripId) =>
-    SHOPPING_MODES.reduce((n, list) => n + shoppingStore.openEntries(tripId, list).length, 0) +
-    openCount(tripId, sources())
+  return (tripId) => shoppingTally(tripId, sources(), today()).open
 }
 
-/**
- * FR-30.10: the trip's lines still to buy, on either list, that are due by
- * tomorrow — the overdue ones counted apart — for M1's due line. The own
- * entries and every source's lines, so the line names what the card's badges
- * show: a meal's ingredient bought today is due today too (FR-33.3).
- */
+/** FR-30.10: M1's due purchases, the lines M6 lifts into *Fällig*, by the block's own {@link shoppingTally} (U6). */
 export function duePurchases(sources: () => readonly ShoppingSource[]): DuePurchases {
-  const shoppingStore = useShoppingStore()
-  return (tripId, today) =>
-    dueTally(
-      SHOPPING_MODES.flatMap((list) => [
-        ...shoppingStore.openEntries(tripId, list).map((entry) => entry.due_date),
-        ...sources().flatMap((source) =>
-          source.open(tripId, list).map((line) => line.dueDate ?? null),
-        ),
-      ]),
-      today,
-    )
+  return (tripId, today) => {
+    const { due, overdue } = shoppingTally(tripId, sources(), today)
+    return { due, overdue }
+  }
 }
 
 /**

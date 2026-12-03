@@ -111,6 +111,7 @@ export const mealsDe: Record<keyof typeof mealsEn, string> = {
   'meals.removed': '„{title}“ gelöscht',
   'meals.shoppingHeading': 'Essensplan',
   'meals.shoppingDetail': '{when} · {title}',
+  'meals.forMeals': 'für {n} Mahlzeit | für {n} Mahlzeiten',
   'meals.when': '{weekday} {slot}',
   'meals.excursionGroup': 'Essen',
   'meals.todayBlock': 'Heute essen',

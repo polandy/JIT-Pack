@@ -408,6 +408,7 @@ setHeaderTitle(() => (isCreating.value ? t('items.new') : (item.value?.name ?? t
 
         <!-- Tags: a search field, not a chip cloud (FR-24.1). -->
         <SectionHead :title="t('items.editor.tags')" />
+        <p class="jp-section-hint" data-testid="m10-tags-hint">{{ t('items.editor.tagsHint') }}</p>
 
         <TagChooser
           :tags="masterStore.tagList"

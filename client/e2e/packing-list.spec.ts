@@ -22,6 +22,7 @@ import {
   tripWithRows,
 } from './helpers/m4'
 import { createItem } from './helpers/m9'
+import { EVERY_SIDE, reach } from './helpers/reach'
 
 /**
  * M4 — the packing list itself (UI-Test-Spec §4, unit "M4 packing list").
@@ -203,6 +204,48 @@ test.describe('M4 packing list @local @m4', () => {
 
     await expect(page.getByTestId('packing-empty')).toContainText('🎉')
     await expect(page.getByTestId('m5-sheet')).toHaveCount(0)
+  })
+
+  // E2E-G6-04 (G-6, D8): the stepper's buttons are drawn at 28 px and answer
+  // a thumb's 44 px — probed at the square's edge, where a glyph-sized target
+  // reports the row or the count instead. M25's and M6's due chips, M10's tag
+  // offers and M31's day ＋ carry the same probe in their own cases.
+  test('E2E-G6-04: the stepper’s − and ＋ answer a tap anywhere in a 44 px square', async ({
+    page,
+  }) => {
+    await page.goto(PATH.importFile)
+    await page
+      .getByTestId('portable-paste')
+      .locator('textarea')
+      .fill(
+        [
+          'kind: trip',
+          'schema_version: 1',
+          'name: Daumentest',
+          'end_date: "2026-12-31"',
+          'travelers: []',
+          'containers: []',
+          'items:',
+          '  - name: Socken',
+          '    quantity: 4',
+          '    packed_count: 2',
+          '    category: Kleider',
+          '    mode: pack',
+          '    late_packer: false',
+        ].join('\n'),
+      )
+    await page.getByTestId('portable-preview').click()
+    await page.getByTestId('portable-commit').click()
+
+    const row = page.getByTestId('m4-row-Socken')
+    await expect(row).toContainText('2/4')
+    expect(await reach(row.getByTestId('row-minus'))).toEqual(EVERY_SIDE)
+    expect(await reach(row.getByTestId('row-plus'))).toEqual(EVERY_SIDE)
+
+    // A tap on the square's lower edge still counts — the probe's reading, acted on.
+    const plus = await row.getByTestId('row-plus').boundingBox()
+    await page.mouse.click(plus!.x + plus!.width / 2, plus!.y + plus!.height / 2 + 21)
+    await expect(row).toContainText('3/4')
   })
 
   // E2E-M4-18 (FR-25.11e): "Alles erledigt" may appear only when nothing is

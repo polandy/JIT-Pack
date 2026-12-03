@@ -344,17 +344,28 @@ export function dropTag(section: ShoppingSection): string | null | undefined {
   return undefined
 }
 
-/**
- * openCount is what the trip switcher's pill says: the things still to buy on
- * both lists, across every source. Lines, not rows — a source has already
- * aggregated what is bought in one act (FR-25.6).
- */
-export function openCount(tripId: string, sources: readonly ShoppingSource[]): number {
-  return SHOPPING_MODES.reduce(
-    (n, list: ShoppingMode) =>
-      n + sources.reduce((m, source) => m + source.open(tripId, list).length, 0),
-    0,
+/** A trip's shopping in numbers: what is open, and what of it is due and overdue. */
+export interface ShoppingTally {
+  open: number
+  due: number
+  overdue: number
+}
+
+/** shoppingTally is the one count behind every shopping number (U6): `open`, and `due` by {@link isPressingLine}. */
+export function shoppingTally(
+  tripId: string,
+  sources: readonly ShoppingSource[],
+  today: string,
+): ShoppingTally {
+  const lines = SHOPPING_MODES.flatMap((list) =>
+    sources.flatMap((source) => source.open(tripId, list)),
   )
+  const due = lines.filter((line) => isPressingLine(line, today))
+  return {
+    open: lines.length,
+    due: due.length,
+    overdue: due.filter((line) => daysBetween(today, dueDayOf(line)!) < 0).length,
+  }
 }
 
 /** The key of the group that holds purchases with no readable moment (FR-30.15). */

@@ -1045,7 +1045,7 @@ setHeaderTitle(
 <style scoped>
 .excursion-content {
   /* Room for the FAB over the last row, as on M4. */
-  --padding-bottom: 88px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 /* M4's header line (`packing/PackingHeadline.vue`): sticky page, one card, yielding to the list. */

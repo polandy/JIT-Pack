@@ -15,12 +15,13 @@
  * common case, and a bare `<img>` on it renders the browser's torn-picture
  * glyph or, once hidden, a hole where a person should be.
  *
- * The colour is a deterministic pick from the accent tokens (invariant 9),
- * so the same person is the same colour on every screen and across reloads
- * without anything being stored.
+ * The colour is a pick from the accent tokens (invariant 9): on a trip by the
+ * person's seat in its roster, so a family never shares one (D9); elsewhere
+ * from the seed, the same on every screen and across reloads.
  */
+import { AVATAR_ROSTER } from '@/composables/shared/avatarRoster'
 import { initialsOf } from '@/lib/initials'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -72,7 +73,11 @@ const sizeClass = computed(() => (props.size >= LARGE_FROM_PX ? 's-lg' : 's-sm')
 
 const initials = computed(() => initialsOf(props.name, props.seed))
 
+const roster = inject(AVATAR_ROSTER, null)
+
 const color = computed(() => {
+  const seat = props.seed ? roster?.value.get(props.seed) : undefined
+  if (seat !== undefined) return PALETTE[seat % PALETTE.length]
   const source = props.seed ?? props.name ?? ''
   let hash = 0
   for (const char of source) hash = (hash * 31 + char.codePointAt(0)!) % 1_000_003

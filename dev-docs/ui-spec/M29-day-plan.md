@@ -74,7 +74,8 @@
 * **Outside the trip** — an idea planned, or an entry written, on a day the trip does not have, because its dates
   moved or a connection's link named another day — is listed under *Außerhalb der Reise* (`m29-outside`) below, each
   with its day (`m29-outside-<id>`), the entries first by day; a tap opens the idea, or the entry's sheet.
-* **The pool bar** (`m29-pool`), floating at the foot beside the FAB where shortlisted ideas have no day: *„2 Ideen auf
+* **The pool bar** (`m29-pool`), a line under the chosen day's card where shortlisted ideas have no day — floating at
+  the foot, it covered the plan beside the FAB (D8): *„2 Ideen auf
   der Shortlist noch ohne Tag"*. It opens *Shortlist ohne Tag* (`m29-pool-sheet`), each idea with a chip per day of the
   trip; a chip plans the idea on that day and toasts *„„…" steht am Fr., 2.10."*. With none left the sheet says *„Alle
   Ideen auf der Shortlist haben einen Tag."* and the bar is gone.

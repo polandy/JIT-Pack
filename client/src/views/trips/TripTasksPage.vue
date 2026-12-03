@@ -735,7 +735,7 @@ function onSheetRemove() {
 <style scoped>
 /* Clear of the FAB, as M6's list is. */
 .tasks-content {
-  --padding-bottom: 96px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 .mine {
@@ -757,7 +757,7 @@ function onSheetRemove() {
 
 /* Clear of the bulk bar, like M6's list is of its FAB. */
 .tasks-content.with-bulkbar {
-  --padding-bottom: 96px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 /* G-20: at rest while a selection is on — in place, so nothing moves. */

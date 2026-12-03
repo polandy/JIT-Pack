@@ -52,7 +52,6 @@ export const shoppingDe: Record<keyof typeof shoppingEn, string> = {
   'shopping.entrySheetEdit': 'Eintrag bearbeiten',
   'shopping.entryName': 'Name',
   'shopping.cardTitleFor': 'Einkaufen · {trip}',
-  'shopping.fromPacking': 'Packliste',
   'shopping.boughtUndoable': '„{name}“ gekauft',
   'shopping.buyAgain': 'Nochmal',
   'shopping.buyAgainLabel': '{name} nochmal kaufen',

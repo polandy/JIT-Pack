@@ -51,6 +51,10 @@ function onRowClick(item: MasterItem) {
 }
 
 /** Tags by name — a group's key is its tag's name, and its heading carries the mark. */
+/** D6: the row's one media column — photo, mark, initial or empty — and the mark drawn inside it. */
+const MEDIA_PX = 40
+const MARK_PX = 24
+
 const tagByName = computed(() => new Map(masterStore.tagList.map((tag) => [tag.name, tag])))
 
 /** The mark a heading shows: its tag's (FR-24.13), none for a bucket or a search reason. */
@@ -176,7 +180,8 @@ function extrasFor(item: MasterItem): string[] {
           surface="inventory"
           :photo-item="item"
           :initial="avatarGlyph(item)"
-          :size="34"
+          :size="MEDIA_PX"
+          :glyph="MARK_PX"
           class="row-mark"
         />
 

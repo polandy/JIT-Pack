@@ -185,7 +185,6 @@ export const tripsEn = {
   'wizard.sectionChecklist': 'Destination checklist',
   'wizard.checklistAdd':
     'Add {n} item from the destination checklist | Add {n} items from the destination checklist',
-  'wizard.back': 'Back',
   'wizard.next': 'Next',
 
   // FR-29.13: the line naming where a result came from, beside tasks.fromIdea.

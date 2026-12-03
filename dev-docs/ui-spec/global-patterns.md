@@ -139,7 +139,7 @@ These patterns apply to every screen and are specified once.
   row around it, so its holds disarm on `pointercancel`, past the travel slop, on leaving the button and on unmount. A
   timer of its own would let a flick beginning on ✚ either pack the row completely — the browser takes the pointer to
   scroll with it, so neither an up nor a leave ever arrives and the timer runs out undisturbed — or step it by one.
-  Leaving the 28 px circle cancels the tap, which is what a native button does, and the two holds are driven by unit
+  Leaving the 44 px target cancels the tap, which is what a native button does, and the two holds are driven by unit
   test rather than by Playwright: `pointercancel` is the browser taking the pointer away and cannot be asked for from a
   case.
   **The checkbox is a target, not a glyph (E2E-G6-03):** on a row it answers a tap within 12 px of the glyph on every
@@ -148,6 +148,12 @@ These patterns apply to every screen and are specified once.
   at all, and one just below it would open the sheet. The target is widened by an overlay, not by the box, so the glyph
   keeps its place and the name column (UX-9) its width. M5's large checkbox (FR-21.25) carries no overlay: it is its
   own target, and the skip button sits close beneath it.
+  **Every small control answers a 44 px square (E2E-G6-04, D8):** the stepper's − and ＋ are drawn at 28 px, a chip
+  at 28 px tall, M31's day ＋ smaller still; each carries `.jp-hit` (`surfaces.css`), an overlay centred on the
+  control that grows its target to 44 × 44 px while the glyph keeps its place. A control in a row of chips sets
+  `--jp-hit-w: 0px` and grows in height only, so its neighbours keep their own taps; the stepper's squares may cover
+  the count's outer 4 px, which a tap aimed at the count never reaches. The cases probe each side of the square at
+  21 px from the centre (`e2e/helpers/reach.ts`): M4's stepper, M25's due chip, M10's tag offer and M31's day ＋.
 * **G-7 (Empty States):** Every list screen defines an empty state with a single primary action (e.g., Templates empty →
   "Create first template" / "Import from spreadsheet"). **One component renders all of them**
   (`components/global/EmptyState.vue`): a centred column of illustration, the one sentence that names the state, an
@@ -334,9 +340,9 @@ These patterns apply to every screen and are specified once.
   * **A role is flavour-relative.** Nacht and Tag are not each other's inverse, so the same role can need a different
     hue in each: a pastel that is an accent on a near-black ground is a wash on a near-white one, and a stock light
     brand can manage only 2.45:1 as an 11 px tab label. Bergluft pays for this in the flavour blocks — Tag's accents are
-    dark and saturated where Nacht's are light, every one of them measured above 4.5:1 as text on both the page and the
-    card — so the anchors themselves are one declaration. Restate a role per flavour when it lands differently; never
-    average the two into one value that suits neither.
+    dark and saturated where Nacht's are light, every one of them above 4.5:1 as text on the page, the card and the
+    sunken plane, like every neutral that inks text (FR-21.2) — so the anchors themselves are one declaration. Restate a
+    role per flavour when it lands differently; never average the two into one value that suits neither.
   * **The components Ionic would paint itself are told once.** FAB, checkbox, toggle and progress bar are set in the
     token table as element rules, not per screen — so a FAB added six rebuilds from now is not a fresh decision about
     what colour the brand is.
@@ -581,7 +587,9 @@ These patterns apply to every screen and are specified once.
   An icon library would fit the token tables and still loses: at 34 px its strokes stop being distinguishable, and its
   substitute rate is the *higher* of the two.
   * **The slot holds its width when it is empty.** An item with no mark is the normal case (FR-28.1), and a column that
-    collapses on unmarked rows re-rags the names on every list.
+    collapses on unmarked rows re-rags the names on every list. On M9 the slot is one **40 px media column** for every
+    rung — the photo, the 24 px mark centred in it, the initial tile and the empty slot alike — and a photo still being
+    read holds its box, so every name starts at one x (D6, E2E-G15-03).
   * **The ladder is per surface, not global.** M9 falls back photo → mark → the primary tag's mark, painted muted
     (FR-24.13) → primary-tag initial; M4 and M5 fall back photo → mark → *nothing*. The inventory identifies an item and
     already owns the initial tile (ADR-014); the packing row is scanned, and a coloured letter repeating the name beside
@@ -614,9 +622,9 @@ These patterns apply to every screen and are specified once.
   than the click could — a disabled default action means Enter does nothing, silently. This generalises FR-25.13a's
   ruling beyond the composers: the **visible button remains the primary commit** (a phone has no reachable Enter), and
   Enter is an accelerator, never the only path.
-  * **In a multi-step flow the default action has a fixed place** (M3): a footer band above the tab bar carries the
-    step's default action and its back square on every step, so the button sits at the same spot whatever the step's
-    length. A single screen or sheet keeps its button where its content puts it.
+  * **In a multi-step flow the default action has a fixed place** (M3): a footer band at the screen's foot carries the
+    step's default action on every step, so the button sits at the same spot whatever the step's length; the app
+    bar's back steps back through the steps (D10b). A single screen or sheet keeps its button where its content puts it.
   * **A field that owns its Enter is exempt by rule.** Commit-on-blur/Enter name fields (M8's template name, M22's trip
     name), the filter-or-create tag input (FR-24.1), the quick-add composers (FR-25.13 family), and any search field
     whose result list Enter may later pick from (M3's single-item search, FR-27.13's picker search): there Enter belongs

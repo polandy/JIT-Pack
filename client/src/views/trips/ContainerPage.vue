@@ -187,7 +187,7 @@ setHeaderTitle(
 
 <template>
   <IonPage>
-    <IonContent>
+    <IonContent class="jp-fab-clear">
       <div class="page-pad">
         <EmptyState
           v-if="containers.length === 0 && !rowsLoaded"

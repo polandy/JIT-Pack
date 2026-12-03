@@ -922,7 +922,7 @@ ion-content.pack-content::part(scroll)::-webkit-scrollbar-thumb {
    able to scroll clear of its whole footprint, or the last row's right edge
    — where the packer avatar lives — is both unreadable and untappable. */
 .pack-content {
-  --padding-bottom: 96px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 /* --- Filter chip row -------------------------------------------------- */

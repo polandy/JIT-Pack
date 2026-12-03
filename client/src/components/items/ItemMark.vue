@@ -61,8 +61,10 @@ const props = withDefaults(
     initial?: string
     /** The glyph box, in px — a size, never inherited from the text beside it (G-13). */
     size?: number
+    /** The mark drawn smaller inside its box, where the box is a media column (D6); the box's size when absent. */
+    glyph?: number | null
   }>(),
-  { mark: null, tagMark: null, headed: false, photoItem: null, initial: '', size: 22 },
+  { mark: null, tagMark: null, headed: false, photoItem: null, initial: '', size: 22, glyph: null },
 )
 
 const showPhoto = computed(() => Boolean(props.photoItem?.image_hash))
@@ -94,7 +96,7 @@ const showSlot = computed(() => showMark.value || props.surface !== 'plain')
     :class="{ borrowed: showMark && borrowed }"
     aria-hidden="true"
     data-testid="item-mark-slot"
-    :style="{ width: `${size}px`, height: `${size}px`, '--jp-mark-size': `${size}px` }"
+    :style="{ width: `${size}px`, height: `${size}px`, '--jp-mark-size': `${glyph ?? size}px` }"
   >
     <span v-if="showMark" class="jp-mark" data-testid="item-mark">{{ shownMark }}</span>
   </span>

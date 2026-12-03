@@ -134,7 +134,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-21.4 | E2E | G11-01 (no flash before paint) |
 | FR-21.5 | E2E+UNIT+GATE | G13-01 (both faces reach the screen), G13-03 (icons are their own scale), G13-04 (the section label renders as its role); typography.css (six icon steps, the 3xs step the views needed, the eyebrow named once, no screen restating it or claiming the class without it); `scripts/design-tokens-gate.mjs` (no raw `font-size`/`font-weight`/`font-family`/`letter-spacing` anywhere in `client/src`) |
 | FR-21.6 | E2E+UNIT | G13-02 (no font CDN, every woff2 same-origin); typography.css (no remote `src`, both subsets present) |
-| FR-21.7 | E2E+UNIT | G11-02, G11-03, G11-04, G11-05 (brand on identity, done on progress); palette.css (roles named once, primary stays the action hue, no hex outside the table) |
+| FR-21.7 | E2E+UNIT | G11-02, G11-03, G11-04, G11-05, G11-06 (brand on identity, done on progress); palette.css (roles named once, primary stays the action hue, no hex outside the table) |
 | FR-25.2 | E2E+UNIT | M4-33, M4-34 (the pack registers, one undo), M4-120 (un-packing is announced and undoable, FR-25.31); `usePackUndo` (the snapshot is taken before the pack, replaces rather than stacks, undoes once, no-ops when unarmed) |
 | FR-21.8 | E2E+UNIT+GATE | G14-01, G14-02, G14-03 (the card is a plane, casts a flavour-correct shadow, and bounds the group rather than its entries); surfaces.css (planes differ, `.jp-card` built from tokens, five radius steps, each cast written once); `scripts/design-tokens-gate.mjs` (no raw colour, radius or shadow anywhere in `client/src`) |
 | FR-21.11 | E2E+UNIT | M7-13, M8-29 (the head inset by what holds it: each count on its card's right edge, each name on its left, on M7's and M8's page of inset cards); `SectionHead.spec.ts` (no side margin of its own; `cardList` takes `--jp-card-list-inset`) |
@@ -200,7 +200,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-25.13d | E2E | M8-22 (browse-sheet: tag axis, run, free-text handover); M4-47 (wiring); sheet rules also in `InventoryBrowseSheet.spec.ts` |
 | FR-25.11 | E2E | M4-15 (panel), M4-16 (OR/AND), M4-17 (counts), M4-18 (empty states), M4-19 (Gemeinsam) |
 | FR-25.11g | E2E | ~~M6-14 (same panel, shop facets, independent state)~~ retired, not built |
-| FR-25.11h | E2E | M4-20, M6-15 (last row clears the FAB) |
+| FR-25.11h | E2E | M4-20, M6-15, G14-08 (last row clears the FAB) |
 | FR-25.11i | E2E | M6-17; M4-14 (reveal, dimmed, still interactive) |
 | FR-25.11j | E2E | M6-17 (BUY_BEFORE leaves the list and comes back), M6-22 (the destination tab's own reveal) |
 | FR-25.11k | E2E | ~~M6-18~~ retired, not built; G12-01/04 (collapsed search, filter icon with badge, one header line); M4-155 (UX-18: M4's opened field in the progress card's place in the sticky band, held while the head yields, its ✕ the round control) |
@@ -268,7 +268,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-28.1 | E2E+UNIT | M9-07, G15-01 (mark set, mark absent — absence is a normal row, not an empty state); Go: the column is nullable and capped, and nothing else |
 | FR-28.2 | E2E+UNIT | M10-11 (keyword search, facets), M10-12 (explicit removal, and its absence on an unmarked item), M8-18 (the *same* picker on a template); `MarkPicker.spec.ts` |
 | FR-28.3 | E2E+UNIT | M10-11 (hit / skewed hit / empty, offer never auto-applied); `domain/itemMarks.ts` — compound splitting **only** against the index vocabulary, scoring order, and the empty result as a returned state rather than an exception |
-| FR-28.4 | E2E+UNIT | G15-01 (both ladders, slot width), M9-07, M5-15, M9-34 (under its own tag's heading the tag rungs stop at an empty slot, G-15); `ItemMark.spec.ts` |
+| FR-28.4 | E2E+UNIT | G15-01 (both ladders, slot width), G15-03 (M9's 40 px media column), M9-07, M5-15, M9-34 (under its own tag's heading the tag rungs stop at an empty slot, G-15); `ItemMark.spec.ts` |
 | FR-28.5 | E2E+UNIT | G15-02 (accessible name excludes the mark); `markRendering.spec.ts` — no view outside `ItemMark.vue`/`MarkPicker.vue` applies the mark face or renders an `icon` value, mirroring the FR-21.7 hex-in-`client/src` test that keeps colours in one table |
 | FR-28.6 | UNIT+GATE | `scripts/mark-font-gate.mjs` (in `make client` and the CI client job): the subset's `unicode-range` covers exactly the curated index and nothing else, and the file stays under its size ceiling — a mark that would render as tofu is a build failure, not a support ticket. Measured: **103 code points, 80 KB** (NFR-4.3, ADR-021). `typography.spec.ts` pins the self-hosted `@font-face`; `sampleMaster.spec.ts` pins that the dev seed uses no glyph outside the index |
 | FR-28.7 | E2E | M9-07 (one edit, both surfaces; and both composer paths, since only the suggestion carries `source_item_id`), M5-15 (the sheet reads the master item and offers no picker) |

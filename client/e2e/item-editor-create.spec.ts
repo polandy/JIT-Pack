@@ -1,5 +1,6 @@
 import { test, expect, visiblePage, writesLanded } from './fixtures'
 import { fillIonic } from './helpers/ionic'
+import { EVERY_SIDE, reach } from './helpers/reach'
 import { backToInventory, commitNewItem, createItem, groupHeadings } from './helpers/m9'
 import { PATH } from './routes'
 
@@ -116,6 +117,8 @@ test.describe('M10 item editor — minimal creation (FR-24.5)', () => {
     await fillIonic(visiblePage(page).getByTestId('m10-tag-search'), 'Camping')
     await expect(visiblePage(page).getByTestId('m10-tag-offer-Camping')).toBeVisible()
     await expect(visiblePage(page).getByTestId('m10-tag-create')).toHaveCount(0)
+    // D8: a tag offer answers a thumb's 44 px, not only its drawn height.
+    expect(await reach(visiblePage(page).getByTestId('m10-tag-offer-Camping'))).toEqual(EVERY_SIDE)
   })
 
   test('E2E-M10-08: unassigning a tag refiles the item in the inventory', async ({ page }) => {

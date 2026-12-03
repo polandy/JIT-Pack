@@ -127,7 +127,7 @@ test('E2E-G11-03: the FAB is the brand and a packed box is done, never the actio
 
 // E2E-G11-04 (G-11/FR-21.7): the anchors are roles, so they survive the
 // flavour switch. Nacht's larch and Tag's are different hues entirely
-// (#f0a44e vs #9e5a10) — a rule written against a hex would pass here by
+// (#f0a44e vs #93530e) — a rule written against a hex would pass here by
 // accident or fail here for the wrong reason.
 test('E2E-G11-04: the roles hold in Tag, on different hues @local @g11', async ({
   page,
@@ -177,4 +177,29 @@ test('E2E-G11-05: the brand and its rgb twin resolve to one colour, in both flav
       ).toBeLessThanOrEqual(1)
     }
   }
+})
+
+// E2E-G11-06 (G-11, D9): a trip's people take the palette in roster order, so
+// three travellers are three colours — seeded from the id, two of a family of
+// three often shared one.
+test('E2E-G11-06: a trip’s travellers wear the palette in roster order, never one colour twice @local @g11', async ({
+  page,
+  seedMode,
+}) => {
+  await seedMode({ mode: 'local' })
+  await page.setViewportSize(MOBILE)
+  await createTripViaWizard(page, { name: 'Farbtest', travelers: ['Anna', 'Leo', 'Sia'] })
+
+  const painted = await Promise.all(
+    ['Anna', 'Leo', 'Sia'].map((name) =>
+      computed(
+        page.getByTestId(`m4-traveler-progress-${name}`).getByTestId('user-avatar'),
+        'background-color',
+      ),
+    ),
+  )
+  const palette = await Promise.all(
+    ['--ct-glacier', '--ct-heather', '--ct-larch'].map((token) => rolePainted(page, token)),
+  )
+  expect(painted).toEqual(palette)
 })

@@ -36,8 +36,9 @@ trigger a notification, and only these:
 The first nine exist **only in multi-user mode** — in Single-User Mode there is no second person whose act could
 concern you. **Task due, purchase due and excursion are the exception**: a single-user instance reminds its one user
 too, and Settings there shows just those three switches and the push toggle. Local Mode has no server at all, so nothing
-reaches a closed app; the overview says under its greeting what is due by tomorrow, in every mode (*„2 Aufgaben
-(1 überfällig) · 3 Einkäufe fällig"*).
+reaches a closed app; the overview says under its greeting what is due, in every mode (*„2 Aufgaben
+(1 überfällig) · 3 Einkäufe fällig"*): tasks due by tomorrow, purchases as the shopping list's **Fällig** block counts
+them.
 
 Every notification arrives in-app (a toast while the app is open, and the notification list). Toasts come one at a time at the top of the screen, each for six seconds or until you tap or swipe it away, so none hides another; a notice counts as read only once its toast has been shown. If more than three new ones are waiting when you open the app, a single *„5 neue Benachrichtigungen"* toast stands in for them and the list holds the detail. **Web Push** additionally delivers it to a device while the app is closed — that is the part with operational requirements, and the rest of this page.
 

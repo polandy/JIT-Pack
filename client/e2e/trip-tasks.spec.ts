@@ -19,6 +19,7 @@ import {
 } from './helpers/m4'
 import { createTripViaWizard, openTripView } from './helpers/trips'
 import { openListComposer } from './helpers/composer'
+import { EVERY_SIDE, reach } from './helpers/reach'
 import { browserDay, expectFiguresPaired, writesLanded } from './helpers/page'
 import { fillIonic, setDateField } from './helpers/ionic'
 import { dropBeside } from './helpers/drag'
@@ -52,7 +53,7 @@ test.describe('M4 — the trip’s tasks (FR-7.4, FR-7.6) @local @m4', () => {
    * fold's absence is asserted against its own status line, which is the
    * positive signal that the section rendered.
    */
-  test('E2E-M4-97: trip tasks head the list, open while owed, with a figure in the header', async ({
+  test('E2E-M4-97: trip tasks head the list, open while owed, folded to one line, with a figure in the header', async ({
     page,
   }) => {
     await tripWithRows(page, ['Zelt'], 'Samedan')
@@ -66,6 +67,15 @@ test.describe('M4 — the trip’s tasks (FR-7.4, FR-7.6) @local @m4', () => {
     await expect(visible(page).getByTestId('m4-progress')).toHaveText('0/1 packed')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(figure).toHaveCount(0)
+    // D10a: folded, the card is its one head line, the way to the tasks at its end.
+    const head = (await toggle.boundingBox())!
+    const all = (await section.getByTestId('m4-trip-tasks-all').boundingBox())!
+    expect(all.y + all.height / 2).toBeGreaterThan(head.y)
+    expect(all.y + all.height / 2).toBeLessThan(head.y + head.height)
+    const card = (await section.boundingBox())!
+    expect(card.y + card.height).toBeLessThanOrEqual(
+      Math.max(head.y + head.height, all.y + all.height) + 1,
+    )
 
     // FR-7.7: the window is made of preparations — what M4 keeps is what you
     // do as part of packing, and a trip's own chore is not in it.
@@ -983,6 +993,8 @@ test.describe('M25 — a trip’s tasks in two phases (FR-7.7) @local @m25', () 
 
     const composer = await openListComposer(page, 'm25')
     await fillIonic(composer.getByTestId('trip-task-input'), 'Fetch the salve')
+    // D8: a due chip answers a thumb's 44 px, not only its drawn height.
+    expect(await reach(composer.getByTestId('due-chip-today'))).toEqual(EVERY_SIDE)
     await composer.getByTestId('due-chip-today').click()
     await expect(composer.getByTestId('m25-composer-due-current')).toBeVisible()
 

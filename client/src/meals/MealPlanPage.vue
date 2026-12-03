@@ -418,7 +418,7 @@ function planOn(day: string) {
                   <span v-if="dayEvent(item.day)" class="event">{{ dayEvent(item.day) }}</span>
                   <button
                     type="button"
-                    class="day-add"
+                    class="day-add jp-hit"
                     :aria-label="t('meals.addOn', { day: shortDueDay(item.day) })"
                     :data-testid="`m31-add-${item.day}`"
                     @click="planOn(item.day)"
@@ -529,8 +529,7 @@ function planOn(day: string) {
 <style scoped>
 .meal-content {
   --padding-top: 6px;
-  /* Room for the FAB over the last card. */
-  --padding-bottom: 96px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 .shop-bar {
@@ -592,11 +591,13 @@ function planOn(day: string) {
   opacity: 0.62;
 }
 
+/* A thumb's height (D8), so the day's ＋ answers it inside its own line, clear of the page head above the first day. */
 .day-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  margin: 0 4px 6px;
+  min-height: var(--jp-hit);
+  margin: 0 4px;
   font-size: var(--jp-text-sm);
   font-weight: var(--jp-weight-semibold);
 }
@@ -743,9 +744,8 @@ function planOn(day: string) {
   font-weight: var(--jp-weight-semibold);
 }
 
-/* FR-33.15: a day under a meal in the air — the frame and tint of a group on
-   M6 (ListGroup.vue), and its words in place of the ＋. The day it already
-   stands on takes nothing and so shows nothing; a day behind dims. */
+/* FR-33.15: a day under a meal in the air — the frame and tint of a group on M6 (ListGroup.vue), and its words
+   in place of the ＋. The day it already stands on takes nothing and so shows nothing; a day behind dims. */
 .day[data-drop-over],
 .free-day[data-drop-over] {
   border-radius: var(--jp-r-md);

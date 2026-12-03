@@ -735,7 +735,7 @@ async function handleRefresh(event: CustomEvent) {
 
 <template>
   <IonPage>
-    <IonContent>
+    <IonContent class="jp-fab-clear">
       <IonRefresher slot="fixed" @ionRefresh="handleRefresh">
         <IonRefresherContent />
       </IonRefresher>

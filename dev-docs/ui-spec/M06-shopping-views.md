@@ -16,13 +16,13 @@
   composer still offers *Vor der Reise*.
 * **One set of components for M6 and M25**, so the two are uniform by construction. Both screens are drawn from
   `components/global/`: `ListComposer` (the card, the field and its ＋) with `ChipRow`s of `ChoiceChip`s and `DueChips`;
-  `DueBlock` (*Fällig*, tinted faintly in the overdue ink on both); `ListSection` (a section's head and count);
-  `ListGroup` (a tag's heading and drop frame); `ListRow` (leading slot, name, facts line, trailing tick) inside
-  `ListRows` (the open rows as one `TransitionGroup`, so a row put or pushed elsewhere glides to its place on both
-  lists); `FoldToggle` (*„› N erledigt"* / *„› N gekauft"*); `RestLine` (a section with nothing open, at the end);
-  `TagPicker` (the search-or-create tag mask, test ids `tag-pick-*`) and `EntrySheet` (name, day, tag, *Entfernen*, the
-  writing button). What remains per screen is what a line *is* — a task or a thing to buy — never how it looks. The
-  shopping module reaches these as kernel (ADR-066).
+  `DueBlock` (*Fällig*, headed like a section — `ListSection`, its name in the overdue ink — on both, D5); `ListSection`
+  (a section's head and count); `ListGroup` (a tag's heading and drop frame); `ListRow` (leading slot, name, facts line,
+  trailing tick) inside `ListRows` (the open rows as one `TransitionGroup`, so a row put or pushed elsewhere glides to
+  its place on both lists); `FoldToggle` (*„› N erledigt"* / *„› N gekauft"*); `RestLine` (a section with nothing open,
+  at the end); `TagPicker` (the search-or-create tag mask, test ids `tag-pick-*`) and `EntrySheet` (name, day, tag,
+  *Entfernen*, the writing button). What remains per screen is what a line *is* — a task or a thing to buy — never how
+  it looks. The shopping module reaches these as kernel (ADR-066).
 * **Elements, top to bottom:**
   * **The composer** (`m6-composer`, a `jp-card`, M25's shape), **behind the FAB** (FR-21.24): closed at rest, so the
     list starts at the top; the FAB opens it, ✕ (`m6-composer-close`) or Escape closes it and empties the field and
@@ -35,9 +35,10 @@
     typed — *Heute*, *Morgen*, *Vor Abreise* (for *Vor der Reise* only, while that day is later than tomorrow) and
     *Datum…*. The list and the tag stay chosen for the next entry; the day does not.
   * **The *Fällig* block** (`m6-due`), drawn only when something is pressing: every open line overdue, due today or
-    in the next two days, **from both lists**, earliest first, one `ListGroup` headed *Fällig* with its count. **A
-    line in it leaves its group.** Its rows name their tag on the second line — *Eingetragen* for an untagged entry,
-    *Packliste* for a packing line (which carries no day today, so it does not appear here yet).
+    in the next two days, **from both lists**, earliest first, under a section head *Fällig* with its count. **A
+    line in it leaves its group.** Its rows name where they come from on the second line — the tag, else the source's
+    heading (*Essensplan*, *Ausflug …*), else *Packliste* for a packing line (which carries no day today, so it does
+    not appear here yet); M1's card names a line the same way (U6).
   * **Two sections**, *Vor der Reise* (`m6-before`) and *Vor Ort* (`m6-local`), each a `SectionHead` whose count is
     **what stands under it** (*„N offen"*). **A list with nothing open under its heading** — also when its last open
     lines stand in the *Fällig* block, since a heading over nothing reads as a list left over — leaves reading order for

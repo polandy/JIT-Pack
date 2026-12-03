@@ -16,15 +16,14 @@
  * Each step is a component under `wizard/`, each step's draft a composable
  * there; `useWizardCore` holds them together.
  *
- * The navigation is a footer pinned above the tab bar (G-16): a step's button
- * sits where the last one did, however long the step's content.
+ * The way forward is a footer pinned to the bottom edge (G-16); the app bar's back steps back (D10b).
  */
-import { IonPage, IonContent, IonFooter, IonButton, IonIcon } from '@ionic/vue'
-import { chevronBackOutline } from 'ionicons/icons'
+import { IonPage, IonContent, IonFooter, IonButton } from '@ionic/vue'
 
 import { t } from '@/i18n'
 import GroupPeekSheet from '@/components/templates/GroupPeekSheet.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import { setHeaderBack } from '@/composables/shared/useHeaderBack'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useWizardCore } from './wizard/useWizardCore'
 import WizardMetadataStep from './wizard/WizardMetadataStep.vue'
@@ -36,6 +35,8 @@ const core = useWizardCore()
 const { step, stepValid, next, back, creation, createTrip } = core
 const { peekTemplateId } = core.composition
 const { comingCount } = core.review
+
+setHeaderBack(() => (step.value > 1 ? back : null))
 
 /** The head's name for each step, in step order. */
 const STEP_NAME_KEYS = [
@@ -76,16 +77,6 @@ setHeaderTitle(
     </IonContent>
     <IonFooter class="wizard-nav" data-testid="wizard-footer">
       <IonButton
-        class="back"
-        data-testid="wizard-back"
-        fill="outline"
-        :disabled="step === 1"
-        :aria-label="t('wizard.back')"
-        @click="back"
-      >
-        <IonIcon slot="icon-only" :icon="chevronBackOutline" />
-      </IonButton>
-      <IonButton
         v-if="step < 4"
         class="forward"
         data-testid="wizard-next"
@@ -121,14 +112,15 @@ setHeaderTitle(
   height: 46px;
 }
 
-/* The back square: a known place, not a second label competing with the step's action. */
-.wizard-nav .back {
-  flex: 0 0 46px;
-  --padding-start: 0;
-  --padding-end: 0;
-}
-
 .wizard-nav .forward {
   flex: 1;
+}
+
+/* A Next that cannot be taken is flat and grey, never a faded copy of the live one (D10b). */
+.wizard-nav .forward.button-disabled {
+  opacity: 1;
+  --background: var(--jp-surface-sunken);
+  --color: var(--ct-overlay1);
+  --box-shadow: none;
 }
 </style>

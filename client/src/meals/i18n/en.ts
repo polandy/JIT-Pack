@@ -110,6 +110,7 @@ export const mealsEn = {
   'meals.removed': '“{title}” deleted',
   'meals.shoppingHeading': 'Meal plan',
   'meals.shoppingDetail': '{when} · {title}',
+  'meals.forMeals': 'for {n} meal | for {n} meals',
   'meals.when': '{weekday} {slot}',
   'meals.excursionGroup': 'Food',
   'meals.todayBlock': 'Eating today',

@@ -86,7 +86,15 @@ describe('useDueLine — what it says (FR-7.11, FR-30.10)', () => {
       trips: { t1: [task('Pass', '2026-07-08')], t2: [task('Velo', '2026-07-09')] },
       purchases: { t2: { due: 1, overdue: 0 } },
     })
-    expect(sentence(line.value)).toBe('2 Aufgaben · 1 Einkauf fällig')
+    expect(sentence(line.value)).toBe('2 Aufgaben · 1 Einkauf fällig · über 2 Reisen')
+  })
+
+  it('says it sums over trips only where more than one has something due (U6)', () => {
+    const { line } = setup({
+      trips: { t1: [task('Pass', '2026-07-08')], t2: [task('Später', '2026-07-30')] },
+      purchases: { t1: { due: 1, overdue: 0 } },
+    })
+    expect(sentence(line.value)).toBe('1 Aufgabe · 1 Einkauf fällig')
   })
 
   it('counts no purchases in a build without the shopping module', () => {
@@ -98,6 +106,14 @@ describe('useDueLine — what it says (FR-7.11, FR-30.10)', () => {
     setLocale('en')
     const { line } = setup({ purchases: { t1: { due: 1, overdue: 0 } } })
     expect(sentence(line.value)).toBe('2 tasks (1 overdue) · 1 purchase due')
+  })
+
+  it('says the trips in English too', () => {
+    setLocale('en')
+    const { line } = setup({
+      trips: { t1: [task('Pass', '2026-07-08')], t2: [task('Velo', '2026-07-09')] },
+    })
+    expect(sentence(line.value)).toBe('2 tasks due · across 2 trips')
   })
 })
 

@@ -585,7 +585,7 @@ test.describe('M3 step 3 — composed templates (§3.27)', () => {
     // The falsifier, and the remedy the sentence names: one traveler back in
     // step 2 places the position and takes the block away. Without it the two
     // assertions above would also pass against a block that is always shown.
-    await page.getByTestId('wizard-back').click()
+    await page.getByTestId('header-back').click()
     await expect(page.getByTestId('wizard-step-2')).toBeVisible()
     await page.getByTestId('wizard-add-traveler').click()
     await page.getByTestId('wizard-traveler-name').last().locator('input').fill('Andy')

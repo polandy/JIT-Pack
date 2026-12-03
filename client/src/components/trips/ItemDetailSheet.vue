@@ -45,10 +45,10 @@ import { computed, ref } from 'vue'
 import ItemMark from '@/components/items/ItemMark.vue'
 import FactChip from '@/components/global/FactChip.vue'
 import SaveIndicator from '@/components/global/SaveIndicator.vue'
-import QuantityStepper from '@/components/global/QuantityStepper.vue'
 import QuantityEditor from '@/components/global/QuantityEditor.vue'
 import UserAvatar from '@/components/global/UserAvatar.vue'
 import ForWhomStrip from '@/components/trips/ForWhomStrip.vue'
+import PackControl from '@/components/trips/PackControl.vue'
 import PackNoteField from '@/components/trips/PackNoteField.vue'
 import { resolveDependencies, type SuggestedCompanion } from '@/domain/dependencies'
 import { MIN_TRAVELERS_FOR_PER_PERSON } from '@/domain/membership'
@@ -70,7 +70,6 @@ import {
 } from '@/types/domain'
 import type { ItemMode, TripMemberProfile } from '@/types/domain'
 import { lockNoteText, nameFrom, packingRecordText, packNoteText } from '@/lib/rowFacts'
-import { stateLabel as stateLabelFor } from '@/lib/stateLabels'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useItemDiscussion } from '@/composables/useItemDiscussion'
 import SheetHead from '@/components/global/SheetHead.vue'
@@ -302,22 +301,6 @@ function onSetQuantity(quantity: number) {
   if (item.value && !isLocked.value) orchestrator.packing.setQuantity(item.value, quantity)
 }
 
-function onIncrement() {
-  if (item.value && !isLocked.value) orchestrator.packing.packIncrement(item.value)
-}
-function onDecrement() {
-  if (item.value && !isLocked.value) orchestrator.packing.packDecrement(item.value)
-}
-function onComplete() {
-  if (item.value && !isLocked.value) orchestrator.packing.packComplete(item.value)
-}
-function onZero() {
-  if (item.value && !isLocked.value) orchestrator.packing.packZero(item.value)
-}
-function onToggle() {
-  if (item.value && !isLocked.value) orchestrator.packing.packToggle(item.value)
-}
-
 /**
  * FR-5.5, the discoverable half: the stepper can say *how many*, and only
  * this says *none, on purpose*. It sits beside the stepper because that is
@@ -344,10 +327,6 @@ const contextLine = computed(() => {
   if (item.value?.value_cents) parts.push(formatValue(item.value.value_cents))
   return parts.join(' · ')
 })
-
-const stateLabel = computed(() =>
-  item.value ? stateLabelFor(item.value.state, { prepOpen: hasPrepWithPacked.value }) : '',
-)
 
 /** FR-25.17/25.19: who packed it and when, and who was responsible (U-2). */
 const packedStamp = computed(() => (item.value ? packingRecordText(item.value, nameOf) : null))
@@ -435,22 +414,7 @@ const packedStamp = computed(() => (item.value ? packingRecordText(item.value, n
     </template>
 
     <h2 class="sl pack-label" data-testid="m5-pack-label">{{ t('packing.packSection') }}</h2>
-    <div class="pack" data-testid="m5-pack">
-      <QuantityStepper
-        :quantity="item.quantity"
-        :packed="item.packed_count"
-        :disabled="isLocked"
-        :large="true"
-        @increment="onIncrement"
-        @decrement="onDecrement"
-        @complete="onComplete"
-        @zero="onZero"
-        @toggle="onToggle"
-      />
-      <span class="state" :class="[item.state, { amber: hasPrepWithPacked }]">
-        {{ stateLabel }}
-      </span>
-    </div>
+    <PackControl :item :locked="isLocked" :prep-open="hasPrepWithPacked" />
 
     <!-- FR-5.5: "considered and left behind" is a decision, and the only
          one the stepper above cannot express. -->
@@ -796,36 +760,6 @@ const packedStamp = computed(() => (item.value ? packingRecordText(item.value, n
   margin-bottom: 16px;
   border-radius: var(--jp-r);
   background: var(--ct-surface0);
-}
-
-.pack {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 12px;
-  border-radius: var(--jp-r);
-  background: var(--ct-surface0);
-}
-
-.state {
-  margin-left: auto;
-  padding: 5px 10px;
-  border-radius: var(--jp-r-pill);
-  font-size: var(--jp-text-2xs);
-  font-weight: var(--jp-weight-bold);
-  background: color-mix(in srgb, var(--ct-pine) 16%, transparent);
-  color: var(--ct-pine);
-}
-
-.state.open,
-.state.partial {
-  background: color-mix(in srgb, var(--ct-straw) 16%, transparent);
-  color: var(--ct-straw);
-}
-
-.state.amber {
-  background: color-mix(in srgb, var(--ct-larch) 18%, transparent);
-  color: var(--ct-larch);
 }
 
 /* FR-5.5: a full-width control rather than a chip — it is a decision about

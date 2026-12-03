@@ -187,7 +187,6 @@ export const tripsDe: Record<keyof typeof tripsEn, string> = {
   'wizard.sectionChecklist': 'Zielort-Checkliste',
   'wizard.checklistAdd':
     '{n} Punkt der Zielort-Checkliste übernehmen | {n} Punkte der Zielort-Checkliste übernehmen',
-  'wizard.back': 'Zurück',
   'wizard.next': 'Weiter',
 
   // FR-29.13: the line naming where a result came from, beside tasks.fromIdea.

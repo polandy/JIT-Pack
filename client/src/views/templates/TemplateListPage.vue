@@ -384,7 +384,7 @@ async function shareTemplate(tpl: Template) {
 
 <template>
   <IonPage>
-    <IonContent>
+    <IonContent class="jp-fab-clear">
       <SearchRow
         v-if="searchOpen || search"
         v-model="search"

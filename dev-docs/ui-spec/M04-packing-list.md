@@ -365,7 +365,9 @@
     once the trip's partition is on the device (ADR-033): before it, the section would read folded and then spring open
     under a tap meant to open it. It is **unfolded while any todo is open** and folded to its head once none is — or
     while the trip has none; a fold the user makes holds for the visit. Its head names the section and, once the trip
-    has a todo, the check: *„1 von 2 erledigt"*, or *„✓ Alle Aufgaben erledigt"* with the head in `--jp-done`. Unfolded:
+    has a todo, the check: *„1 von 2 erledigt"*, or *„✓ Alle Aufgaben erledigt"* with the head in `--jp-done`. Folded,
+    the card is that one line, the way to M25 (*„Alle Aufgaben ›"*) at its end; unfolded, that way closes the card
+    below the tasks (D10a). Unfolded:
     open todos, each **ticked at its own end** — past the seat, the ✕ or the chip, where the packing row one line down
     carries its control; the resolved ones folded under *„{n} erledigt"* where unticking reopens one, and a composer
     (*„Aufgabe hinzufügen…"*, Enter or *Hinzufügen*, which writes the trip's own kind — a preparation is declared on its

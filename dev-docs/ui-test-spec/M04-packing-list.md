@@ -321,15 +321,15 @@
 * **E2E-M4-109** `local` (FR-24.11 with FR-24.3) — **implemented** (`restore-retired.spec.ts`): a
   retired item's name is offered as a restore; taking it puts the row on the list and the item back in M9, and M23 has
   nothing left to restore — no second item.
-* **E2E-M4-97** `local` (FR-7.4 visibility) — **implemented** (`trip-tasks.spec.ts`): with no task the
-  section is closed and the header carries no task figure beside the share. With two preparations on a row (FR-7.7:
-  M4's section holds what is done as part of packing), after a reload that no helper has touched, the section is open
-  and **above the first row** (bounding boxes), and the header figure reads *„Beim Packen 0/2"* and stands as the
-  share's pair (`expectFiguresPaired`: same ring, headlines and tracks level, no sentence clipped — mutation-checked:
-  without the paired layout the tracks sat 6 px apart). Ticking one keeps it open at *„Beim Packen 1/2"*; ticking the
-  last folds it to *„✓ Alle Aufgaben erledigt"* with the list gone and the figure at *„Beim Packen 2/2"* — the status
-  line is the positive signal for the fold. After another reload it is still folded, and tapping the header figure
-  unfolds it.
+* **E2E-M4-97** `local` (FR-7.4 visibility) — **implemented** (`trip-tasks.spec.ts`): with no task the section is closed
+  — one line, its way to M25 standing in the head row with nothing below it (D10a; red against the way out on a line of
+  its own) — and the header carries no task figure beside the share. With two preparations on a row (FR-7.7: M4's
+  section holds what is done as part of packing), after a reload that no helper has touched, the section is open and
+  **above the first row** (bounding boxes), and the header figure reads *„Beim Packen 0/2"* and stands as the share's
+  pair (`expectFiguresPaired`: same ring, headlines and tracks level, no sentence clipped — mutation-checked: without
+  the paired layout the tracks sat 6 px apart). Ticking one keeps it open at *„Beim Packen 1/2"*; ticking the last folds
+  it to *„✓ Alle Aufgaben erledigt"* with the list gone and the figure at *„Beim Packen 2/2"* — the status line is the
+  positive signal for the fold. After another reload it is still folded, and tapping the header figure unfolds it.
 * **E2E-M4-103** `local` (FR-27.16) — **implemented** (`e2e/inventory-names.spec.ts`): two
   inventory items quick-added onto a trip, the ⋮ read without the entry, then both items renamed in M10. The trip still
   shows the old names; the ⋮ offers „Names from the inventory (2)", the sheet counts „2 of 2 selected", one untick and

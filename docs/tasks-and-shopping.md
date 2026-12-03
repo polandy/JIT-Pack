@@ -42,7 +42,8 @@ removed on that row.
   on the packing list no longer offers **Vorher kaufen** to an item not bought before already), your shopping tags
   (**＋ Tag** opens the entry sheet), and — once you have typed something — a day, with the same chips as a task.
 - **Fällig** comes next, when anything is pressing: everything overdue, due today or in the next two days, from both
-  lists, earliest first, each row naming its tag underneath.
+  lists, earliest first, each row naming where it comes from underneath — its tag, else the heading it would stand
+  under (an excursion, **Essensplan**), else **Packliste**.
 - Then **Vor der Reise** and **Vor Ort**, one under the other, each with how much is still open. Under each come
   the packing list's own positions (under **Packliste**), then an excursion's under its name and the
   [meal plan's](meal-plan.md) ingredients under **Essensplan**, then your entries under their tags, then the untagged
@@ -212,8 +213,10 @@ overview puts those entries first as well.
 Only entries typed into the shopping list take a date; what comes from the packing list does not. On the morning
 before and on the day itself, the person who buys it is reminded — or everyone on the trip, if it is nobody's yet
 (see [Notifications & Push](notifications.md)).
-The overview says what is due by tomorrow under its greeting, in every mode — *„2 Aufgaben (1 überfällig) ·
-3 Einkäufe fällig"* — and tapping a count takes you to that block.
+The overview says what is due under its greeting, in every mode — *„2 Aufgaben (1 überfällig) · 3 Einkäufe
+fällig"* — and tapping a count takes you to that block. Tasks count by tomorrow; purchases count exactly what the
+**Fällig** block on the shopping list holds, so the two numbers always agree. Spread over several trips, the line
+adds *„· über 2 Reisen"*.
 
 ## The overview during the trip
 

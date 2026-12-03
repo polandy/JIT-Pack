@@ -560,7 +560,7 @@ const EMPTY_KEYS = {
 .ideas-content {
   --padding-top: 6px;
   /* Room for the FAB over the last card. */
-  --padding-bottom: 88px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 .head {

@@ -23,6 +23,8 @@ import { createPackingShoppingSource } from '@/kernel/packingShoppingSource'
 import { TRIP_VIEW_COUNTS } from '@/kernel/tripViewCounts'
 import { shoppingCount } from '@/shopping'
 import { useShoppingStore } from '@/shopping/store'
+import { createShoppingActions, ownEntriesSource } from '@/shopping/actions'
+import type { ModuleHost } from '@/sync/featureModule'
 
 const label = (wrapper: ReturnType<typeof mount>, id: string) =>
   wrapper.get(`[data-testid="trip-view-${id}"]`).attributes('aria-label')
@@ -94,11 +96,23 @@ function mountNav(
     unbuyItem: vi.fn(),
     placeOnShopping: vi.fn(),
   })
+  // The shopping module's own wiring: its entries are one source among the others.
+  const shoppingStore = useShoppingStore()
+  const own = ownEntriesSource(
+    shoppingStore,
+    createShoppingActions({} as ModuleHost, shoppingStore),
+  )
   return mount(TripViewNav, {
     props: { tripId: TRIP, current },
     global: {
       provide: {
-        [TRIP_VIEW_COUNTS]: { shopping: shoppingCount(() => [source]), notes: () => notes },
+        [TRIP_VIEW_COUNTS]: {
+          shopping: shoppingCount(
+            () => [own, source],
+            () => '2026-07-08',
+          ),
+          notes: () => notes,
+        },
       },
     },
   })

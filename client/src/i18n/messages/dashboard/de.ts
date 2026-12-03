@@ -13,6 +13,7 @@ export const dashboardDe: Record<keyof typeof dashboardEn, string> = {
   'dashboard.dueWord': 'fällig',
   'dashboard.overdueWord': 'überfällig',
   'dashboard.overdueOf': '({n} überfällig)',
+  'dashboard.acrossTrips': 'über {n} Reisen',
   'dashboard.planTrip': 'Reise planen',
   'dashboard.delegated': '{n} Sache für dich | {n} Sachen für dich',
   'dashboard.delegatedNewRow': '{name} — neu',

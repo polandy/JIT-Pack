@@ -29,7 +29,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
 <template>
   <button
     type="button"
-    class="choice-chip"
+    class="choice-chip jp-hit"
     :class="{ add }"
     :aria-pressed="add ? undefined : pressed ? 'true' : 'false'"
     :aria-label="label"

@@ -13,9 +13,9 @@ import {
   canDrop,
   dropTag,
   listInFocus,
-  openCount,
   planDrop,
   shoppingBoard,
+  shoppingTally,
 } from '../list'
 
 function line(
@@ -153,18 +153,43 @@ describe('dropTag', () => {
   })
 })
 
-describe('openCount', () => {
-  it('sums the open lines of both lists across every source', () => {
-    const source = (open: Partial<Record<ShoppingMode, ShoppingLine[]>>): ShoppingSource => ({
-      open: (_trip, list) => open[list] ?? [],
-      bought: () => [line('bought')],
-    })
+/* U6: one count behind every shopping number, so no two screens disagree. */
+describe('shoppingTally', () => {
+  const TODAY = '2026-10-12'
+  const source = (open: Partial<Record<ShoppingMode, ShoppingLine[]>>): ShoppingSource => ({
+    open: (_trip, list) => open[list] ?? [],
+    bought: () => [line('bought')],
+  })
+
+  it('counts the open lines of both lists across every source, the bought ones not', () => {
     expect(
-      openCount('t1', [
-        source({ buy_before: [line('a')], buy_local: [line('b'), line('c')] }),
-        source({ buy_local: [line('d')] }),
-      ]),
+      shoppingTally(
+        't1',
+        [
+          source({ buy_before: [line('a')], buy_local: [line('b'), line('c')] }),
+          source({ buy_local: [line('d')] }),
+        ],
+        TODAY,
+      ).open,
     ).toBe(4)
+  })
+
+  it('counts as due exactly what M6 lifts into its block, the overdue ones apart', () => {
+    const meal = { ...line('Spaghetti', null, '2026-10-13'), pressingDays: 0 }
+    const lines = {
+      buy_before: [line('Seil', null, '2026-10-10')],
+      buy_local: [line('Milch', null, '2026-10-14'), line('Brot', null, '2026-10-15'), meal],
+    }
+    const board = shoppingBoard(
+      {
+        buy_before: { own: lines.buy_before, sourced: [] },
+        buy_local: { own: lines.buy_local, sourced: [] },
+      },
+      TODAY,
+    )
+    const tally = shoppingTally('t1', [source(lines)], TODAY)
+    expect(board.due.map((l) => l.name)).toEqual(['Seil', 'Milch'])
+    expect(tally).toEqual({ open: 4, due: 2, overdue: 1 })
   })
 })
 

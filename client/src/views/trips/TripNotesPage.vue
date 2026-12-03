@@ -196,7 +196,7 @@ setHeaderTitle(
 .notes-content {
   --padding-top: 10px;
   /* Room for the FAB over the last card. */
-  --padding-bottom: 88px;
+  --padding-bottom: var(--jp-fab-clear);
 }
 
 .hint-wide {

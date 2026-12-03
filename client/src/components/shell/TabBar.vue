@@ -19,20 +19,12 @@ import { useRoute } from 'vue-router'
 import { NAV_ANCHORS, isAnchorActive } from '@/router/anchors'
 import { t } from '@/i18n'
 import { TAB_BAR_ANCHOR_ID } from '@/composables/shared/toast'
-import { PATH } from '@/router/paths'
 
 const route = useRoute()
 const ionRouter = useIonRouter()
 
-/**
- * The trip screen only — its children (M5, M6, M11) keep the bar, and so
- * does `/trips/new`: the wizard has the same path shape as a trip id but
- * is a root-level flow, and hiding the anchors there took them from the
- * one screen a first-time user starts on.
- */
-const fullScreen = computed(
-  () => /^\/trips\/[^/]+$/.test(route.path) && route.path !== PATH.newTrip,
-)
+/** The trip screen and the wizard (`/trips/new`, same shape); the trip's children (M5, M6, M11) keep the bar. */
+const fullScreen = computed(() => /^\/trips\/[^/]+$/.test(route.path))
 
 /* A bottom toast is positioned above this bar rather than onto it (FR-9.4). */
 /**

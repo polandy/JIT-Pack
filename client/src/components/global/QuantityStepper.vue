@@ -108,7 +108,7 @@ onUnmounted(() => void hold.cancel())
   <!-- qty>1: stepper -->
   <div v-else class="stepper" :class="{ large }">
     <button
-      class="stepper-btn"
+      class="stepper-btn jp-hit"
       :disabled="disabled || packed <= 0"
       @pointerdown="(e: PointerEvent) => onDown('minus', e)"
       @pointermove="onMove"
@@ -139,7 +139,7 @@ onUnmounted(() => void hold.cancel())
       {{ packed }}/{{ quantity }}
     </span>
     <button
-      class="stepper-btn"
+      class="stepper-btn jp-hit"
       :disabled="disabled || packed >= quantity"
       @pointerdown="(e: PointerEvent) => onDown('plus', e)"
       @pointermove="onMove"

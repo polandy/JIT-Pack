@@ -157,6 +157,35 @@
   }
 }
 
+/* --- The thumb's target ---------------------------------------------- */
+
+/* G-6/D8: a small control answers a thumb's square through an overlay, so its drawing and rows keep their size. */
+:root {
+  --jp-hit: 44px;
+  /* FR-25.11h: the room a list leaves below its last row — the FAB's 56 px, its 16 px inset and air between. */
+  --jp-fab-clear: 96px;
+}
+
+/* A list under a FAB scrolls its last row clear of it (FR-25.11h). */
+ion-content.jp-fab-clear {
+  --padding-bottom: var(--jp-fab-clear);
+}
+
+.jp-hit {
+  position: relative;
+}
+
+.jp-hit::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* `--jp-hit-w` narrows it where a neighbour sits closer than half the square. */
+  width: max(100%, var(--jp-hit-w, var(--jp-hit)));
+  height: max(100%, var(--jp-hit));
+  transform: translate(-50%, -50%);
+}
+
 /* --- The card -------------------------------------------------------- */
 
 /*
