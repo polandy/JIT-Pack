@@ -122,4 +122,19 @@ describe('server-mode row cache (ADR-112)', () => {
     cache.savePartition(MASTER_PARTITION, { cursor: 1, held: [] })
     await expect(cache.whenSaved()).resolves.toBeUndefined()
   })
+
+  it('keeps no cursor past a row write that failed, so the next start pulls those rows again', async () => {
+    await filledByAlice()
+    const persistence = store()
+    const cache = createRowCache(persistence)
+    await cache.open(alice)
+    vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
+
+    void cache.saveRows([{ ...trip, id: 't2' }])
+    void cache.savePartition(MASTER_PARTITION, { cursor: 7, held: ['trips/t1', 'trips/t2'] })
+    await cache.whenSaved()
+
+    const loaded = await createRowCache(store()).open(alice)
+    expect(loaded?.partitions).toContainEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
+  })
 })

@@ -50,6 +50,15 @@ function sameOwner(a: OutboxOwner, b: OutboxOwner): boolean {
 /** A cache over `persistence`; every write is dropped until `open` claimed it. */
 export function createRowCache(persistence: IndexedDBPersistence): RowCache {
   let active = false
+  // ADR-112 driver 4: a cursor waits for the rows before it, and none is kept once a row write failed.
+  let rowsWritten: Promise<void> = Promise.resolve()
+  let rowsLost = false
+  let settled: Promise<void> = Promise.resolve()
+
+  function track(write: Promise<void>): Promise<void> {
+    settled = Promise.all([settled, write]).then(() => {})
+    return write
+  }
 
   async function claim(owner: OutboxOwner): Promise<CachedRows | null> {
     const stamp = (await persistence.getMeta(OWNER_KEY)) as OutboxOwner | undefined
@@ -79,11 +88,24 @@ export function createRowCache(persistence: IndexedDBPersistence): RowCache {
       }
     },
     async saveRows(changes) {
-      if (active) await persistence.save(changes).catch(() => {})
+      if (!active) return
+      rowsWritten = persistence.save(changes).catch(() => {
+        rowsLost = true
+      })
+      await track(rowsWritten)
     },
     async savePartition(partition, state) {
-      if (active) await persistence.putMeta(partitionKey(partition), state).catch(() => {})
+      if (!active) return
+      const after = rowsWritten
+      await track(
+        after.then(async () => {
+          if (!rowsLost) await persistence.putMeta(partitionKey(partition), state).catch(() => {})
+        }),
+      )
     },
-    whenSaved: () => persistence.whenSettled(),
+    whenSaved: async () => {
+      await settled
+      await persistence.whenSettled()
+    },
   }
 }
