@@ -12,6 +12,7 @@
  */
 
 import { t, type MessageKey } from '@/i18n'
+import { PARK_REASON, type ParkReason } from '@/sync/parkReasons'
 
 /** The vocabulary, named once (CODING_PRINCIPLES §4a). */
 export const REJECTION_REASON = Object.freeze({
@@ -28,14 +29,6 @@ export const REJECTION_REASON = Object.freeze({
 
 /** One of the reasons above. */
 export type RejectionReason = (typeof REJECTION_REASON)[keyof typeof REJECTION_REASON]
-
-/** Reasons the device parks a mutation itself (C2), apart from the server's wire set. */
-export const PARK_REASON = Object.freeze({
-  otherAccount: 'other_account',
-} as const)
-
-/** One of the device's own reasons. */
-export type ParkReason = (typeof PARK_REASON)[keyof typeof PARK_REASON]
 
 const REASON_KEYS: Record<RejectionReason | ParkReason, MessageKey> = {
   [REJECTION_REASON.notAuthorized]: 'sync.detail.rejected.notAuthorized',

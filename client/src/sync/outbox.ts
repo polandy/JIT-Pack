@@ -32,7 +32,8 @@ import {
   type PartitionType,
 } from '@/sync/partition'
 import type { OutboxOwner, OutboxStore, ParkedMutation, PartitionKey } from '@/sync/outboxStore'
-import { PARK_REASON, REJECTION_REASON } from '@/sync/rejectionReasons'
+import { PARK_REASON } from '@/sync/parkReasons'
+import { REJECTION_REASON } from '@/sync/rejectionReasons'
 
 /** The partition key prefix a trip's queue carries in storage. */
 const TRIP_PREFIX = 'trip:'

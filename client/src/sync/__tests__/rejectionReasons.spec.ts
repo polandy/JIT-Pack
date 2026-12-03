@@ -9,12 +9,8 @@
  */
 import { describe, it, expect } from 'vitest'
 
-import {
-  PARK_REASON,
-  REJECTION_REASON,
-  rejectionReasonKey,
-  rejectionToastMessage,
-} from '../rejectionReasons'
+import { PARK_REASON } from '../parkReasons'
+import { REJECTION_REASON, rejectionReasonKey, rejectionToastMessage } from '../rejectionReasons'
 import { setLocale } from '@/i18n'
 import { en } from '@/i18n/messages/en'
 import { de } from '@/i18n/messages/de'

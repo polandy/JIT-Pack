@@ -5,7 +5,7 @@ import type { Mutation, PushResponse, MutationResult, PullResponse, PullChange }
 import { APIRequestError, type APIClient } from '@/sync/apiClient'
 import type { HLCGenerator } from '@/sync/hlc'
 import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
-import { PARK_REASON } from '@/sync/rejectionReasons'
+import { PARK_REASON } from '@/sync/parkReasons'
 
 function mockHLC(): HLCGenerator {
   let counter = 0
