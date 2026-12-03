@@ -54,7 +54,7 @@ class MockWebSocket {
 function opts(over: Partial<WSOptions> = {}): WSOptions {
   return {
     baseUrl: 'http://localhost:8080',
-    getToken: () => 'jwt',
+    ticket: async () => 't-1',
     onEvent: vi.fn(),
     ...over,
   }
@@ -77,12 +77,12 @@ describe('createWebSocket', () => {
     vi.useRealTimers()
   })
 
-  it('connects with token in query param', async () => {
-    const ws = createWebSocket(opts({ getToken: () => 'my-jwt' }))
+  it('dials with a one-time ticket, never a session token (Sync-API §7, C8)', async () => {
+    const ws = createWebSocket(opts({ ticket: async () => 'one-time' }))
     await ws.connect()
 
     expect(MockWebSocket.instances).toHaveLength(1)
-    expect(MockWebSocket.instances[0]!.url).toBe('ws://localhost:8080/ws?token=my-jwt')
+    expect(MockWebSocket.instances[0]!.url).toBe('ws://localhost:8080/ws?ticket=one-time')
   })
 
   it('subscribes to channels after open', async () => {
@@ -114,7 +114,7 @@ describe('createWebSocket', () => {
   it('converts http to ws protocol', async () => {
     const ws = createWebSocket(opts({ baseUrl: 'https://example.com' }))
     await ws.connect()
-    expect(MockWebSocket.instances[0]!.url).toBe('wss://example.com/ws?token=jwt')
+    expect(MockWebSocket.instances[0]!.url).toBe('wss://example.com/ws?ticket=t-1')
   })
 
   it('queues subscriptions before connection opens', async () => {
@@ -129,28 +129,26 @@ describe('createWebSocket', () => {
     expect(mock.sent).toHaveLength(1) // sent on open
   })
 
-  /**
-   * The token provider legitimately yields null — a Single-User instance
-   * is offered no OIDC, and a `server`-mode client can be logged out.
-   * Interpolating it sends `?token=null`, and `wsAuth` only tests for a
-   * non-empty value, so the literal string becomes `Bearer null` and a
-   * multi-user instance answers "invalid token" where the truth is
-   * "no token". (Single-user bypasses `authed` entirely and upgrades either
-   * way, so nothing breaks — what is wrong is the diagnosis the server hands
-   * back.)
-   */
-  it('omits the token entirely when there is none, rather than sending "null"', async () => {
-    const ws = createWebSocket(opts({ getToken: () => null }))
+  it('fetches a fresh ticket for every dial, since the server spends each one', async () => {
+    vi.useFakeTimers()
+    let issued = 0
+    const ws = createWebSocket(opts({ ticket: async () => `t-${++issued}` }))
     await ws.connect()
+    latest().simulateOpen()
+    latest().simulateDrop()
+    await vi.advanceTimersByTimeAsync(WS_RECONNECT_BASE_MS)
 
-    expect(MockWebSocket.instances[0]!.url).toBe('ws://localhost:8080/ws')
+    expect(MockWebSocket.instances.map((s) => s.url)).toEqual([
+      'ws://localhost:8080/ws?ticket=t-1',
+      'ws://localhost:8080/ws?ticket=t-2',
+    ])
   })
 
-  it('encodes a token that is not URL-safe', async () => {
-    const ws = createWebSocket(opts({ getToken: () => 'a+b/c=' }))
+  it('encodes a ticket that is not URL-safe', async () => {
+    const ws = createWebSocket(opts({ ticket: async () => 'a+b/c=' }))
     await ws.connect()
 
-    expect(MockWebSocket.instances[0]!.url).toBe('ws://localhost:8080/ws?token=a%2Bb%2Fc%3D')
+    expect(MockWebSocket.instances[0]!.url).toBe('ws://localhost:8080/ws?ticket=a%2Bb%2Fc%3D')
   })
 
   it('disconnect closes the socket', async () => {
@@ -370,14 +368,14 @@ describe('createWebSocket', () => {
       expect(MockWebSocket.instances).toHaveLength(2)
     })
 
-    it('a dial whose token provider throws is retried, not abandoned', async () => {
+    it('a dial whose ticket fetch fails is retried, not abandoned', async () => {
       let calls = 0
       const ws = createWebSocket(
         opts({
-          getToken: () => {
+          ticket: async () => {
             calls++
-            if (calls === 1) throw new Error('refresh exploded')
-            return 'jwt'
+            if (calls === 1) throw new Error('offline')
+            return 't-1'
           },
         }),
       )

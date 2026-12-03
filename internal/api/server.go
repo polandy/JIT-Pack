@@ -50,6 +50,7 @@ type Server struct {
 	// reminderAt is Options.TaskReminderAt, the daily reminder's time.
 	reminderAt time.Duration
 	hub        *Hub
+	wsTickets  *wsTickets
 	// oidcConfig is Options.OIDC: nil means the instance has no OIDC
 	// login at all, as opposed to one that is not resolved yet.
 	oidcConfig *OIDCConfig
@@ -160,6 +161,7 @@ func newServer(st *store.Store, opts Options) *Server {
 	// The gate reads s.identity, which both constructors fill in after
 	// this one returns — a method value is what makes that legal.
 	s.hub = NewHub(st.HeadSeq, s.mayReceiveTripEvents)
+	s.wsTickets = newWSTickets()
 	if s.now == nil {
 		s.now = time.Now
 	}
@@ -307,6 +309,7 @@ func (s *Server) Handler() http.Handler {
 	handle(http.MethodGet, RouteAuthConfig, s.handleAuthConfig)
 	handle(http.MethodGet, RouteInstanceConfig, s.handleInstanceConfig)
 	handle(http.MethodGet, RouteInstanceUpdate, s.handleInstanceUpdate)
+	handle(http.MethodPost, RouteMeWSTicket, s.authed(s.handleMintWSTicket))
 	handle(http.MethodGet, RouteWS, s.wsAuth(s.handleWS))
 	handle(http.MethodGet, RouteHealth, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)

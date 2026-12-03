@@ -414,6 +414,13 @@ type SessionTokens struct {
 	ExpiresIn    int    `json:"expires_in"`
 }
 
+// WSTicket admits one WebSocket dial as its caller (Sync-API §7). ExpiresIn is
+// how many seconds it stays redeemable; the first dial spends it.
+type WSTicket struct {
+	Ticket    string `json:"ticket"`
+	ExpiresIn int    `json:"expires_in"`
+}
+
 // --- Acknowledgements ---
 
 // OKResponse is the body of an action that has nothing to report but its own
@@ -629,6 +636,8 @@ const (
 	RouteMeNotificationPrefs = "/api/v1/me/notification-prefs"
 	RouteMeExport            = "/api/v1/me/export.json"
 	RouteMeTokens            = "/api/v1/me/tokens"
+	// A one-time ticket the WebSocket dial carries instead of a session token (Sync-API §7).
+	RouteMeWSTicket = "/api/v1/me/ws-ticket"
 
 	// User scope.
 	RouteUsers           = "/api/v1/users"

@@ -129,27 +129,6 @@ func TestWS_SubscribeAndReceiveTripChanged(t *testing.T) {
 	}
 }
 
-// Spec §7: browsers cannot set headers on WebSocket dials — the token
-// must be accepted as ?token= query parameter.
-func TestWS_QueryParamAuth(t *testing.T) {
-	srv := newTestWSServer(t)
-	url := "ws" + strings.TrimPrefix(srv.url, "http") + "/ws?token=" + token(t, userA, testSecret)
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-
-	ws, _, err := websocket.Dial(ctx, url, nil)
-	if err != nil {
-		t.Fatalf("dial with query token: %v", err)
-	}
-	defer ws.CloseNow()
-
-	wsSendMsg(t, ws, map[string]any{"subscribe": []string{"trip:" + trip}})
-	evt := wsReadMsg(t, ws)
-	if evt["type"] != "presence" {
-		t.Fatalf("type = %v, want presence", evt["type"])
-	}
-}
-
 func TestWS_NonMemberCannotSubscribe(t *testing.T) {
 	srv := newTestWSServer(t)
 	// user-x is not a trip member.

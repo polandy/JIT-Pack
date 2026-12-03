@@ -275,7 +275,6 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         client,
         hlc,
         baseUrl: config.baseUrl,
-        getToken: config.getToken,
         syncStatus,
         now,
         apply: onPullChanges,

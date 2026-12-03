@@ -763,11 +763,13 @@ make this possible.
 
 ## 7. WebSocket — `GET /ws` (Upgrade)
 
-* Auth via `?token=` query param (implemented) or first frame `{"auth": "<JWT>"}` (reserved, not implemented).
-* **The parameter is omitted entirely when the client has no token.** `wsAuth` promotes any *non-empty* `?token=`
-  value to an `Authorization` header, so an interpolated absent token (`?token=null`) would send `Bearer null` and draw
-  `401 invalid token` where the truth is `401 missing bearer token`. Absent means absent; a present token is
-  percent-encoded. (Single-User Mode bypasses `authed` altogether and upgrades either way.)
+* Auth via a **one-time ticket**: the client first calls `POST /api/v1/me/ws-ticket` with its `Authorization`
+  header and receives `{"ticket": "<opaque>", "expires_in": 30}`, then dials `/ws?ticket=<ticket>`. The server
+  spends the ticket on its first dial and refuses an unknown, spent or expired one with `401`; an account deactivated
+  in between gets `403`. A session token is never accepted in the URL, where proxy logs and browser history would keep
+  it. Tickets live in memory, so a restart costs the client one more fetch. Every redial fetches a fresh ticket; a
+  failed fetch is retried on the redial schedule. A non-browser client may still send the `Authorization` header on
+  the dial itself. Single-User Mode mints and honours tickets the same way.
 * **The handshake is same-origin, and the port is part of the origin.** `websocket.Accept` runs with the library's
   default options: an `Origin` header is authorized only when its host — *port included* — equals the request's `Host`,
   and anything else is answered `403`. Nothing else on the wire is checked this way, so a reverse proxy that rewrites

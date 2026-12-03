@@ -57,7 +57,6 @@ function build(get: APIClient['get'], rowCache?: RowCache) {
     client: { get, post: vi.fn() } as unknown as APIClient,
     hlc,
     baseUrl: owner.origin,
-    getToken: () => null,
     syncStatus: useSyncStatus(fixedClock),
     now: fixedClock,
     apply: (changes) => {

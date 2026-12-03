@@ -77,6 +77,13 @@ func TestGenerate_ChannelConstantReachesTheClient(t *testing.T) {
 	}
 }
 
+func TestGenerate_DialQueryConstantReachesTheClient(t *testing.T) {
+	got := generate(t, "// The ticket's parameter.\nconst WSQueryTicket = \"ticket\"")
+	if !strings.Contains(got, "export const WS_QUERY_TICKET = 'ticket'\n") {
+		t.Errorf("want the dial's query parameter:\n%s", got)
+	}
+}
+
 // The contract spans files; a table in one may key an enum declared in the
 // other, and the header names every file the client must not edit for.
 func TestGenerateFiles_ReadsTheContractAcrossFiles(t *testing.T) {

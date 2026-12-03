@@ -22,9 +22,8 @@
  * gap over through the ordinary read path — P-1 again.
  */
 
-import type { TokenProvider } from '@/sync/apiClient'
 import { API } from '@/api/routes'
-import { WS_EVENT_TYPE, type WSClientFrame, type WSEvent } from '@/api/types'
+import { WS_EVENT_TYPE, WS_QUERY_TICKET, type WSClientFrame, type WSEvent } from '@/api/types'
 
 /** How often the client pings an open socket (Sync-API §9). */
 export const WS_PING_INTERVAL_MS = 30_000
@@ -41,7 +40,8 @@ const READY_STATE_OPEN = 1
 
 export interface WSOptions {
   baseUrl: string
-  getToken: TokenProvider
+  /** Fetches a one-time ticket for the next dial (Sync-API §7); the server spends it on use. */
+  ticket: () => Promise<string>
   onEvent: (event: WSEvent) => void
   /**
    * Fired on every successful open. `reconnect` is false for the first one
@@ -104,27 +104,22 @@ export function createWebSocket(opts: WSOptions) {
     pongTimer = null
   }
 
-  // Async because the token provider may refresh first (?token= dial, §7).
+  // Async because every dial fetches its own ticket first (Sync-API §7).
   async function dial(): Promise<void> {
     clearTimer(reconnectTimer)
     reconnectTimer = null
-    let token: string | null
+    let ticket: string
     try {
-      token = await opts.getToken()
+      ticket = await opts.ticket()
     } catch {
-      // A refresh that blew up is a network moment, not a reason to stop.
+      // A fetch that failed is a network moment, not a reason to stop.
       scheduleRedial()
       return
     }
     if (!wanted || socket) return
 
-    // No token means no token — not the string "null". `wsAuth` promotes
-    // any non-empty ?token= to an Authorization header, so an absent one
-    // interpolated into the URL arrived as `Bearer null` and came back
-    // "invalid token" where the truth was "no token": a wrong answer to
-    // the first question anyone debugging a dead socket asks.
-    const query = token ? `?token=${encodeURIComponent(token)}` : ''
-    const s = new WebSocket(`${httpToWs(opts.baseUrl)}${API.ws}${query}`)
+    const query = new URLSearchParams({ [WS_QUERY_TICKET]: ticket })
+    const s = new WebSocket(`${httpToWs(opts.baseUrl)}${API.ws}?${query}`)
     socket = s
     let opened = false
 
