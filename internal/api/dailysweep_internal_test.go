@@ -1,6 +1,6 @@
 package api
 
-// C9f: expired login sessions are swept on start and on every tick, not only when somebody next logs in.
+// C9f and A2: the daily sweeps run on start and on every tick — expired sessions and the change feed's retention.
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"jitpack/internal/store"
 )
 
-func TestSweepSessions_RemovesExpiredSessionsOnStartAndOnEveryTick(t *testing.T) {
+func TestSweepDaily_RemovesExpiredSessionsOnStartAndOnEveryTick(t *testing.T) {
 	st, err := store.OpenForTest(t.TempDir())
 	if err != nil {
 		t.Fatalf("store.OpenForTest: %v", err)
@@ -43,7 +43,7 @@ func TestSweepSessions_RemovesExpiredSessionsOnStartAndOnEveryTick(t *testing.T)
 	expire("before-start")
 	tick := make(chan time.Time)
 	done := make(chan struct{})
-	go func() { s.sweepSessions(ctx, tick); close(done) }()
+	go func() { s.sweepDaily(ctx, tick); close(done) }()
 
 	tick <- now // received only once the start-up sweep has run
 	if n := count(); n != 0 {
@@ -54,6 +54,40 @@ func TestSweepSessions_RemovesExpiredSessionsOnStartAndOnEveryTick(t *testing.T)
 	tick <- now // received only once the previous tick's sweep has run
 	if n := count(); n != 0 {
 		t.Errorf("sessions after a tick = %d, want 0", n)
+	}
+	cancel()
+	<-done
+}
+
+func TestSweepDaily_AppliesTheChangeLogRetention(t *testing.T) {
+	st, err := store.OpenForTest(t.TempDir())
+	if err != nil {
+		t.Fatalf("store.OpenForTest: %v", err)
+	}
+	t.Cleanup(func() { st.Close() })
+	now := time.Date(2026, 12, 3, 4, 0, 0, 0, time.UTC)
+	s := New(st, []byte("secret"), Options{})
+	s.now = func() time.Time { return now }
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	for _, hlc := range []string{"0000000001000-0000-aaaaaaaa", "0000000002000-0000-aaaaaaaa"} {
+		if _, err := st.DB().Exec(`INSERT INTO change_log (trip_id, entity_table, entity_id, deleted, hlc)
+		        VALUES (NULL, 'items', 'item-1', 0, ?)`, hlc); err != nil {
+			t.Fatalf("seed change_log: %v", err)
+		}
+	}
+
+	tick := make(chan time.Time)
+	done := make(chan struct{})
+	go func() { s.sweepDaily(ctx, tick); close(done) }()
+	tick <- now // received only once the start-up sweep has run
+
+	var n int
+	if err := st.DB().QueryRow(`SELECT COUNT(*) FROM change_log WHERE entity_id = 'item-1'`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Errorf("entries for item-1 after the sweep = %d, want the superseded one gone", n)
 	}
 	cancel()
 	<-done

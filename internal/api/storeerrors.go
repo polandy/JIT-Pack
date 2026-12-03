@@ -22,6 +22,7 @@ var storeErrorResponses = []errorResponse{
 	{store.ErrAdminUndeactivatable, http.StatusConflict, ErrAdminUndeactivatable, "instance admins cannot be deactivated"},
 	{store.ErrSessionNotFound, http.StatusUnauthorized, ErrUnauthorized, "unknown or expired session"},
 	{store.ErrNotificationNotFound, http.StatusNotFound, ErrNotificationNotFound, "no such notification"},
+	{store.ErrCursorExpired, http.StatusGone, ErrCursorExpired, "cursor below the purged tombstones; pull from 0"},
 
 	// Every revert refusal keeps its own code, because each is a different
 	// sentence for the user: the entry is spent, the row is gone, the merge

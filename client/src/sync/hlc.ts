@@ -55,7 +55,8 @@ export function parseHLC(hlc: HLC): HLCComponents {
  */
 export class HLCGenerator {
   private readonly nowMillis: () => number
-  private readonly deviceId: string
+  /** This device's id, the HLC suffix a pull names so the server can track its position (ADR-110). */
+  readonly deviceId: string
   private lastMillis = 0
   private counter = 0
 

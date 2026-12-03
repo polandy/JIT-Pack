@@ -481,6 +481,8 @@ const (
 	ErrClaimIsOwn           ErrorCode = "claim_is_own"
 	ErrIDPError             ErrorCode = "idp_error"
 	ErrIDPUnreachable       ErrorCode = "idp_unreachable"
+	// ErrCursorExpired is a pull from below a purged tombstone; the device pulls from 0 (ADR-110).
+	ErrCursorExpired ErrorCode = "cursor_expired"
 	// ErrLinkUnreadable is a link whose page this server could not read for
 	// a preview — unreachable, not HTML, or an address it does not fetch.
 	ErrLinkUnreadable ErrorCode = "link_unreadable"
