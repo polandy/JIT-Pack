@@ -93,6 +93,10 @@
 * **The packing block names itself (UX-10).** The stepper/checkbox box carries the same eyebrow label as
   *Vorbereitung* and *Notizen* („Einpacken"): on a quantity-1 row the block would otherwise render as an unlabelled
   outlined box holding only a checkbox and the state chip, readable as anything.
+* **One of a thing packs with a labelled switch (D10c).** On a quantity-1 row the block holds a toggle named
+  *Eingepackt* across its width instead of the bare checkbox, and the state chip stays only where it says what the
+  switch cannot — *übersprungen*, someone packing it right now, or packed with its preparation still open. Above one,
+  the stepper and the chip stay.
 * **"Nicht einpacken" sits beside the stepper (FR-5.5).** A full-width, spelled-out control directly
   under the packing block, flipping to *Doch einpacken* — and picking up the `--jp-done` role — once the row is skipped.
   It is a control rather than a chip because it is a *decision about* the row, not a property of it, and it is spelled

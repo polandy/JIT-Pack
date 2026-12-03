@@ -140,6 +140,7 @@ export const packingDe: Record<keyof typeof packingEn, string> = {
   'row.statePackedOpenPrep': 'gepackt · Prep offen',
 
   'packing.packSection': 'Einpacken',
+  'packing.packedToggle': 'Eingepackt',
   'packing.prepSection': 'Vorbereitung',
   'packing.listUnknown': 'Packliste wird geladen …',
   'packing.empty': 'Noch nichts auf dieser Liste',

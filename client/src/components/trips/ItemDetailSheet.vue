@@ -65,6 +65,8 @@ import {
   ITEM_MODE_BUY_BEFORE,
   ITEM_MODES,
   isShoppingMode,
+  STATE_OPEN,
+  STATE_PACKED,
   STATE_SKIPPED,
   TASK_STATE_RESOLVED,
 } from '@/types/domain'
@@ -349,6 +351,13 @@ const stateLabel = computed(() =>
   item.value ? stateLabelFor(item.value.state, { prepOpen: hasPrepWithPacked.value }) : '',
 )
 
+/** The state pill, unless the toggle already says it: a single item, plainly open or packed (D10c). */
+const pillSays = computed(() => {
+  const row = item.value
+  if (!row || row.quantity !== 1 || hasPrepWithPacked.value) return true
+  return row.state !== STATE_OPEN && row.state !== STATE_PACKED
+})
+
 /** FR-25.17/25.19: who packed it and when, and who was responsible (U-2). */
 const packedStamp = computed(() => (item.value ? packingRecordText(item.value, nameOf) : null))
 </script>
@@ -436,7 +445,19 @@ const packedStamp = computed(() => (item.value ? packingRecordText(item.value, n
 
     <h2 class="sl pack-label" data-testid="m5-pack-label">{{ t('packing.packSection') }}</h2>
     <div class="pack" data-testid="m5-pack">
+      <!-- D10c: one of a thing packs with a switch that names itself, not a bare box. -->
+      <IonToggle
+        v-if="item.quantity === 1"
+        class="pack-toggle"
+        data-testid="m5-pack-toggle"
+        justify="space-between"
+        :checked="item.packed_count >= 1"
+        :disabled="isLocked"
+        @ion-change="onToggle"
+        >{{ t('packing.packedToggle') }}</IonToggle
+      >
       <QuantityStepper
+        v-else
         :quantity="item.quantity"
         :packed="item.packed_count"
         :disabled="isLocked"
@@ -447,7 +468,12 @@ const packedStamp = computed(() => (item.value ? packingRecordText(item.value, n
         @zero="onZero"
         @toggle="onToggle"
       />
-      <span class="state" :class="[item.state, { amber: hasPrepWithPacked }]">
+      <span
+        v-if="pillSays"
+        class="state"
+        :class="[item.state, { amber: hasPrepWithPacked }]"
+        data-testid="m5-pack-state"
+      >
         {{ stateLabel }}
       </span>
     </div>
@@ -805,6 +831,11 @@ const packedStamp = computed(() => (item.value ? packingRecordText(item.value, n
   padding: 14px 12px;
   border-radius: var(--jp-r);
   background: var(--ct-surface0);
+}
+
+.pack-toggle {
+  flex: 1;
+  min-width: 0;
 }
 
 .state {

@@ -151,9 +151,11 @@ function seedOpenTask(tripStore: ReturnType<typeof useTripStore>) {
 }
 
 describe('M5 state word (FR-25.4/FR-7.3)', () => {
-  it('names the row state', () => {
+  it('leaves a single packed item to its switch — no pill repeats it (D10c)', () => {
     seedTrip('active')
-    expect(mountSheet().get('.state').text()).toBe('packed')
+    const sheet = mountSheet()
+    expect(sheet.find('.state').exists()).toBe(false)
+    expect(sheet.findComponent({ name: 'IonToggle' }).props('checked')).toBe(true)
   })
 
   it('says the prep is still open on a packed row, which the state alone hides', () => {
@@ -179,7 +181,7 @@ describe('M5 state word (FR-25.4/FR-7.3)', () => {
         task_state: 'done',
       },
     })
-    expect(mountSheet().get('.state').text()).toBe('packed')
+    expect(mountSheet().find('.state').exists()).toBe(false)
   })
 })
 
@@ -407,18 +409,18 @@ describe('M5 respects the G-3 lock', () => {
     seedLocked('user-sarah')
     const locked = mountSheet()
 
-    const check = locked.get('[data-testid="row-check"]')
-    expect((check.get('ion-checkbox').element as unknown as { disabled: boolean }).disabled).toBe(
-      true,
-    )
-    await check.trigger('click')
+    const toggle = locked.findComponent({ name: 'IonToggle' })
+    expect(toggle.props('disabled')).toBe(true)
+    // A lock on a single item is news the switch cannot carry, so the pill stays.
+    expect(locked.find('.state').exists()).toBe(true)
+    await toggle.trigger('ionChange')
     expect(orchestratorFake.packing.packToggle).not.toHaveBeenCalled()
 
     // The positive signal: the same tap on the same control writes as soon
     // as nobody holds the row.
     orchestratorFake.claims.lockHolder.mockReturnValue(null)
     const free = mountSheet()
-    await free.get('[data-testid="row-check"]').trigger('click')
+    await free.findComponent({ name: 'IonToggle' }).trigger('ionChange')
     expect(orchestratorFake.packing.packToggle).toHaveBeenCalledTimes(1)
   })
 
@@ -702,7 +704,14 @@ describe('M5 can change how many are coming along (FR-25.24)', () => {
  */
 describe('M5 puts its weight on the action it is opened for (FR-21.25)', () => {
   it('draws the pack control at a main action’s size, not a row’s', () => {
-    seedTrip('active')
+    const tripStore = seedTrip('active')
+    tripStore.applyChange({
+      seq: 1,
+      table: 'trip_items',
+      id: 'ti1',
+      deleted: false,
+      row: { ...tripStore.getItems('t1')[0]!, quantity: 2 },
+    })
 
     const stepper = mountSheet().findComponent({ name: 'QuantityStepper' })
 

@@ -108,8 +108,7 @@ test.describe('M5 item detail @local @m5', () => {
     await page.getByTestId('m4-row-Zelt').getByRole('heading').click()
 
     await expect(page.getByTestId('m5-pack')).toBeVisible()
-    // UX-10: the pack box names itself the way prep and notes do — without
-    // the label it is a box holding only a checkbox and the state chip.
+    // UX-10: the pack box names itself the way prep and notes do.
     await expect(page.getByTestId('m5-pack-label')).toHaveText('Packing')
     await expect(page.getByTestId('m5-task-input')).toBeVisible()
     await expect(page.getByTestId('m5-note-input')).toBeVisible()
@@ -118,7 +117,7 @@ test.describe('M5 item detail @local @m5', () => {
     // assertion about this indicator unfalsifiable, this one included: green
     // before the sheet had written a thing.
     await expect(page.getByTestId('m5-sheet').getByTestId('save-indicator')).toHaveCount(0)
-    await page.getByTestId('m5-pack').getByTestId('row-check').click()
+    await page.getByTestId('m5-pack-toggle').click()
     await expect(page.getByTestId('m5-sheet').getByTestId('save-indicator')).toHaveAttribute(
       'title',
       'Saved',
@@ -312,7 +311,7 @@ test.describe('M5 item detail @local @m5', () => {
     // The lamp is silent until the sheet writes, so there is something to
     // measure only after an edit — which is also the one way this case can
     // fail for the right reason.
-    await page.getByTestId('m5-pack').getByTestId('row-check').click()
+    await page.getByTestId('m5-pack-toggle').click()
     // Present before they are measured, so a missing control fails as a
     // missing control rather than as a null dereference inside the page.
     await expect(page.getByTestId('m5-sheet').getByTestId('save-indicator')).toBeVisible()
@@ -380,9 +379,40 @@ test.describe('M5 item detail @local @m5', () => {
 
     // Now give it something to say. The in-flight wording is unit-tested;
     // racing it here would be a timing bet, so this reads the settled one.
-    await page.getByTestId('m5-pack').getByTestId('row-check').click()
+    await page.getByTestId('m5-pack-toggle').click()
     await expect(region).toHaveText('Saved')
     await expect(page.getByTestId('m5-sheet').getByTestId('save-indicator')).toBeVisible()
+  })
+
+  // E2E-M5-37 (D10c): a single item's pack control says what it does — a toggle named „Packed", no bare box and pill.
+  test('E2E-M5-37: a single item packs with a labelled toggle, and the pill says nothing the toggle does', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 412, height: 915 })
+    await createTripViaWizard(page, TRIP)
+    await openQuickAdd(page)
+    await addInComposer(page, 'Zelt')
+    await page.getByTestId('m4-row-Zelt').getByRole('heading').click()
+
+    const pack = page.getByTestId('m5-pack')
+    const toggle = page.getByTestId('m5-pack-toggle')
+    await expect(toggle).toHaveText('Packed')
+    await expect(toggle).toHaveJSProperty('checked', false)
+    await expect(pack.getByTestId('row-check')).toHaveCount(0)
+    await expect(pack.getByTestId('m5-pack-state')).toHaveCount(0)
+
+    await toggle.click()
+    await expect(toggle).toHaveJSProperty('checked', true)
+    await page.getByTestId('m5-close').click()
+    await expect(page.getByTestId('m4-row-Zelt').locator('ion-checkbox')).toHaveJSProperty(
+      'checked',
+      true,
+    )
+
+    // The pill stays where it says what the toggle cannot: an item left behind on purpose.
+    await page.getByTestId('m4-row-Zelt').getByRole('heading').click()
+    await page.getByTestId('m5-skip').click()
+    await expect(pack.getByTestId('m5-pack-state')).toHaveText(/skipped/i)
   })
 
   // E2E-M5-17 (FR-9.1): the two trip-feedback flags are controls behind

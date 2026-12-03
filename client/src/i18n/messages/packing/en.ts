@@ -154,6 +154,7 @@ export const packingEn = {
   'row.statePackedOpenPrep': 'packed · prep open',
 
   'packing.packSection': 'Packing',
+  'packing.packedToggle': 'Packed',
   'packing.prepSection': 'Preparation',
   'packing.listUnknown': 'Loading the packing list …',
   'packing.empty': 'Nothing on this list yet',
