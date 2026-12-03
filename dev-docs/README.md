@@ -27,7 +27,7 @@ Which tier a document belongs to is decided by **who reads it**, never by what i
   against the code, not the spec.
 - A new page goes into `nav:` in `mkdocs.yml`; CI runs `mkdocs build --strict`. Never link to `dev-docs/` from
   `docs/` with a relative path — link to GitHub or restate.
-- **A `dev-docs/` document wraps at 120 characters** (`scripts/spec-width-gate.mjs`). Exempt: table rows, ATX
+- **A `dev-docs/` document wraps at 120 characters**, held by review. Exempt: table rows, ATX
   headings, fenced code, and the two append-only ledgers.
 - A spec states the current product only: no revision notes, no dated provenance, no "amended"/"used to" narration —
   git holds the history. The two append-only ledgers and the ADRs are the exception, since recording history is their

@@ -4,7 +4,7 @@
 # Two divergences: the `test` target says why it differs, and `client-cli` has no
 # CI step at all (stricter here than there — it guards ADR-025).
 .PHONY: ci ci-remote pins log-index file-size case-ids e2e-helpers testids wire wire-check proxy-host build vet fmt fmt-check test cover tidy-check go-lint \
-        client client-deps client-lint client-tokens client-marks client-purity client-layers client-modules client-build client-test client-fmt \
+        client client-deps client-lint client-tokens client-marks client-purity client-layers client-modules client-build client-bundle-size client-test client-fmt \
         e2e e2e-module e2e-single e2e-server visual visual-update docker-build all
 
 ## --- toolchain -------------------------------------------------------------
@@ -36,7 +36,7 @@ endif
 # Everything CI checks that runs fast and needs no browser or docker daemon.
 # `e2e` (Playwright browsers) and `docker-build` (needs dockerd) are separate
 # on purpose — run them explicitly when you touch the client UI or the image.
-CI_TARGETS := pins log-index spec-width file-size case-ids e2e-helpers testids no-sleep wire-check proxy-host fmt-check test tidy-check go-lint client
+CI_TARGETS := pins log-index file-size case-ids e2e-helpers testids no-sleep wire-check proxy-host fmt-check test tidy-check go-lint client
 
 # One line per target, and a failing target's output in full (see the
 # script's header for why). `make ci V=1` streams everything instead.
@@ -60,12 +60,6 @@ pins:
 log-index:
 	@$(RUN) node --test scripts/log-index-gate.test.mjs
 	@$(RUN) node scripts/log-index-gate.mjs
-
-# And beside it: the specification documents are read with `grep -n` and with a
-# partial read, and a 7 000-character paragraph defeats both while rendering
-# perfectly (T-12). Nothing else can see a line that is merely unusable.
-spec-width:
-	@$(RUN) node scripts/spec-width-gate.mjs
 
 # And beside that: a source file grows forty well-placed lines at a time and is
 # only ever too long in hindsight. The files already over the limit are held to
@@ -203,7 +197,7 @@ tidy-check:
 ## --- client job -----------------------------------------------------------
 # CI lints without --fix; the package scripts fix in place. Check, don't fix,
 # so the local run fails on the same things CI does.
-client: client-lint client-fmt client-tokens client-marks client-purity client-layers client-modules client-refresh client-build client-cli client-devcode client-test
+client: client-lint client-fmt client-tokens client-marks client-purity client-layers client-modules client-refresh client-build client-cli client-devcode client-bundle-size client-test
 
 # `npm ci` is CI's first client step. Locally it only needs to rerun when the
 # lockfile moved, so hang it off the stamp npm itself writes — otherwise every
@@ -273,6 +267,11 @@ client-cli: $(CLIENT_DEPS)
 # whatever stale (or missing) dist/ happened to be lying around.
 client-devcode: client-build
 	$(RUN) node scripts/dev-code-gate.mjs
+
+# After client-build for the same reason: it measures the start-up chunks the build emitted (A5).
+client-bundle-size: client-build
+	$(RUN) node --test scripts/bundle-size-gate.test.mjs
+	$(RUN) node scripts/bundle-size-gate.mjs
 
 client-test: $(CLIENT_DEPS)
 	cd client && $(RUN) npx vitest run

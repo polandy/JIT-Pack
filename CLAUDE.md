@@ -43,7 +43,7 @@ Every result is re-read, and paid for, on each later turn.
 
 - Only the current version of each document is kept — never a "v2"; git holds the history (the ledgers and ADRs excepted).
 - **A user-visible change updates `docs/`**, verified against the code; a new page goes into `nav:` in `mkdocs.yml`.
-- **A `dev-docs/` document wraps at 120 characters** (`scripts/spec-width-gate.mjs`); a document split into a directory names every file in its `README.md` (`scripts/log-index-gate.mjs`).
+- **A `dev-docs/` document wraps at 120 characters** (held by review); a document split into a directory names every file in its `README.md` (`scripts/log-index-gate.mjs`).
 
 ## Open work
 

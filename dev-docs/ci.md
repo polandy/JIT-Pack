@@ -9,6 +9,12 @@ lint/build/vitest, plus the `client-cli` build, which only runs here. It prints 
 target's output in full; `make ci V=1` streams everything. Budget ~80 s cold and ~30 s warm on an idle 16-core machine;
 **read the load average before trusting a timing** — a parallel session has turned a 100 s vitest run into 370 s.
 
+**The start-up bundle has a budget**: `scripts/bundle-size-gate.mjs` sums the gzip size of the entry chunk and every
+chunk it imports statically — what a cold start downloads — against `BUDGET_GZIP_KB` (A5). Code first needed later
+goes behind `import()` (the German catalogue, leaflet); the budget is raised only by hand, in review. It took the slot
+of the former line-width gate for `dev-docs/` (E8: a new gate only in exchange for one that held a convention), so the
+120-character wrap is now a convention held by review.
+
 `e2e`, `visual`, `docker-build` and the coverage profile are excluded from `make ci` on purpose: `make e2e`/`visual`
 need docker and a built bundle (ADR-013), and `visual-update` rewrites baselines. `make all` runs everything.
 

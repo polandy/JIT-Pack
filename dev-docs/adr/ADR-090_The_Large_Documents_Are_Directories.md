@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Related:** `dev-docs/prd-addendum/`, `dev-docs/ui-spec/`, `dev-docs/ui-test-spec/`, `dev-docs/implementation-log/`,
-`dev-docs/e2e-ledger/`, `scripts/log-index-gate.mjs`, `scripts/case-id-gate.mjs`, `scripts/spec-width-gate.mjs` (T-12),
+`dev-docs/e2e-ledger/`, `scripts/log-index-gate.mjs`, `scripts/case-id-gate.mjs` (T-12),
 `CLAUDE.md` § Reading budget
 
 **Decision Drivers (in priority order):**
@@ -81,9 +81,8 @@ Every FR, case and log entry in a file of its own.
 ## Decision
 
 The five documents are directories. `log-index-gate` checks every dated ledger file's own index and that each
-directory's README links every file beside it; `case-id-gate` reads the UI test spec's files as one text;
-`spec-width-gate` exempts the two ledger directories as it exempted the two files. Nothing inside a section was
-rewritten: every content line of the old files is in exactly one new file.
+directory's README links every file beside it; `case-id-gate` reads the UI test spec's files as one text. Nothing
+inside a section was rewritten: every content line of the old files is in exactly one new file.
 
 ## Consequences
 
