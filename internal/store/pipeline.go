@@ -79,12 +79,13 @@ func validate(m sync.Mutation, partition map[string]bool) error {
 	return nil
 }
 
-func recordedResult(ctx context.Context, tx *sql.Tx, mutationID string) (MutationResult, bool, error) {
+func recordedResult(ctx context.Context, tx *sql.Tx, userID, mutationID string) (MutationResult, bool, error) {
 	var outcome, conflictsJSON string
 	var seq int64
 	err := tx.QueryRowContext(ctx,
-		`SELECT outcome, coalesce(conflicts, '[]'), seq FROM mutations WHERE mutation_id = ?`,
-		mutationID).Scan(&outcome, &conflictsJSON, &seq)
+		`SELECT outcome, coalesce(conflicts, '[]'), seq FROM mutations
+		  WHERE user_id IN (?, '') AND mutation_id = ? ORDER BY user_id DESC LIMIT 1`,
+		userID, mutationID).Scan(&outcome, &conflictsJSON, &seq)
 	if errors.Is(err, sql.ErrNoRows) {
 		return MutationResult{}, false, nil
 	}
@@ -103,14 +104,14 @@ func recordedResult(ctx context.Context, tx *sql.Tx, mutationID string) (Mutatio
 	return res, true, nil
 }
 
-func recordResult(ctx context.Context, tx *sql.Tx, res MutationResult) error {
+func recordResult(ctx context.Context, tx *sql.Tx, userID string, res MutationResult) error {
 	conflicts, err := json.Marshal(res.Conflicts)
 	if err != nil {
 		return fmt.Errorf("encode conflicts: %w", err)
 	}
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO mutations (mutation_id, outcome, conflicts, seq) VALUES (?, ?, ?, ?)`,
-		res.MutationID, res.Outcome, string(conflicts), res.Seq)
+		`INSERT INTO mutations (user_id, mutation_id, outcome, conflicts, seq) VALUES (?, ?, ?, ?, ?)`,
+		userID, res.MutationID, res.Outcome, string(conflicts), res.Seq)
 	if err != nil {
 		return fmt.Errorf("record mutation: %w", err)
 	}

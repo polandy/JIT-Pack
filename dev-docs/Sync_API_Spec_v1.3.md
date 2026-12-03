@@ -35,7 +35,8 @@ is what runs.
 * **P-4 (Server is merge authority):** Conflict resolution per NFR-4.2a happens on the server during push. Clients never
   merge; they apply pulled state verbatim.
 * **P-5 (Idempotency everywhere):** Every mutation carries a client-generated `mutation_id` (UUID). Replays return the
-  recorded result.
+  recorded result. The memo is kept per pushing user: another account's `mutation_id` never answers a push as a
+  replay.
 
 ## 2. Authentication
 
@@ -608,7 +609,7 @@ untouched:
 
 ```
 for each mutation m:
-  if mutation_id already recorded → return recorded result        (P-5)
+  if this user's mutation_id already recorded → return recorded result (P-5)
   if permission check fails (trip role, FR-4.5) → rejected
   if id unknown and a tombstone for it is newer → rejected (row_deleted)
   if op == insert and id unknown → apply whole row, log change;

@@ -72,9 +72,9 @@ func masterAfterChange(ctx context.Context, tx *sql.Tx, p partition, w writeOutc
 	return seq, nil
 }
 
-// finalize records the idempotency memo and commits.
-func finalize(ctx context.Context, tx *sql.Tx, res MutationResult) error {
-	if err := recordResult(ctx, tx, res); err != nil {
+// finalize records userID's idempotency memo and commits.
+func finalize(ctx context.Context, tx *sql.Tx, userID string, res MutationResult) error {
+	if err := recordResult(ctx, tx, userID, res); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {

@@ -1183,12 +1183,14 @@ CREATE TABLE activity_log (
     created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
--- Idempotency memo of the push endpoint.
+-- Idempotency memo of the push endpoint, keyed per pushing user (C9c).
 CREATE TABLE mutations (
-    mutation_id TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL,     -- '' for a memo written before the per-user key
+    mutation_id TEXT NOT NULL,
     outcome     TEXT NOT NULL,
     conflicts   TEXT,              -- JSON array of dropped fields
-    seq         INTEGER NOT NULL DEFAULT 0
+    seq         INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, mutation_id)
 );
 
 -- ---------------------------------------------------------------------------
