@@ -251,10 +251,10 @@ The app asked the server for its configuration and its data at start-up, and not
 answered — or a proxy answered in its place with a `5xx`. A refusal from the server itself
 (a `401`, a `403`) is an answer and never shows this banner; those are the sections below.
 
-* **No network on the device** is the ordinary cause. In server mode the lists are not yet
-  kept on the device, so a fresh start without network has nothing to show until the server
-  answers. Changes made before are kept and sent once it does. Tap **Try again** once the device
-  is back online.
+* **No network on a device that has not synced yet** is the ordinary cause. A device that
+  synced before keeps a copy and opens offline without this banner; one that never did, or
+  whose account was just switched, has nothing to show until the server answers. Changes made
+  before are kept and sent once it does. Tap **Try again** once the device is back online.
 * **The server or its proxy is down.** Check it from another device; the server log has
   the cause.
 * **The device points at an address that no longer exists.** **Change connection** in the

@@ -211,7 +211,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | G-18 | E2E+UNIT | M3-22 (two presses of *Reise erstellen*, one trip — red-proved against the unlatched build); `TripWizardPage.spec.ts` (the button reports itself spent), `ClonePage.spec.ts` (the second press is ignored, and the clone that wrote nothing leaves the screen usable) |
 | G-20 | E2E+UNIT | G20-01 (M6: the app bar carries the selection and the first row stays put, measured); `AppHeader.spec.ts` (what the bar shows and hides while selecting), each list page's spec (the selection it registers) |
 | G-22 | E2E+UNIT | G22-01 (flies onto the app bar's mark), G22-02 (a tap ends it), G22-03 (lands on M19's mark), G22-04 (a drill-down fades), G22-05 (off in M17), G22-06 (reduced motion), G22-07 (once per app start); `SplashScreen.spec.ts` |
-| G-24 | E2E+UNIT | G24-01 (unreachable banner, retry), G24-02/03 (missing trip, inert screen), G24-04 (unknown route toast above the tab bar), G24-05 (error toast, diagnostics copy), G24-06 (change connection); `useServerReach`, `globalErrors`, `diagnostics`, `UnreachableBanner`, `SettingsDiagnosticsSection`, `useSyncOrchestrator` (`masterPullFailed`) specs |
+| G-24 | E2E+UNIT | G24-01 (unreachable banner, retry), G24-02/03 (missing trip, inert screen), G24-04 (unknown route toast above the tab bar), G24-05 (error toast, diagnostics copy), G24-06 (change connection), PWA-08 (a cached master raises no banner, ADR-112); `useServerReach`, `globalErrors`, `diagnostics`, `UnreachableBanner`, `SettingsDiagnosticsSection`, `useSyncOrchestrator` (`masterPullFailed`) specs |
 | FR-25.16 | E2E | M4-22 (fold one / fold all), M4-23 (folding vs doneness stay separate) |
 | FR-25.17 | E2E | M4-24 (packed-by stamp, cleared on un-pack); M6-05 for the buying counterpart |
 | FR-25.18 | E2E | M4-28 (filter/switch/grouping survive navigation + reload, fresh session unfiltered, chips visible) |
@@ -334,6 +334,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-33.15 | E2E+UNIT | M31-11 (dragged onto a free day, undone, the sheet's day chips), M31-12 (scrolled at the edge), M31-13 (another slot, its time gone), M31-14 (bought fresh ingredients asked after); `mealPlan.spec.ts` (`canMove`, `takesMeal`, `movedMeal`, `freshBoughtTooEarly`), `meals/__tests__/moveNote.spec.ts`, `meals/__tests__/glide.spec.ts` |
 | FR-32.3 | E2E+UNIT+SERVER | M30-02; G12-07 and `ItemInventoryPage.spec.ts` (hidden in Local Mode); Go: `TestActivity_Inventory_FollowsMasterVisibility_FR32_1` |
 | NFR-4.1 | E2E | NFR-01, FLOW-06 |
+| NFR-4.1b | E2E+UNIT | PWA-08 (a server-mode cold start offline from the row cache); `rowCache`, `serverRowCache`, `outbox` specs |
 | NFR-4.2 | E2E | FLOW-06 (silent background sync) |
 | NFR-4.2a | E2E+UNIT | FLOW-08, NFR-04; sync merge tests |
 | NFR-4.3 | SERVER | resource footprint — docker/Go, no UI |

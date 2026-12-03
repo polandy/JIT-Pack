@@ -57,6 +57,7 @@ import type { ConflictReport, RejectionReport } from '@/sync/outbox'
 import type { APIClient } from '@/sync/apiClient'
 import { serverBaseUrl } from '@/config'
 import { IndexedDBPersistence } from '@/local/persistence'
+import { createRowCache, SERVER_CACHE_DB } from '@/local/rowCache'
 import SheetModal from '@/components/global/SheetModal.vue'
 import SyncDetailSheet from '@/components/shell/SyncDetailSheet.vue'
 import { useDeviceBackup } from '@/composables/useDeviceBackup'
@@ -142,6 +143,9 @@ const orchestrator = mode.value
       getToken: refresher ? () => refresher.freshToken() : () => loadTokens()?.access_token ?? null,
       onUnauthorized: refresher ? () => refresher.refresh() : undefined,
       local: isLocalMode(mode.value) ? new IndexedDBPersistence() : undefined,
+      rowCache: isLocalMode(mode.value)
+        ? undefined
+        : createRowCache(new IndexedDBPersistence({ name: SERVER_CACHE_DB })),
       onNotifications: showNotificationToasts,
       onConflicts: showConflictToast,
       onRejections: showRejectionToast,
@@ -533,7 +537,8 @@ async function saveDeviceCopy() {
 </script>
 
 <template>
-  <IonApp>
+  <!-- FR-25.15: whether this device still has a write to capture, the e2e's signal before it cuts the network. -->
+  <IonApp :data-capture="orchestrator?.capturePending.value ? 'pending' : 'done'">
     <!-- M19: one-time mode selection before anything else exists -->
     <ModeSelectionPage v-if="!mode" @select="chooseMode" />
 

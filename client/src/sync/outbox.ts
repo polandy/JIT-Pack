@@ -128,6 +128,12 @@ function ownership(stamp: OutboxOwner, current: OutboxOwner): 'mine' | 'foreign'
   return 'foreign'
 }
 
+/** How far a partition's feed was read, and the rows that reading left live (ADR-112). */
+export interface PartitionState {
+  cursor: number
+  held: string[]
+}
+
 /** Optional wiring: without a store the outbox behaves exactly as before. */
 export interface SyncOutboxOptions {
   /** Where the queue is kept across sessions. Omitted → memory only. */
@@ -163,6 +169,8 @@ export interface SyncOutboxOptions {
   onCaptureChanged?: (uncaptured: number) => void
   /** Who is sending now (C2): stamped on every queued mutation; a restored one stamped otherwise is parked. */
   owner?: () => OutboxOwner
+  /** Called after every pulled page, and after a replay's drop, with the partition's new state (ADR-112). */
+  onPulled?: (partition: PartitionRef, state: PartitionState) => void
   /** Injected clock — parked entries are stamped with it, never Date.now(). */
   now: NowMs
 }
@@ -188,6 +196,7 @@ export class SyncOutbox {
   private readonly onDurabilityChanged?: (durable: boolean) => void
   private readonly onCaptureChanged?: (uncaptured: number) => void
   private readonly owner?: () => OutboxOwner
+  private readonly onPulled?: (partition: PartitionRef, state: PartitionState) => void
   private readonly now: NowMs
 
   /** Whether the last attempt to write the queue to the device succeeded. */
@@ -222,7 +231,22 @@ export class SyncOutbox {
     this.onDurabilityChanged = options.onDurabilityChanged
     this.onCaptureChanged = options.onCaptureChanged
     this.owner = options.owner
+    this.onPulled = options.onPulled
     this.now = options.now
+  }
+
+  /** Takes up a partition where a cached session left it (ADR-112). */
+  seed(partition: PartitionRef, state: PartitionState): void {
+    const key = partitionKey(partition.type, partition.id)
+    this.cursors.set(key, state.cursor)
+    this.held.set(key, new Set(state.held))
+  }
+
+  private reportPulled(key: PartitionKey): void {
+    this.onPulled?.(partitionRef(key), {
+      cursor: this.cursors.get(key) ?? 0,
+      held: [...(this.held.get(key) ?? [])],
+    })
   }
 
   enqueue(type: PartitionType, id: string | null, mutation: Mutation): void {
@@ -457,6 +481,7 @@ export class SyncOutbox {
       this.deliver(key, pullResp.changes)
 
       this.cursors.set(key, pullResp.next_cursor)
+      this.reportPulled(key)
       // Progress, not the claim — the rule and its reason live in
       // pullProtocol.ts, which the command line's pull follows too.
       hasMore = hasFurtherPage(pullResp, cursor)
@@ -465,6 +490,7 @@ export class SyncOutbox {
     if (replay) {
       this.replays.delete(key)
       this.dropMissedDeletes(key, replay)
+      this.reportPulled(key)
     }
   }
 

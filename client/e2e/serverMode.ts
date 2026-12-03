@@ -23,9 +23,15 @@ export function uniq(): string {
 
 /** A page in server mode. The context owns the network (setOffline). */
 export async function bootPage(context: BrowserContext, path = '/'): Promise<Page> {
+  const page = await serverModePage(context)
+  await page.goto(path)
+  return page
+}
+
+/** A page in server mode that has not navigated yet, so a case can route its requests first. */
+export async function serverModePage(context: BrowserContext): Promise<Page> {
   const page = await context.newPage()
   await seed(page, { mode: 'server' })
-  await page.goto(path)
   return page
 }
 

@@ -78,6 +78,7 @@ export function createLocalBackend(
     whenSent: none,
 
     tripDataLoaded: () => hydrated.value,
+    tripPulled: () => hydrated.value,
     masterDataLoaded: () => hydrated.value,
     masterPullFailed: () => false,
 

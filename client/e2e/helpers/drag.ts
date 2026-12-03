@@ -15,6 +15,8 @@ export async function dropBeside(
   row: Locator,
   where: 'above' | 'below',
 ): Promise<void> {
+  // A row in a scroller's edge zone (G-21) would scroll away under a still pointer, so it starts mid-screen.
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   // `hover` waits for the grip to stand still: a page still sliding in hands
   // back a box the pointer then misses.
   await grip.hover()

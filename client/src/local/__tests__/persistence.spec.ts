@@ -392,3 +392,46 @@ describe('the full copy of the device (FR-19.10)', () => {
     expect(await store.getImage('late-photo')).toBeNull()
   })
 })
+
+// ADR-112: server mode opens the same adapter under its own name, with a few named values beside the rows.
+describe('IndexedDBPersistence as the server-mode row cache (ADR-112)', () => {
+  it('keeps a database opened under another name apart from Local Mode’s rows', async () => {
+    await new IndexedDBPersistence().save([change('trips', 'local', { name: 'Local' })])
+    const cache = new IndexedDBPersistence({ name: 'jitpack-server-cache' })
+    await cache.save([change('trips', 'cached', { name: 'Cached' })])
+
+    expect((await cache.load()).map((c) => c.id)).toEqual(['cached'])
+    expect((await new IndexedDBPersistence().load()).map((c) => c.id)).toEqual(['local'])
+  })
+
+  it('round-trips a named value across instances, and answers undefined for one never written', async () => {
+    const first = new IndexedDBPersistence({ name: 'jitpack-server-cache' })
+    await first.putMeta('owner', { origin: 'https://a', subject: 'alice' })
+
+    const second = new IndexedDBPersistence({ name: 'jitpack-server-cache' })
+    expect(await second.getMeta('owner')).toEqual({ origin: 'https://a', subject: 'alice' })
+    expect(await second.getMetaPrefixed('partition:')).toEqual([])
+  })
+
+  it('lists the named values under a prefix', async () => {
+    const cache = new IndexedDBPersistence({ name: 'jitpack-server-cache' })
+    await cache.putMeta('partition:master', 1)
+    await cache.putMeta('partition:trip:t1', 2)
+    await cache.putMeta('owner', 3)
+
+    expect(await cache.getMetaPrefixed('partition:')).toEqual([
+      ['partition:master', 1],
+      ['partition:trip:t1', 2],
+    ])
+  })
+
+  it('clears rows and named values together, after the writes queued before it', async () => {
+    const cache = new IndexedDBPersistence({ name: 'jitpack-server-cache' })
+    void cache.save([change('trips', 't1', { name: 'Engadin' })])
+    void cache.putMeta('owner', 'alice')
+    await cache.clear()
+
+    expect(await cache.load()).toEqual([])
+    expect(await cache.getMeta('owner')).toBeUndefined()
+  })
+})

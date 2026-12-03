@@ -1183,3 +1183,96 @@ describe('SyncOutbox with an expired cursor (ADR-110)', () => {
     expect(client.get).toHaveBeenCalledTimes(1)
   })
 })
+
+// ADR-112: the row cache hands a partition's cursor and held rows back on start, and keeps them in step per page.
+describe('SyncOutbox partition state for the row cache (ADR-112)', () => {
+  let client: { get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn> }
+  let onChanges: ReturnType<typeof vi.fn<(changes: PullChange[]) => void>>
+  let onPulled: ReturnType<typeof vi.fn<NonNullable<SyncOutboxOptions['onPulled']>>>
+  let outbox: SyncOutbox
+
+  const row = (seq: number, id: string, deleted = false): PullChange => ({
+    seq,
+    table: 'trip_items',
+    id,
+    deleted,
+    row: deleted ? null : {},
+  })
+  const page = (changes: PullChange[], next: number, more = false): PullResponse => ({
+    changes,
+    next_cursor: next,
+    has_more: more,
+  })
+
+  beforeEach(() => {
+    client = { get: vi.fn(), post: vi.fn() }
+    onChanges = vi.fn<(changes: PullChange[]) => void>()
+    onPulled = vi.fn<NonNullable<SyncOutboxOptions['onPulled']>>()
+    outbox = new SyncOutbox(client as unknown as APIClient, mockHLC(), onChanges, {
+      now: fixedClock,
+      onPulled,
+    })
+  })
+
+  it('pulls a seeded partition from its cached cursor, not from 0', async () => {
+    outbox.seed({ type: 'trip', id: 'trip-1' }, { cursor: 7, held: ['trip_items/a'] })
+    client.get.mockResolvedValueOnce(page([], 7))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(client.get.mock.calls.map((c) => c[1].cursor)).toEqual(['7'])
+    expect(outbox.getCursor('trip', 'trip-1')).toBe(7)
+  })
+
+  it('drops a seeded row a replay from 0 no longer carries (ADR-110)', async () => {
+    outbox.seed(
+      { type: 'trip', id: 'trip-1' },
+      { cursor: 7, held: ['trip_items/kept', 'trip_items/gone'] },
+    )
+    client.get
+      .mockRejectedValueOnce(
+        new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' }),
+      )
+      .mockResolvedValueOnce(page([row(9, 'kept')], 9))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(onChanges.mock.calls.flatMap((c) => c[0])).toContainEqual(
+      expect.objectContaining({ id: 'gone', deleted: true }),
+    )
+  })
+
+  it('reports the cursor and held rows after every page, so a feed interrupted halfway keeps its place', async () => {
+    client.get
+      .mockResolvedValueOnce(page([row(1, 'a'), row(2, 'b')], 2, true))
+      .mockResolvedValueOnce(page([row(3, 'a', true)], 3))
+    await outbox.drain('master', null)
+
+    expect(onPulled.mock.calls).toEqual([
+      [
+        { type: 'master', id: null },
+        { cursor: 2, held: ['trip_items/a', 'trip_items/b'] },
+      ],
+      [
+        { type: 'master', id: null },
+        { cursor: 3, held: ['trip_items/b'] },
+      ],
+    ])
+  })
+
+  it('reports the held rows again once a replay dropped what it no longer carries', async () => {
+    outbox.seed(
+      { type: 'trip', id: 'trip-1' },
+      { cursor: 7, held: ['trip_items/kept', 'trip_items/gone'] },
+    )
+    client.get
+      .mockRejectedValueOnce(
+        new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' }),
+      )
+      .mockResolvedValueOnce(page([row(9, 'kept')], 9))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(onPulled.mock.calls.at(-1)).toEqual([
+      { type: 'trip', id: 'trip-1' },
+      { cursor: 9, held: ['trip_items/kept'] },
+    ])
+  })
+})

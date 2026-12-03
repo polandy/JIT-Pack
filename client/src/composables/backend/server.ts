@@ -7,6 +7,8 @@ import type { NowMs } from '@/lib/clock'
 import { SyncOutbox, type ConflictReport, type RejectionReport } from '@/sync/outbox'
 import { IndexedDBOutboxStore, type OutboxOwner, type OutboxStore } from '@/sync/outboxStore'
 import { createWebSocket } from '@/sync/webSocket'
+import { observePulledClocks } from '@/sync/pullProtocol'
+import type { RowCache } from '@/local/rowCache'
 import type { SyncBackend } from './port'
 import type { useSyncStatus } from '../useSyncStatus'
 
@@ -32,6 +34,8 @@ export interface ServerBackendDeps {
   outboxStore?: OutboxStore
   /** The instance and account queued changes are stamped with (C2). */
   owner: () => OutboxOwner
+  /** The rows kept on the device for a start without network (ADR-112); omitted, nothing is kept. */
+  rowCache?: RowCache
 }
 
 /** A `server` client (Single-User Mode included): an outbox, a socket and the REST client. */
@@ -45,11 +49,23 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
    * still loading.
    */
   const loadedTripPartitions = reactive(new Set<string>())
+  const cachedTripPartitions = reactive(new Set<string>())
   const masterPulled = ref(false)
+  const masterCached = ref(false)
+  // The cache's own load passes through `applied`, and is already in the cache.
+  let hydrating = false
   const masterFailed = ref(false)
   // FR-25.15: the outbox's own append; the save indicator reads it with the
   // device-held writer's, which is why it is not `syncStatus.state`.
   const uncaptured = ref(0)
+  const caching = ref(0)
+
+  /** Counts a row-cache write as a capture still under way (FR-25.15). */
+  function cacheWrite(write: Promise<void> | undefined): void {
+    if (!write) return
+    caching.value += 1
+    void write.finally(() => (caching.value -= 1))
+  }
 
   const outbox = new SyncOutbox(client, hlc, apply, {
     store: deps.outboxStore ?? new IndexedDBOutboxStore(),
@@ -62,8 +78,27 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     onRejections: (report) => deps.onRejections?.(report),
     onDurabilityChanged: (durable) => syncStatus.setQueueDurable(durable),
     owner: deps.owner,
+    onPulled: (partition, state) => cacheWrite(deps.rowCache?.savePartition(partition, state)),
     now,
   })
+
+  /** Shows what an earlier session of this owner pulled, and takes each partition up from its cursor. */
+  async function hydrate(): Promise<void> {
+    const cached = await deps.rowCache?.open(deps.owner())
+    if (!cached) return
+    observePulledClocks(hlc, cached.changes)
+    hydrating = true
+    try {
+      if (cached.changes.length > 0) apply(cached.changes)
+    } finally {
+      hydrating = false
+    }
+    for (const [partition, state] of cached.partitions) {
+      outbox.seed(partition, state)
+      if (partition.id === null) masterCached.value = true
+      else cachedTripPartitions.add(partition.id)
+    }
+  }
 
   /** Trips this device has asked the hub about — the set every new socket is told. */
   const subscribedTrips = new Set<string>()
@@ -193,7 +228,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
   return {
     deviceHoldsEverything: false,
     outbox,
-    capturePending: computed(() => uncaptured.value > 0),
+    capturePending: computed(() => uncaptured.value + caching.value > 0),
 
     async connect() {
       // B2: whatever an earlier session could not send is replayed *before*
@@ -201,6 +236,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
       // simply had not left the device yet. Awaited rather than fired off:
       // App.vue's own drainMaster follows this call, and two overlapping
       // drains of the same partition would push the same chunk twice.
+      await hydrate()
       const restored = await outbox.restore()
       syncStatus.setPendingCount(outbox.totalPending())
       syncStatus.setParked(outbox.parkedCount(), outbox.lastParkedReason())
@@ -222,7 +258,9 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     },
     disconnect: () => ws.disconnect(),
 
-    applied() {},
+    applied(changes) {
+      if (!hydrating) cacheWrite(deps.rowCache?.saveRows(changes))
+    },
     enqueue(partition, muts) {
       for (const m of muts) outbox.enqueue(partition.type, partition.id, m.mutation)
       syncStatus.setPendingCount(outbox.totalPending())
@@ -242,8 +280,10 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     drainAll,
     whenSent: (partition) => outbox.whenSent(partition.type, partition.id),
 
-    tripDataLoaded: (tripId) => loadedTripPartitions.has(tripId),
-    masterDataLoaded: () => masterPulled.value,
+    tripDataLoaded: (tripId) =>
+      loadedTripPartitions.has(tripId) || cachedTripPartitions.has(tripId),
+    tripPulled: (tripId) => loadedTripPartitions.has(tripId),
+    masterDataLoaded: () => masterPulled.value || masterCached.value,
     masterPullFailed: () => masterFailed.value,
 
     setViewing: (tripId) => ws.setViewing(tripId),

@@ -175,8 +175,9 @@ These patterns apply to every screen and are specified once.
   answers „has it arrived" depends on where the rows come from, and there are three: `masterDataLoaded()` for the
   master partition (M1, M7, M9, M23, the FR-4.5 roster and M2 itself), `useTripScreen`'s `loaded` for a trip's own
   rows (M4, M6, M11), and — for the conflict log, which fetches rather than syncs — its own request having come back.
-  The notice **persists for as long as nothing has arrived**, so an offline cold start stays on it: the G-2 indicator
-  carries the reason and pull-to-refresh is the retry, and a screen must never borrow G-2's job by guessing an absence.
+  The notice **persists for as long as nothing has arrived**, so an offline cold start with nothing cached (ADR-112)
+  stays on it: the G-2 indicator carries the reason and pull-to-refresh is the retry, and a screen must never borrow
+  G-2's job by guessing an absence.
   The states that are *not* gated say why in the same breath: M9's *„no item found"* and M4's *„no matches"* sit behind
   a non-empty list, so reaching either already proves the rows are here.
   **And the gate covers every figure the screen derives from those rows, not only the sentence.** A count beside a
@@ -745,8 +746,9 @@ These patterns apply to every screen and are specified once.
     ändern*. A 4xx is an answer and never raises it. Retry asks again and pulls the master data again; the banner
     leaves once either arrives. While a retry runs, only retry is refused. *Verbindung ändern* is M17's *Verbindung
     zurücksetzen* — the same confirmation, then M19.
-    The probe is `composables/useServerReach.ts`; Local Mode has no instance and no banner. Server Mode still needs
-    the network for a cold start until it keeps its rows on the device.
+    The probe is `composables/useServerReach.ts`; Local Mode has no instance and no banner. A device whose master
+    rows are cached (ADR-112) has its master data, so a cold start offline shows the cached trips with G-2 saying
+    offline, and no banner (E2E-PWA-08).
   * **The trip is not on the device.** Once the master data has loaded, a trip id no trip on the device carries — it
     was deleted, or the person left it — shows *„Diese Reise gibt es nicht (mehr)"* over the trip's screen, with a
     button back to M3. The view bar and the screen's actions in the app bar are gone, ‹ back stays, and the screen

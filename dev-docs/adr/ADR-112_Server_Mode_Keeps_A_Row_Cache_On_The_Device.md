@@ -1,0 +1,96 @@
+# ADR-112: Server Mode Offline Start — A Row Cache On the Device vs. Rows In the Tab Only
+
+**Status:** Accepted
+**Related:** ADR-019 (service worker carries the bundle), ADR-033 (settled signals), ADR-110 (410 replay and the held
+rows), FR-19.2 (Local Mode's row store), C2 (the outbox stamped with origin and subject), G-24, Sync-API §4, A1, U2
+
+**Decision Drivers (in priority order):**
+1. Offline-first (A1, U2): a server-mode device that synced once opens its trips and packing lists on a cold start
+   without network — the shell already loads offline (ADR-019), the rows did not.
+2. No second persistence layer: Local Mode already stores rows in the exact shape the sync protocol delivers and loads
+   them through the same `apply` path as a pull; a cache must be that adapter, not a copy of it.
+3. One account's rows are never shown to another account, nor carried from one instance to another (C2).
+4. No silent divergence (ADR-110): a cached cursor must never claim rows the device does not hold.
+
+---
+
+## Considered Options
+
+### Option A — Write-through row cache with per-partition cursors *(recommended, accepted)*
+
+The server backend keeps every change the stores take in its own IndexedDB database, `jitpack-server-cache`, through
+`IndexedDBPersistence` — the class Local Mode uses, opened under another name. After each pulled page the outbox hands
+over the partition's cursor and its held row keys, saved on the same write queue behind that page's rows, so a stored
+cursor never runs ahead of the stored rows. The database is stamped with the owner (instance origin and token
+subject). On `connect` a matching stamp loads the rows through `apply`, seeds each partition's cursor and held set into
+the outbox and counts master and every cached trip as loaded; a different origin or a different subject clears it and
+stamps the new owner; no subject while the cache belongs to one (signed out) leaves it untouched and unused. Then the
+queue is replayed and the pulls continue from the cached cursors.
+
+**Pros**
+- A cold start offline shows the trip list and every trip opened before, from the last sync.
+- Later starts pull only what changed since the cursor instead of every partition from 0.
+- One adapter, one load path: the rows pass the same routing and `applyChanges` as a pull.
+
+**Cons**
+- A second copy of the account's rows on the device, until the next account signs in on it.
+- Optimistic rows are cached too (they pass the same funnel); a write the server later refuses is repaired by the pull
+  that follows, as in the tab, but stays wrong in the cache until that pull lands.
+- Rows of a trip the person lost access to stay cached; the master partition's tombstones hide the trip itself.
+- Every page writes its partition's held set again: a few thousand short keys per page.
+
+### Option B — Rows in the tab only (the status quo)
+
+**Pros**
+- Nothing to clear, no cross-account risk on a shared device.
+
+**Cons**
+- A cold start without network shows the shell and no trips — the offline-first claim does not hold in server mode.
+- Every start pulls every partition from 0.
+
+### Option C — Cache the rows, but pull every partition from 0 on each start
+
+**Pros**
+- No cursor bookkeeping; a cursor can never claim rows the cache lacks.
+
+**Cons**
+- A full replay on every start, and rows deleted while away would stay cached unless the replay's held-row diff
+  (ADR-110) ran on every start — the same bookkeeping as Option A without its gain.
+
+---
+
+## Decision Matrix
+
+| Driver | Weight | Option A | Option B | Option C |
+|---|---|---|---|---|
+| Offline cold start | 4 | 3 — trips and opened lists | 0 — shell only | 3 — same |
+| One persistence layer | 3 | 3 — Local Mode's adapter | 3 — none | 3 — same adapter |
+| Account separation | 3 | 2 — clear on switch | 3 — nothing kept | 2 — same |
+| No divergence | 2 | 2 — cursor behind rows | 3 — nothing kept | 2 — replay diff |
+| **Total** | | **31** | 24 | 31, at a full replay per start |
+
+---
+
+## Decision
+
+The server backend keeps a write-through row cache in `jitpack-server-cache`, with each partition's cursor and held
+set saved behind its page's rows, stamped with origin and subject and cleared when another owner connects.
+
+## Consequences
+
+**Positive**
+- The offline-first claim holds in server mode; the G-24 banner stays down when master rows are cached, and G-2 says
+  offline.
+- Incremental pulls from the cached cursors on every start.
+
+**Negative / accepted costs**
+- Signing out does not clear the cache; it is unused until the same account returns, and cleared when another does.
+- A trip whose rows were never pulled on the device is not cached; offline its screens stay on the loading notice.
+
+**Neutral**
+- Item photos, idea pictures and GPX tracks stay outside the cache (ADR-002).
+
+## Revisit Trigger
+
+A shared device whose users need their rows gone at sign-out, or a cache that outgrows the browser's quota on a real
+instance.

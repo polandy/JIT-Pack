@@ -166,6 +166,10 @@
   retried forever — one bad row must not stop a whole partition from syncing. A network failure and a server error are
   not refusals. What this deliberately does **not** add is a reconnect drain: the queue moves on the app's next own
   action or its next start, not on the browser's `online` event. Local Mode is unaffected — it has no outbox.
+* **NFR-4.1b (Row Cache — refines NFR-4.1, *built*, ADR-112):** In Server Mode the rows the device pulled, and each
+  partition's cursor, are kept **on the device** for the signed-in account, so a cold start without network shows the
+  trips and every trip opened there before, and the next start pulls only what changed. Another account or instance
+  clears the cache; signing out leaves it unused. A trip never opened on the device is not cached. (E2E-PWA-08)
 * **NFR-4.14 (One Checked Contract Between Client and Server, *built*):**
   The backend's HTTP surface is a **contract**, not a convention, and the frontend consumes it: it
   is described in one machine-readable place, the client's types are **derived from that

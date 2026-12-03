@@ -78,9 +78,9 @@
   must not render *Keine aktiven Reisen* over a list that is on its way — the ADR-033 mistake in the one place the user
   reads it. Until the partition is settled the screen says **„Reisen werden geladen …"** instead: the same block without
   its illustration, because it is a notice rather than an absence — one component and one spacing rule, not a second
-  loading layout beside the G-7 one. It persists for as long as no pull has succeeded, so an **offline cold start stays
-  on the notice**, which is the same honest answer FR-2.8 gives for the counts: the G-2 indicator carries the reason and
-  pull-to-refresh (`drainAll`) is the retry. The rule is general (G-7).
+  loading layout beside the G-7 one. It persists for as long as no pull has succeeded, so an **offline cold start with
+  nothing cached stays on the notice** (ADR-112), which is the same honest answer FR-2.8 gives for the counts: the G-2
+  indicator carries the reason and pull-to-refresh (`drainAll`) is the retry. The rule is general (G-7).
 * **States:** Archived trips render muted with final stats; imported legacy trips (FR-16.2) carry an **„Importiert"**
   chip, read from `trips.imported` (written by M15's migration, carried into `Trip.imported`). On an instance carrying a
   decade of migrated history it is what separates the two kinds of past. **A trip carries one FR-27.4 chip** for what

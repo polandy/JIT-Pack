@@ -141,10 +141,11 @@ is what runs.
   by both clients that page: the app's `SyncOutbox.drain` and the command line's `pullPartitionAll`, so the guard
   reaches both. **The request itself is named once too** (C-8): `client/src/sync/partition.ts` takes the partition
   as a parameter — `pullPartition`, `pullPartitionAll`, `pushPartition` — so which feed a call addresses stops being
-  carried by the name of the function. **The
-  cursor itself is deliberately not kept on the device outside Local Mode**: the pulled rows are not kept either — they
-  live in the client's stores and go with the tab — so a device that remembered how far it had read and not *what* it
-  had read would ask for the changes after that point, receive none, and render an empty app. Measured: without the
+  carried by the name of the function. **A
+  cursor is kept on the device only together with the rows it covers** (ADR-112): server mode caches every row the
+  stores take, and each partition's cursor and held rows are saved behind its page's rows on the same write queue — a
+  device that remembered how far it had read and not *what* it had read would ask for the changes after that point,
+  receive none, and render an empty app. Measured: without the
   loop, an instance of 717 master rows serves a browser only its first 500, and the trips (which sit behind them in
   `change_log`) never arrive; persisting the cursor without the rows turns that into no rows at all. E2E-SYNC-01 holds
   it.
