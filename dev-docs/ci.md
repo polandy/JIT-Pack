@@ -48,7 +48,9 @@ measured worse than nothing and one disproved').
 
 `.github/`: `ci.yml` (changes, go, go-lint, client-build, client-test ×2, client, format, visual, e2e ×N, e2e-single,
 e2e-server, docker-build, dependabot-merge), `docker.yml` (image to ghcr.io on `v*` tags, ADR-043), `release.yml`
-(release-please). A `concurrency` group supersedes a superseded **pull-request** run; a push to main is never cancelled.
+(release-please, authenticated with a GitHub App token from the secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`
+so its PR and tag trigger CI and `docker.yml`; no `GITHUB_TOKEN` fallback). A `concurrency` group supersedes a
+superseded **pull-request** run; a push to main is never cancelled.
 Every job carries a `timeout-minutes` of about two to three times its slowest recent run, so a hung step fails in
 minutes instead of holding a runner for six hours; re-measure (`gh api …/runs/<id>/jobs`) before raising one.
 `docker-build` reads its layers from the Actions cache (`type=gha`, scope `docker-build`), so the dependency layers are
