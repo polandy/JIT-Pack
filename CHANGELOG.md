@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.32.0](https://github.com/polandy/JIT-Pack/compare/v0.31.0...v0.32.0) (2026-12-04)
+
+
+### Features
+
+* **client:** wide desktop frame with sidebar, head actions and wide measure (ADR-114) ([#964](https://github.com/polandy/JIT-Pack/issues/964)) ([d530dfc](https://github.com/polandy/JIT-Pack/commit/d530dfc1babc383341dc91c6c280d9233e8efc29))
+* one-time WebSocket ticket, sealed IdP token, lazy locale and bundle budget (C8, A5) ([#958](https://github.com/polandy/JIT-Pack/issues/958)) ([6c51e15](https://github.com/polandy/JIT-Pack/commit/6c51e1572ebd5d124b5ffc50a28b9cf164a95502))
+* **sync:** server mode keeps a row cache on the device (ADR-112) ([#955](https://github.com/polandy/JIT-Pack/issues/955)) ([a6ac0d5](https://github.com/polandy/JIT-Pack/commit/a6ac0d5a73ad1dc5afcb5e6392ea1c457ca5cb04))
+
 ## [0.31.0](https://github.com/polandy/JIT-Pack/compare/v0.30.0...v0.31.0) (2026-12-03)
 
 
