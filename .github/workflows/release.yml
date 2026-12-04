@@ -10,13 +10,11 @@
 # repository's record of which version it has released, and it cannot be
 # silently invalidated by a force-push.
 #
-# It authenticates with a PAT (secrets.RELEASE_PLEASE_TOKEN) so the release
-# PR and the release tag are raised by a real user: events from the default
-# GITHUB_TOKEN never trigger other workflows, so with only GITHUB_TOKEN the
-# release PR's CI stays gated and the tag push never reaches docker.yml.
-# With the PAT, CI runs on the release PR and the tag push builds the image.
-# Falls back to GITHUB_TOKEN when the secret is unset (release PR is still
-# maintained, but its CI stays gated and no image is built on release).
+# It authenticates with a GitHub App token (secrets RELEASE_APP_ID and
+# RELEASE_APP_PRIVATE_KEY): events raised with the default GITHUB_TOKEN never
+# trigger other workflows, so the release PR's CI would stay gated and the tag
+# push would never reach docker.yml. There is deliberately no GITHUB_TOKEN
+# fallback, so a missing app fails the run instead of silently building nothing.
 name: Release
 
 on:
@@ -33,8 +31,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         with:
           # No `release-type` input: it belongs to the config file, and the
           # two together are one place too many for the same decision.
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          token: ${{ steps.app-token.outputs.token }}
