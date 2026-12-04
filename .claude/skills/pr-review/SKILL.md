@@ -116,7 +116,7 @@ If the PR touches `client/src`:
 ## 7. Branch freshness — update if behind
 
 - `git fetch origin && git rev-list --count <head>..origin/<base>`.
-- If behind, **merge** the target branch in (`git merge origin/<base>`) and push. Always merge, never rebase: the PR is squash-merged anyway, so intermediate history doesn't matter, and merging avoids a force-push while keeping review comments anchored.
+- If behind, **merge** the target branch in (`git merge origin/<base>`) and push. Merging is the default: the PR is squash-merged anyway, so intermediate history doesn't matter, and merging keeps review comments anchored. A feature branch may be rebased where it pays (e.g. restoring a test-first commit order) and pushed with `git push --force-with-lease`, never plain `--force`; `main` is never force-pushed. After a rewrite the verdict must be newer than the new head.
 - **After updating, re-run sections 1–6.** The merge may have pulled in doc moves, a schema change, or a new ADR that the PR now conflicts with semantically even though git merged cleanly.
 - Two things collide specifically when two PRs land near each other and git won't flag either: **two schema changes in `schema.sql`** (git merges the hunks cleanly; re-read the merged file as a whole, because the fingerprint changes and neither branch's tests saw the combination) and a **duplicate e2e case name**.
 
