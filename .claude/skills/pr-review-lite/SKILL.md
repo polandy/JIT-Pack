@@ -39,7 +39,7 @@ Work through the sections below in order, exactly as `/pr-review` does, and fix 
 
 Run `/pr-review`'s sections 1 (documentation ↔ implementation sync), 2 (ADRs), 3 (implementation quality against the
 project standard), 4 (test coverage, including the §4.0 per-file table — build it here too, it is cheap and it is
-the check that actually catches a second, untested half of a diff), 5 (client/UI changes, e2e/spec coverage) and 7
+the check that actually catches a second, untested half of a diff), 5 (client/UI changes, e2e/spec coverage, §5.1 design concept) and 7
 (branch freshness) exactly as that skill defines them. Read `.claude/skills/pr-review/SKILL.md` for the full text of
 each rather than duplicating it here — the two must not drift, and the source of truth is one file.
 
