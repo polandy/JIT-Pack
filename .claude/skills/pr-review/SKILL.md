@@ -106,6 +106,20 @@ If the PR touches `client/src`:
 - **Manual-test-first**: if the maintainer hasn't eyeballed the rendered UI yet, flag that as a gate before the e2e case is finalized — do not silently skip it. Never judge visibility or layout from the stylesheet; render it.
 - Theming: colors come from the `--ct-*` token table in `client/src/theme/palette.css`. A hard-coded color or a parallel color system is a finding.
 
+### 5.1 Design concept
+
+Trigger: the diff touches `client/src/**/*.vue`, `client/src/theme/**`, the icon/mark tables, i18n strings shown on screen or `dev-docs/ui-spec/`. Otherwise the verdict says `UI: not touched`.
+
+The binding sources: `dev-docs/ui-spec/global-patterns.md` (G-n) and the touched screen's `Mnn-*.md`; `client/CLAUDE.md` invariants 9/9b with the tables in `client/src/theme/`; `dev-docs/design-foundation-plan.md`; `dev-docs/Navigation_Concept_v1.0.md`; `dev-docs/UI_Concept_Prototype.html` for packing. Grep the heading or G-id the diff touches and read that range, never the whole file.
+
+- **Values from the tables**: colour, type, icon scale, radius, elevation and spacing come from `palette.css`, `typography.css`, `surfaces.css`; a role (`--jp-*`, `.jp-*`) over a raw value. `make client-tokens` (`scripts/design-tokens-gate.mjs`) catches raw colour, type, radius and shadow; spacing and sizes it does not see, so read them.
+- **Reuse**: an existing component or pattern (`.jp-card`, `SheetModal`, `PageHead`, the G-6 stepper, G-7 empty state) over a new look-alike.
+- **Interaction**: 44 px touch targets, no layout shift after an action, states loading / empty / error (G-7), optimistic UI (G-5), the keyboard path on desktop.
+- **Wording**: UI copy keeps the tone and vocabulary of the screen's spec and `dev-docs/glossary.md`.
+- **Responsive**: judge phone (~410 px) and desktop from the PR's screenshots or the `visual` run, never from the stylesheet; a UI PR without them is a blocker (see manual-test-first).
+- **A deviation** from the concept with no ADR and no approved mockup covering it is a blocker. A deliberate new pattern updates `global-patterns.md` or the screen's `Mnn` spec in the same PR.
+- If a concept source above is missing, say so in the verdict, check consistency against the existing screens and the other sources, and do not block on the gap.
+
 ## 6. CI status — fix failures
 
 - Check `gh pr checks <PR>`. **All checks must be green.**
@@ -127,6 +141,7 @@ End with a concise report:
 1. **Summary** — what the PR does, one paragraph.
 2. **The §4.0 table** — every changed production file against the test that drives its changed lines. Posted as a table, not summarised; an unfilled row is a finding and belongs in the findings below too.
 3. **Findings** — per section above: ✅ ok / ⚠️ issue (with file:line) / 🔧 fixed by me (with commit).
+3a. **Design concept** — the sections checked (G-n, `Mnn`, `client/CLAUDE.md` invariant), or `UI: not touched`; name a missing concept source.
 4. **Blockers** — anything that must change before merge and that you could not fix yourself (missing manual UI check, design questions).
 5. **Merge readiness** — ready / not ready. Do **not** merge; the maintainer merges via squash with a crafted Conventional Commit on their own command.
 
