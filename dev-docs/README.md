@@ -76,8 +76,12 @@ Which tier a document belongs to is decided by **who reads it**, never by what i
   envelopes, HLC format, the merge algorithm, WebSocket events, RPC endpoints.
 - [`conformance-corpus.md`](conformance-corpus.md) — the cases the Go store and Local Mode both run, and
   what they leave out.
+- [`design-concept.md`](design-concept.md) — **binding**: the one design concept every UI change is checked
+  against (principles, layout, tokens, components and their states, interaction, copy, accessibility, the
+  reviewer's checklist). [`design-concept/index.html`](design-concept/index.html) is its interactive mockup;
+  `node dev-docs/design-concept/shoot.mjs` regenerates the screenshots beside it.
 - [`ui-spec/`](ui-spec/README.md) — screens M1–M31, one file each (English names) (`M04-packing-list.md`),
-  and the global patterns G-1–G-20 in `global-patterns.md`.
+  and the global patterns G-1–G-24 in `global-patterns.md`.
 - [`Navigation_Concept_v1.0.md`](Navigation_Concept_v1.0.md) — how the screens hang
   together.
 - [`ui-test-spec/`](ui-test-spec/README.md) — the Playwright scope: per-screen cases
