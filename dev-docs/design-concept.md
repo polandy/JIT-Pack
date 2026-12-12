@@ -52,7 +52,7 @@ through `useDesktopLayout()` (900) and `useWideLayout()` (1200) or the same numb
 | ≥ 1200 px (wide) | no bar; crumb + head | sidebar 232 px | list screens up to 1440 px | filled button in the head | pane 400 px |
 
 - **Reference device: 412 px wide.** Every width from 360 px up must work; nothing is designed at desktop first.
-- **One page gutter: 16 px** (`--jp-space-6`), 32 px in the wide frame. A section head and the card under it share
+- **One page gutter: 16 px**, 32 px in the wide frame. A section head and the card under it share
   that edge; a row never runs to the screen edge. Inside a card the row padding is 16 px.
 - **Two measures.** *Narrow* (600 px) for a screen that is one list of name-and-control rows or a form: M7, M8, M9,
   M10, M12, M17 and every wizard. *Wide* for a screen with more than one column of content from 1200 px: the trip
@@ -94,7 +94,8 @@ declaration, radius or shadow elsewhere. This section says which token answers w
 ### Spacing
 
 The client has no spacing scale today (1,570 raw declarations, 20 distinct values). The scale is a 4 px rhythm with
-one half step:
+one half step. **The values are binding now; the `--jp-space-*` tokens do not exist yet** and arrive with the first
+follow-up of section 9 — until then a declaration writes the step's px value.
 
 | Token | Value | Use |
 |---|---|---|
@@ -108,7 +109,7 @@ one half step:
 | `--jp-space-8` | 32 px | wide-frame gutter |
 | `--jp-space-9` | 48 px | around an empty state |
 
-New and touched code uses these steps only. 5, 7, 9, 10, 11, 13, 14, 15 and 18 px are legacy and land on the nearest
+New and touched code uses these values only. 5, 7, 9, 10, 11, 13, 14, 15 and 18 px are legacy and land on the nearest
 step when their file is touched; the sheet inset (`--jp-sheet-inset`) and `--jp-card-list-inset` stay named tokens.
 
 ### Type
@@ -148,7 +149,8 @@ its plane step, Tag by its shadow; a component never writes its own shadow. A da
 
 ### Motion, focus, disabled, layers
 
-These four have no tokens today; the values below are binding now and become tokens with the follow-up in section 9.
+None of these has a token today: the names below are proposed, the values are binding now, and a declaration
+writes the value until the tokens arrive with the follow-up in section 9.
 
 | Token | Value | Use |
 |---|---|---|
@@ -305,8 +307,9 @@ Not fixed by the PR that introduced this concept. One line each; paths are below
 
 **Tokens and gates**
 
-- No spacing tokens; 20 distinct raw values, 5/7/9/11/13/15 px among them (`components/global/FilterSheet.vue`).
-- No duration or easing tokens: 20 distinct durations, 7 easings.
+- Introduce `--jp-space-1…9` in `theme/surfaces.css`; today no spacing tokens, 20 distinct raw values, 5/7/9/11/13/15 px
+  among them (`components/global/FilterSheet.vue`).
+- Introduce `--jp-dur*`, `--jp-ease`, `--jp-focus-ring`, `--jp-disabled-alpha`; today 20 distinct durations, 7 easings.
 - No global `prefers-reduced-motion` rule; 13 components handle it, 16 animate without (`shell/SyncIndicator.vue:106`,
   `components/items/ItemDetailSheet.vue:876`).
 - No global `:focus-visible` ring; 90 of 112 files with a native `<button>` rely on the browser default.
