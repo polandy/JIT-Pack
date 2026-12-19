@@ -165,9 +165,11 @@ test('E2E-G11-05: the brand and its rgb twin resolve to one colour, in both flav
       theme === 'day' ? /jitpack-day/ : /^(?!.*jitpack-day).*$/,
     )
 
+    const brandToken = await roleToken(page, '--jp-brand')
+    const twinTriplet = await roleToken(page, '--jp-brand-rgb')
     const [brand, twin] = await Promise.all([
-      toBytes(page, await roleToken(page, '--jp-brand')),
-      toBytes(page, `rgb(${await roleToken(page, '--jp-brand-rgb')})`),
+      toBytes(page, brandToken),
+      toBytes(page, `rgb(${twinTriplet})`),
     ])
     // One byte of slack, in case a triplet is ever derived from a mix again.
     for (const channel of [0, 1, 2]) {
