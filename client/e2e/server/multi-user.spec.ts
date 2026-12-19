@@ -1797,6 +1797,9 @@ async function assignTo(page: import('@playwright/test').Page, item: string, nam
   await page.locator('ion-popover ion-select-popover ion-item').filter({ hasText: name }).click()
   // The sheet's own avatar is the settled signal that the write landed.
   await expect(page.getByTestId('m5-sheet')).toContainText(name)
+  // A select popover mid-dismiss still holds pointer-events:none and the focus
+  // trap; a close click landing then is swallowed (E2E-M17-01 on a slow runner).
+  await expect(page.locator('ion-popover ion-select-popover')).toHaveCount(0)
   await page.getByTestId('m5-close').click()
   await expect(page.getByTestId('m5-sheet')).toHaveCount(0)
 }
