@@ -85,6 +85,18 @@ Their JIT-Pack account appears with their first sign-in. From here, [Multi-user 
 
 JIT-Pack knows each person by the identity Pocket ID gave them. If the `pocket-id-data` volume is lost and the accounts are created again, Pocket ID hands out new identities, and JIT-Pack sees new people — the old accounts, with their trips and memberships, are no longer anyone's. Back up `pocket-id-data` alongside `data`.
 
+### Upgrading Pocket ID from v2 to v3
+
+Pocket ID 3 runs as user `65532` instead of `1000` and keeps a cache in `/app/cache`, which the compose file now mounts as the `pocket-id-cache` volume. A `pocket-id-data` volume created by v2 is still owned by `1000`, so v3 stops with `isn't writable by user 65532:65532` until you hand it over once. Take a backup first (there is no way back to v2 except restoring it), then:
+
+```bash
+docker compose down
+docker run --rm -v <project>_pocket-id-data:/d alpine chown -R 65532:65532 /d
+docker compose pull && docker compose up -d
+```
+
+`<project>` is the compose project name (the folder name unless you set one; `docker volume ls` shows it). Keep `POCKET_ID_ENCRYPTION_KEY` as it is. The first start upgrades the database and downloads Pocket ID's upgrade tool from GitHub, so it needs internet access. New installs need nothing extra. Pocket ID's [upgrade guide](https://pocket-id.org/docs/setup/upgrade-to-v3) lists everything else that changed, such as the redesigned admin screens.
+
 ### Why JIT-Pack is pointed at the host for Pocket ID
 
 At startup JIT-Pack fetches `https://<AUTH_HOST>/.well-known/openid-configuration`, and the address must be the very one your browser uses. From inside a container, that name would normally lead out to the internet and back in through your router — which many home routers refuse. The compose file maps the name to the Docker host instead (`extra_hosts: <AUTH_HOST>:host-gateway`), so the request reaches your Traefik on this machine and gets the same certificate the browser sees. This needs Traefik to publish port 443 on the host, as it does in the usual setup.

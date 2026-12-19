@@ -4,6 +4,7 @@
 volumes:
   data:
   pocket-id-data:
+  pocket-id-cache:
 
 networks:
   proxy:
@@ -18,6 +19,9 @@ services:
       - proxy
     volumes:
       - pocket-id-data:/app/data
+      # v3 keeps its GeoLite database and default pictures here; the first
+      # start after an upgrade from v2 also unpacks its upgrade tool here.
+      - pocket-id-cache:/app/cache
     environment:
       APP_URL: "https://${AUTH_HOST:?set in .env}"
       TRUST_PROXY: "true"
