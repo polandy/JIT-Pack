@@ -47,21 +47,21 @@ docker compose up -d
 
 Pocket ID comes up, and Traefik obtains its certificates. JIT-Pack does not start yet: until step 5 it restarts every few seconds with `config: JITPACK_OIDC_ISSUER, JITPACK_OIDC_CLIENT_ID, and JITPACK_OIDC_CLIENT_SECRET must be set together` in `docker compose logs app`. That is expected.
 
-**3. Create your Pocket ID account.** Open `https://<AUTH_HOST>/setup`, fill in your name and user name, and for the e-mail **enter a placeholder** such as `you@setup.invalid` — step 4 explains why. Then add a passkey when asked.
+**3. Create your Pocket ID account.** Open `https://<AUTH_HOST>/`; a fresh install lands on **Set up Pocket ID**. Fill in your user name, and for the e-mail **enter a placeholder** such as `you@setup.invalid` — step 4 explains why. Click **Create admin account**, leave the feature switches off and click **Continue**, then add a passkey when asked.
 
 **4. Turn on verified addresses, then enter your real one.**
 
-- In Pocket ID, open **Application Configuration → Email**, switch on **Emails verified by default** and save.
-- Open **My Account**, replace the placeholder with your real address — the one in `JITPACK_ADMIN_EMAILS` — and save.
+- In Pocket ID, open **Configuration → Email**, switch on **Treat new addresses as verified** and save (Pocket ID asks you to confirm with your passkey).
+- Open **My account → Profile**, replace the placeholder with your real address — the one in `JITPACK_ADMIN_EMAILS` — and save.
 
-The reason: JIT-Pack grants the admin role only to an address the identity provider vouches for ([why](configuration.md#instance-admins)). Pocket ID never marks the account created at `/setup` as verified, but with the setting on it does mark every address entered from then on, including your own changed one. Skip this and everything works except the [User administration](user-management.md) page, which you would not be allowed to open.
+The reason: JIT-Pack grants the admin role only to an address the identity provider vouches for ([why](configuration.md#instance-admins)). Pocket ID never marks the account created at setup as verified, but with the setting on it does mark every address entered from then on, including your own changed one. Skip this and everything works except the [User administration](user-management.md) page, which you would not be allowed to open.
 
 **5. Register JIT-Pack with Pocket ID.**
 
-- Open **OIDC Clients → Add OIDC Client**. Name: `JIT-Pack`. Client type: **Confidential Client**. Under **Add callback URL** enter `https://<JITPACK_HOST>/auth/callback`. Click **Create**.
+- Open **Clients → Add client**. Name: `JIT-Pack`. Client type: **Confidential**. As **Callback URL** enter `https://<JITPACK_HOST>/auth/callback`. Click **Create client**.
 - Copy the **Client ID** and the **Client secret** into `.env` as `JITPACK_OIDC_CLIENT_ID` and `JITPACK_OIDC_CLIENT_SECRET`. The secret is shown only now.
-- On the client's **Access** tab choose **All Users** and confirm **Unrestrict**. A new client admits nobody until you do — signing in would end on *You are not allowed to access this service*.
-- Back on the **General** tab, set **Refresh token inactivity timeout** to `90` days and save. JIT-Pack keeps a device signed in for 90 days without use; with Pocket ID's default of 30, a phone left alone for a month would have to sign in again.
+- On the client's **Access** tab choose **All users** under **Who can sign in** and confirm **Allow all users**. A new client admits nobody until you do — signing in would end on *You are not allowed to access this service*.
+- Back on the **General** tab, open **Advanced**, set **Refresh token inactivity timeout** under **Tokens** to `90` days and save. JIT-Pack keeps a device signed in for 90 days without use; with Pocket ID's default of 30, a phone left alone for a month would have to sign in again.
 
 Then start JIT-Pack with the new values:
 
