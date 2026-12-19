@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/polandy/JIT-Pack/compare/v0.32.0...v0.32.1) (2026-12-19)
+
+
+### Miscellaneous Chores
+
+* **release:** release 0.32.1 ([#978](https://github.com/polandy/JIT-Pack/issues/978)) ([8d3d64f](https://github.com/polandy/JIT-Pack/commit/8d3d64f86647407b847a6325899205f38a9e8077))
+
 ## [0.32.0](https://github.com/polandy/JIT-Pack/compare/v0.31.0...v0.32.0) (2026-12-04)
 
 
