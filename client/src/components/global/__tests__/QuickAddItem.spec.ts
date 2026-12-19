@@ -517,7 +517,7 @@ describe('QuickAddItem — FR-5.11 packed or forgotten', () => {
     await type(wrapper, NAME)
     await confirm(wrapper)
 
-    const [item, decided] = wrapper.emitted('add')![0] as [{ travelerIds: string[] }, string]
+    const [item, decided] = wrapper.emitted('add')![0] as [{ travelerIds: string[] }, string?]
     expect(decided).toBe('forgotten')
     expect(item.travelerIds).toEqual([])
   })

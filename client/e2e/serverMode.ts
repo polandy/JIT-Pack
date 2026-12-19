@@ -10,7 +10,7 @@
  * reinvented: its whole point is that it does not wait for a duration.
  */
 
-import { expect, type BrowserContext, type Page } from '@playwright/test'
+import { expect, type BrowserContext, type Page, type WebSocket } from '@playwright/test'
 
 import { WS_EVENT_TYPE, type PresencePayload, type TripChangedPayload } from '../src/api/types'
 import { addInComposer, seed, visiblePage } from './fixtures'
@@ -89,6 +89,11 @@ export async function packItem(page: Page, name: string): Promise<void> {
  * subscribers, the subscriber included, so that frame proves the connection
  * is in the trip's set and every later `trip.changed` must reach it.
  *
+ * **Every socket the page opens counts, not the first.** A dial can fail at the
+ * handshake (the preview proxy resets it) and the client then dials again with
+ * a fresh ticket; the first socket never gets a frame, the second does, and a
+ * wait pinned to the first sat out the whole test timeout.
+ *
  * **The page is the whole parameter, and that is the point.** A
  * `page.waitForEvent('websocket')` promise made earlier by the caller would
  * attach the frame listener only once the caller awaited it — so a caller
@@ -102,14 +107,23 @@ export async function packItem(page: Page, name: string): Promise<void> {
  * can open a window.
  */
 export function watchSubscribed(page: Page): Promise<void> {
-  return page
-    .waitForEvent('websocket')
-    .then((ws) =>
-      ws.waitForEvent('framereceived', {
-        predicate: (frame) => String(frame.payload).includes('"presence"'),
-      }),
-    )
-    .then(() => undefined)
+  return new Promise<void>((resolve, reject) => {
+    const onClose = (): void =>
+      reject(new Error('watchSubscribed: the page closed before a presence frame'))
+    const onFrame = (frame: { payload: string | Buffer }): void => {
+      if (!String(frame.payload).includes('"presence"')) return
+      page.off('websocket', onSocket)
+      page.off('close', onClose)
+      resolve()
+    }
+    // Every socket, not the first: the client re-dials a dial that fails
+    // (Sync-API P-1), and the presence frame arrives on the one that opens.
+    const onSocket = (ws: WebSocket): void => {
+      ws.on('framereceived', onFrame)
+    }
+    page.on('websocket', onSocket)
+    page.once('close', onClose)
+  })
 }
 
 /**

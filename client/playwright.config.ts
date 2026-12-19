@@ -252,7 +252,11 @@ export default defineConfig({
             name: 'server',
             testMatch: SERVER_SPECS,
             fullyParallel: false,
-            use: { ...devices['Desktop Chrome'], viewport: BEHAVIOUR_VIEWPORT, baseURL: SERVER_BASE_URL },
+            use: {
+              ...devices['Desktop Chrome'],
+              viewport: BEHAVIOUR_VIEWPORT,
+              baseURL: SERVER_BASE_URL,
+            },
           },
         ]
       : []),
@@ -333,7 +337,9 @@ export default defineConfig({
   // prior `npm run build`; CI builds the client in an earlier step.
   webServer: [
     {
-      command: `npm run preview -- --port ${PORT} --strictPort`,
+      // --bypass-lock: Vite 8.4 refuses a second `vite preview` in the same
+      // project, and the `server` project runs two on purpose (below).
+      command: `npm run preview -- --port ${PORT} --strictPort --bypass-lock`,
       url: BASE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -396,7 +402,7 @@ export default defineConfig({
             },
           },
           {
-            command: `npm run preview -- --port ${SERVER_PORT} --strictPort`,
+            command: `npm run preview -- --port ${SERVER_PORT} --strictPort --bypass-lock`,
             url: SERVER_BASE_URL,
             reuseExistingServer: !process.env.CI,
             timeout: 120_000,
