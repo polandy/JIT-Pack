@@ -491,5 +491,5 @@
   **From 1200 px the screen is two columns (ADR-114, E2E-M4-164):** the summary — progress, per person and the tasks
   to do while packing — in a sticky 300 px aside (340 px from 1600 px), the list beside it with its search field,
   filter bar and quick-add. The view tiles are one row, the head's actions are labelled and *Hinzufügen* replaces the
-  FAB as the head's filled button (G-9). From 1600 px, with no item open in the pane, the groups flow in two columns;
-  an open M5 pane puts them back in one.
+  FAB as the head's filled button (G-9). From 1600 px, with no item open in the pane, the groups flow in two columns, a
+  heading always in the same column as its card; an open M5 pane puts them back in one.

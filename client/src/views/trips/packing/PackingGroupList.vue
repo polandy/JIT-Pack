@@ -109,7 +109,7 @@ function groupName(group: PackingGroup<R>): string {
 
 <template>
   <IonList>
-    <template v-for="group in groups" :key="group.key">
+    <div v-for="group in groups" :key="group.key" class="group">
       <button
         class="group-head"
         :class="{ shut: group.collapsed }"
@@ -278,7 +278,7 @@ function groupName(group: PackingGroup<R>): string {
           />
         </template>
       </TransitionGroup>
-    </template>
+    </div>
   </IonList>
 </template>
 
@@ -302,7 +302,7 @@ function groupName(group: PackingGroup<R>): string {
 
 /* The first group follows the chip row directly: its head needs no room
    from a group above it, only from the row's own words. */
-.group-head:first-child {
+.group:first-child .group-head {
   padding-top: 4px;
 }
 
