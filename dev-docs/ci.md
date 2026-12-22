@@ -47,10 +47,23 @@ measured worse than nothing and one disproved').
 ## Workflows and branch protection
 
 `.github/`: `ci.yml` (changes, go, go-lint, client-build, client-test ×2, client, format, visual, e2e ×N, e2e-single,
-e2e-server, docker-build, dependabot-merge), `docker.yml` (image to ghcr.io on `v*` tags, ADR-043), `release.yml`
+e2e-server, docker-build, release-gate, dependabot-merge), `docker.yml` (image to ghcr.io on `v*` tags, ADR-043),
+`release.yml`
 (release-please, authenticated with a GitHub App token from the secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`
 so its PR and tag trigger CI and `docker.yml`; no `GITHUB_TOKEN` fallback). A `concurrency` group supersedes a
 superseded **pull-request** run; a push to main is never cancelled.
+`release-gate` runs on the release pull request alone and is red while main has no green full run
+(`scripts/release-gate.mjs`): from main's current tip it walks back over at most 20 commits, passes on the first whose
+push run is green and executed the e2e legs, and refuses if it first meets a commit whose run is red, unfinished or
+missing. **The verdict is a snapshot**, since nothing re-runs the job when main moves: **re-run it right before merging
+the release PR.** The two refusals without a verdict differ:
+
+- `CI run not finished`: release-please updates its PR while main's run for the new commit is still going. Re-run the
+  job once that run has finished.
+- `no CI run on main`: a Dependabot merge starts no push run, so waiting does not help. Merge a change that gets a full
+  run; the newer green run then settles the walk before it reaches that commit.
+
+It is not a required check.
 Every job carries a `timeout-minutes` of about two to three times its slowest recent run, so a hung step fails in
 minutes instead of holding a runner for six hours; re-measure (`gh api …/runs/<id>/jobs`) before raising one.
 `docker-build` reads its layers from the Actions cache (`type=gha`, scope `docker-build`), so the dependency layers are
