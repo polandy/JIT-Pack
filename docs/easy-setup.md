@@ -113,13 +113,22 @@ Keep `POCKET_ID_ENCRYPTION_KEY` as it is. The first start upgrades the database 
 - Pocket ID 3 ignores letter case in e-mail addresses. If two accounts shared one that way, only one keeps it; search `docker compose logs pocket-id` for `share an email address` and give the other a new one.
 - If other apps use this Pocket ID too, or you added Pocket ID settings of your own to the compose file, read Pocket ID's [upgrade guide](https://pocket-id.org/docs/setup/upgrade-to-v3) first: it changes plain `http://` callback URLs, several environment variables and the admin API.
 
-**Going back to v2.** Stop, restore the Pocket ID volume, put the old `image:` line of `pocket-id` back in `docker-compose.yml`, and start:
+**Going back to v2.**
 
-```bash
-docker compose down
-docker run --rm -v <project>_pocket-id-data:/d -v "$PWD":/b alpine sh -c 'find /d -mindepth 1 -delete && tar xzf /b/pocket-id-data-v2.tar.gz -C /d'
-docker compose up -d
-```
+1. Copy `pocket-id-data-v2.tar.gz` back into `deploy/multi-user-pocket-id`.
+2. In `docker-compose.yml`, replace the `image:` line of `pocket-id` with the v2 one:
+
+    ```yaml
+    image: ghcr.io/pocket-id/pocket-id:v2.19.3@sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762
+    ```
+
+3. Stop, restore the Pocket ID volume and start. The commands are chained: the volume is emptied only after the archive has been read in full, and Pocket ID starts only after the restore has succeeded.
+
+    ```bash
+    docker compose down &&
+    docker run --rm -v <project>_pocket-id-data:/d -v "$PWD":/b:ro alpine sh -c 'tar tzf /b/pocket-id-data-v2.tar.gz >/dev/null && find /d -mindepth 1 -delete && tar xzf /b/pocket-id-data-v2.tar.gz -C /d' &&
+    docker compose up -d
+    ```
 
 Anything changed in Pocket ID since the upgrade is lost.
 
