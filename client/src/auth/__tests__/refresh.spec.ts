@@ -2,6 +2,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createAuthRefresher, AUTH_EXPIRED_EVENT } from '../refresh'
 import { loadTokens } from '../tokens'
+import { API } from '@/api/routes'
+import { ERROR_CODE } from '@/api/types'
 import { APIClient, APIRequestError } from '@/sync/apiClient'
 import { installHarness } from '@/__tests__/harness'
 
@@ -159,7 +161,7 @@ describe('createAuthRefresher', () => {
   })
 
   it.each([400, 403, 404])(
-    'keeps the tokens and backs off on a %i — ADR-059: only 401 is a verdict on the session',
+    'keeps the tokens and backs off on a %i — ADR-059: a proxy’s error page is no verdict on the session',
     async (status) => {
       storeTokens({ expires_at: NOW + 5_000 })
       // What a proxy in front of a stopped instance answers: HTML, not the server's envelope.
@@ -179,17 +181,40 @@ describe('createAuthRefresher', () => {
     },
   )
 
-  it('still ends a deactivated account’s session, through the API client — FR-23.3', async () => {
-    storeTokens({ expires_at: NOW + 5_000 })
-    const deactivated = () =>
-      tokenResponse({ error: { code: 'account_deactivated', message: 'deactivated' } }, 403)
-    fetchSpy.mockResolvedValueOnce(deactivated()).mockResolvedValueOnce(deactivated())
+  it('ends a deactivated account’s session at its first request, though its access token has expired — FR-23.3', async () => {
+    storeTokens({ expires_at: NOW - 1 })
+    fetchSpy.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.endsWith(API.authRefresh)
+          ? tokenResponse({ error: { code: ERROR_CODE.account_deactivated, message: '' } }, 403)
+          : tokenResponse({ error: { code: ERROR_CODE.unauthorized, message: '' } }, 401),
+      ),
+    )
+    const expired = vi.fn()
+    window.addEventListener(AUTH_EXPIRED_EVENT, expired)
     const refresher = createAuthRefresher('http://server', clock)
     const client = new APIClient('http://server', () => refresher.freshToken(), { now: clock })
 
     await expect(client.get('/api/v1/trips')).rejects.toThrow(APIRequestError)
 
     expect(loadTokens()).toBeNull()
+    expect(expired).toHaveBeenCalledTimes(1)
+    window.removeEventListener(AUTH_EXPIRED_EVENT, expired)
+  })
+
+  it('keeps the session and backs off on a 403 whose envelope carries another code — ADR-059', async () => {
+    storeTokens({ expires_at: NOW + 5_000 })
+    fetchSpy.mockResolvedValue(
+      tokenResponse({ error: { code: ERROR_CODE.forbidden, message: '' } }, 403),
+    )
+    const refresher = createAuthRefresher('http://server', clock)
+
+    expect(await refresher.freshToken()).toBe('old-access')
+    now = NOW + 4_999
+    await refresher.refresh()
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(loadTokens()!.refresh_token).toBe('old-refresh')
   })
 
   it('hands out no expired token when the refreshed body carries none — ADR-059', async () => {
