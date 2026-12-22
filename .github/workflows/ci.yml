@@ -205,8 +205,9 @@ jobs:
       - run: node ../scripts/module-boundary-gate.mjs
       # The `changes` job's diff classification (ADR-079) and its e2e legs
       # (ADR-091), tested here because that job has no test step of its own;
-      # and the red-run digest, whose filter decides what a reader of a failure sees.
-      - run: node --test ../scripts/diff-scope.test.mjs ../scripts/e2e-matrix.test.mjs ../scripts/ci-failures.test.mjs
+      # the red-run digest, whose filter decides what a reader of a failure sees;
+      # and the release gate's walk, which its own job runs on release PRs only.
+      - run: node --test ../scripts/diff-scope.test.mjs ../scripts/e2e-matrix.test.mjs ../scripts/ci-failures.test.mjs ../scripts/release-gate.test.mjs
       # And one more of the family: a pull-to-refresh whose handler awaits
       # nothing spins, resolves and tells the user the list is up to date
       # without having asked anybody. Two of six were like that, and no test
