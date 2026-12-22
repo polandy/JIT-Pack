@@ -84,6 +84,32 @@ describe('IndexedDBOutboxStore', () => {
     expect(pending.map((p) => p.mutation.mutation_id)).toEqual(['m2'])
   })
 
+  it('moves a parked mutation back to the queue, under the id and owner it is given', async () => {
+    const owner = { origin: 'https://jitpack.example.com', subject: 'user-alice' }
+    const store = new IndexedDBOutboxStore()
+    await store.park('master', mutation('m1'), 'refused', 1, owner)
+    expect((await store.loadParked())[0]!.owner).toEqual(owner)
+
+    await store.requeue('m1', 'master', mutation('m9'), owner)
+
+    const next = new IndexedDBOutboxStore()
+    expect(await next.loadParked()).toEqual([])
+    expect(await next.loadPending()).toEqual([
+      { partition: 'master', mutation: mutation('m9'), owner },
+    ])
+  })
+
+  it('discards a parked mutation for good and keeps the others', async () => {
+    const store = new IndexedDBOutboxStore()
+    await store.park('master', mutation('m1'), 'refused', 1)
+    await store.park('master', mutation('m2'), 'refused', 2)
+
+    await store.discard(['m1'])
+
+    const left = await new IndexedDBOutboxStore().loadParked()
+    expect(left.map((p) => p.mutation.mutation_id)).toEqual(['m2'])
+  })
+
   it('parks a rejected mutation: out of the queue, still on the device', async () => {
     const store = new IndexedDBOutboxStore()
     await store.append('trip:t1', mutation('m1'))

@@ -61,7 +61,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
   const caching = ref(0)
 
   /** Counts a row-cache write as a capture still under way (FR-25.15). */
-  function cacheWrite(write: Promise<void> | undefined): void {
+  function cacheWrite(write: Promise<unknown> | undefined): void {
     if (!write) return
     caching.value += 1
     void write.finally(() => (caching.value -= 1))
@@ -78,7 +78,11 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     onRejections: (report) => deps.onRejections?.(report),
     onDurabilityChanged: (durable) => syncStatus.setQueueDurable(durable),
     owner: deps.owner,
-    onPulled: (partition, state) => cacheWrite(deps.rowCache?.savePartition(partition, state)),
+    onPulled: (partition, state) => {
+      const kept = deps.rowCache?.savePartition(partition, state)
+      cacheWrite(kept)
+      return kept
+    },
     now,
   })
 

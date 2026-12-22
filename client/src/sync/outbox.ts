@@ -33,7 +33,8 @@ import {
 } from '@/sync/partition'
 import type { OutboxOwner, OutboxStore, ParkedMutation, PartitionKey } from '@/sync/outboxStore'
 import { PARK_REASON } from '@/sync/parkReasons'
-import { REJECTION_REASON } from '@/sync/rejectionReasons'
+import { isRecordedRefusal, REJECTION_REASON } from '@/sync/rejectionReasons'
+import { newId } from '@/lib/ids'
 
 /** The partition key prefix a trip's queue carries in storage. */
 const TRIP_PREFIX = 'trip:'
@@ -164,8 +165,12 @@ export interface SyncOutboxOptions {
   onCaptureChanged?: (uncaptured: number) => void
   /** Who is sending now (C2): stamped on every queued mutation; a restored one stamped otherwise is parked. */
   owner?: () => OutboxOwner
-  /** Called with the partition's new state after every pulled page; a replay is reported once, after its drop (ADR-112). */
-  onPulled?: (partition: PartitionRef, state: PartitionState) => void
+  /**
+   * Called with the partition's new state after every pulled page; a replay is reported once, after its
+   * drop (ADR-112). A discard waits for the answer: false says the state was not kept. Nothing to
+   * answer means nothing is kept across sessions.
+   */
+  onPulled?: (partition: PartitionRef, state: PartitionState) => Promise<boolean> | undefined
   /** Injected clock — parked entries are stamped with it, never Date.now(). */
   now: NowMs
 }
@@ -191,7 +196,7 @@ export class SyncOutbox {
   private readonly onDurabilityChanged?: (durable: boolean) => void
   private readonly onCaptureChanged?: (uncaptured: number) => void
   private readonly owner?: () => OutboxOwner
-  private readonly onPulled?: (partition: PartitionRef, state: PartitionState) => void
+  private readonly onPulled?: SyncOutboxOptions['onPulled']
   private readonly now: NowMs
 
   /** Whether the last attempt to write the queue to the device succeeded. */
@@ -200,6 +205,10 @@ export class SyncOutbox {
   private parked = 0
   /** The reason of the most recent refusal, which is the one G-2 names. */
   private lastReason: string | null = null
+  /** How often this session has parked, so an act can tell that one happened while it ran. */
+  private parkEvents = 0
+  /** Tail of the acts on parked changes, so a second one reads what the first left. */
+  private acted: Promise<unknown> = Promise.resolve()
   /** Edits enqueued but not yet written to the device (FR-25.15). */
   private uncaptured = 0
 
@@ -237,8 +246,8 @@ export class SyncOutbox {
     this.held.set(key, new Set(state.held))
   }
 
-  private reportPulled(key: PartitionKey): void {
-    this.onPulled?.(partitionRef(key), {
+  private reportPulled(key: PartitionKey): Promise<boolean> | undefined {
+    return this.onPulled?.(partitionRef(key), {
       cursor: this.cursors.get(key) ?? 0,
       held: [...(this.held.get(key) ?? [])],
     })
@@ -310,6 +319,88 @@ export class SyncOutbox {
     return this.store?.loadParked() ?? Promise.resolve([])
   }
 
+  /** Whether this account may send a parked change: never another one's (C2). */
+  canRequeue(entry: ParkedMutation): boolean {
+    if (entry.reason === PARK_REASON.otherAccount) return false
+    const current = this.owner?.()
+    if (!current) return true
+    // Unstamped, so it may be anyone's: only where there is no account to get wrong.
+    if (!entry.owner) return current.subject === null
+    return ownership(entry.owner, current) === 'mine'
+  }
+
+  /**
+   * Moves parked changes back to their queues and returns the partitions to
+   * drain, the master feed first because a trip's rows refer to it. A change
+   * keeps its mutation id only where the server cannot have recorded the
+   * refusal under it (see `isRecordedRefusal`).
+   */
+  requeue(mutationIds: string[]): Promise<PartitionRef[]> {
+    return this.actOnParked(mutationIds, (entry) => {
+      if (!this.canRequeue(entry)) return false
+      const { partition, reason } = entry
+      const parkedId = entry.mutation.mutation_id
+      const mutation = isRecordedRefusal(reason)
+        ? { ...entry.mutation, mutation_id: newId() }
+        : entry.mutation
+      this.queues.set(partition, [...(this.queues.get(partition) ?? []), mutation])
+      const owner = this.owner?.()
+      this.persist(() => this.store?.requeue(parkedId, partition, mutation, owner))
+      return true
+    })
+  }
+
+  /**
+   * Drops parked changes for good and returns the partitions to drain: that
+   * pull reads each from 0, so the server's rows replace what the discarded
+   * changes painted, and a row only they had created goes (ADR-110's replay).
+   */
+  discard(mutationIds: string[]): Promise<PartitionRef[]> {
+    return this.actOnParked(mutationIds, async (entry) => {
+      const { partition, mutation } = entry
+      // A running drain would move the cursor past the reset.
+      while (this.draining.has(partition)) await this.draining.get(partition)!.catch(() => {})
+      const held = this.held.get(partition) ?? new Set<string>()
+      this.held.set(partition, held.add(rowKey(mutation)))
+      this.cursors.set(partition, 0)
+      this.replays.delete(partition)
+      // The repair must outlive an app closed before the pull: the reset is saved
+      // first, and the entry stays where it could not be.
+      if ((await this.reportPulled(partition)) === false) return false
+      this.persist(() => this.store?.discard([mutation.mutation_id]))
+      return true
+    })
+  }
+
+  /** Runs `act` over the named parked changes, oldest first, and recounts what stays. */
+  private actOnParked(
+    mutationIds: string[],
+    act: (entry: ParkedMutation) => boolean | Promise<boolean>,
+  ): Promise<PartitionRef[]> {
+    const run = this.acted.then(async () => {
+      const parkEvents = this.parkEvents
+      await this.persisted
+      const touched = new Set<PartitionKey>()
+      const left: ParkedMutation[] = []
+      for (const entry of await this.loadParked()) {
+        if (mutationIds.includes(entry.mutation.mutation_id) && (await act(entry))) {
+          touched.add(entry.partition)
+          this.parked--
+        } else {
+          left.push(entry)
+        }
+      }
+      // One parked meanwhile is newer than anything read above, and has set the reason itself.
+      if (this.parkEvents === parkEvents) this.lastReason = left.at(-1)?.reason ?? null
+      await this.persisted
+      return [...touched]
+        .sort((a, b) => Number(b === MASTER_KEY) - Number(a === MASTER_KEY))
+        .map(partitionRef)
+    })
+    this.acted = run.catch(() => {})
+    return run
+  }
+
   /** Whether the queue is currently being kept on the device (NFR-4.1). */
   isDurable(): boolean {
     return this.durable && this.store !== null
@@ -347,7 +438,7 @@ export class SyncOutbox {
       const verdict = current && owner ? ownership(owner, current) : 'mine'
       if (verdict === 'unknown') continue
       if (verdict === 'foreign') {
-        this.park(partition, mutation, PARK_REASON.otherAccount)
+        this.park(partition, mutation, PARK_REASON.otherAccount, owner)
         continue
       }
       const queue = this.queues.get(partition)
@@ -460,6 +551,10 @@ export class SyncOutbox {
     // A 410 cursor_expired: replay from 0; a held row the replay lacks was deleted (ADR-110).
     // At most one replay is started per drain, so a server that keeps refusing cannot loop it.
     let replayStarted = false
+    // A cursor at 0 under held rows was reset by a discard: the same replay.
+    if (this.getCursor(type, id) === 0 && this.held.get(key)?.size && !this.replays.has(key)) {
+      this.replays.set(key, new Set())
+    }
     let hasMore = true
     while (hasMore) {
       const cursor = this.getCursor(type, id)
@@ -608,16 +703,23 @@ export class SyncOutbox {
    * from the pending store to the parked one in a single transaction, so it
    * is never in both and never in neither.
    */
-  private park(key: string, mutation: Mutation, reason: string): void {
+  private park(key: string, mutation: Mutation, reason: string, owner = this.owner?.()): void {
     const live = this.queues.get(key) ?? []
     this.queues.set(
       key,
       live.filter((m) => m.mutation_id !== mutation.mutation_id),
     )
-    const entry: ParkedMutation = { partition: key, mutation, reason, at: this.now() }
+    const entry: ParkedMutation = {
+      partition: key,
+      mutation,
+      reason,
+      at: this.now(),
+      ...(owner && { owner }),
+    }
     this.parked++
+    this.parkEvents++
     this.lastReason = reason
-    this.persist(() => this.store?.park(key, mutation, reason, entry.at))
+    this.persist(() => this.store?.park(key, mutation, reason, entry.at, owner))
     this.onParked?.(entry)
   }
 

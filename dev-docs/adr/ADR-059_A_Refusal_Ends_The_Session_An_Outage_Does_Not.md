@@ -9,7 +9,7 @@ when the push is refused. Neither can be taken back, and a 4xx is not proof that
 whose backend is stopped answers 404 with HTML; a WAF or a captive portal answers 403.
 
 **Decision Drivers (in priority order):**
-1. **No queued edit is lost to an answer the instance did not give** (NFR-4.1). A parked mutation is never sent again.
+1. **No queued edit is lost to an answer the instance did not give** (NFR-4.1). A parked mutation is never sent again by itself.
 2. **Offline is the normal condition, not an error** (FR-19.2/19.4): an instance that is not there logs nobody out.
 3. **No state the app cannot leave** (FR-19.9): a session the server will not renew ends by itself, and a mutation the
    server will not take does not block its partition.
