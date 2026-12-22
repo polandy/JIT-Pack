@@ -62,6 +62,10 @@ sudo chown -R 10001:10001 /srv/jitpack/data
 Then start the new image. Nothing else changes: the port stays 8080, the paths stay `/data` and `/srv/web`. If
 your setup needs the old behaviour for a while, `user: "0:0"` in the compose service runs the image as root again.
 
+## Pocket ID 3 in the Easy Setup stack
+
+If you run the [Easy Setup](easy-setup.md) stack with Pocket ID v2, `git pull` now brings Pocket ID v3. It needs a backup and one command before it starts, so follow [Upgrading Pocket ID from v2 to v3](easy-setup.md#upgrading-pocket-id-from-v2-to-v3) **before** you pull.
+
 ## Sign-ins and the live connection
 
 From the version that encrypts the identity provider's refresh token in the database, an older image cannot read
