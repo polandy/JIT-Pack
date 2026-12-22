@@ -174,7 +174,7 @@ test.describe('the wide frame', () => {
     await expect(visiblePage(page).getByTestId('trips-filter-planned')).toBeVisible()
   })
 
-  test('E2E-M4-164: wide M4 puts the summary beside the list, the groups in two columns from 1600 px @local', async ({
+  test('E2E-M4-164: wide M4 puts the summary beside the list, the groups in two columns from 1600 px @local @webkit', async ({
     page,
   }) => {
     await page.setViewportSize(RAIL)

@@ -211,7 +211,7 @@ test.describe('M4 packing list @local @m4', () => {
   // a thumb's 44 px — probed at the square's edge, where a glyph-sized target
   // reports the row or the count instead. M25's and M6's due chips, M10's tag
   // offers and M31's day ＋ carry the same probe in their own cases.
-  test('E2E-G6-04: the stepper’s − and ＋ answer a tap anywhere in a 44 px square', async ({
+  test('E2E-G6-04: the stepper’s − and ＋ answer a tap anywhere in a 44 px square @webkit', async ({
     page,
   }) => {
     await page.goto(PATH.importFile)
