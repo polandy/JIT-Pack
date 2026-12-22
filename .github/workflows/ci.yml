@@ -532,7 +532,7 @@ jobs:
       - name: The image serves the API and the app
         run: ./scripts/docker-smoke.sh jitpack-ci
 
-  # The release pull request is red until main has a green full run: release.yml
+  # The release pull request is red while main has no green full run: release.yml
   # and docker.yml depend on no check, so this is where a red main shows before
   # a version is cut from it. See scripts/release-gate.mjs.
   release-gate:
@@ -544,9 +544,10 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: node scripts/release-gate.mjs "$BASE_SHA"
+      # The branch, not the event's base sha: a re-run replays the payload, and main may have moved.
+      - run: node scripts/release-gate.mjs "$BASE_REF"
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Merges patch/minor Dependabot PRs once every check above is green.
