@@ -30,6 +30,17 @@ export const REJECTION_REASON = Object.freeze({
 /** One of the reasons above. */
 export type RejectionReason = (typeof REJECTION_REASON)[keyof typeof REJECTION_REASON]
 
+/** The reasons given before the store is reached, so no memo records them (P-5). */
+const UNRECORDED: readonly string[] = [REJECTION_REASON.malformedHlc, REJECTION_REASON.clockAhead]
+
+/**
+ * Whether the server memoized the refusal under the mutation's id, so that a
+ * second push of that id is answered `duplicate` and applies nothing.
+ */
+export function isRecordedRefusal(reason: string): boolean {
+  return !UNRECORDED.includes(reason) && Object.values<string>(REJECTION_REASON).includes(reason)
+}
+
 const REASON_KEYS: Record<RejectionReason | ParkReason, MessageKey> = {
   [REJECTION_REASON.notAuthorized]: 'sync.detail.rejected.notAuthorized',
   [REJECTION_REASON.outOfScope]: 'sync.detail.rejected.outOfScope',

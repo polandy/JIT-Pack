@@ -71,6 +71,8 @@ export interface ParkedMutation {
   reason: string
   /** Epoch-ms the mutation was parked. */
   at: number
+  /** Whose it is; absent on a record written before parked mutations were stamped. */
+  owner?: OutboxOwner
 }
 
 /**
@@ -86,7 +88,22 @@ export interface OutboxStore {
   /** Drops acknowledged mutations by id. Unknown ids are ignored. */
   remove(mutationIds: string[]): Promise<void>
   /** Moves a mutation out of the queue and into the parked list. */
-  park(partition: PartitionKey, mutation: Mutation, reason: string, at: number): Promise<void>
+  park(
+    partition: PartitionKey,
+    mutation: Mutation,
+    reason: string,
+    at: number,
+    owner?: OutboxOwner,
+  ): Promise<void>
+  /** Moves the parked mutation `parkedId` back to the tail of the queue, as `mutation`. */
+  requeue(
+    parkedId: string,
+    partition: PartitionKey,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+  ): Promise<void>
+  /** Drops parked mutations by id. Unknown ids are ignored. */
+  discard(mutationIds: string[]): Promise<void>
   /** Every parked mutation, oldest first. */
   loadParked(): Promise<ParkedMutation[]>
   /** Resolves once every write issued so far has finished (or failed). */
@@ -214,7 +231,13 @@ export class IndexedDBOutboxStore implements OutboxStore {
     })
   }
 
-  park(partition: PartitionKey, mutation: Mutation, reason: string, at: number): Promise<void> {
+  park(
+    partition: PartitionKey,
+    mutation: Mutation,
+    reason: string,
+    at: number,
+    owner?: OutboxOwner,
+  ): Promise<void> {
     return this.enqueueWrite(async () => {
       const db = await this.open()
       const record: ParkedRecord = {
@@ -224,6 +247,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
         mutation,
         reason,
         at,
+        ...(owner && { owner }),
       }
       // One transaction over both stores: a parked mutation that stayed in
       // the queue would be pushed again forever, and one removed without
@@ -231,6 +255,38 @@ export class IndexedDBOutboxStore implements OutboxStore {
       await runWrite(db, [PENDING, PARKED], (tx) => {
         tx.objectStore(PARKED).put(record)
         tx.objectStore(PENDING).delete(mutation.mutation_id)
+      })
+    })
+  }
+
+  requeue(
+    parkedId: string,
+    partition: PartitionKey,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+  ): Promise<void> {
+    return this.enqueueWrite(async () => {
+      const db = await this.open()
+      const record: PendingRecord = {
+        mutation_id: mutation.mutation_id,
+        seq: this.seq++,
+        partition,
+        mutation,
+        ...(owner && { owner }),
+      }
+      await runWrite(db, [PENDING, PARKED], (tx) => {
+        tx.objectStore(PENDING).put(record)
+        tx.objectStore(PARKED).delete(parkedId)
+      })
+    })
+  }
+
+  discard(mutationIds: string[]): Promise<void> {
+    return this.enqueueWrite(async () => {
+      const db = await this.open()
+      await runWrite(db, [PARKED], (tx) => {
+        const store = tx.objectStore(PARKED)
+        for (const id of mutationIds) store.delete(id)
       })
     })
   }
@@ -251,6 +307,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
       mutation: r.mutation,
       reason: r.reason,
       at: r.at,
+      ...(r.owner && { owner: r.owner }),
     }))
   }
 

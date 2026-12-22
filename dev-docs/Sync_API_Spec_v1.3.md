@@ -640,7 +640,7 @@ untouched:
   under the user's hands, so the client says so: one toast per push naming
   how many changes were refused and, where it has a sentence for the reason,
   why. G-2's sheet keeps the standing record.
-* **A refusal is parked, never retried.** A mutation answered `rejected`, and
+* **A refusal is parked, never retried by itself.** A mutation answered `rejected`, and
   a whole batch refused with a 4xx that carries the server's error envelope
   (`error.code`) and that a retry cannot fix (anything but 401/408/425/429), is
   moved out of the queue and kept on the device with the server's own reason.
@@ -652,9 +652,16 @@ untouched:
   as in an outage (ADR-059). A drain that fails in its push does not pull, and a
   trip's drain waits for the master queue: while a master push is refused this
   way, no trip pushes or pulls; a trip push refused this way holds that trip only.
-  G-2 states how many are parked; **no screen lists them individually yet**
-  — revisit when the first one is seen in the field, or when the trip-scoped
-  conflict log grows a device-scoped sibling.
+  G-2 states how many are parked; **no screen lists them individually yet**.
+* **The device can send a parked change again, or discard it** — only when the
+  person asks. Sending again keeps the `mutation_id`, so it stays idempotent,
+  except for a refusal the server recorded under that id (the store's reasons
+  above; not `malformed_hlc` or `clock_ahead`, which are answered before the
+  store): the memo would answer `duplicate` and apply nothing (P-5), so it goes
+  out under a new one. A change made under another account is not sent (C2).
+  Discarding drops it and sets the partition's cursor to 0: the next pull
+  replays the feed (ADR-110), which restores the server's rows and removes one
+  only the discarded change had created.
 
 ## 6. Server-Side Merge Algorithm (NFR-4.2a)
 

@@ -2,7 +2,7 @@
  * The two acts on a change the outbox parked (G-2, Sync-API §5.1): send it
  * again, or discard it.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { SyncOutbox, type PartitionState } from '../outbox'
 import { APIRequestError } from '@/sync/apiClient'
@@ -224,7 +224,10 @@ describe('SyncOutbox parked changes', () => {
       client.get.mockResolvedValueOnce(page([row('i1'), row('i2')]))
       await outbox.drain('trip', 't1')
 
-      expect(client.get).toHaveBeenLastCalledWith(expect.stringContaining('cursor=0'))
+      expect(client.get).toHaveBeenLastCalledWith(
+        '/api/v1/trips/t1/sync',
+        expect.objectContaining({ cursor: '0' }),
+      )
       expect(delivered).toEqual([row('i1'), row('i2')])
     })
 
