@@ -658,10 +658,14 @@ untouched:
   except for a refusal the server recorded under that id (the store's reasons
   above; not `malformed_hlc` or `clock_ahead`, which are answered before the
   store): the memo would answer `duplicate` and apply nothing (P-5), so it goes
-  out under a new one. A change made under another account is not sent (C2).
+  out under a new one. The HLC stays the original one, so a `clock_ahead`
+  change is refused again until the server's clock has caught up with it. A
+  change made under another account is not sent (C2); one parked before records
+  carried their owner can be sent unless it was parked as `other_account`.
   Discarding drops it and sets the partition's cursor to 0: the next pull
   replays the feed (ADR-110), which restores the server's rows and removes one
-  only the discarded change had created.
+  only the discarded change had created. Discarding a master-feed delete does
+  not replay the trip feeds the delete had cascaded into on the device.
 
 ## 6. Server-Side Merge Algorithm (NFR-4.2a)
 

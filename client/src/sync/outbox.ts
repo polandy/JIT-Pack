@@ -201,6 +201,8 @@ export class SyncOutbox {
   private parked = 0
   /** The reason of the most recent refusal, which is the one G-2 names. */
   private lastReason: string | null = null
+  /** How often this session has parked, so an act can tell that one happened while it ran. */
+  private parkEvents = 0
   /** Tail of the acts on parked changes, so a second one reads what the first left. */
   private acted: Promise<unknown> = Promise.resolve()
   /** Edits enqueued but not yet written to the device (FR-25.15). */
@@ -368,6 +370,7 @@ export class SyncOutbox {
     act: (entry: ParkedMutation) => boolean | Promise<boolean>,
   ): Promise<PartitionRef[]> {
     const run = this.acted.then(async () => {
+      const parkEvents = this.parkEvents
       await this.persisted
       const touched = new Set<PartitionKey>()
       const left: ParkedMutation[] = []
@@ -379,7 +382,8 @@ export class SyncOutbox {
           left.push(entry)
         }
       }
-      this.lastReason = left.at(-1)?.reason ?? null
+      // One parked meanwhile is newer than anything read above, and has set the reason itself.
+      if (this.parkEvents === parkEvents) this.lastReason = left.at(-1)?.reason ?? null
       await this.persisted
       return [...touched]
         .sort((a, b) => Number(b === MASTER_KEY) - Number(a === MASTER_KEY))
@@ -705,6 +709,7 @@ export class SyncOutbox {
       ...(owner && { owner }),
     }
     this.parked++
+    this.parkEvents++
     this.lastReason = reason
     this.persist(() => this.store?.park(key, mutation, reason, entry.at, owner))
     this.onParked?.(entry)

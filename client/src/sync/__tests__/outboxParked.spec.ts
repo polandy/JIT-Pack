@@ -2,6 +2,7 @@
  * The two acts on a change the outbox parked (G-2, Sync-API §5.1): send it
  * again, or discard it.
  */
+import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { SyncOutbox, type PartitionState } from '../outbox'
@@ -257,6 +258,46 @@ describe('SyncOutbox parked changes', () => {
       expect(delivered.filter((c) => c.deleted).map((c) => c.id)).toEqual(['new'])
     })
 
+    it('keeps the reason of a change parked while the discard waited', async () => {
+      const outbox = await restored(parked('m1', 'refused'))
+      let refuse!: (err: unknown) => void
+      const asked = new Promise<void>((resolve) => {
+        client.post.mockImplementationOnce(() => {
+          resolve()
+          return new Promise<PushResponse>((_, reject) => (refuse = reject))
+        })
+      })
+      outbox.enqueue('trip', 't1', mutation('m2'))
+      const running = outbox.drain('trip', 't1')
+      await asked
+
+      const discarding = outbox.discard(['m1'])
+      await flushPromises()
+      refuse(new APIRequestError(422, { code: 'validation', message: 'second refusal' }))
+      await Promise.all([running, discarding])
+
+      expect(outbox.parkedCount()).toBe(1)
+      expect(outbox.lastParkedReason()).toBe('second refusal')
+    })
+
+    it('starts over a replay that was interrupted before the discard', async () => {
+      const outbox = await syncedThenDiscarded(parked('m1', 'refused'))
+      client.get
+        .mockRejectedValueOnce(
+          new APIRequestError(410, { code: 'cursor_expired', message: 'gone' }),
+        )
+        .mockResolvedValueOnce({ changes: [row('i2')], next_cursor: 4, has_more: true })
+        .mockRejectedValueOnce(new Error('offline'))
+      await expect(outbox.drain('trip', 't1')).rejects.toThrow('offline')
+
+      await outbox.discard(['m1'])
+      client.get.mockResolvedValueOnce(page([row('i1')]))
+      await outbox.drain('trip', 't1')
+
+      // i2 was carried by the abandoned replay only, so the new one drops it.
+      expect(delivered.filter((c) => c.deleted).map((c) => c.id)).toEqual(['i2'])
+    })
+
     it('waits out a running drain, whose cursor would undo the repair', async () => {
       const outbox = await syncedThenDiscarded(parked('m1', 'refused'))
       let answer!: (p: PullResponse) => void
@@ -270,6 +311,8 @@ describe('SyncOutbox parked changes', () => {
       await asked
 
       const discarding = outbox.discard(['m1'])
+      // Lets the discard get as far as it can while the pull is unanswered.
+      await flushPromises()
       answer(page([], 12))
       await Promise.all([running, discarding])
 

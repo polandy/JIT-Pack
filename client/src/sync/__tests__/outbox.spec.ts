@@ -293,7 +293,7 @@ describe('SyncOutbox durability', () => {
       this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
       return Promise.resolve()
     }
-    park(partition: string, mutation: Mutation, reason: string, at: number) {
+    park(partition: string, mutation: Mutation, reason: string, at: number, owner?: OutboxOwner) {
       if (this.failParkWith) {
         const err = this.failParkWith
         this.failParkWith = null
@@ -301,7 +301,7 @@ describe('SyncOutbox durability', () => {
       }
       this.calls.push(`park:${mutation.mutation_id}`)
       this.pending = this.pending.filter((p) => p.mutation.mutation_id !== mutation.mutation_id)
-      this.parked.push({ partition, mutation, reason, at })
+      this.parked.push({ partition, mutation, reason, at, ...(owner && { owner }) })
       return Promise.resolve()
     }
     loadParked() {
@@ -407,6 +407,8 @@ describe('SyncOutbox durability', () => {
       expect(store.parked.map((p) => [p.mutation.mutation_id, p.reason])).toEqual([
         ['u1', PARK_REASON.otherAccount],
       ])
+      // Stamped with whose it is, not with who parked it.
+      expect(store.parked[0]!.owner).toEqual(alice)
       expect(parked).toHaveLength(1)
     })
 
