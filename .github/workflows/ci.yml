@@ -532,6 +532,23 @@ jobs:
       - name: The image serves the API and the app
         run: ./scripts/docker-smoke.sh jitpack-ci
 
+  # The release pull request is red until main has a green full run: release.yml
+  # and docker.yml depend on no check, so this is where a red main shows before
+  # a version is cut from it. See scripts/release-gate.mjs.
+  release-gate:
+    if: github.event_name == 'pull_request' && github.head_ref == 'release-please--branches--main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: node scripts/release-gate.mjs "$BASE_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   # Merges patch/minor Dependabot PRs once every check above is green.
   # `main` is protected and names go, go-lint, client, format and
   # docker-build as required, but `e2e` and `visual` deliberately are not
