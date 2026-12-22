@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.32.2](https://github.com/polandy/JIT-Pack/compare/v0.32.1...v0.32.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **client:** WebKit keeps a group's heading with its card and the full 44 px target ([#999](https://github.com/polandy/JIT-Pack/issues/999)) ([e7a3682](https://github.com/polandy/JIT-Pack/commit/e7a3682e6d6bdab630fcd32b81a0bf200489b487))
+* **deploy:** move the Pocket ID stack to v3.1.0 ([#986](https://github.com/polandy/JIT-Pack/issues/986)) ([5214e38](https://github.com/polandy/JIT-Pack/commit/5214e38908426df8fe93c3243fc8a55efe986287))
+* **sync:** a pull from 0 never hands out a cursor below the purge horizon ([#990](https://github.com/polandy/JIT-Pack/issues/990)) ([6f1f20f](https://github.com/polandy/JIT-Pack/commit/6f1f20f6003a095e8bf0c611e772d3e5f689a28e))
+* **sync:** an interrupted replay starts again ([#995](https://github.com/polandy/JIT-Pack/issues/995)) ([59f3010](https://github.com/polandy/JIT-Pack/commit/59f301078a0e38c49ea49bd5db325ad44740c5a8))
+* **sync:** only JIT-Pack's own refusal parks a batch or ends a session ([#996](https://github.com/polandy/JIT-Pack/issues/996)) ([9c6f4d7](https://github.com/polandy/JIT-Pack/commit/9c6f4d7c9bca1e2a8f1ccf5de21406e67537b243))
+* **sync:** refuse a pull cursor beyond the feed's head ([#997](https://github.com/polandy/JIT-Pack/issues/997)) ([a9ae5b7](https://github.com/polandy/JIT-Pack/commit/a9ae5b77ff1be06091c4efa45e8c8a65648707db))
+
 ## [0.32.1](https://github.com/polandy/JIT-Pack/compare/v0.32.0...v0.32.1) (2026-12-19)
 
 
