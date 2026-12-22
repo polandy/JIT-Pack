@@ -197,6 +197,8 @@ is what runs.
     its pull from 0 needs no purged tombstone. A device away for longer than the 90 days and holding a row deleted
     meanwhile loses it this way; a device that pushes a write to such a row after the purge recreates it — the
     accepted cost, ADR-110.
+  * The first page of a **pull from 0** carries **every entry up to `purged_through`** plus up to `limit` above it, so
+    it is not bounded by `limit`, and its `next_cursor` is never below `purged_through` — the next page is not refused.
   * The `mutations` idempotency memo still grows without bound; for a single-household instance that is deliberate.
 * **Every foreign-key cascade is tombstoned explicitly.** SQLite deletes child rows inside the
   engine, where no change feed can observe them, so a cascade without tombstones leaves those rows on every other device

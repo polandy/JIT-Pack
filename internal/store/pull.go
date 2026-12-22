@@ -43,17 +43,27 @@ type PullPage struct {
 type pullFilter func(ctx context.Context, table, id string) (visible, snapshot bool, err error)
 
 // pullPage serves one page of f's change feed: entries after cursor, at
-// most limit of them, compacted to the latest entry per entity and
-// resolved to full row snapshots through filter.
+// most limit of them (a replay from 0 adds all below the purge horizon),
+// compacted to the latest entry per entity and resolved to full row
+// snapshots through filter.
 func (s *Store) pullPage(ctx context.Context, f feed, filter pullFilter, cursor int64, limit int) (PullPage, error) {
-	if err := s.checkCursor(ctx, f, cursor); err != nil {
+	purged, below, err := s.horizon(ctx, f)
+	if err != nil {
 		return PullPage{}, err
+	}
+	if cursor > 0 && cursor < purged {
+		return PullPage{}, ErrCursorExpired
+	}
+	// A replay from 0 takes everything up to the horizon in one page: a cursor below it is refused.
+	replayedBelow, pageSize := int64(0), limit
+	if cursor <= 0 {
+		replayedBelow, pageSize = purged, below+limit
 	}
 	where, args := f.where()
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT seq, entity_table, entity_id, deleted FROM change_log
 		 WHERE `+where+` AND seq > ? ORDER BY seq LIMIT ?`,
-		append(args, cursor, limit+1)...)
+		append(args, cursor, pageSize+1)...)
 	if err != nil {
 		return PullPage{}, fmt.Errorf("pull change_log: %w", err)
 	}
@@ -64,9 +74,9 @@ func (s *Store) pullPage(ctx context.Context, f feed, filter pullFilter, cursor 
 		return PullPage{}, err
 	}
 
-	page := PullPage{HasMore: len(entries) > limit}
+	page := PullPage{HasMore: len(entries) > pageSize}
 	if page.HasMore {
-		entries = entries[:limit]
+		entries = entries[:pageSize]
 	}
 	// The cursor advances over the *whole* page, including entries the
 	// filter drops — they are read and decided, so a client that pulled
@@ -76,6 +86,8 @@ func (s *Store) pullPage(ctx context.Context, f feed, filter pullFilter, cursor 
 	} else {
 		page.NextCursor = cursor
 	}
+	// The purged delete may have been the feed's last entry; the replay has still passed it.
+	page.NextCursor = max(page.NextCursor, replayedBelow)
 
 	for _, c := range compact(entries) {
 		if !c.Deleted {

@@ -74,7 +74,8 @@ and deletes every row it held that the replay does not carry. A feed with no rec
 
 The server drops superseded live entries daily and purges each feed's tombstones up to the lowest cursor among the
 devices that pulled it within 90 days (`store.DeviceRetention`); a pull below the purge answers 410 `cursor_expired`,
-and the client replays the feed from 0, deleting the rows the replay no longer carries.
+and the client replays the feed from 0, deleting the rows the replay no longer carries. The first page of that replay
+reaches past the purge, whatever its `limit`, so that the replay's own cursor is not refused.
 
 ## Consequences
 
