@@ -105,6 +105,20 @@ func TestPull_AReplayFromZeroNeverHandsOutAnExpiredCursor(t *testing.T) {
 	}
 }
 
+func TestPull_ACursorBeyondTheFeedsHeadIsGone(t *testing.T) {
+	srv := newTestServer(t)
+	bearer := token(t, userA, testSecret)
+	head := push(t, srv, bearer, mutation("ti-1", "m1", "upsert", map[string]any{"trip_id": trip, "name": "Socken"},
+		"0000000001000-0000-aaaaaaaa"))
+
+	for _, url := range []string{pushURL(srv), masterURL(srv)} {
+		resp, raw := doJSON(t, http.MethodGet, url+"?cursor="+itoa(head+50), bearer, nil)
+		if resp.StatusCode != http.StatusGone || errorCode(t, raw) != string(api.ErrCursorExpired) {
+			t.Errorf("pull %s past the head = %d %s, want 410 cursor_expired", url, resp.StatusCode, raw)
+		}
+	}
+}
+
 // push sends one trip mutation and returns the seq it landed at.
 func push(t *testing.T, srv *httptest.Server, bearer string, m map[string]any) int64 {
 	t.Helper()
