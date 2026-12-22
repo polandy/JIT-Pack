@@ -16,21 +16,23 @@ beforeEach(() => {
 })
 
 /** A fresh Response per call: a body can be read once. */
-function answerEmpty() {
-  fetchMock.mockImplementation(() =>
-    Promise.resolve(
-      new Response(
-        JSON.stringify({
-          results: [],
-          pull_hint: { next_cursor: 1 },
-          changes: [],
-          next_cursor: 1,
-          has_more: false,
-        }),
-        { status: 200 },
-      ),
+function emptyAnswer(): Promise<Response> {
+  return Promise.resolve(
+    new Response(
+      JSON.stringify({
+        results: [],
+        pull_hint: { next_cursor: 1 },
+        changes: [],
+        next_cursor: 1,
+        has_more: false,
+      }),
+      { status: 200 },
     ),
   )
+}
+
+function answerEmpty() {
+  fetchMock.mockImplementation(emptyAnswer)
 }
 
 function orchestrator() {
@@ -59,6 +61,17 @@ describe('drainAll and the G-2 status (C-1)', () => {
     fetchMock.mockRejectedValue(new TypeError('Load failed'))
 
     await orch.drainAll(['trip-1'])
+
+    expect(orch.syncStatus.state.value).toBe('offline')
+  })
+
+  it('ends offline, not synced, when a trip fails and a later one drains', async () => {
+    const orch = orchestrator()
+    fetchMock.mockImplementation((url: string) =>
+      url.includes('trip-1') ? Promise.reject(new TypeError('Load failed')) : emptyAnswer(),
+    )
+
+    await orch.drainAll(['trip-1', 'trip-2'])
 
     expect(orch.syncStatus.state.value).toBe('offline')
   })

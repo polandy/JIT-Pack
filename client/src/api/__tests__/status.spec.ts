@@ -1,11 +1,8 @@
 /**
  * The 4xx classification, pinned as a table (ADR-059).
  *
- * Two callers ask this question and must not answer it differently: the
- * refresher deciding whether a session is over, and the outbox deciding
- * whether a refused push can be retried. They act differently on 401, which
- * is correct (the outbox refreshes and retries; the refresher *is* the
- * refresh) — the table classifies it once and leaves the next step to each.
+ * The outbox asks it, deciding whether a refused push can be retried. A 401 is
+ * not transient here either: the outbox retries it after a refresh of its own.
  */
 import { describe, it, expect } from 'vitest'
 

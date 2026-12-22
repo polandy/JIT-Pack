@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { SyncOutbox, type SyncOutboxOptions } from '../outbox'
 import { fixedClock } from '@/__tests__/fixedClock'
-import type { Mutation, PushResponse, MutationResult, PullResponse, PullChange } from '@/api/types'
+import type {
+  APIErrorBody,
+  Mutation,
+  PushResponse,
+  MutationResult,
+  PullResponse,
+  PullChange,
+} from '@/api/types'
 import { APIRequestError } from '@/sync/apiClient'
 import { fakeApiClient, type FakeApiClient } from '@/__tests__/fakes'
 import type { HLCGenerator } from '@/sync/hlc'
@@ -583,6 +590,31 @@ describe('SyncOutbox durability', () => {
     expect(outbox.pendingCount('master', null)).toBe(1)
     expect(store.parked).toEqual([])
   })
+
+  // ADR-059: something in front of the instance (a proxy whose backend is
+  // stopped, a WAF, a captive portal) answers a 4xx of its own.
+  it.each([
+    [403, null],
+    [404, null],
+    [404, {} as APIErrorBody],
+  ])(
+    'a %i without a JIT-Pack error body keeps the batch queued and fails the drain (body %j)',
+    async (status, body) => {
+      const store = new FakeStore()
+      const outbox = makeOutbox(store)
+      client.post.mockRejectedValueOnce(new APIRequestError(status, body))
+
+      outbox.enqueue('trip', 'trip-1', makeMutation({ mutation_id: 'u1' }))
+      await expect(outbox.drain('trip', 'trip-1')).rejects.toThrow(APIRequestError)
+      await outbox.whenPersisted()
+
+      expect(store.parked).toEqual([])
+      expect(outbox.pendingCount('trip', 'trip-1')).toBe(1)
+      await outbox.drain('trip', 'trip-1')
+      expect(client.post).toHaveBeenCalledTimes(2)
+      expect(outbox.pendingCount('trip', 'trip-1')).toBe(0)
+    },
+  )
 
   it('boots without a durable queue when the device has no usable storage', async () => {
     const store = new FakeStore()

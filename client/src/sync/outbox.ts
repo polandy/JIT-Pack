@@ -19,7 +19,7 @@
  */
 
 import { APIRequestError, type APIClient } from '@/sync/apiClient'
-import { isClientError, isTransientClientStatus } from '@/api/status'
+import { isClientError, isTransientClientStatus, UNAUTHORIZED_STATUS } from '@/api/status'
 import { ERROR_CODE, type Mutation, type PullChange, type PushResponse } from '@/api/types'
 import type { HLCGenerator } from '@/sync/hlc'
 import type { NowMs } from '@/lib/clock'
@@ -43,14 +43,6 @@ const MASTER_KEY = 'master'
 /** The outcome the push endpoint reports for a mutation it will never apply. */
 const OUTCOME_REJECTED = 'rejected'
 const OUTCOME_MERGED = 'merged'
-
-/**
- * A 401 is retryable *here*: the client refreshes its token and sends the
- * same envelope again (§2). The other statuses a later attempt can succeed
- * on are `api/status.ts`'s, shared with the refresher so the two cannot
- * disagree about what a 4xx means.
- */
-const RETRYABLE_STATUS = 401
 
 /** The reason recorded when the server refused the envelope without words. */
 const UNSPECIFIED_REJECTION = 'the server refused the change'
@@ -84,14 +76,17 @@ function isCursorExpired(err: unknown): boolean {
 
 /**
  * Whether a failed push will still be refused on every later attempt.
- * A network error is not an `APIRequestError` at all and a 5xx is the
- * server failing rather than refusing — both keep their batch queued.
+ * A network error is not an `APIRequestError` at all, a 5xx is the server
+ * failing rather than refusing, and a 4xx without the server's error code
+ * comes from something in front of it — all keep their batch queued (ADR-059).
  */
 function isPermanentRefusal(err: unknown): err is APIRequestError {
   return (
     err instanceof APIRequestError &&
+    Boolean(err.apiError?.code) &&
     isClientError(err.status) &&
-    err.status !== RETRYABLE_STATUS &&
+    // Retryable here: the client refreshes its token and sends the same envelope again (§2).
+    err.status !== UNAUTHORIZED_STATUS &&
     !isTransientClientStatus(err.status)
   )
 }
