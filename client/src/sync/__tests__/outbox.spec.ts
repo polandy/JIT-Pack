@@ -307,6 +307,12 @@ describe('SyncOutbox durability', () => {
     loadParked() {
       return Promise.resolve([...this.parked])
     }
+    requeue() {
+      return Promise.resolve()
+    }
+    discard() {
+      return Promise.resolve()
+    }
     whenSettled() {
       return Promise.resolve()
     }

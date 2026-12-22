@@ -1,0 +1,276 @@
+/**
+ * The two acts on a change the outbox parked (G-2, Sync-API §5.1): send it
+ * again, or discard it.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { SyncOutbox, type PartitionState } from '../outbox'
+import { APIRequestError } from '@/sync/apiClient'
+import { HLCGenerator } from '@/sync/hlc'
+import type { OutboxOwner, ParkedMutation } from '@/sync/outboxStore'
+import { PARK_REASON } from '@/sync/parkReasons'
+import { REJECTION_REASON } from '@/sync/rejectionReasons'
+import type { Mutation, PullChange, PullResponse, PushResponse } from '@/api/types'
+import { fakeApiClient, MemoryOutboxStore, type FakeApiClient } from '@/__tests__/fakes'
+import { fixedClock } from '@/__tests__/fixedClock'
+
+const ALICE: OutboxOwner = { origin: 'https://jitpack.example.com', subject: 'alice' }
+const BOB: OutboxOwner = { ...ALICE, subject: 'bob' }
+
+function mutation(id: string, overrides: Partial<Mutation> = {}): Mutation {
+  return {
+    mutation_id: id,
+    op: 'upsert',
+    table: 'trip_items',
+    id: 'i1',
+    fields: { quantity: 3 },
+    hlc: '0000000001000-0000-abcd1234',
+    ...overrides,
+  }
+}
+
+function parked(
+  id: string,
+  reason: string,
+  overrides: Partial<ParkedMutation> = {},
+): ParkedMutation {
+  return { partition: 'trip:t1', mutation: mutation(id), reason, at: 1, ...overrides }
+}
+
+function page(changes: PullChange[], next = 9): PullResponse {
+  return { changes, next_cursor: next, has_more: false }
+}
+
+function row(id: string): PullChange {
+  return { seq: 1, table: 'trip_items', id, deleted: false, row: { id, trip_id: 't1' } }
+}
+
+describe('SyncOutbox parked changes', () => {
+  let client: FakeApiClient
+  let store: MemoryOutboxStore
+  let delivered: PullChange[]
+  let states: PartitionState[]
+  let account: OutboxOwner
+
+  function makeOutbox() {
+    return new SyncOutbox(
+      client,
+      new HLCGenerator(fixedClock, 'abcd1234'),
+      (changes) => delivered.push(...changes),
+      {
+        store,
+        now: fixedClock,
+        owner: () => account,
+        onPulled: (_partition, state) => states.push(state),
+      },
+    )
+  }
+
+  async function restored(...entries: ParkedMutation[]) {
+    store = new MemoryOutboxStore([], entries)
+    const outbox = makeOutbox()
+    await outbox.restore()
+    return outbox
+  }
+
+  const sentIds = () =>
+    client.post.mock.calls.flatMap(([, body]) =>
+      (body as { mutations: Mutation[] }).mutations.map((m) => m.mutation_id),
+    )
+
+  beforeEach(() => {
+    client = fakeApiClient()
+    client.get.mockResolvedValue(page([], 0))
+    client.post.mockResolvedValue({
+      results: [],
+      pull_hint: { next_cursor: 0 },
+    } satisfies PushResponse)
+    store = new MemoryOutboxStore()
+    delivered = []
+    states = []
+    account = ALICE
+  })
+
+  describe('send again', () => {
+    it('moves a refused batch back to its queue under the same mutation id', async () => {
+      const outbox = makeOutbox()
+      client.post.mockRejectedValueOnce(
+        new APIRequestError(422, { code: 'validation', message: 'batch refused' }),
+      )
+      outbox.enqueue('trip', 't1', mutation('m1'))
+      await outbox.drain('trip', 't1')
+      expect(outbox.parkedCount()).toBe(1)
+
+      const partitions = await outbox.requeue(['m1'])
+
+      expect(partitions).toEqual([{ type: 'trip', id: 't1' }])
+      expect(outbox.pendingCount('trip', 't1')).toBe(1)
+      expect(outbox.parkedCount()).toBe(0)
+      expect(outbox.lastParkedReason()).toBeNull()
+      await outbox.whenPersisted()
+      expect(store.parked).toEqual([])
+      expect(store.pending.map((p) => p.mutation.mutation_id)).toEqual(['m1'])
+
+      await outbox.drain('trip', 't1')
+      expect(sentIds()).toEqual(['m1', 'm1'])
+      expect(outbox.pendingCount('trip', 't1')).toBe(0)
+    })
+
+    // P-5: the server memoized the refusal, so the old id would be answered
+    // `duplicate` and the change dropped without ever being applied.
+    it('gives a change the server recorded as refused a new mutation id', async () => {
+      const outbox = await restored(parked('m1', REJECTION_REASON.stillReferenced))
+
+      await outbox.requeue(['m1'])
+      await outbox.drain('trip', 't1')
+
+      expect(sentIds()).toHaveLength(1)
+      expect(sentIds()[0]).not.toBe('m1')
+      expect(client.post.mock.calls[0]![1]).toMatchObject({
+        mutations: [{ fields: { quantity: 3 }, hlc: mutation('m1').hlc }],
+      })
+    })
+
+    it('keeps the id of a change refused before the server recorded it', async () => {
+      const outbox = await restored(parked('m1', REJECTION_REASON.clockAhead))
+
+      await outbox.requeue(['m1'])
+      await outbox.drain('trip', 't1')
+
+      expect(sentIds()).toEqual(['m1'])
+    })
+
+    it('takes several at once in their order, the master feed first', async () => {
+      const outbox = await restored(
+        parked('m1', 'refused'),
+        parked('m2', 'refused', { partition: 'master' }),
+        parked('m3', 'refused'),
+      )
+
+      const partitions = await outbox.requeue(['m1', 'm2', 'm3'])
+
+      expect(partitions).toEqual([
+        { type: 'master', id: null },
+        { type: 'trip', id: 't1' },
+      ])
+      await outbox.drain('trip', 't1')
+      expect(sentIds()).toEqual(['m1', 'm3'])
+    })
+
+    it('queues a change once when asked twice at the same time', async () => {
+      const outbox = await restored(parked('m1', 'refused'))
+
+      await Promise.all([outbox.requeue(['m1']), outbox.requeue(['m1'])])
+
+      expect(outbox.pendingCount('trip', 't1')).toBe(1)
+    })
+
+    it("never sends one account's change under another (C2)", async () => {
+      const outbox = await restored(
+        parked('m1', PARK_REASON.otherAccount),
+        parked('m2', 'refused', { owner: BOB }),
+      )
+      const entries = await outbox.loadParked()
+
+      expect(entries.map((e) => outbox.canRequeue(e))).toEqual([false, false])
+      expect(await outbox.requeue(['m1', 'm2'])).toEqual([])
+      expect(outbox.totalPending()).toBe(0)
+      expect(outbox.parkedCount()).toBe(2)
+    })
+
+    it('remembers whose change it parked', async () => {
+      const outbox = makeOutbox()
+      client.post.mockRejectedValueOnce(
+        new APIRequestError(422, { code: 'validation', message: 'batch refused' }),
+      )
+      outbox.enqueue('trip', 't1', mutation('m1'))
+      await outbox.drain('trip', 't1')
+
+      account = BOB
+
+      expect(await outbox.requeue(['m1'])).toEqual([])
+    })
+  })
+
+  describe('discard', () => {
+    it('forgets the change without sending it', async () => {
+      const outbox = await restored(
+        parked('m1', REJECTION_REASON.rowDeleted),
+        parked('m2', REJECTION_REASON.stillReferenced),
+      )
+
+      const partitions = await outbox.discard(['m2'])
+      await outbox.drain('trip', 't1')
+
+      expect(partitions).toEqual([{ type: 'trip', id: 't1' }])
+      expect(store.parked.map((p) => p.mutation.mutation_id)).toEqual(['m1'])
+      expect(outbox.parkedCount()).toBe(1)
+      expect(outbox.lastParkedReason()).toBe(REJECTION_REASON.rowDeleted)
+      expect(client.post).not.toHaveBeenCalled()
+    })
+
+    async function syncedThenDiscarded(entry: ParkedMutation) {
+      const outbox = await restored(entry)
+      client.get.mockResolvedValueOnce(page([row('i1'), row('i2')]))
+      await outbox.drain('trip', 't1')
+      delivered = []
+      return outbox
+    }
+
+    it('takes the row from the server again on the next pull', async () => {
+      const outbox = await syncedThenDiscarded(parked('m1', 'refused'))
+
+      await outbox.discard(['m1'])
+      client.get.mockResolvedValueOnce(page([row('i1'), row('i2')]))
+      await outbox.drain('trip', 't1')
+
+      expect(client.get).toHaveBeenLastCalledWith(expect.stringContaining('cursor=0'))
+      expect(delivered).toEqual([row('i1'), row('i2')])
+    })
+
+    it('drops a row only the discarded change had created', async () => {
+      const outbox = await syncedThenDiscarded(
+        parked('m1', 'refused', { mutation: mutation('m1', { op: 'insert', id: 'new' }) }),
+      )
+
+      await outbox.discard(['m1'])
+      client.get.mockResolvedValueOnce(page([row('i1'), row('i2')]))
+      await outbox.drain('trip', 't1')
+
+      expect(delivered.filter((c) => c.deleted).map((c) => c.id)).toEqual(['new'])
+    })
+
+    it('still repairs after the app was closed before that pull', async () => {
+      const outbox = await syncedThenDiscarded(
+        parked('m1', 'refused', { mutation: mutation('m1', { op: 'insert', id: 'new' }) }),
+      )
+      await outbox.discard(['m1'])
+
+      const next = makeOutbox()
+      next.seed({ type: 'trip', id: 't1' }, states.at(-1)!)
+      client.get.mockResolvedValueOnce(page([row('i1'), row('i2')]))
+      await next.drain('trip', 't1')
+
+      expect(delivered.filter((c) => c.deleted).map((c) => c.id)).toEqual(['new'])
+    })
+
+    it('waits out a running drain, whose cursor would undo the repair', async () => {
+      const outbox = await syncedThenDiscarded(parked('m1', 'refused'))
+      let answer!: (p: PullResponse) => void
+      const asked = new Promise<void>((resolve) => {
+        client.get.mockImplementationOnce(() => {
+          resolve()
+          return new Promise<PullResponse>((r) => (answer = r))
+        })
+      })
+      const running = outbox.drain('trip', 't1')
+      await asked
+
+      const discarding = outbox.discard(['m1'])
+      answer(page([], 12))
+      await Promise.all([running, discarding])
+
+      expect(outbox.getCursor('trip', 't1')).toBe(0)
+    })
+  })
+})
