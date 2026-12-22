@@ -1,13 +1,14 @@
 /**
  * HTTP statuses this client has to classify, named once.
  *
- * Two places ask the same question about a 4xx and must not answer it
- * differently: the outbox deciding whether a refused push can be retried
- * (Sync-API §5) and the OIDC refresher deciding whether a session is over
- * (§2). A 4xx normally means the request itself was wrong, and a request
- * that was wrong once is wrong every time — except for the handful below,
- * whose cause is a moment rather than the request.
+ * The outbox deciding whether a refused push can be retried (Sync-API §5)
+ * treats a 4xx as final except for the handful below, whose cause is a moment
+ * rather than the request. A 401 is a verdict on the credentials: the refresher
+ * ends the session on it (§2, ADR-059), the outbox sends the envelope again.
  */
+
+/** No valid credentials: the one status that can end a session. */
+export const UNAUTHORIZED_STATUS = 401
 
 /**
  * 4xx statuses whose cause can pass, so the very same request can succeed

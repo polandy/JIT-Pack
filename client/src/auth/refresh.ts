@@ -6,21 +6,19 @@
  *
  * Offline stretches are normal in this app, so a refresh that could not be
  * *delivered* keeps the current token — the sync layer already tolerates
- * failing requests. A refresh that was **answered and refused** ends the
- * session: tokens are cleared and AUTH_EXPIRED_EVENT tells the app to
- * return to the login page. The distinction is the whole point of this
- * module (ADR-059): keeping a token the server has stopped renewing turns
- * an expired session into a device that 401s for ever and can only say
- * *offline*.
+ * failing requests. A refresh answered **401** ends the session: tokens are
+ * cleared and AUTH_EXPIRED_EVENT tells the app to return to the login page.
+ * Every other answer leaves the session alone, because a proxy in front of
+ * the instance can give it (ADR-059).
  *
- * An undeliverable refresh also arms a backoff before the next one is
+ * A refresh that could not be completed also arms a backoff before the next one is
  * attempted. That is the other half of the same rule: this endpoint replays
  * a grant at the *IdP*, so a client that retries per request is a client
  * that can take an IdP down.
  */
 
 import { API } from '@/api/routes'
-import { isClientError, isTransientClientStatus } from '@/api/status'
+import { UNAUTHORIZED_STATUS } from '@/api/status'
 import type { SessionTokens } from '@/api/types'
 import type { NowMs } from '@/lib/clock'
 import { clearTokens, loadTokens, type StoredTokens, saveTokens } from './tokens'
@@ -181,19 +179,16 @@ export function createAuthRefresher(baseUrl: string, now: NowMs): AuthRefresher 
       return backOff(tokens)
     }
 
-    // Answered and refused. 401 is the broker's word for a refresh token the
-    // IdP rejected; every other verdict in the range is this client asking
-    // wrongly, and no later attempt asks better. Retrying either of them is
-    // what made an expired session indistinguishable from a bad radio.
-    if (isClientError(resp.status) && !isTransientClientStatus(resp.status)) {
+    // 401 is the broker's word for a refresh token it will not renew.
+    if (resp.status === UNAUTHORIZED_STATUS) {
       // Without a lock another tab can have rotated the token while this request was out; its tokens stand.
       const current = loadTokens()
       if (current && current.refresh_token !== tokens.refresh_token) return unexpired(current)
       endSession()
       return null
     }
-    // A 5xx, or one of the transient 4xx: the instance is failing, not the
-    // session, and the next attempt can still succeed.
+    // Anything else is the instance, or what sits in front of it, failing —
+    // not a verdict on the session, so the next attempt can still succeed.
     if (!resp.ok) return backOff(tokens)
 
     // Partial rather than SessionTokens: the server always sends all three,

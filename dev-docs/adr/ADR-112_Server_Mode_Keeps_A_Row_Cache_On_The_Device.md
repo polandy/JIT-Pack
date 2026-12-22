@@ -86,6 +86,8 @@ set saved behind its page's rows, stamped with origin and subject and cleared wh
 
 **Negative / accepted costs**
 - Signing out does not clear the cache; it is unused until the same account returns, and cleared when another does.
+- A row first received in a replay that is cut off, then deleted and purged on the server before the next start, can
+  stay on that device.
 - A trip whose rows were never pulled on the device is not cached; offline its screens stay on the loading notice.
 
 **Neutral**

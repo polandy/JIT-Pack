@@ -1,68 +1,55 @@
-# ADR-059: A refused refresh ends the session — retry only what was never answered
+# ADR-059: Only JIT-Pack's own refusal ends a session or parks a batch
 
 **Status:** Accepted
-**Related:** FR-19.6, FR-19.9, FR-23.3, NFR-4.4, Sync-API §2, `client/src/auth/refresh.ts`,
-`client/src/api/status.ts`, ADR-007 (the OIDC broker)
+**Related:** FR-19.6, FR-19.9, FR-23.3, NFR-4.1, NFR-4.4, Sync-API §2 and §5.1, `client/src/auth/refresh.ts`,
+`client/src/sync/outbox.ts`, `client/src/api/status.ts`, ADR-007 (the OIDC broker), ADR-031
+
+The client acts for good on two answers: it ends the session when the refresh is refused, and it parks a queued batch
+when the push is refused. Neither can be taken back, and a 4xx is not proof that JIT-Pack said it. A reverse proxy
+whose backend is stopped answers 404 with HTML; a WAF or a captive portal answers 403.
 
 **Decision Drivers (in priority order):**
-1. **A device must be able to say what is wrong with it.** The one symptom a user can report is the G-2 glyph, and a
-   session that cannot be renewed used to reach them as *offline* — the same word as a tunnel (FR-19.6).
-2. **Offline is the normal condition, not an error** (FR-19.2/19.4): a refresh that did not arrive must never log
-   anybody out, which is what the previous rule was protecting and what this one keeps.
-3. **No state the app cannot leave.** A device that 401s for ever and never ends its session can only be repaired from
-   outside the app (FR-19.9 is the other half of that lesson).
+1. **No queued edit is lost to an answer the instance did not give** (NFR-4.1). A parked mutation is never sent again.
+2. **Offline is the normal condition, not an error** (FR-19.2/19.4): an instance that is not there logs nobody out.
+3. **No state the app cannot leave** (FR-19.9): a session the server will not renew ends by itself, and a mutation the
+   server will not take does not block its partition.
 
 ---
 
 ## Considered Options
 
-### Option A — classify by whether the refresh was *answered* *(recommended, accepted)*
+### Option A — act only on what the server itself says *(recommended, accepted)*
 
-`doRefresh` splits its outcomes in two. **Not answered** — the fetch rejected, a 5xx, or one of the 4xx whose cause is
-a moment rather than a verdict (408, 425, 429) — keeps the session and the token. **Answered and refused** — every
-other 4xx, 401 included — ends the session: tokens cleared, `AUTH_EXPIRED_EVENT` dispatched, the app returns to the
-login page. A kept token is additionally only handed out while it is inside its own `expires_at`; past that, the
-provider returns null, because the only thing an expired token can still produce is the next 401.
+A batch is parked only for a 4xx whose body carries the server's error envelope (`error.code`), other than 401, 408,
+425 and 429. The session ends only on a 401 from the refresh endpoint, the broker's word for a refresh token it will
+not renew. Everything else keeps the queue and the session, and the refresh backs off.
 
 **Pros**
-- The two causes stop sharing one symptom: an unrenewable session now reaches the user as a login page, and a tunnel
-  still reaches them as *offline*.
-- The retryable 4xx are named in one place (`api/status.ts`), shared with the outbox's identical question about a
-  refused push, so the two cannot drift apart.
-- An expired token is never sent, so the 401 it would have produced is never reported as a failure either (FR-19.6's
-  diagnostic stays about causes, not about the client's own stale header).
+- A stopped or shielded instance costs a delay, never data or a login.
+- A refusal by the server still ends the session, or parks the batch, at once.
 
 **Cons**
-- A misbehaving proxy that answers a 403 or a 400 in front of a healthy instance now logs the device out. The user
-  logs in again; the previous behaviour instead left the device unusable until its website data was cleared, so this is
-  the cost we chose to pay, not one we avoided.
-- A 400 caused by a client bug now ends sessions loudly rather than quietly wedging them. That is a feature for
-  debugging and a regression risk for a release — the e2e mock-IdP projects cover the shape.
+- A 4xx without an envelope that would repeat for ever (a proxy's body limit below the server's, answering 413) keeps
+  its partition from syncing until the proxy is fixed. The edits stay on the device.
 
-### Option B — keep only 401 ending the session, and add a retry budget
+### Option B — act on every 4xx that is not transient
 
-Leave the classification alone; count consecutive failed refreshes and end the session after *n*.
+The status alone decides: any 4xx except 408, 425 and 429 (and, for a push, 401) is a verdict.
 
 **Pros**
-- No 4xx from anything but the broker can ever end a session.
+- Nothing that answers 4xx can leave the client retrying.
 
 **Cons**
-- Needs durable state (a counter that survives a reload) and a number nobody can derive: too low logs out a flaky
-  network, too high keeps the wedged device.
-- It still ends the session on a *network* failure once the budget is spent — exactly the thing driver 2 forbids.
-- A budget cannot tell *why* it was spent, so FR-19.6's line would still have nothing to name.
+- A proxy's error page parks up to a full push of edits and signs the device out.
 
-### Option C — surface the state and change nothing
-
-Leave the retry loop and let the new FR-19.6 diagnostic line explain the repeated 401s; FR-19.9's reset is the repair.
+### Option C — retry everything, and give up after *n* attempts
 
 **Pros**
-- Smallest diff; the session can only ever be ended by the IdP.
+- No single stray answer has any effect.
 
 **Cons**
-- The repair is a manual one, on a screen the user has to be told to find, for a condition the app could end by itself.
-- Every request in the meantime carries a token the server rejects, so the device keeps producing 401s that mean
-  nothing but "this client refuses to notice".
+- Needs a durable counter and a number nobody can derive, and still loses data or the session once it is spent, offline
+  included.
 
 ---
 
@@ -70,44 +57,34 @@ Leave the retry loop and let the new FR-19.6 diagnostic line explain the repeate
 
 | Driver | Weight | Option A | Option B | Option C |
 |---|---|---|---|---|
-| A device can say what is wrong | 3 | 3 — a refusal becomes a login page | 2 — eventually, without a reason | 2 — a line the user must find |
-| Offline never logs out | 3 | 3 — unanswered is never a refusal | 1 — a spent budget logs out offline | 3 — unchanged |
-| No state the app cannot leave | 2 | 3 — the session ends itself | 2 — after *n*, durably counted | 1 — only a manual reset |
-| Cost of being wrong | 1 | 2 — a stray 4xx costs one login | 2 — a tuned constant, forever | 3 — nothing changes |
-| **Total** | | **29** | 18 | 23 |
+| No edit lost to a stranger's answer | 3 | 3 — the envelope is required | 0 — parked on status alone | 1 — lost once spent |
+| Offline never logs out | 3 | 3 — only a 401 | 1 — a proxy's 4xx logs out | 1 — a spent budget logs out |
+| No state the app cannot leave | 2 | 2 — a foreign 4xx waits | 3 — everything resolves | 2 — after *n* |
+| **Total** | | **22** | 9 | 10 |
 
 ---
 
 ## Decision
 
-The client ends the session when the refresh endpoint **answers** a refusal — any 4xx that is not 408, 425 or 429 —
-and keeps the session when the refresh was not answered at all. It never hands out an access token that is already past
-its expiry.
+The client parks a batch only on a refusal carrying the server's error code, and ends the session only on a 401. It
+never hands out an access token that is already past its expiry, and it spaces the attempts of a refresh that could not
+be completed (5 s, 30 s, 2 min, 10 min; `auth/refresh.ts`), because each one replays a grant at the IdP.
 
 ## Consequences
 
 **Positive**
-- A session that cannot be renewed ends, on its own, within one refresh attempt.
-- One table of "a 4xx whose cause can pass" serves the refresher and the outbox.
+- Queued edits and the session survive whatever answers in the instance's place.
 
 **Negative / accepted costs**
-- A proxy or a client bug answering an unexpected 4xx in front of `/auth/refresh` costs the user one login.
-- The rule is about the *status*, not about the body: the broker's `invalid_grant` detail is not inspected, because a
-  client that parsed the IdP's error vocabulary would be the second place it is written (the server already does).
+- A client bug that makes the broker answer 400 leaves the device retrying at the backoff's ceiling instead of showing
+  the login page.
+- A proxy that answers 401 of its own in front of `/auth/refresh` still costs a login.
+- The broker's 403 `account_deactivated` on a refresh does not end the session there. The API client ends it on the
+  same code from any request, and the broker has by then deleted the session, so the next refresh answers 401.
 
 **Neutral**
-- The server side is unchanged: the broker already answers 401 for a rejected grant and 502 for an outage
-  (Sync-API §2).
-- **What is *not* answered gets an interval, added the same day and orthogonal to this decision.** Option B was
-  rejected as a way to *end* a session; spacing the attempts is a different thing and ends nothing. Without it the
-  refresher still asks the IdP once per request the app makes, and since the endpoint replays a grant at the IdP —
-  whose rate limit is per source address, shared by every user behind the broker and by the login's own
-  authorization-code exchange — one wedged device is an outage for everyone. Note the loop this closes runs on the 429
-  the rate limit itself answers with, which the table above classifies as transient, and correctly so. The delays
-  (5 s, 30 s, 2 min, 10 min) are in `auth/refresh.ts` and Sync-API §2; the incident is in the log's 2026-09-13 entry.
+- The server is unchanged: it answers 401 for a rejected grant and 502 for an outage (Sync-API §2).
 
 ## Revisit Trigger
 
-A deployment where something between the client and the instance answers a non-401 4xx for reasons of its own — a WAF,
-an auth proxy, a captive portal answering 403 — which would show up as users being logged out while the instance logs
-nothing. The answer then is to narrow the rule to 401 plus a broker-stamped error code, not to reinstate the retry.
+A partition that stays unsynced because something in front of the instance answers its push with a 4xx for good.
