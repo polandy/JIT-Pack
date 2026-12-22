@@ -6,8 +6,9 @@
  *
  * Offline stretches are normal in this app, so a refresh that could not be
  * *delivered* keeps the current token — the sync layer already tolerates
- * failing requests. A refresh answered **401** ends the session: tokens are
- * cleared and AUTH_EXPIRED_EVENT tells the app to return to the login page.
+ * failing requests. A refresh answered **401**, or refused with the server's
+ * own `account_deactivated`, ends the session: tokens are cleared and
+ * AUTH_EXPIRED_EVENT tells the app to return to the login page.
  * Every other answer leaves the session alone, because a proxy in front of
  * the instance can give it (ADR-059).
  *
@@ -18,8 +19,8 @@
  */
 
 import { API } from '@/api/routes'
-import { UNAUTHORIZED_STATUS } from '@/api/status'
-import type { SessionTokens } from '@/api/types'
+import { FORBIDDEN_STATUS, UNAUTHORIZED_STATUS } from '@/api/status'
+import { ERROR_CODE, type APIError, type SessionTokens } from '@/api/types'
 import type { NowMs } from '@/lib/clock'
 import { clearTokens, loadTokens, type StoredTokens, saveTokens } from './tokens'
 
@@ -86,6 +87,14 @@ export function onSessionEnded(handler: () => void): () => void {
   window.addEventListener(AUTH_EXPIRED_EVENT, handler)
   if (sessionEnded) handler()
   return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handler)
+}
+
+/** Whether a refresh was refused for good: the broker's 401, or its own word that the account is deactivated (ADR-059). */
+async function isFinalRefusal(resp: Response): Promise<boolean> {
+  if (resp.status === UNAUTHORIZED_STATUS) return true
+  if (resp.status !== FORBIDDEN_STATUS) return false
+  const body = (await resp.json().catch(() => null)) as Partial<APIError> | null
+  return body?.error?.code === ERROR_CODE.account_deactivated
 }
 
 export interface AuthRefresher {
@@ -179,8 +188,7 @@ export function createAuthRefresher(baseUrl: string, now: NowMs): AuthRefresher 
       return backOff(tokens)
     }
 
-    // 401 is the broker's word for a refresh token it will not renew.
-    if (resp.status === UNAUTHORIZED_STATUS) {
+    if (await isFinalRefusal(resp)) {
       // Without a lock another tab can have rotated the token while this request was out; its tokens stand.
       const current = loadTokens()
       if (current && current.refresh_token !== tokens.refresh_token) return unexpired(current)

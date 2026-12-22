@@ -7,8 +7,11 @@
  * ends the session on it (§2, ADR-059), the outbox sends the envelope again.
  */
 
-/** No valid credentials: the one status that can end a session. */
+/** No valid credentials: the one status that ends a session whatever its body says. */
 export const UNAUTHORIZED_STATUS = 401
+
+/** Refused: ends a session only with the server's `account_deactivated` (ADR-059). */
+export const FORBIDDEN_STATUS = 403
 
 /**
  * 4xx statuses whose cause can pass, so the very same request can succeed

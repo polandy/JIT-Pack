@@ -152,6 +152,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
       // item yet, is refused, and is undone (ADR-031). So a master write that
       // is queued or on the wire goes first, as `drainPartitions` does for a
       // cascade.
+      // A stalled master stops the pull too: a pulled row would replace an unsent edit of it (ADR-059).
       await outbox.whenSent('master', null)
       await outbox.drain('trip', tripId)
       loadedTripPartitions.add(tripId)
@@ -204,6 +205,8 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
       if (!(await pullTrip(id))) ok = false
     }
     if (ok) syncStatus.setSynced()
+    // A trip that drained after the failure has already said synced.
+    else syncStatus.setOffline()
   }
 
   /**

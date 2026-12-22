@@ -66,16 +66,16 @@ is what runs.
   token); concurrent refreshes coalesce into a single call, and across the tabs of one origin they run one at a time
   under the Web Lock `jitpack-auth-refresh`: a tab that waited and finds the stored refresh token changed takes the
   other tab's tokens instead of presenting the rotated one, and a refusal of a token another tab has since replaced
-  does not end the session (C1). A refresh answered **401** ends
+  does not end the session (C1). A refresh answered **401**, or **403 with the error code `account_deactivated`**, ends
   the session: the client clears its tokens and returns to the login page. Every other answer, and no answer at all,
   keeps the current token — offline is normal, not a logout: a network error, a 5xx, and every other 4xx, which a proxy,
   a WAF or a captive portal in front of the instance can send (ADR-059). And a
   kept token is only handed out while it is **still inside its own expiry**: a token past `expires_at` is null, because
   sending it can produce nothing but the next 401 (`sessionAccessTTL` is 15 minutes, so a device with a broken refresh
   path would reach that state a quarter of an hour after login and stay in it across restarts).
-  A refresh that could not be completed also **arms a backoff** — 5 s, 30 s, 2 min, then 10 min per consecutive
-  failure — during which no request reaches this endpoint at all and every caller is answered from the rule above
-  without one. This is the same requirement seen from the other side: the endpoint replays a grant at the *IdP*, whose
+  A refresh that got no answer, an error status that keeps the session, or JSON without an access token also **arms a
+  backoff** (a 2xx whose body is not JSON arms none) — 5 s, 30 s, 2 min, then 10 min per consecutive failure — during
+  which no request reaches this endpoint at all and every caller is answered from the rule above without one. This is the same requirement seen from the other side: the endpoint replays a grant at the *IdP*, whose
   rate limit is shared by every client of that IdP **and by the authorization-code exchange behind the login screen**,
   so an unbounded retry from one device is an outage for everyone — including the 429 that rate limit answers with,
   which is transient and therefore retried.
@@ -642,7 +642,9 @@ untouched:
   and **a 4xx without that envelope** are *not* refusals: they come from the
   server failing or from something in front of it (a proxy whose backend is
   stopped answers 404 with HTML), so the batch stays queued and the drain fails
-  as in an outage (ADR-059).
+  as in an outage (ADR-059). A drain that fails in its push does not pull, and a
+  trip's drain waits for the master queue: while a master push is refused this
+  way, no trip pushes or pulls; a trip push refused this way holds that trip only.
   G-2 states how many are parked; **no screen lists them individually yet**
   — revisit when the first one is seen in the field, or when the trip-scoped
   conflict log grows a device-scoped sibling.
