@@ -21,8 +21,9 @@ rows), FR-19.2 (Local Mode's row store), C2 (the outbox stamped with origin and 
 The server backend keeps every change the stores take in its own IndexedDB database, `jitpack-server-cache`, through
 `IndexedDBPersistence` — the class Local Mode uses, opened under another name. After each pulled page the outbox hands
 over the partition's cursor and its held row keys, saved on the same write queue behind that page's rows, so a stored
-cursor never runs ahead of the stored rows. The database is stamped with the owner (instance origin and token
-subject). On `connect` a matching stamp loads the rows through `apply`, seeds each partition's cursor and held set into
+cursor never runs ahead of the stored rows. A replay (ADR-110) hands them over once, after its missed deletes are
+dropped, so one cut off by an app kill starts again from the old cursor. The database is stamped with the owner
+(instance origin and token subject). On `connect` a matching stamp loads the rows through `apply`, seeds each partition's cursor and held set into
 the outbox and counts master and every cached trip as loaded; a different origin or a different subject clears it and
 stamps the new owner; no subject while the cache belongs to one (signed out) leaves it untouched and unused. Then the
 queue is replayed and the pulls continue from the cached cursors.

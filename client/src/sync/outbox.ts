@@ -169,7 +169,7 @@ export interface SyncOutboxOptions {
   onCaptureChanged?: (uncaptured: number) => void
   /** Who is sending now (C2): stamped on every queued mutation; a restored one stamped otherwise is parked. */
   owner?: () => OutboxOwner
-  /** Called after every pulled page, and after a replay's drop, with the partition's new state (ADR-112). */
+  /** Called with the partition's new state after every pulled page; a replay is reported once, after its drop (ADR-112). */
   onPulled?: (partition: PartitionRef, state: PartitionState) => void
   /** Injected clock — parked entries are stamped with it, never Date.now(). */
   now: NowMs
@@ -461,8 +461,10 @@ export class SyncOutbox {
     // the first one delivered a device a fraction of the instance while the
     // G-2 glyph read *synced*. Each page is applied and its cursor recorded
     // before the next is asked for, so a feed interrupted halfway keeps what
-    // it already has rather than paying for it again.
+    // it already has rather than paying for it again (a replay excepted).
     // A 410 cursor_expired: replay from 0; a held row the replay lacks was deleted (ADR-110).
+    // At most one replay is started per drain, so a server that keeps refusing cannot loop it.
+    let replayStarted = false
     let hasMore = true
     while (hasMore) {
       const cursor = this.getCursor(type, id)
@@ -470,7 +472,8 @@ export class SyncOutbox {
       try {
         pullResp = await pullPartition(this.client, this.hlc, partition, cursor)
       } catch (err) {
-        if (this.replays.has(key) || !isCursorExpired(err)) throw err
+        if (replayStarted || !isCursorExpired(err)) throw err
+        replayStarted = true
         this.replays.set(key, new Set())
         this.cursors.set(key, 0)
         continue
@@ -481,7 +484,9 @@ export class SyncOutbox {
       this.deliver(key, pullResp.changes)
 
       this.cursors.set(key, pullResp.next_cursor)
-      this.reportPulled(key)
+      // A replay is reported only once its missed deletes are dropped: a session cut off inside it
+      // must start from the old cursor again (ADR-112).
+      if (!replay) this.reportPulled(key)
       // Progress, not the claim — the rule and its reason live in
       // pullProtocol.ts, which the command line's pull follows too.
       hasMore = hasFurtherPage(pullResp, cursor)
