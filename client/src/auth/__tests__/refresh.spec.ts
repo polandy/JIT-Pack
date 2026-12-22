@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createAuthRefresher, AUTH_EXPIRED_EVENT } from '../refresh'
 import { loadTokens } from '../tokens'
+import { APIClient, APIRequestError } from '@/sync/apiClient'
 import { installHarness } from '@/__tests__/harness'
 
 const KEY = 'jitpack_tokens'
@@ -157,18 +158,38 @@ describe('createAuthRefresher', () => {
     expect(loadTokens()).not.toBeNull()
   })
 
-  it('ends the session when the refresh is answered and refused with a 400 — ADR-059', async () => {
-    storeTokens({ expires_at: NOW + 5_000 })
-    fetchSpy.mockResolvedValueOnce(tokenResponse({ error: { code: 'invalid_request' } }, 400))
-    const expired = vi.fn()
-    window.addEventListener(AUTH_EXPIRED_EVENT, expired)
-    const refresher = createAuthRefresher('http://server', () => NOW)
+  it.each([400, 403, 404])(
+    'keeps the tokens and backs off on a %i — ADR-059: only 401 is a verdict on the session',
+    async (status) => {
+      storeTokens({ expires_at: NOW + 5_000 })
+      // What a proxy in front of a stopped instance answers: HTML, not the server's envelope.
+      fetchSpy.mockResolvedValue(new Response('<html>not here</html>', { status }))
+      const expired = vi.fn()
+      window.addEventListener(AUTH_EXPIRED_EVENT, expired)
+      const refresher = createAuthRefresher('http://server', clock)
 
-    expect(await refresher.freshToken()).toBeNull()
+      expect(await refresher.freshToken()).toBe('old-access')
+      now = NOW + 4_999
+      await refresher.refresh()
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      expect(loadTokens()!.refresh_token).toBe('old-refresh')
+      expect(expired).not.toHaveBeenCalled()
+      window.removeEventListener(AUTH_EXPIRED_EVENT, expired)
+    },
+  )
+
+  it('still ends a deactivated account’s session, through the API client — FR-23.3', async () => {
+    storeTokens({ expires_at: NOW + 5_000 })
+    const deactivated = () =>
+      tokenResponse({ error: { code: 'account_deactivated', message: 'deactivated' } }, 403)
+    fetchSpy.mockResolvedValueOnce(deactivated()).mockResolvedValueOnce(deactivated())
+    const refresher = createAuthRefresher('http://server', clock)
+    const client = new APIClient('http://server', () => refresher.freshToken(), { now: clock })
+
+    await expect(client.get('/api/v1/trips')).rejects.toThrow(APIRequestError)
 
     expect(loadTokens()).toBeNull()
-    expect(expired).toHaveBeenCalledOnce()
-    window.removeEventListener(AUTH_EXPIRED_EVENT, expired)
   })
 
   it('hands out no expired token when the refreshed body carries none — ADR-059', async () => {
