@@ -173,6 +173,8 @@ export async function addInComposer(
   name: string,
   scope: Locator = visiblePage(page),
 ): Promise<ComposerAdd> {
+  // A sheet still leaving traps the focus, and WebKit types into whatever holds it: the name would be lost.
+  await expect(page.locator('ion-modal.show-modal')).toHaveCount(0)
   await scope.getByTestId('quick-add-input').locator('input').fill(name)
   const offer = scope.getByTestId('quick-add-offer-title').filter({ hasText: name })
   const known = exactSuggestion(scope, name)

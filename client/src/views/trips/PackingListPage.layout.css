@@ -74,11 +74,8 @@ ion-content.pack-content::part(scroll)::-webkit-scrollbar-thumb {
     column-gap: 16px;
   }
 
-  .pack-groups.flow-two :deep(.group-head) {
-    break-after: avoid;
-  }
-
-  .pack-groups.flow-two :deep(.group-card) {
+  /* The heading and its card as one box: WebKit ignores `break-after: avoid` between columns. */
+  .pack-groups.flow-two :deep(.group) {
     break-inside: avoid;
   }
 }

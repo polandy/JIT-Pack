@@ -385,7 +385,7 @@ test.describe('M5 item detail @local @m5', () => {
   })
 
   // E2E-M5-37 (D10c): a single item's pack control says what it does — a toggle named „Packed", no bare box and pill.
-  test('E2E-M5-37: a single item packs with a labelled toggle, and the pill says nothing the toggle does', async ({
+  test('E2E-M5-37: a single item packs with a labelled toggle, and the pill says nothing the toggle does @webkit', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 412, height: 915 })

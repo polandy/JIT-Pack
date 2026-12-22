@@ -1005,7 +1005,7 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
    * one. The tiles stand in two rows of equal columns, so every view is in
    * sight at a phone's width and none is scrolled to (ADR-111).
    */
-  test("E2E-G12-07: the trip's views are named, and reachable from each other @shopping @planner @meals", async ({
+  test("E2E-G12-07: the trip's views are named, and reachable from each other @shopping @planner @meals @webkit", async ({
     page,
   }) => {
     // Both dates, so the day plan and the meals stand among the tiles too: eight, the bar's longest shape.
@@ -1044,7 +1044,8 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
         ids.map(async (id) => (await page.getByTestId(id).boundingBox())!),
       )
       expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(2)
-      for (const id of ids) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 })
+      // WebKit clips the head at a whole pixel, so a second row ending at 242.27 px reads 0.27 px short.
+      for (const id of ids) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 0.99 })
       const bar = page.getByTestId('trip-views')
       expect(await bar.evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true)
     }

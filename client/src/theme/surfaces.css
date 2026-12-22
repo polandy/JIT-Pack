@@ -182,12 +182,12 @@ ion-content.jp-fab-clear {
 .jp-hit::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
   /* `--jp-hit-w` narrows it where a neighbour sits closer than half the square. */
   width: max(100%, var(--jp-hit-w, var(--jp-hit)));
   height: max(100%, var(--jp-hit));
-  transform: translate(-50%, -50%);
+  /* Centred by offset, not by `transform`: WebKit hit-tests a transformed box up to 2 px off its place. */
+  left: calc(50% - max(100%, var(--jp-hit-w, var(--jp-hit))) / 2);
+  top: calc(50% - max(100%, var(--jp-hit)) / 2);
 }
 
 /* --- The card -------------------------------------------------------- */

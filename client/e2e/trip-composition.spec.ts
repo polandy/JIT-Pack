@@ -367,7 +367,7 @@ test.describe('M3 step 3 — composed templates (§3.27)', () => {
    * The two chips are the positive signals: each moves the count, so a footer
    * that ignored the dedup or the condition would read differently.
    */
-  test('E2E-M3-06: the footer counts the deduped set, names the overlap and the excluded item', async ({
+  test('E2E-M3-06: the footer counts the deduped set, names the overlap and the excluded item @webkit', async ({
     page,
   }) => {
     await page.goto(PATH.templates)
