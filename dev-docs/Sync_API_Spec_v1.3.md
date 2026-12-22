@@ -660,8 +660,8 @@ untouched:
   store): the memo would answer `duplicate` and apply nothing (P-5), so it goes
   out under a new one. The HLC stays the original one, so a `clock_ahead`
   change is refused again until the server's clock has caught up with it. A
-  change made under another account is not sent (C2); one parked before records
-  carried their owner can be sent unless it was parked as `other_account`.
+  change made under another account is not sent (C2), and neither is one parked
+  before records carried their owner while an account is known: it stays parked.
   Discarding drops it and sets the partition's cursor to 0: the next pull
   replays the feed (ADR-110), which restores the server's rows and removes one
   only the discarded change had created. Discarding a master-feed delete does

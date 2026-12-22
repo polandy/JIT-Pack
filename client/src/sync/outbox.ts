@@ -319,7 +319,10 @@ export class SyncOutbox {
   canRequeue(entry: ParkedMutation): boolean {
     if (entry.reason === PARK_REASON.otherAccount) return false
     const current = this.owner?.()
-    return !current || !entry.owner || ownership(entry.owner, current) === 'mine'
+    if (!current) return true
+    // Unstamped, so it may be anyone's: only where there is no account to get wrong.
+    if (!entry.owner) return current.subject === null
+    return ownership(entry.owner, current) === 'mine'
   }
 
   /**

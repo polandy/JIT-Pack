@@ -35,7 +35,7 @@ function parked(
   reason: string,
   overrides: Partial<ParkedMutation> = {},
 ): ParkedMutation {
-  return { partition: 'trip:t1', mutation: mutation(id), reason, at: 1, ...overrides }
+  return { partition: 'trip:t1', mutation: mutation(id), reason, at: 1, owner: ALICE, ...overrides }
 }
 
 function page(changes: PullChange[], next = 9): PullResponse {
@@ -177,6 +177,29 @@ describe('SyncOutbox parked changes', () => {
       expect(await outbox.requeue(['m1', 'm2'])).toEqual([])
       expect(outbox.totalPending()).toBe(0)
       expect(outbox.parkedCount()).toBe(2)
+    })
+
+    // Parked before records carried their owner: nobody can say whose it is.
+    it('keeps a change with no owner stamp parked while an account is known (C2)', async () => {
+      const outbox = await restored(parked('m1', 'refused', { owner: undefined }))
+      const [entry] = await outbox.loadParked()
+
+      expect(outbox.canRequeue(entry!)).toBe(false)
+      expect(await outbox.requeue(['m1'])).toEqual([])
+      await outbox.drain('trip', 't1')
+
+      expect(client.post).not.toHaveBeenCalled()
+      expect(outbox.parkedCount()).toBe(1)
+      expect((await outbox.loadParked()).map((e) => e.mutation.mutation_id)).toEqual(['m1'])
+    })
+
+    it('sends a change with no owner stamp where no account exists', async () => {
+      account = { ...ALICE, subject: null }
+      const outbox = await restored(parked('m1', 'refused', { owner: undefined }))
+
+      await outbox.requeue(['m1'])
+
+      expect(outbox.pendingCount('trip', 't1')).toBe(1)
     })
 
     it('remembers whose change it parked', async () => {
