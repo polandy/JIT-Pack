@@ -123,6 +123,24 @@ describe('server-mode row cache (ADR-112)', () => {
     await expect(cache.whenSaved()).resolves.toBeUndefined()
   })
 
+  it('says whether a partition’s state was kept, so a caller can wait for it', async () => {
+    const persistence = store()
+    const cache = createRowCache(persistence)
+    const state = { cursor: 0, held: [] }
+    // Unopened, as for a signed-out start: an earlier session's state stays as it was.
+    expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(false)
+
+    await cache.open(alice)
+    expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(true)
+
+    vi.spyOn(persistence, 'putMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(false)
+
+    vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    void cache.saveRows([trip])
+    expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(false)
+  })
+
   it('keeps no cursor past a row write that failed, so the next start pulls those rows again', async () => {
     await filledByAlice()
     const persistence = store()

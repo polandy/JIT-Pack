@@ -666,7 +666,9 @@ untouched:
   before records carried their owner while an account is known: it stays parked.
   Discarding drops it and sets the partition's cursor to 0: the next pull
   replays the feed (ADR-110), which restores the server's rows and removes one
-  only the discarded change had created. Discarding a master-feed delete does
+  only the discarded change had created. The reset is saved before the parked
+  change is deleted; where it cannot be saved, the change stays parked.
+  Discarding a master-feed delete does
   not replay the trip feeds the delete had cascaded into on the device.
 
 ## 6. Server-Side Merge Algorithm (NFR-4.2a)

@@ -165,8 +165,12 @@ export interface SyncOutboxOptions {
   onCaptureChanged?: (uncaptured: number) => void
   /** Who is sending now (C2): stamped on every queued mutation; a restored one stamped otherwise is parked. */
   owner?: () => OutboxOwner
-  /** Called with the partition's new state after every pulled page; a replay is reported once, after its drop (ADR-112). */
-  onPulled?: (partition: PartitionRef, state: PartitionState) => void
+  /**
+   * Called with the partition's new state after every pulled page; a replay is reported once, after its
+   * drop (ADR-112). A discard waits for the answer: false says the state was not kept. Nothing to
+   * answer means nothing is kept across sessions.
+   */
+  onPulled?: (partition: PartitionRef, state: PartitionState) => Promise<boolean> | undefined
   /** Injected clock — parked entries are stamped with it, never Date.now(). */
   now: NowMs
 }
@@ -192,7 +196,7 @@ export class SyncOutbox {
   private readonly onDurabilityChanged?: (durable: boolean) => void
   private readonly onCaptureChanged?: (uncaptured: number) => void
   private readonly owner?: () => OutboxOwner
-  private readonly onPulled?: (partition: PartitionRef, state: PartitionState) => void
+  private readonly onPulled?: SyncOutboxOptions['onPulled']
   private readonly now: NowMs
 
   /** Whether the last attempt to write the queue to the device succeeded. */
@@ -242,8 +246,8 @@ export class SyncOutbox {
     this.held.set(key, new Set(state.held))
   }
 
-  private reportPulled(key: PartitionKey): void {
-    this.onPulled?.(partitionRef(key), {
+  private reportPulled(key: PartitionKey): Promise<boolean> | undefined {
+    return this.onPulled?.(partitionRef(key), {
       cursor: this.cursors.get(key) ?? 0,
       held: [...(this.held.get(key) ?? [])],
     })
@@ -360,8 +364,9 @@ export class SyncOutbox {
       this.held.set(partition, held.add(rowKey(mutation)))
       this.cursors.set(partition, 0)
       this.replays.delete(partition)
-      // Persisted now: the repair must outlive an app closed before the pull.
-      this.reportPulled(partition)
+      // The repair must outlive an app closed before the pull: the reset is saved
+      // first, and the entry stays where it could not be.
+      if ((await this.reportPulled(partition)) === false) return false
       this.persist(() => this.store?.discard([mutation.mutation_id]))
       return true
     })

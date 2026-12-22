@@ -26,8 +26,8 @@ export interface RowCache {
   open(owner: OutboxOwner): Promise<CachedRows | null>
   /** Resolves once the rows are written or the write failed; it never rejects. */
   saveRows(changes: PullChange[]): Promise<void>
-  /** Resolves once the state is written or the write failed; it never rejects. */
-  savePartition(partition: PartitionRef, state: PartitionState): Promise<void>
+  /** Resolves true once the state is kept, false where it was not written; it never rejects. */
+  savePartition(partition: PartitionRef, state: PartitionState): Promise<boolean>
   /** Resolves once every save issued so far has finished, failed ones included. */
   whenSaved(): Promise<void>
 }
@@ -96,13 +96,16 @@ export function createRowCache(persistence: IndexedDBPersistence): RowCache {
       await track(write)
     },
     async savePartition(partition, state) {
-      if (!active) return
-      const after = rowsWritten
-      await track(
-        after.then(async () => {
-          if (!rowsLost) await persistence.putMeta(partitionKey(partition), state).catch(() => {})
-        }),
-      )
+      if (!active) return false
+      const kept = rowsWritten.then(async () => {
+        if (rowsLost) return false
+        return persistence.putMeta(partitionKey(partition), state).then(
+          () => true,
+          () => false,
+        )
+      })
+      await track(kept.then(() => {}))
+      return kept
     },
     whenSaved: async () => {
       await settled

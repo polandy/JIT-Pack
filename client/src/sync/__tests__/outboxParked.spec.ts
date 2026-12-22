@@ -53,6 +53,9 @@ describe('SyncOutbox parked changes', () => {
   let states: PartitionState[]
   let account: OutboxOwner
 
+  /** Answers whether a partition's state was kept, as the row cache does. */
+  let keep: () => Promise<boolean>
+
   function makeOutbox() {
     return new SyncOutbox(
       client,
@@ -62,7 +65,10 @@ describe('SyncOutbox parked changes', () => {
         store,
         now: fixedClock,
         owner: () => account,
-        onPulled: (_partition, state) => states.push(state),
+        onPulled: (_partition, state) => {
+          states.push(state)
+          return keep()
+        },
       },
     )
   }
@@ -90,6 +96,7 @@ describe('SyncOutbox parked changes', () => {
     delivered = []
     states = []
     account = ALICE
+    keep = () => Promise.resolve(true)
   })
 
   describe('send again', () => {
@@ -333,6 +340,34 @@ describe('SyncOutbox parked changes', () => {
 
       // i2 was carried by the abandoned replay only, so the new one drops it.
       expect(delivered.filter((c) => c.deleted).map((c) => c.id)).toEqual(['i2'])
+    })
+
+    it('keeps the parked change until the reset cursor is saved', async () => {
+      const outbox = await syncedThenDiscarded(parked('m1', 'refused'))
+      let saved!: (kept: boolean) => void
+      keep = () => new Promise<boolean>((resolve) => (saved = resolve))
+
+      const discarding = outbox.discard(['m1'])
+      await flushPromises()
+      expect(states.at(-1)!.cursor).toBe(0)
+      expect(store.parked).toHaveLength(1)
+
+      saved(true)
+      await discarding
+
+      expect(store.parked).toEqual([])
+    })
+
+    it('keeps the parked change when the reset cursor cannot be saved', async () => {
+      const outbox = await syncedThenDiscarded(parked('m1', 'refused'))
+      keep = () => Promise.resolve(false)
+
+      expect(await outbox.discard(['m1'])).toEqual([])
+      await outbox.whenPersisted()
+
+      expect(store.parked.map((p) => p.mutation.mutation_id)).toEqual(['m1'])
+      expect(outbox.parkedCount()).toBe(1)
+      expect(outbox.lastParkedReason()).toBe('refused')
     })
 
     it('waits out a running drain, whose cursor would undo the repair', async () => {

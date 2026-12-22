@@ -12,7 +12,8 @@ import { useSyncStatus } from '@/composables/useSyncStatus'
 import { HLCGenerator } from '@/sync/hlc'
 import { MASTER_PARTITION, tripPartition } from '@/sync/partition'
 import type { APIClient } from '@/sync/apiClient'
-import { fakeApiClient } from '@/__tests__/fakes'
+import { fakeApiClient, MemoryOutboxStore } from '@/__tests__/fakes'
+import type { OutboxStore } from '@/sync/outboxStore'
 import type { PullChange, PullResponse } from '@/api/types'
 
 const owner = { origin: 'https://pack.example', subject: 'alice' }
@@ -51,7 +52,7 @@ async function earlierSession(): Promise<void> {
   ])
 }
 
-function build(get: APIClient['get'], rowCache?: RowCache) {
+function build(get: APIClient['get'], rowCache?: RowCache, outboxStore?: OutboxStore) {
   const applied: PullChange[][] = []
   const hlc = new HLCGenerator(fixedClock, 'abcd1234')
   const client = fakeApiClient()
@@ -72,6 +73,7 @@ function build(get: APIClient['get'], rowCache?: RowCache) {
     onConnected: vi.fn(),
     owner: () => owner,
     rowCache,
+    outboxStore,
   })
   return { backend, applied, hlc }
 }
@@ -184,5 +186,33 @@ describe('server backend with a row cache (ADR-112, A1)', () => {
 
     expect(backend.masterDataLoaded()).toBe(false)
     expect(backend.masterPullFailed()).toBe(true)
+  })
+
+  it('keeps a discarded change parked when the cache cannot keep the reset cursor', async () => {
+    const store = new MemoryOutboxStore(
+      [],
+      [
+        {
+          partition: 'master',
+          mutation: {
+            mutation_id: 'm1',
+            op: 'upsert',
+            table: 'trips',
+            id: 't1',
+            fields: {},
+            hlc: REMOTE_HLC,
+          },
+          reason: 'refused',
+          at: 1,
+        },
+      ],
+    )
+    const cache = createRowCache(persistence())
+    const refusing: RowCache = { ...cache, savePartition: () => Promise.resolve(false) }
+    const { backend } = build(offline(), refusing, store)
+
+    await backend.outbox!.discard(['m1'])
+
+    expect(store.parked).toHaveLength(1)
   })
 })
