@@ -10,7 +10,7 @@ import (
 	"jitpack/internal/api"
 )
 
-// A2, ADR-110: a pull records its device's position; one below a purged tombstone answers 410.
+// A2, ADR-110: a pull records its device's position; one below a purged tombstone or beyond the head answers 410.
 
 var retentionNow = time.Date(2026, 12, 3, 4, 0, 0, 0, time.UTC)
 
@@ -102,6 +102,20 @@ func TestPull_AReplayFromZeroNeverHandsOutAnExpiredCursor(t *testing.T) {
 	}
 	if resp, raw := doJSON(t, http.MethodGet, pushURL(srv)+"?cursor="+itoa(page.NextCursor), bearer, nil); resp.StatusCode != http.StatusOK {
 		t.Errorf("pull from the replay's cursor %d = %d %s, want 200", page.NextCursor, resp.StatusCode, raw)
+	}
+}
+
+func TestPull_ACursorBeyondTheFeedsHeadIsGone(t *testing.T) {
+	srv := newTestServer(t)
+	bearer := token(t, userA, testSecret)
+	head := push(t, srv, bearer, mutation("ti-1", "m1", "upsert", map[string]any{"trip_id": trip, "name": "Socken"},
+		"0000000001000-0000-aaaaaaaa"))
+
+	for _, url := range []string{pushURL(srv), masterURL(srv)} {
+		resp, raw := doJSON(t, http.MethodGet, url+"?cursor="+itoa(head+50), bearer, nil)
+		if resp.StatusCode != http.StatusGone || errorCode(t, raw) != string(api.ErrCursorExpired) {
+			t.Errorf("pull %s past the head = %d %s, want 410 cursor_expired", url, resp.StatusCode, raw)
+		}
 	}
 }
 

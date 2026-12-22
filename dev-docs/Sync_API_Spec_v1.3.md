@@ -198,6 +198,13 @@ is what runs.
     its pull from 0 needs no purged tombstone. A device away for longer than the 90 days and holding a row deleted
     meanwhile loses it this way; a device that pushes a write to such a row after the purge recreates it — the
     accepted cost, ADR-110.
+  * A pull from a cursor **beyond the feed's head** gets the same 410 `cursor_expired`, and the client replays in the
+    same way. The head is the greater of the feed's highest `seq` and its `purged_through`, so a fully purged feed
+    still has one; a cursor exactly at it is served. Only a database that went back, such as a restored backup, leaves a
+    device ahead. Sequence numbers are reused after a restore, so **the check has a limit**: once the restored server
+    has written as far as the device's cursor — the device's own queued edits count, being pushed before it pulls — the
+    device can no longer be told apart. It keeps the rows made after the backup and never receives the changes written
+    up to its cursor.
   * The first page of a **pull from 0** carries **every entry up to `purged_through`** plus up to `limit` above it, so
     it is not bounded by `limit`, and its `next_cursor` is never below `purged_through` — the next page is not refused.
   * The `mutations` idempotency memo still grows without bound; for a single-household instance that is deliberate.

@@ -241,6 +241,8 @@ func TestPull_AReplayEndingAtThePurgedHeadHandsOutTheHorizon_ADR110(t *testing.T
 func TestPullMaster_RefusesACursorBelowThePurgedTombstones(t *testing.T) {
 	s := openTestStore(t)
 	ctx := context.Background()
+	// Below the master feed's horizon to be, and a position of the trip's own feed.
+	tripSeq := mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "0000000000500-0000-aaaaaaaa"))
 	created := applyMaster(t, s, testUser, masterMut(sync.OpInsert, TableItems, "item-1", "mm1",
 		map[string]any{"name": "Zelt"}, "0000000001000-0000-aaaaaaaa"))
 	del := applyMaster(t, s, testUser, masterMut(sync.OpDelete, TableItems, "item-1", "mm2",
@@ -253,7 +255,63 @@ func TestPullMaster_RefusesACursorBelowThePurgedTombstones(t *testing.T) {
 	if _, err := s.PullMaster(ctx, testUser, created.Seq, 50); !errors.Is(err, ErrCursorExpired) {
 		t.Errorf("master pull from %d = %v, want ErrCursorExpired", created.Seq, err)
 	}
-	if _, err := s.Pull(ctx, testTrip, created.Seq, 50); err != nil {
+	if _, err := s.Pull(ctx, testTrip, tripSeq, 50); err != nil {
 		t.Errorf("trip pull = %v, want an answer: the master feed's purge says nothing about a trip's", err)
 	}
+}
+
+func TestPull_RefusesACursorBeyondTheFeedsHead(t *testing.T) {
+	ctx := context.Background()
+	t.Run("trip feed", func(t *testing.T) {
+		s := openTestStore(t)
+		head := mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "0000000001000-0000-aaaaaaaa"))
+		if page, err := s.Pull(ctx, testTrip, head+1, 50); !errors.Is(err, ErrCursorExpired) {
+			t.Errorf("pull past the head = %+v, %v; want ErrCursorExpired", page, err)
+		}
+	})
+	t.Run("master feed", func(t *testing.T) {
+		s := openTestStore(t)
+		head := applyMaster(t, s, testUser, masterMut(sync.OpInsert, TableItems, "item-1", "mm1",
+			map[string]any{"name": "Zelt"}, "0000000001000-0000-aaaaaaaa")).Seq
+		// A later trip write must not lift the master feed's head.
+		mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "0000000002000-0000-aaaaaaaa"))
+		if page, err := s.PullMaster(ctx, testUser, head+1, 50); !errors.Is(err, ErrCursorExpired) {
+			t.Errorf("master pull past the head = %+v, %v; want ErrCursorExpired", page, err)
+		}
+	})
+}
+
+func TestPull_ServesACursorAtTheFeedsHead(t *testing.T) {
+	ctx := context.Background()
+	wantEmptyAt := func(t *testing.T, page PullPage, err error, cursor int64) {
+		t.Helper()
+		if err != nil || len(page.Changes) != 0 || page.HasMore || page.NextCursor != cursor {
+			t.Errorf("pull from %d = %+v, %v; want an empty last page at the same cursor", cursor, page, err)
+		}
+	}
+	t.Run("exactly at the head", func(t *testing.T) {
+		s := openTestStore(t)
+		head := mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "0000000001000-0000-aaaaaaaa"))
+		page, err := s.Pull(ctx, testTrip, head, 50)
+		wantEmptyAt(t, page, err, head)
+	})
+	t.Run("empty feed from 0", func(t *testing.T) {
+		s := openTestStore(t)
+		page, err := s.Pull(ctx, testTrip, 0, 50)
+		wantEmptyAt(t, page, err, 0)
+		page, err = s.PullMaster(ctx, testUser, 0, 50)
+		wantEmptyAt(t, page, err, 0)
+	})
+	t.Run("fully purged feed at purged_through", func(t *testing.T) {
+		s := openTestStore(t)
+		mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "0000000001000-0000-aaaaaaaa"))
+		del := mustApply(t, s, tripDelete("ti-1", "m2", "0000000002000-0000-aaaaaaaa"))
+		mustRecordTripPull(t, s, deviceA, del, retentionNow)
+		mustPrune(t, s, retentionNow)
+		if live, tombs := logEntries(t, s, "ti-1"); live+tombs != 0 {
+			t.Fatalf("entries left = %d live, %d tombstones; want a fully purged feed", live, tombs)
+		}
+		page, err := s.Pull(ctx, testTrip, del, 50)
+		wantEmptyAt(t, page, err, del)
+	})
 }

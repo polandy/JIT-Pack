@@ -286,9 +286,16 @@ option you wire up yourself; nothing is built in.
    mount, or `docker run --rm -v jitpack_jitpack-data:/data alpine chown 10001:10001 /data/jitpack.db`
    on a named volume.
 5. **Start the server** — `docker compose start app` — and check its log for the schema line.
-6. **Reload the app on every device.** A device that stayed open still holds the newer state and
-   the position it had read the old database to; reloading makes it read the restored one from the
-   start. Edits it had not sent yet are still queued and are sent after the reload.
+6. **Reload the app on every device, right away, before anyone edits.** A device still holds the
+   newer state and the position it had read the old database to. The server refuses a position it
+   has not reached, and the device then reads the restored database from the start: what was made
+   after the backup disappears from it. Edits it had not sent yet are still queued and are sent
+   first. Open the trips you care about as well, since each is read separately.
+
+    This works only until the restored server has recorded as many changes as the device had read
+    (its own queued edits count). After that the device cannot be told apart: it keeps the newer
+    rows and misses what was changed in the meantime. Clearing the site's data in that browser
+    makes it start over, and discards its unsent edits.
 
 !!! warning "A file backup restores forward, never backward"
 

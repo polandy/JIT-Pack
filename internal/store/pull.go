@@ -47,11 +47,12 @@ type pullFilter func(ctx context.Context, table, id string) (visible, snapshot b
 // compacted to the latest entry per entity and resolved to full row
 // snapshots through filter.
 func (s *Store) pullPage(ctx context.Context, f feed, filter pullFilter, cursor int64, limit int) (PullPage, error) {
-	purged, below, err := s.horizon(ctx, f)
+	purged, below, head, err := s.horizon(ctx, f)
 	if err != nil {
 		return PullPage{}, err
 	}
-	if cursor > 0 && cursor < purged {
+	// Beyond the head means the database went back, e.g. by a restore (ADR-110).
+	if cursor > 0 && (cursor < purged || cursor > head) {
 		return PullPage{}, ErrCursorExpired
 	}
 	// A replay from 0 takes everything up to the horizon in one page: a cursor below it is refused.
