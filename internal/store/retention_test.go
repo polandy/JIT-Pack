@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -172,6 +173,68 @@ func TestPull_RefusesACursorBelowThePurgedTombstones(t *testing.T) {
 	}
 	if _, err := s.Pull(ctx, testTrip, 0, 50); err != nil {
 		t.Errorf("pull from 0 = %v, want an answer: a device with nothing needs no tombstone", err)
+	}
+}
+
+// purgedBelowThreeRows leaves three live rows under a purged delete and returns its seq, the horizon.
+func purgedBelowThreeRows(t *testing.T, s *Store) int64 {
+	t.Helper()
+	mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "0000000001000-0000-aaaaaaaa"))
+	mustApply(t, s, upsert("ti-2", "m2", map[string]any{"trip_id": testTrip, "name": "Kocher"}, "0000000002000-0000-aaaaaaaa"))
+	mustApply(t, s, upsert("ti-3", "m3", map[string]any{"trip_id": testTrip, "name": "Lampe"}, "0000000003000-0000-aaaaaaaa"))
+	mustApply(t, s, upsert("ti-4", "m4", map[string]any{"trip_id": testTrip, "name": "Seil"}, "0000000004000-0000-aaaaaaaa"))
+	del := mustApply(t, s, tripDelete("ti-4", "m5", "0000000005000-0000-aaaaaaaa"))
+	mustRecordTripPull(t, s, deviceA, del, retentionNow)
+	mustPrune(t, s, retentionNow)
+	return del
+}
+
+func changedIDs(page PullPage) []string {
+	ids := make([]string, 0, len(page.Changes))
+	for _, c := range page.Changes {
+		ids = append(ids, c.ID)
+	}
+	return ids
+}
+
+func TestPull_APagedReplayFromZeroPassesThePurgeHorizon_ADR110(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	purgedBelowThreeRows(t, s)
+	mustApply(t, s, upsert("ti-5", "m6", map[string]any{"trip_id": testTrip, "name": "Axt"}, "0000000006000-0000-aaaaaaaa"))
+	mustApply(t, s, upsert("ti-6", "m7", map[string]any{"trip_id": testTrip, "name": "Beil"}, "0000000007000-0000-aaaaaaaa"))
+
+	first, err := s.Pull(ctx, testTrip, 0, 1)
+	if err != nil {
+		t.Fatalf("page 1: %v", err)
+	}
+	if got, want := changedIDs(first), []string{"ti-1", "ti-2", "ti-3", "ti-5"}; !slices.Equal(got, want) || !first.HasMore {
+		t.Fatalf("page 1 = %v has_more %t, want %v (all below the horizon plus one) and more", got, first.HasMore, want)
+	}
+	second, err := s.Pull(ctx, testTrip, first.NextCursor, 1)
+	if err != nil {
+		t.Fatalf("page 2 from %d: %v", first.NextCursor, err)
+	}
+	if got, want := changedIDs(second), []string{"ti-6"}; !slices.Equal(got, want) || second.HasMore {
+		t.Errorf("page 2 = %v has_more %t, want %v and no more", got, second.HasMore, want)
+	}
+}
+
+func TestPull_AReplayEndingAtThePurgedHeadHandsOutTheHorizon_ADR110(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	horizon := purgedBelowThreeRows(t, s)
+
+	page, err := s.Pull(ctx, testTrip, 0, 1)
+	if err != nil {
+		t.Fatalf("replay: %v", err)
+	}
+	if len(page.Changes) != 3 || page.HasMore || page.NextCursor != horizon {
+		t.Fatalf("replay = %v has_more %t next %d, want three rows, no more, next %d",
+			changedIDs(page), page.HasMore, page.NextCursor, horizon)
+	}
+	if _, err := s.Pull(ctx, testTrip, page.NextCursor, 1); err != nil {
+		t.Errorf("pull from the replay's cursor = %v, want an answer", err)
 	}
 }
 

@@ -55,24 +55,21 @@ func (s *Store) recordPull(ctx context.Context, f feed, device string, cursor in
 	return nil
 }
 
-// checkCursor refuses a cursor below a purged tombstone; cursor 0 holds nothing and is always served.
-func (s *Store) checkCursor(ctx context.Context, f feed, cursor int64) error {
-	if cursor <= 0 {
-		return nil
-	}
-	var purged int64
-	err := s.db.QueryRowContext(ctx,
-		`SELECT purged_through FROM feed_horizons WHERE feed = ?`, f.key()).Scan(&purged)
+// horizon reads the seq of f's newest purged tombstone and how many entries are left up to it;
+// both are 0 when nothing was purged.
+func (s *Store) horizon(ctx context.Context, f feed) (purged int64, below int, err error) {
+	where, args := f.where()
+	err = s.db.QueryRowContext(ctx,
+		`SELECT purged_through,
+		        (SELECT COUNT(*) FROM change_log WHERE `+where+` AND seq <= purged_through)
+		 FROM feed_horizons WHERE feed = ?`, append(args, f.key())...).Scan(&purged, &below)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+		return 0, 0, nil
 	}
 	if err != nil {
-		return fmt.Errorf("feed horizon: %w", err)
+		return 0, 0, fmt.Errorf("feed horizon: %w", err)
 	}
-	if cursor < purged {
-		return ErrCursorExpired
-	}
-	return nil
+	return purged, below, nil
 }
 
 // PruneChangeLog drops superseded entries and purges each feed's tombstones below its slowest recent device.
