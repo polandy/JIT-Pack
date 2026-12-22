@@ -1272,3 +1272,134 @@ describe('SyncOutbox partition state for the row cache (ADR-112)', () => {
     ])
   })
 })
+
+// ADR-110/112: a replay is one unit. Nothing of it is kept until it ends, and a 410 inside it starts it again.
+describe('SyncOutbox with an interrupted replay (ADR-110, ADR-112)', () => {
+  /** The first cursor the feed still serves; a lower one above 0 answers 410. */
+  const HORIZON = 8
+
+  const expired = () => new APIRequestError(410, { code: 'cursor_expired', message: 'pull from 0' })
+  const page = (ids: string[], next: number, more = false): PullResponse => ({
+    changes: ids.map((id, i) => ({
+      seq: next - ids.length + 1 + i,
+      table: 'trip_items',
+      id,
+      deleted: false,
+      row: {},
+    })),
+    next_cursor: next,
+    has_more: more,
+  })
+  const seeded = { cursor: 7, held: ['trip_items/kept', 'trip_items/gone'] }
+  const trip = { type: 'trip', id: 'trip-1' } as const
+
+  let client: FakeApiClient
+  let onChanges: ReturnType<typeof vi.fn<(changes: PullChange[]) => void>>
+  let onPulled: ReturnType<typeof vi.fn<NonNullable<SyncOutboxOptions['onPulled']>>>
+
+  const makeOutbox = () =>
+    new SyncOutbox(client, mockHLC(), onChanges, { now: fixedClock, onPulled })
+  const delivered = () => onChanges.mock.calls.flatMap((c) => c[0])
+  const dropped = () =>
+    delivered()
+      .filter((c) => c.deleted)
+      .map((c) => c.id)
+  const asked = () => client.get.mock.calls.map((c) => Number(c[1].cursor))
+
+  /** Answers by cursor, as the server does: `pages` is keyed by the cursor asked from. */
+  const feed = (pages: Record<number, PullResponse>) => async (_path: string, query?: unknown) => {
+    const cursor = Number((query as { cursor: string }).cursor)
+    const found = pages[cursor]
+    if (found) return found
+    if (cursor > 0 && cursor < HORIZON) throw expired()
+    throw new Error(`no page at ${cursor}`)
+  }
+
+  beforeEach(() => {
+    client = fakeApiClient()
+    onChanges = vi.fn<(changes: PullChange[]) => void>()
+    onPulled = vi.fn<NonNullable<SyncOutboxOptions['onPulled']>>()
+  })
+
+  it('a replay cut off after page 1 is replayed by a new outbox seeded with the last persisted state, and the row the feed no longer carries is dropped', async () => {
+    const pages = { 0: page(['kept'], 9, true), 9: page(['later'], 10) }
+    const first = makeOutbox()
+    first.seed(trip, seeded)
+    client.get.mockImplementation(feed({ 0: pages[0] }))
+    await expect(first.drain('trip', 'trip-1')).rejects.toThrow('no page at 9')
+    const persisted = onPulled.mock.calls.at(-1)?.[1] ?? seeded
+
+    client.get.mockImplementation(feed(pages))
+    const next = makeOutbox()
+    next.seed(trip, persisted)
+    await next.drain('trip', 'trip-1')
+
+    expect(dropped()).toEqual(['gone'])
+    expect(onPulled.mock.calls.at(-1)?.[1]).toEqual({
+      cursor: 10,
+      held: ['trip_items/kept', 'trip_items/later'],
+    })
+  })
+
+  it('pages through a master-feed replay, dropping and persisting only after the last page', async () => {
+    const outbox = makeOutbox()
+    outbox.seed(
+      { type: 'master', id: null },
+      { cursor: 7, held: ['trip_items/a', 'trip_items/b', 'trip_items/c', 'trip_items/gone'] },
+    )
+    client.get.mockImplementation(
+      feed({
+        0: page(['a'], 9, true),
+        9: page(['b'], 10, true),
+        10: page(['c'], 11),
+      }),
+    )
+
+    await outbox.drain('master', null)
+
+    expect(asked()).toEqual([7, 0, 9, 10])
+    expect(dropped()).toEqual(['gone'])
+    expect(onPulled.mock.calls).toEqual([
+      [
+        { type: 'master', id: null },
+        { cursor: 11, held: ['trip_items/a', 'trip_items/b', 'trip_items/c'] },
+      ],
+    ])
+  })
+
+  it('starts a replay again when its own cursor is refused, without a restart of the app', async () => {
+    const outbox = makeOutbox()
+    outbox.seed(trip, seeded)
+    // A server that refuses page 2 of a replay: the device keeps a replay it cannot finish.
+    client.get
+      .mockRejectedValueOnce(expired())
+      .mockResolvedValueOnce(page(['kept'], 4, true))
+      .mockRejectedValueOnce(expired())
+    await expect(outbox.drain('trip', 'trip-1')).rejects.toBeInstanceOf(APIRequestError)
+    client.get.mockClear()
+
+    client.get.mockImplementation(feed({ 0: page(['kept'], 9) }))
+    await outbox.drain('trip', 'trip-1')
+
+    expect(asked()).toEqual([4, 0])
+    expect(dropped()).toEqual(['gone'])
+  })
+
+  it('starts at most one replay per drain against a server that keeps answering 410', async () => {
+    const outbox = makeOutbox()
+    outbox.seed(trip, seeded)
+    client.get.mockImplementation(async (_path, query) => {
+      if ((query as { cursor: string }).cursor === '0') return page(['kept'], 4, true)
+      throw expired()
+    })
+
+    await expect(outbox.drain('trip', 'trip-1')).rejects.toBeInstanceOf(APIRequestError)
+    expect(asked()).toEqual([7, 0, 4])
+    client.get.mockClear()
+
+    await expect(outbox.drain('trip', 'trip-1')).rejects.toBeInstanceOf(APIRequestError)
+    expect(asked()).toEqual([4, 0, 4])
+    expect(dropped()).toEqual([])
+    expect(onPulled).not.toHaveBeenCalled()
+  })
+})
