@@ -93,7 +93,7 @@ describe('SyncOutbox parked changes', () => {
   })
 
   describe('send again', () => {
-    it('moves a refused batch back to its queue under the same mutation id', async () => {
+    it('moves a refused batch back to its queue and sends it', async () => {
       const outbox = makeOutbox()
       client.post.mockRejectedValueOnce(
         new APIRequestError(422, { code: 'validation', message: 'batch refused' }),
@@ -110,10 +110,10 @@ describe('SyncOutbox parked changes', () => {
       expect(outbox.lastParkedReason()).toBeNull()
       await outbox.whenPersisted()
       expect(store.parked).toEqual([])
-      expect(store.pending.map((p) => p.mutation.mutation_id)).toEqual(['m1'])
+      const [queued] = store.pending
 
       await outbox.drain('trip', 't1')
-      expect(sentIds()).toEqual(['m1', 'm1'])
+      expect(sentIds()).toEqual(['m1', queued!.mutation.mutation_id])
       expect(outbox.pendingCount('trip', 't1')).toBe(0)
     })
 
@@ -132,20 +132,34 @@ describe('SyncOutbox parked changes', () => {
       })
     })
 
-    it('keeps the id of a change refused before the server recorded it', async () => {
-      const outbox = await restored(parked('m1', REJECTION_REASON.clockAhead))
+    it.each([REJECTION_REASON.clockAhead, REJECTION_REASON.malformedHlc])(
+      'keeps the mutation id of a %s refusal, which the server never records',
+      async (reason) => {
+        const outbox = await restored(parked('m1', reason))
+
+        await outbox.requeue(['m1'])
+        await outbox.drain('trip', 't1')
+
+        expect(sentIds()).toEqual(['m1'])
+      },
+    )
+
+    // A server newer than this build may have recorded it, and would answer `duplicate`.
+    it('gives a change refused for a reason this build does not know a new id', async () => {
+      const outbox = await restored(parked('m1', 'quota_exceeded'))
 
       await outbox.requeue(['m1'])
       await outbox.drain('trip', 't1')
 
-      expect(sentIds()).toEqual(['m1'])
+      expect(sentIds()).toHaveLength(1)
+      expect(sentIds()[0]).not.toBe('m1')
     })
 
     it('takes several at once in their order, the master feed first', async () => {
       const outbox = await restored(
-        parked('m1', 'refused'),
-        parked('m2', 'refused', { partition: 'master' }),
-        parked('m3', 'refused'),
+        parked('m1', REJECTION_REASON.clockAhead),
+        parked('m2', REJECTION_REASON.clockAhead, { partition: 'master' }),
+        parked('m3', REJECTION_REASON.clockAhead),
       )
 
       const partitions = await outbox.requeue(['m1', 'm2', 'm3'])

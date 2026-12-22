@@ -654,11 +654,13 @@ untouched:
   way, no trip pushes or pulls; a trip push refused this way holds that trip only.
   G-2 states how many are parked; **no screen lists them individually yet**.
 * **The device can send a parked change again, or discard it** — only when the
-  person asks. Sending again keeps the `mutation_id`, so it stays idempotent,
-  except for a refusal the server recorded under that id (the store's reasons
-  above; not `malformed_hlc` or `clock_ahead`, which are answered before the
-  store): the memo would answer `duplicate` and apply nothing (P-5), so it goes
-  out under a new one. The HLC stays the original one, so a `clock_ahead`
+  person asks. A change parked as `malformed_hlc` or `clock_ahead` keeps its
+  `mutation_id`: both are answered before the store, so nothing is memoized.
+  Every other one goes out under a new id, since the server may have recorded the
+  refusal under the old one and would answer `duplicate` and apply nothing (P-5).
+  An unknown reason counts as recorded, and so does a whole-batch refusal, whose
+  reason is free text. A refused change applied nothing, so a new id applies
+  nothing twice. The HLC stays the original one, so a `clock_ahead`
   change is refused again until the server's clock has caught up with it. A
   change made under another account is not sent (C2), and neither is one parked
   before records carried their owner while an account is known: it stays parked.

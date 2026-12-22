@@ -328,8 +328,8 @@ export class SyncOutbox {
   /**
    * Moves parked changes back to their queues and returns the partitions to
    * drain, the master feed first because a trip's rows refer to it. A change
-   * keeps its mutation id, so sending it again stays idempotent, unless the
-   * server recorded the refusal under that id (see `isRecordedRefusal`).
+   * keeps its mutation id only where the server cannot have recorded the
+   * refusal under it (see `isRecordedRefusal`).
    */
   requeue(mutationIds: string[]): Promise<PartitionRef[]> {
     return this.actOnParked(mutationIds, (entry) => {

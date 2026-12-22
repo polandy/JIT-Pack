@@ -34,11 +34,11 @@ export type RejectionReason = (typeof REJECTION_REASON)[keyof typeof REJECTION_R
 const UNRECORDED: readonly string[] = [REJECTION_REASON.malformedHlc, REJECTION_REASON.clockAhead]
 
 /**
- * Whether the server memoized the refusal under the mutation's id, so that a
+ * Whether the server may have memoized the refusal under the mutation's id, so that a
  * second push of that id is answered `duplicate` and applies nothing.
  */
 export function isRecordedRefusal(reason: string): boolean {
-  return !UNRECORDED.includes(reason) && Object.values<string>(REJECTION_REASON).includes(reason)
+  return !UNRECORDED.includes(reason)
 }
 
 const REASON_KEYS: Record<RejectionReason | ParkReason, MessageKey> = {
