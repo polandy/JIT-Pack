@@ -1,6 +1,8 @@
 // The CI `e2e` job's legs (ADR-091). `node --test scripts/`.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import { MAIN_LEGS, PR_CHROMIUM_LEGS, WEBKIT_PR_GREP, e2eMatrix } from './e2e-matrix.mjs'
 
@@ -37,6 +39,40 @@ test('a module-only pull request keeps one leg over both engines (ADR-079)', () 
 
 test('a module answer outside a pull request is ignored: main is always the full run', () => {
   assert.deepEqual(legs('push', 'planner'), legs('push'))
+})
+
+test('a reused push runs every WebKit leg and no Chromium leg', () => {
+  const got = e2eMatrix('push', '', true).include
+  assert.equal(got.length, MAIN_LEGS.webkit)
+  assert.deepEqual(
+    got,
+    legs('push').filter((l) => l.projects === 'webkit'),
+  )
+})
+
+test('a reused push keeps e2e (webkit-1), the job the release gate looks for', () => {
+  assert.ok(e2eMatrix('push', '', true).include.some((l) => l.id === 'webkit-1'))
+})
+
+test('reuse is ignored on a pull request', () => {
+  for (const module of ['', 'planner']) {
+    assert.deepEqual(e2eMatrix('pull_request', module, true), e2eMatrix('pull_request', module))
+  }
+})
+
+test('a push without reuse still runs both engines in full', () => {
+  assert.deepEqual(e2eMatrix('push', '', false), e2eMatrix('push', ''))
+  assert.equal(e2eMatrix('push', '', false).include.length, MAIN_LEGS.chromium + MAIN_LEGS.webkit)
+})
+
+test('the command line switches reuse on for the literal true alone', () => {
+  const script = fileURLToPath(new URL('./e2e-matrix.mjs', import.meta.url))
+  const printed = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' }).stdout
+  const line = (matrix) => `e2e_matrix=${JSON.stringify(matrix)}\n`
+  assert.equal(printed('push', '', 'true'), line(e2eMatrix('push', '', true)))
+  for (const arg of ['yes', 'TRUE', '1', '']) {
+    assert.equal(printed('push', '', arg), line(e2eMatrix('push', '')), arg)
+  }
 })
 
 test('every leg names a project, so the visual baselines never ride along', () => {
