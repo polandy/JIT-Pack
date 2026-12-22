@@ -75,7 +75,9 @@ and deletes every row it held that the replay does not carry. A feed with no rec
 The server drops superseded live entries daily and purges each feed's tombstones up to the lowest cursor among the
 devices that pulled it within 90 days (`store.DeviceRetention`); a pull below the purge answers 410 `cursor_expired`,
 and the client replays the feed from 0, deleting the rows the replay no longer carries. The first page of that replay
-reaches past the purge, whatever its `limit`, so that the replay's own cursor is not refused.
+reaches past the purge, whatever its `limit`, so that the replay's own cursor is not refused. A pull beyond the feed's
+head — the greater of its highest `seq` and its `purged_through` — gets the same answer: the device is ahead of a
+database that went back, such as a restored backup.
 
 ## Consequences
 
@@ -89,6 +91,9 @@ reaches past the purge, whatever its `limit`, so that the replay's own cursor is
   (`IndexedDBPersistence` is Local Mode's alone), so a new session pulls from 0 with nothing a purged delete could
   leave behind. A client that persists rows and cursors (a Server-mode row cache) has to persist the held set beside
   them, or a purged delete stays on the device.
+
+- A restored database reuses sequence numbers, so the head check sees a device only while the server has not written as
+  far as that device's cursor again.
 
 **Neutral**
 - The `mutations` idempotency memo is not swept; it is small per push and keeps replays safe.

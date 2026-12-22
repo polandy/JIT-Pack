@@ -10,7 +10,8 @@ import (
 	"time"
 )
 
-// ErrCursorExpired reports a pull below the feed's purged tombstones; the device must pull from 0.
+// ErrCursorExpired reports a pull below the feed's purged tombstones or beyond its head; the device
+// must pull from 0.
 var ErrCursorExpired = errors.New("cursor expired")
 
 // DeviceRetention is how long a device that stopped pulling still holds its feeds' tombstones back.
@@ -55,21 +56,22 @@ func (s *Store) recordPull(ctx context.Context, f feed, device string, cursor in
 	return nil
 }
 
-// horizon reads the seq of f's newest purged tombstone and how many entries are left up to it;
-// both are 0 when nothing was purged.
-func (s *Store) horizon(ctx context.Context, f feed) (purged int64, below int, err error) {
+// horizon reads the seq of f's newest purged tombstone, how many entries are left up to it and the
+// feed's head, the highest seq it ever still accounts for. The first two are 0 when nothing was purged.
+func (s *Store) horizon(ctx context.Context, f feed) (purged int64, below int, head int64, err error) {
 	where, args := f.where()
+	// One statement, so a concurrent sweep cannot move the head's last entry between the reads.
+	params := append(append(append([]any{}, args...), args...), f.key())
 	err = s.db.QueryRowContext(ctx,
-		`SELECT purged_through,
-		        (SELECT COUNT(*) FROM change_log WHERE `+where+` AND seq <= purged_through)
-		 FROM feed_horizons WHERE feed = ?`, append(args, f.key())...).Scan(&purged, &below)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, 0, nil
-	}
+		`SELECT h.purged,
+		        (SELECT COUNT(*) FROM change_log WHERE `+where+` AND seq <= h.purged),
+		        MAX(h.purged, (SELECT COALESCE(MAX(seq), 0) FROM change_log WHERE `+where+`))
+		 FROM (SELECT COALESCE((SELECT purged_through FROM feed_horizons WHERE feed = ?), 0) AS purged) AS h`,
+		params...).Scan(&purged, &below, &head)
 	if err != nil {
-		return 0, 0, fmt.Errorf("feed horizon: %w", err)
+		return 0, 0, 0, fmt.Errorf("feed horizon: %w", err)
 	}
-	return purged, below, nil
+	return purged, below, head, nil
 }
 
 // PruneChangeLog drops superseded entries and purges each feed's tombstones below its slowest recent device.

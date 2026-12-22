@@ -10,7 +10,7 @@ import (
 	"jitpack/internal/api"
 )
 
-// A2, ADR-110: a pull records its device's position; one below a purged tombstone answers 410.
+// A2, ADR-110: a pull records its device's position; one below a purged tombstone or beyond the head answers 410.
 
 var retentionNow = time.Date(2026, 12, 3, 4, 0, 0, 0, time.UTC)
 

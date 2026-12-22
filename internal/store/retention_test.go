@@ -241,6 +241,8 @@ func TestPull_AReplayEndingAtThePurgedHeadHandsOutTheHorizon_ADR110(t *testing.T
 func TestPullMaster_RefusesACursorBelowThePurgedTombstones(t *testing.T) {
 	s := openTestStore(t)
 	ctx := context.Background()
+	// Below the master feed's horizon to be, and a position of the trip's own feed.
+	tripSeq := mustApply(t, s, upsert("ti-1", "m1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "0000000000500-0000-aaaaaaaa"))
 	created := applyMaster(t, s, testUser, masterMut(sync.OpInsert, TableItems, "item-1", "mm1",
 		map[string]any{"name": "Zelt"}, "0000000001000-0000-aaaaaaaa"))
 	del := applyMaster(t, s, testUser, masterMut(sync.OpDelete, TableItems, "item-1", "mm2",
@@ -253,7 +255,7 @@ func TestPullMaster_RefusesACursorBelowThePurgedTombstones(t *testing.T) {
 	if _, err := s.PullMaster(ctx, testUser, created.Seq, 50); !errors.Is(err, ErrCursorExpired) {
 		t.Errorf("master pull from %d = %v, want ErrCursorExpired", created.Seq, err)
 	}
-	if _, err := s.Pull(ctx, testTrip, created.Seq, 50); err != nil {
+	if _, err := s.Pull(ctx, testTrip, tripSeq, 50); err != nil {
 		t.Errorf("trip pull = %v, want an answer: the master feed's purge says nothing about a trip's", err)
 	}
 }
