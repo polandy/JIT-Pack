@@ -87,15 +87,41 @@ JIT-Pack knows each person by the identity Pocket ID gave them. If the `pocket-i
 
 ### Upgrading Pocket ID from v2 to v3
 
-Pocket ID 3 runs as user `65532` instead of `1000` and keeps a cache in `/app/cache`, which the compose file now mounts as the `pocket-id-cache` volume. A `pocket-id-data` volume created by v2 is still owned by `1000`, so v3 stops with `isn't writable by user 65532:65532` until you hand it over once. Take a backup first (there is no way back to v2 except restoring it), then:
+Pocket ID 3 runs as user `65532` instead of `1000` and keeps a cache in `/app/cache`, which the compose file mounts as the `pocket-id-cache` volume. A `pocket-id-data` volume created by v2 is still owned by `1000`, so v3 stops with `isn't writable by user 65532:65532` until you hand it over once. New installs need nothing of this.
+
+Run this in `deploy/multi-user-pocket-id`. `<project>` is the compose project name — the folder name, `multi-user-pocket-id`, unless you set another; `docker volume ls` shows it.
 
 ```bash
+# 1. Stop, then back up both volumes. There is no way back to v2 without this.
 docker compose down
+docker run --rm -v <project>_pocket-id-data:/d:ro -v "$PWD":/b alpine tar czf /b/pocket-id-data-v2.tar.gz -C /d .
+docker run --rm -v <project>_data:/d:ro -v "$PWD":/b alpine tar czf /b/jitpack-data.tar.gz -C /d .
+
+# 2. Get the new compose file.
+git pull
+
+# 3. Hand the Pocket ID volume to the new user, then start.
 docker run --rm -v <project>_pocket-id-data:/d alpine chown -R 65532:65532 /d
 docker compose pull && docker compose up -d
 ```
 
-`<project>` is the compose project name (the folder name unless you set one; `docker volume ls` shows it). Keep `POCKET_ID_ENCRYPTION_KEY` as it is. The first start upgrades the database and downloads Pocket ID's upgrade tool from GitHub, so it needs internet access. New installs need nothing extra. Pocket ID's [upgrade guide](https://pocket-id.org/docs/setup/upgrade-to-v3) lists everything else that changed, such as the redesigned admin screens.
+Move the two archives somewhere safe: they hold your accounts and your trips. If you edited the compose file and `git pull` refuses, carry over the new `pocket-id` image line and the `pocket-id-cache` volume (both places) by hand.
+
+Keep `POCKET_ID_ENCRYPTION_KEY` as it is. The first start upgrades the database and downloads Pocket ID's upgrade tool from GitHub, so it needs internet access; until it is done, Pocket ID answers *503* and JIT-Pack keeps retrying. Afterwards:
+
+- Accounts, passkeys and the JIT-Pack client carry over, and devices stay signed in to JIT-Pack. Pocket ID's own web pages ask you to sign in again.
+- Pocket ID 3 ignores letter case in e-mail addresses. If two accounts shared one that way, only one keeps it; search `docker compose logs pocket-id` for `share an email address` and give the other a new one.
+- If other apps use this Pocket ID too, or you added Pocket ID settings of your own to the compose file, read Pocket ID's [upgrade guide](https://pocket-id.org/docs/setup/upgrade-to-v3) first: it changes plain `http://` callback URLs, several environment variables and the admin API.
+
+**Going back to v2.** Stop, restore the Pocket ID volume, put the old `image:` line of `pocket-id` back in `docker-compose.yml`, and start:
+
+```bash
+docker compose down
+docker run --rm -v <project>_pocket-id-data:/d -v "$PWD":/b alpine sh -c 'find /d -mindepth 1 -delete && tar xzf /b/pocket-id-data-v2.tar.gz -C /d'
+docker compose up -d
+```
+
+Anything changed in Pocket ID since the upgrade is lost.
 
 ### Why JIT-Pack is pointed at the host for Pocket ID
 
