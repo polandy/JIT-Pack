@@ -14,9 +14,13 @@
  * request's floor is `e2e-server`, which does not shard; Chromium legs beyond
  * what reaches it buy nothing.
  *
- * Usage: `node scripts/e2e-matrix.mjs <event> [module]` prints
- * `e2e_matrix=<json>` for `$GITHUB_OUTPUT`. Node built-ins only: the
- * `changes` job runs it on the bare runner.
+ * A push that reuses its pull request's run (`ci-tree-reuse.mjs`) runs the
+ * WebKit legs alone: they hold the only cases the pull request did not run.
+ *
+ * Usage: `node scripts/e2e-matrix.mjs <event> [module] [reuse]` prints
+ * `e2e_matrix=<json>` for `$GITHUB_OUTPUT`; `reuse` is on for the literal
+ * `true` alone. Node built-ins only: the `changes` job runs it on the bare
+ * runner.
  */
 import { fileURLToPath } from 'node:url'
 
@@ -45,9 +49,10 @@ const sharded = (project, of, grep = '') =>
  *
  * @param {string} event `github.event_name`
  * @param {string} module what `diff-scope.mjs` answered, '' for none
+ * @param {boolean} [reuse] the pushed tree is already proven; ignored unless `event` is `push`
  * @returns {{ include: Array<{ id: string, projects: string, shard: number, of: number, grep: string }> }}
  */
-export function e2eMatrix(event, module) {
+export function e2eMatrix(event, module, reuse = false) {
   if (event === 'pull_request' && module) {
     return {
       include: [{ id: module, projects: 'chromium webkit', shard: 1, of: 1, grep: `@${module}|@smoke` }],
@@ -61,12 +66,14 @@ export function e2eMatrix(event, module) {
       ],
     }
   }
+  const webkit = sharded('webkit', MAIN_LEGS.webkit)
+  if (event === 'push' && reuse) return { include: webkit }
   return {
-    include: [...sharded('chromium', MAIN_LEGS.chromium), ...sharded('webkit', MAIN_LEGS.webkit)],
+    include: [...sharded('chromium', MAIN_LEGS.chromium), ...webkit],
   }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [event = '', module = ''] = process.argv.slice(2)
-  process.stdout.write(`e2e_matrix=${JSON.stringify(e2eMatrix(event, module))}\n`)
+  const [event = '', module = '', reuse = ''] = process.argv.slice(2)
+  process.stdout.write(`e2e_matrix=${JSON.stringify(e2eMatrix(event, module, reuse === 'true'))}\n`)
 }
