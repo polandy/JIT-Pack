@@ -78,6 +78,33 @@ func TestPull_ACursorBelowAPurgedTombstoneIsGone(t *testing.T) {
 	}
 }
 
+func TestPull_AReplayFromZeroNeverHandsOutAnExpiredCursor(t *testing.T) {
+	srv, st, _ := newSeededServer(t, api.Options{Now: func() time.Time { return retentionNow }})
+	bearer := token(t, userA, testSecret)
+	push(t, srv, bearer, mutation("ti-1", "m1", "upsert", map[string]any{"trip_id": trip, "name": "Socken"},
+		"0000000001000-0000-aaaaaaaa"))
+	push(t, srv, bearer, mutation("ti-2", "m2", "upsert", map[string]any{"trip_id": trip, "name": "Zelt"},
+		"0000000002000-0000-aaaaaaaa"))
+	push(t, srv, bearer, mutation("ti-2", "m3", "delete", nil, "0000000003000-0000-aaaaaaaa"))
+	if resp, raw := doJSON(t, http.MethodGet, pushURL(srv)+"?cursor=0&device=cafebabe", bearer, nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("pull = %d %s", resp.StatusCode, raw)
+	}
+	if err := st.PruneChangeLog(t.Context(), retentionNow); err != nil {
+		t.Fatalf("PruneChangeLog: %v", err)
+	}
+
+	resp, raw := doJSON(t, http.MethodGet, pushURL(srv)+"?cursor=0&limit=1", bearer, nil)
+	var page struct {
+		NextCursor int64 `json:"next_cursor"`
+	}
+	if err := json.Unmarshal(raw, &page); err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("replay = %d %s: %v", resp.StatusCode, raw, err)
+	}
+	if resp, raw := doJSON(t, http.MethodGet, pushURL(srv)+"?cursor="+itoa(page.NextCursor), bearer, nil); resp.StatusCode != http.StatusOK {
+		t.Errorf("pull from the replay's cursor %d = %d %s, want 200", page.NextCursor, resp.StatusCode, raw)
+	}
+}
+
 // push sends one trip mutation and returns the seq it landed at.
 func push(t *testing.T, srv *httptest.Server, bearer string, m map[string]any) int64 {
 	t.Helper()
