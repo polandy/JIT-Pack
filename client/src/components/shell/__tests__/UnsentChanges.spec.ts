@@ -124,6 +124,23 @@ describe('UnsentChanges (G-2)', () => {
     const lines = wrapper.findAll('[data-testid="unsent-refused-again"]')
     expect(lines).toHaveLength(1)
     expect(lines[0]!.attributes('role')).toBe('alert')
-    expect(lines[0]!.text()).toMatch(/^Refused again at 11:45/)
+    expect(lines[0]!.text()).toMatch(/^Refused again: 11:45/)
+  })
+
+  it('names the day of a refusal that was not today', () => {
+    const wrapper = cards([entry({ refusedAgainAt: at(22, 23, 45) })])
+
+    expect(wrapper.get('[data-testid="unsent-refused-again"]').text()).toMatch(
+      /^Refused again: yesterday, .*:45/,
+    )
+  })
+
+  it('ties a disabled button to its reason', () => {
+    const wrapper = cards([entry(), entry({ key: 'k2', outlook: { kind: 'otherAccount' } })])
+
+    const described = wrapper
+      .findAll('[data-testid="unsent-resend"]')
+      .map((button) => button.attributes('aria-description'))
+    expect(described).toEqual(['', 'Only that account can send it.'])
   })
 })

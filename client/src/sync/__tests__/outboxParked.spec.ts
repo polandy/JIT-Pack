@@ -278,6 +278,50 @@ describe('SyncOutbox parked changes', () => {
       expect(outbox.pendingCount('trip', 't1')).toBe(1)
     })
 
+    describe('where the device refuses to move the parked record', () => {
+      const refusedMove = async (reason: string) => {
+        const outbox = await restored(parked('m1', reason))
+        store.requeue = () => Promise.reject(new Error('quota'))
+        await outbox.requeue(['m1'])
+        return outbox
+      }
+
+      it('lists the change no longer, and drops the record once the change went', async () => {
+        const outbox = await refusedMove(REJECTION_REASON.stillReferenced)
+
+        expect(await outbox.loadParked()).toEqual([])
+        expect(store.parked).toHaveLength(1)
+
+        await outbox.drain('trip', 't1')
+        await outbox.whenPersisted()
+
+        expect(store.parked).toEqual([])
+      })
+
+      it.each([
+        ['under a new id', REJECTION_REASON.stillReferenced],
+        ['under its old id', PARK_REASON.otherAccount],
+      ])('lists a change refused again %s once', async (_, reason) => {
+        const outbox = await refusedMove(reason)
+        client.post.mockImplementation((_path, body) =>
+          Promise.resolve({
+            results: (body as { mutations: Mutation[] }).mutations.map((m) => ({
+              mutation_id: m.mutation_id,
+              outcome: 'rejected',
+              error: REJECTION_REASON.notAuthorized,
+            })),
+          }),
+        )
+
+        await outbox.drain('trip', 't1')
+        await outbox.whenPersisted()
+
+        const listed = await outbox.loadParked()
+        expect(listed.at(-1)!.reason).toBe(REJECTION_REASON.notAuthorized)
+        expect(listed).toHaveLength(outbox.parkedCount())
+      })
+    })
+
     it('remembers whose change it parked', async () => {
       const outbox = makeOutbox()
       client.post.mockRejectedValueOnce(

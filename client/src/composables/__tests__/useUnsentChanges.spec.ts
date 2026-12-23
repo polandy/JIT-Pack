@@ -318,6 +318,7 @@ describe('useUnsentChanges (G-2)', () => {
       const keys = unsent.entries.value.map((e) => e.key)
       return {
         client,
+        store,
         outbox,
         syncStatus,
         requeue,
@@ -411,6 +412,127 @@ describe('useUnsentChanges (G-2)', () => {
 
       expect(unsent.entries.value).toEqual([])
       expect(result).toEqual({ sent: 0, left: 0 })
+    })
+
+    describe('two presses that overlap', () => {
+      /** A trip's change and a master one, each drained only when the case says so. */
+      async function twoInFlight() {
+        const gates = { trip: () => {}, master: () => {} }
+        const held = {
+          trip: new Promise<void>((resolve) => (gates.trip = resolve)),
+          master: new Promise<void>((resolve) => (gates.master = resolve)),
+        }
+        const made = await sending([
+          mine(),
+          mine({ mutation_id: 'm2', id: 'i2' }, { partition: 'master' }),
+          mine({ mutation_id: 'm3', id: 'i3' }),
+        ])
+        made.drainTrip.mockImplementation(async (id) => {
+          await held.trip
+          await made.outbox.drain('trip', id).catch(() => {})
+        })
+        made.drainMaster.mockImplementation(async () => {
+          await held.master
+          await made.outbox.drain('master', null).catch(() => {})
+        })
+        const first = made.unsent.resend([made.keys[0]!])
+        const second = made.unsent.resend([made.keys[1]!])
+        await flushPromises()
+        const shown = () => made.unsent.entries.value.map((e) => [e.key, e.sending])
+        return { ...made, gates, first, second, shown }
+      }
+
+      it('keeps the second on its card while the first is answered, and counts each', async () => {
+        const { gates, first, second, shown, keys, unsent } = await twoInFlight()
+
+        gates.trip()
+        expect(await first).toEqual({ sent: 1, left: 0 })
+        expect(shown()).toEqual([
+          [keys[1], true],
+          [keys[2], false],
+        ])
+
+        gates.master()
+        expect(await second).toEqual({ sent: 1, left: 0 })
+        expect(shown()).toEqual([[keys[2], false]])
+        expect(unsent.reading.value).toBe('complete')
+      })
+
+      it('keeps the first on its card while the second is answered, and counts each', async () => {
+        const { gates, first, second, shown, keys } = await twoInFlight()
+
+        gates.master()
+        expect(await second).toEqual({ sent: 1, left: 0 })
+        expect(shown()).toEqual([
+          [keys[0], true],
+          [keys[2], false],
+        ])
+
+        gates.trip()
+        expect(await first).toEqual({ sent: 1, left: 0 })
+        expect(shown()).toEqual([[keys[2], false]])
+      })
+
+      it('returns the second to its own place when it is refused', async () => {
+        const { gates, first, second, shown, keys, client, unsent } = await twoInFlight()
+
+        gates.trip()
+        await first
+        client.post.mockRejectedValue(
+          new APIRequestError(422, { code: 'validation', message: 'refused' }),
+        )
+        gates.master()
+
+        expect(await second).toEqual({ sent: 0, left: 1 })
+        expect(shown()).toEqual([
+          [keys[1], false],
+          [keys[2], false],
+        ])
+        expect(unsent.entries.value[0]!.refusedAgainAt).toBe(fixedClock())
+      })
+
+      it('counts a change that went although another of its trip is still queued', async () => {
+        const { unsent, keys, client } = await sending([
+          mine(),
+          mine({ mutation_id: 'm2', id: 'i2' }),
+        ])
+        let answer = () => {}
+        client.post.mockImplementationOnce(
+          () => new Promise((resolve) => (answer = () => resolve({ results: [] }))),
+        )
+        const first = unsent.resend([keys[0]!])
+        await flushPromises()
+        client.post.mockRejectedValue(new Error('offline'))
+        const second = unsent.resend([keys[1]!])
+        await flushPromises()
+
+        answer()
+
+        expect(await first).toEqual({ sent: 1, left: 0 })
+        expect(await second).toEqual({ sent: 0, left: 0 })
+      })
+    })
+
+    it('does not call a change refused that went while its parked record stayed', async () => {
+      const { unsent, keys, store } = await sending([mine()])
+      vi.spyOn(store, 'requeue').mockRejectedValue(new Error('quota'))
+
+      const result = await unsent.resend(keys)
+
+      expect(result).toEqual({ sent: 1, left: 0 })
+      expect(unsent.entries.value).toEqual([])
+      expect(unsent.reading.value).toBe('complete')
+      await unsent.refresh()
+      expect(unsent.entries.value).toEqual([])
+    })
+
+    it('rejects and lists the change as before where the device cannot read it', async () => {
+      const { unsent, keys, store } = await sending([mine()])
+      vi.spyOn(store, 'loadParked').mockRejectedValueOnce(new Error('unreadable'))
+
+      await expect(unsent.resend(keys)).rejects.toThrow('unreadable')
+
+      expect(unsent.entries.value).toMatchObject([{ sending: false, refusedAgainAt: null }])
     })
 
     it('does not requeue an entry it may not send', async () => {

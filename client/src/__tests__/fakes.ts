@@ -40,6 +40,7 @@ export class MemoryOutboxStore implements OutboxStore {
   }
   park(entry: ParkedMutation) {
     this.pending = this.pending.filter((p) => p.mutation.mutation_id !== entry.mutation.mutation_id)
+    void this.discard([entry.mutation.mutation_id])
     this.parked.push(entry)
     return Promise.resolve()
   }
