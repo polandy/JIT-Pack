@@ -390,12 +390,61 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(text(wrapper, 'sync-detail-title')).toBe('Synced')
   })
 
-  it('says that the list could not be read, never that nothing was left behind', () => {
-    const wrapper = mountSheet({ state: 'synced', unsentFailed: true })
+  it('says after a failed read that it is unknown whether everything was sent', () => {
+    const wrapper = mountSheet({ state: 'synced', unsentReading: 'failed' })
 
     expect(text(wrapper, 'unsent-unknown')).toBe('This device could not read its unsent changes.')
     expect(has(wrapper, 'unsent-empty')).toBe(false)
     expect(has(wrapper, 'unsent-list')).toBe(false)
+    expect(text(wrapper, 'sync-detail-title')).toBe('Maybe not everything was sent')
+    expect(text(wrapper, 'sync-detail-explain')).toBe(
+      'It is unknown whether every change made on this device was sent.',
+    )
+    expect(wrapper.get('[data-testid="sync-detail-glyph"]').classes()).toContain('unsent')
+  })
+
+  it.each([
+    ['offline', 'Offline'],
+    ['syncing', 'Syncing…'],
+  ] as const)('keeps the %s head after a failed read', (state, title) => {
+    const wrapper = mountSheet({ state, unsentReading: 'failed' })
+
+    expect(text(wrapper, 'sync-detail-title')).toBe(title)
+  })
+
+  it('claims nothing while it is still reading', () => {
+    const wrapper = mountSheet({ state: 'synced', unsentReading: 'reading' })
+
+    expect(text(wrapper, 'unsent-reading')).toBe('Looking for unsent changes…')
+    expect(has(wrapper, 'unsent-empty')).toBe(false)
+    expect(text(wrapper, 'sync-detail-title')).toBe('Checking…')
+  })
+
+  it('heads with what the app counted before the list is there', () => {
+    const wrapper = mountSheet({ state: 'synced', unsentReading: 'reading', parkedCount: 2 })
+
+    expect(text(wrapper, 'sync-detail-title')).toBe('Not everything was sent')
+    expect(text(wrapper, 'sync-detail-parked')).toContain('2')
+    expect(has(wrapper, 'unsent-reading')).toBe(true)
+  })
+
+  it.each([
+    ['no entry', []],
+    ['an older entry', [unsent('a')]],
+  ])('says that the list is incomplete with %s to show', (_case, entries) => {
+    const wrapper = mountSheet({
+      state: 'synced',
+      unsent: entries,
+      parkedCount: entries.length + 1,
+      unsentReading: 'incomplete',
+    })
+
+    expect(text(wrapper, 'unsent-incomplete')).toBe(
+      'Some unsent changes are missing from this list.',
+    )
+    expect(text(wrapper, 'sync-detail-title')).toBe('Not everything was sent')
+    expect(text(wrapper, 'sync-detail-parked')).toContain(String(entries.length + 1))
+    expect(has(wrapper, 'unsent-empty')).toBe(false)
   })
 
   it('shows no unsent block in Local Mode', () => {

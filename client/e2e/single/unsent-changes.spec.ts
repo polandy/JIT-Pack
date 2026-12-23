@@ -82,6 +82,55 @@ test.describe('unsent changes (G-2)', () => {
     const sheet = page.getByTestId('sync-detail-sheet')
     await expect(sheet.getByTestId('unsent-unknown')).toBeVisible()
     await expect(sheet.getByTestId('unsent-empty')).toHaveCount(0)
+    await expect(sheet.getByTestId('sync-detail-title')).toHaveText('Maybe not everything was sent')
+    await expect(sheet.getByTestId('sync-detail-glyph')).toHaveClass(/unsent/)
+
+    await ctx.close()
+  })
+
+  test('E2E-G2-23: the sheet opens before the parked changes are read, and stays in view', async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext()
+    const page = await serverModePage(ctx)
+    await page.addInitScript(() => {
+      // Holds the read of the parked store until the case releases it.
+      const getAll = IDBIndex.prototype.getAll
+      IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+        const request = getAll.apply(this, args)
+        if (!sessionStorage.getItem('e2e-hold-parked') || this.objectStore.name !== 'parked') {
+          return request
+        }
+        const held = { result: undefined, onsuccess: null } as unknown as IDBRequest
+        const released = new Promise<void>((resolve) =>
+          window.addEventListener('e2e-release-parked', () => resolve(), { once: true }),
+        )
+        request.onsuccess = async () => {
+          await released
+          Object.assign(held, { result: request.result })
+          held.onsuccess?.(new Event('success'))
+        }
+        return held
+      }
+    })
+    await page.goto('/')
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+    await page.evaluate(() => sessionStorage.setItem('e2e-hold-parked', '1'))
+
+    await indicator.click()
+
+    const sheet = page.getByTestId('sync-detail-sheet')
+    await expect(sheet.getByTestId('unsent-reading')).toBeVisible()
+    await expect(sheet.getByTestId('sync-detail-title')).toHaveText('Checking…')
+    const last = sheet.getByTestId('sync-detail-master-conflicts')
+    await expect(last).toBeInViewport({ ratio: 1 })
+
+    await page.evaluate(() => window.dispatchEvent(new Event('e2e-release-parked')))
+
+    await expect(sheet.getByTestId('unsent-empty')).toBeVisible()
+    await expect(sheet.getByTestId('sync-detail-title')).toHaveText('Synced')
+    await expect(last).toBeInViewport({ ratio: 1 })
 
     await ctx.close()
   })

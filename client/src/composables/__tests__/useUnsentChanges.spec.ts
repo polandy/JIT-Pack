@@ -3,6 +3,8 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { flushPromises } from '@vue/test-utils'
+import { ref } from 'vue'
 
 import { useUnsentChanges } from '../useUnsentChanges'
 import { TABLE } from '@/api/tables'
@@ -116,6 +118,25 @@ describe('useUnsentChanges (G-2)', () => {
     expect(unknown).toMatchObject({ rawReason: 'e2e: push refused', mutationId: 'm2' })
   })
 
+  const ALICE = { origin: 'https://jitpack.example.com', subject: 'alice' }
+
+  /** A change queued by another account: restoring it parks it, counted at once, written afterwards. */
+  const foreignPending = () => {
+    const { mutation, partition } = parked()
+    return { partition, mutation, owner: { ...ALICE, subject: 'bob' } }
+  }
+
+  async function restored(store: MemoryOutboxStore) {
+    const outbox = new SyncOutbox(
+      fakeApiClient(),
+      new HLCGenerator(fixedClock, 'abcd1234'),
+      () => {},
+      { store, now: fixedClock, owner: () => ALICE },
+    )
+    await outbox.restore()
+    return { outbox, unsent: useUnsentChanges({ outbox, parkedCount: ref(outbox.parkedCount()) }) }
+  }
+
   it('waits for the write of a change that was only just parked', async () => {
     let release = () => {}
     const written = new Promise<void>((resolve) => (release = resolve))
@@ -125,27 +146,101 @@ describe('useUnsentChanges (G-2)', () => {
         return super.park(...args)
       }
     }
-    const account = { origin: 'https://jitpack.example.com', subject: 'alice' }
-    const { mutation, partition } = parked()
-    // Restoring another account's queued change parks it: counted at once, written afterwards.
-    const outbox = new SyncOutbox(
-      fakeApiClient(),
-      new HLCGenerator(fixedClock, 'abcd1234'),
-      () => {},
-      {
-        store: new SlowStore([{ partition, mutation, owner: { ...account, subject: 'bob' } }]),
-        now: fixedClock,
-        owner: () => account,
-      },
-    )
-    await outbox.restore()
-    const unsent = useUnsentChanges({ outbox })
+    const { unsent } = await restored(new SlowStore([foreignPending()]))
 
     const refreshed = unsent.refresh()
     release()
     await refreshed
 
     expect(unsent.entries.value).toHaveLength(1)
+    expect(unsent.reading.value).toBe('complete')
+  })
+
+  it('stays reading while a park write never settles', async () => {
+    class HungStore extends MemoryOutboxStore {
+      override park() {
+        return new Promise<void>(() => {})
+      }
+    }
+    const { unsent } = await restored(new HungStore([foreignPending()], [parked()]))
+
+    void unsent.refresh()
+    await flushPromises()
+
+    expect(unsent.reading.value).toBe('reading')
+    expect(unsent.entries.value).toEqual([])
+  })
+
+  it('stays reading while the read never settles', async () => {
+    class HungStore extends MemoryOutboxStore {
+      hung = false
+      override loadParked() {
+        return this.hung ? new Promise<ParkedMutation[]>(() => {}) : super.loadParked()
+      }
+    }
+    const store = new HungStore()
+    const { unsent } = await restored(store)
+    store.hung = true
+
+    void unsent.refresh()
+    await flushPromises()
+
+    expect(unsent.reading.value).toBe('reading')
+  })
+
+  class RefusingStore extends MemoryOutboxStore {
+    override park() {
+      return Promise.reject(new Error('quota'))
+    }
+  }
+
+  it('calls the reading incomplete where the only park write was refused', async () => {
+    const { unsent } = await restored(new RefusingStore([foreignPending()]))
+
+    await unsent.refresh()
+
+    expect(unsent.entries.value).toEqual([])
+    expect(unsent.reading.value).toBe('incomplete')
+  })
+
+  it('calls the reading incomplete where a refused write leaves the list one short', async () => {
+    const older = parked({ mutation_id: 'm0', id: 'i0' })
+    const { unsent } = await restored(new RefusingStore([foreignPending()], [older]))
+
+    await unsent.refresh()
+
+    expect(unsent.entries.value).toHaveLength(1)
+    expect(unsent.reading.value).toBe('incomplete')
+  })
+
+  it('lets no late answer of an older reading overwrite a newer one', async () => {
+    const answers: Array<{
+      resolve: (entries: ParkedMutation[]) => void
+      reject: (error: Error) => void
+    }> = []
+    class HandStore extends MemoryOutboxStore {
+      hand = false
+      override loadParked() {
+        if (!this.hand) return super.loadParked()
+        return new Promise<ParkedMutation[]>((resolve, reject) => answers.push({ resolve, reject }))
+      }
+    }
+    const store = new HandStore()
+    const { unsent } = await restored(store)
+    store.hand = true
+
+    void unsent.refresh()
+    void unsent.refresh()
+    void unsent.refresh()
+    await flushPromises()
+    answers[2]!.resolve([parked({ mutation_id: 'new' })])
+    await flushPromises()
+    answers[0]!.resolve([parked({ mutation_id: 'old' })])
+    answers[1]!.reject(new Error('late'))
+    await flushPromises()
+
+    expect(unsent.entries.value.map((e) => e.mutationId)).toEqual(['new'])
+    expect(unsent.reading.value).toBe('complete')
   })
 
   it('resolves and says so where the store cannot be read, until a later read succeeds', async () => {
@@ -160,20 +255,17 @@ describe('useUnsentChanges (G-2)', () => {
       fakeApiClient(),
       new HLCGenerator(fixedClock, 'abcd1234'),
       () => {},
-      {
-        store,
-        now: fixedClock,
-      },
+      { store, now: fixedClock },
     )
     const unsent = useUnsentChanges({ outbox })
 
     await expect(unsent.refresh()).resolves.toBeUndefined()
-    expect(unsent.failed.value).toBe(true)
+    expect(unsent.reading.value).toBe('failed')
     expect(unsent.entries.value).toEqual([])
 
     store.broken = false
     await unsent.refresh()
-    expect(unsent.failed.value).toBe(false)
+    expect(unsent.reading.value).toBe('complete')
     expect(unsent.entries.value).toHaveLength(1)
   })
 
