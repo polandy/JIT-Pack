@@ -51,7 +51,7 @@ const (
 	userCount  = `SELECT count(*) FROM users`
 )
 
-// NFR-4.6: what was committed a moment ago, still only in the WAL, is in the copy.
+// NFR-4.5: what was committed a moment ago, still only in the WAL, is in the copy.
 func TestSnapshot_HoldsARowWrittenJustBefore(t *testing.T) {
 	st, path := openSource(t)
 	if _, err := st.DB().Exec(insertUser, "u-1", "auth|1"); err != nil {

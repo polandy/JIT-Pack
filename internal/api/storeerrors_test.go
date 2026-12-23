@@ -27,6 +27,8 @@ var storeSentinelsWithoutAnHTTPAnswer = map[string]string{
 	"ErrUnknownColumn":    "same as ErrUnknownTable — per-mutation rejection, not a status",
 	"ErrUserRefAmbiguous": "resolved by the CLI (FR-18.8), which prints it; no handler can produce it",
 	"ErrSchemaStale":      "start-up refusal in cmd/jitpackd (ADR-067); the server never starts, so there is nothing to answer with",
+	"ErrSnapshotExists":   "returned by store.Snapshot, which only `jitpackd backup` calls; it prints it",
+	"ErrNoDatabase":       "same as ErrSnapshotExists — the CLI's, no handler can produce it",
 }
 
 // storeErrorNames maps the table's rows back to the identifiers the guard

@@ -58,7 +58,9 @@
     needs and the person it belongs to.
 * **NFR-4.5 (Export & Backup):** The system provides a full instance export (all templates, items, trips, history) as
   versioned JSON via UI and CLI, plus a per-trip CSV export of the packing list. The deployment documentation includes a
-  reference backup strategy suitable for home-lab operation.
+  reference backup strategy suitable for home-lab operation. `jitpackd backup
+  <path>` writes a consistent copy of the database file while the server runs: it never overwrites a file and never
+  migrates the database it reads.
 * **NFR-4.6 (Self-Hosted Notification Architecture):** Push notifications (FR-6.2) must function without mandatory
   dependence on third-party cloud services. Web clients use standards-based Web Push with self-generated VAPID keys.
   Native mobile clients prefer UnifiedPush; FCM/APNs support is an optional, explicitly opt-in build configuration.
