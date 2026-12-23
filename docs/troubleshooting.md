@@ -227,7 +227,8 @@ app from. Two actions:
   have not been sent yet stay on the device and go out when the same account logs in
   again; the confirmation says how many are waiting. If a different account logs in on
   the device instead, those changes are set aside rather than sent under the wrong name —
-  the sync status lists them as not sent, made while another account was logged in.
+  the sync status lists them as not sent, made while another account was logged in. Once the account that made
+  them logs in again, it can send them from that list.
 * **Reset connection** forgets the session, the mode and the stored server address and
   asks again on the next start — the first-launch question. Nothing on the device is
   deleted. Use it when the stored address is wrong, when the mode was chosen by mistake,
@@ -449,7 +450,8 @@ is more than a day ahead of the server.
 device dated a year ahead would win every field it touches for a year. The server therefore refuses a change stamped
 more than 24 hours past its own time.
 
-**Fix:** set the device's date and time correctly (automatic time is the safe setting), then make the change again.
+**Fix:** set the device's date and time correctly (automatic time is the safe setting), then make the change again, or,
+once the date is right and the change is no more than a day ahead, send it again from the sync status.
 If the server's own clock is wrong instead, every device sees this message; correct the host's time.
 
 ## `401 unauthorized` on ordinary API calls

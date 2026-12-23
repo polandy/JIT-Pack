@@ -1,0 +1,149 @@
+<script setup lang="ts">
+/**
+ * G-2 / FR-19.6 — the sync detail in its sheet, with the facts it shows and
+ * the acts it offers. The indicator opens it on every screen, through
+ * `open()`.
+ */
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import SheetModal from '@/components/global/SheetModal.vue'
+import SyncDetailSheet from './SyncDetailSheet.vue'
+import { presentToast } from '@/composables/shared/toast'
+import { useDeviceBackup } from '@/composables/useDeviceBackup'
+import type { useSyncOrchestrator } from '@/composables/useSyncOrchestrator'
+import { useUnsentChanges } from '@/composables/useUnsentChanges'
+import { t } from '@/i18n'
+import { lastExportAt } from '@/local/exportReminder'
+import { readStorageStatus, type StorageStatus } from '@/local/storageStatus'
+import { onlineRows } from '@/lib/onlineRows'
+import { capabilitiesOf, type ClientMode } from '@/mode'
+import { applyUpdate, swUpdateApplying, swUpdateReady } from '@/pwa/register'
+import { PATH, tripOpenPath, tripSubPath } from '@/router/paths'
+import { useIdentityStore } from '@/stores/identityStore'
+import { useTripStore } from '@/stores/tripStore'
+
+const props = defineProps<{
+  orchestrator: ReturnType<typeof useSyncOrchestrator>
+  mode: ClientMode
+  /** The open trip, or null. */
+  tripId: string | null
+  clock: () => number
+}>()
+
+const router = useRouter()
+const identity = useIdentityStore()
+const tripStore = useTripStore()
+const { syncStatus } = props.orchestrator
+
+/**
+ * FR-4.9: who else is packing. `null` where the session has no accounts to
+ * name — Local Mode, and Single-User Mode, whose one implicit user has nobody
+ * to share a trip with (G-8).
+ */
+const online = computed(() =>
+  capabilitiesOf(props.mode).presence && identity.myUserId !== null
+    ? onlineRows(props.orchestrator.presence.getRoster(), identity.directory, tripStore.getTrip)
+    : null,
+)
+
+const isOpen = ref(false)
+const unsent = useUnsentChanges({
+  outbox: props.orchestrator.outbox ?? null,
+  syncStatus,
+  now: props.clock,
+  drainMaster: props.orchestrator.drainMaster,
+  drainTrip: props.orchestrator.drainTrip,
+})
+const storage = ref<StorageStatus | null>(null)
+const lastExport = ref<number | null>(null)
+const detailNow = ref(0)
+
+async function open() {
+  // Read the facts when the sheet opens, not on a timer: they change rarely
+  // and a stale storage figure is worse than a fresh one nobody looked at.
+  detailNow.value = props.clock()
+  // The names in the roster come from the directory; a device that has not
+  // opened a screen needing it yet has none.
+  if (capabilitiesOf(props.mode).profile) void identity.load(props.orchestrator.identity)
+  lastExport.value = lastExportAt()
+  // The storage figures before the sheet opens, not after: an auto-height sheet
+  // is measured once at presentation, so a section that arrived a tick later
+  // would grow past the box Ionic had sized and end up under the tab bar.
+  storage.value = capabilitiesOf(props.mode).deviceBackup ? await readStorageStatus() : null
+  void unsent.refresh() // not awaited: the sheet opens whatever the storage does
+  isOpen.value = true
+}
+
+defineExpose({ open })
+
+async function resend(key: string) {
+  const entry = unsent.entries.value.find((candidate) => candidate.key === key)
+  const { sent } = await unsent.resend([key])
+  // The refusal's time is judged against the sheet's own clock.
+  detailNow.value = props.clock()
+  if (entry && sent === 1) {
+    void presentToast({ message: t('sync.detail.unsent.sent', { subject: entry.subject }) })
+  }
+}
+
+function leaveFor(path: string) {
+  isOpen.value = false
+  router.push(path)
+}
+
+function openConflicts() {
+  isOpen.value = false
+  if (props.tripId) router.push(tripSubPath(props.tripId, 'conflicts'))
+}
+
+const { hasBackupContent, saveBackup: writeDeviceBackup, saveFullCopy } = useDeviceBackup()
+
+/** FR-19.6's one-tap backup from the G-2 sheet; the file is the composable's. */
+async function saveBackup() {
+  const now = await writeDeviceBackup(props.clock())
+  lastExport.value = now
+  // The sheet's clock advances with the write it is describing.
+  detailNow.value = now
+}
+
+/** A4's full copy from the G-2 sheet; only Local Mode renders the button. */
+async function saveDeviceCopy() {
+  const { local, now } = props.orchestrator
+  if (local) await saveFullCopy(local, now())
+}
+</script>
+
+<template>
+  <SheetModal :is-open="isOpen" @dismiss="isOpen = false">
+    <SyncDetailSheet
+      :state="syncStatus.state.value"
+      :pending-count="syncStatus.pendingCount.value"
+      :queue-durable="syncStatus.queueDurable.value"
+      :parked-count="syncStatus.parkedCount.value"
+      :unsent="unsent.entries.value"
+      :unsent-reading="unsent.reading.value"
+      :conflict-count="syncStatus.conflictCount.value"
+      :live="syncStatus.live.value"
+      :last-failure="syncStatus.lastFailure.value"
+      :last-synced-at="syncStatus.lastSyncedAt.value"
+      :online="online"
+      :mode="mode"
+      :can-open-conflicts="capabilitiesOf(mode).conflictInbox && tripId !== null"
+      :storage="storage"
+      :last-export-at="lastExport"
+      :has-backup-content="hasBackupContent"
+      :update-ready="swUpdateReady"
+      :update-applying="swUpdateApplying"
+      :now="detailNow"
+      @close="isOpen = false"
+      @conflicts="openConflicts"
+      @master-conflicts="leaveFor(PATH.masterConflicts)"
+      @backup="saveBackup"
+      @full-copy="saveDeviceCopy"
+      @apply-update="applyUpdate()"
+      @open-trip="(id: string) => leaveFor(tripOpenPath(id))"
+      @resend-unsent="resend"
+    />
+  </SheetModal>
+</template>

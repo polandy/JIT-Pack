@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { ParkedMutation } from '../outboxStore'
 import { resendOutlook } from '../parkedOutlook'
-import { PARK_REASON, REJECTION_REASON } from '../rejectionReasons'
+import { PARK_REASON } from '../parkReasons'
+import { REJECTION_REASON } from '../rejectionReasons'
 import { TABLE } from '@/api/tables'
 
 const NOW = 1_000_000_000_000

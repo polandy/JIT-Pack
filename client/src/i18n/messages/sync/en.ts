@@ -87,6 +87,14 @@ export const syncEn = {
   'sync.detail.unsent.what.insert': '{subject} added',
   'sync.detail.unsent.what.upsert': '{subject} changed',
   'sync.detail.unsent.what.delete': '{subject} removed',
+  'sync.detail.unsent.resend': 'Send again',
+  'sync.detail.unsent.blocked.otherAccount': 'Only that account can send it.',
+  'sync.detail.unsent.blocked.never':
+    'It cannot be sent again: its timestamp is unusable, and the server would refuse it every time.',
+  'sync.detail.unsent.blocked.notBefore':
+    'It cannot be sent again before {when}: it is dated more than a day ahead.',
+  'sync.detail.unsent.refusedAgain': 'Refused again at {when}.',
+  'sync.detail.unsent.sent': '{subject} sent',
   'sync.detail.unsent.master': 'Not part of one trip',
   'sync.detail.unsent.tripGone': 'A trip this device no longer holds',
   'sync.detail.unsent.reasonUnknown': 'The server refused it and gave no reason this app knows.',

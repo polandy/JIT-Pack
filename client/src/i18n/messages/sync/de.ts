@@ -89,6 +89,14 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.unsent.what.insert': '{subject} hinzugefügt',
   'sync.detail.unsent.what.upsert': '{subject} geändert',
   'sync.detail.unsent.what.delete': '{subject} entfernt',
+  'sync.detail.unsent.resend': 'Erneut senden',
+  'sync.detail.unsent.blocked.otherAccount': 'Senden geht nur mit jenem Konto.',
+  'sync.detail.unsent.blocked.never':
+    'Erneut senden geht nicht: Der Zeitstempel ist unbrauchbar, der Server würde sie jedes Mal ablehnen.',
+  'sync.detail.unsent.blocked.notBefore':
+    'Erneut senden geht erst ab {when}: Die Änderung ist mehr als einen Tag vordatiert.',
+  'sync.detail.unsent.refusedAgain': 'Um {when} erneut abgelehnt.',
+  'sync.detail.unsent.sent': '{subject} gesendet',
   'sync.detail.unsent.master': 'Gehört zu keiner einzelnen Reise',
   'sync.detail.unsent.tripGone': 'Eine Reise, die dieses Gerät nicht mehr hat',
   'sync.detail.unsent.reasonUnknown':

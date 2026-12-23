@@ -42,8 +42,8 @@ These patterns apply to every screen and are specified once.
   glyph, and the block's head carries that count. Below it stands one card per change with **what** was done to which
   row, **where** (the trip, or that it belongs to no single trip), **when**, and **why** — because a count on its own
   describes a divergence nobody can act on: the app has usually already removed the row the server kept. A list
-  shorter than the count (a write the browser refused, or a change parked while the sheet is open) is **incomplete**
-  and says that some are missing, also above the cards it has. A reading that failed says that the device could not
+  shorter than the count (a write the browser refused) is **incomplete** and says that some are missing, also above the
+  cards it has. A change parked while the sheet is open has the list read again, without emptying it. A reading that failed says that the device could not
   read its unsent changes. **Nothing is claimed that was not read:** *Synced*, *every change has reached the server*
   and *Nothing was left behind* appear only where the reading is complete and the count is 0. Where the sheet would
   otherwise say *Synced*, it says *Checking* while reading, and after a failed reading, under the warning glyph, that
@@ -53,7 +53,15 @@ These patterns apply to every screen and are specified once.
   block says that the device could not read its unsent changes. It ends when a later reading succeeds, which is tried
   whenever the app catches up (Sync-API §5.1).
   Only the closed vocabulary Sync-API §5 lists is rendered as a reason; raw server text is never shown, and a card
-  without a known reason says so. The list offers no act yet.
+  without a known reason says so.
+  **Each card offers *Send again*** first in its row of acts. Where it cannot work the button is disabled, not hidden,
+  and one sentence under the reason says why: another account made the change (*Only that account can send it*); its
+  timestamp is unusable, so the server would refuse it every time; or it is dated more than a day ahead, with the date and time from which it can be sent. From the press
+  until the answer the button shows three dots before its label and is disabled; the dots always take their room, so no
+  box changes size. A change the server refuses again stays listed, its card marked as failed, with *Refused again at
+  {when}* as an alert between the reason and the button: the only thing that adds height. A change that went raises one
+  toast naming it. One that could not reach the server waits in the queue, counts as pending and gets no toast. The
+  device judges a date by its own clock, so while that is still wrong the button is enabled and the server refuses again.
   **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
   holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
   from the screen by itself. That is why it is also **said**: one toast per push, naming how many changes were refused

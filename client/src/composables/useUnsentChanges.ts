@@ -1,7 +1,7 @@
 /**
  * G-2 — the changes this device parked, in the words the sync sheet shows.
  */
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 
 import { TABLE } from '@/api/tables'
 import type { MutationOp } from '@/api/types'
@@ -13,6 +13,7 @@ import { parseHLC } from '@/sync/hlc'
 import type { SyncOutbox } from '@/sync/outbox'
 import { partitionRef } from '@/sync/outboxKeys'
 import type { ParkedMutation } from '@/sync/outboxStore'
+import { resendOutlook, type ResendOutlook } from '@/sync/parkedOutlook'
 import { rejectionReasonKey } from '@/sync/rejectionReasons'
 
 /** One parked change, ready to render. */
@@ -30,6 +31,17 @@ export interface UnsentEntry {
   reason: string
   /** The server's own words, never rendered. */
   rawReason: string
+  outlook: ResendOutlook
+  /** From the press on "send again" until the server's answer. */
+  sending: boolean
+  /** When a resend of this change was last refused, or null. */
+  refusedAgainAt: number | null
+}
+
+/** What became of a resend: gone to the server, or listed again. */
+export interface ResendResult {
+  sent: number
+  left: number
 }
 
 const WHAT_KEYS: Record<MutationOp, MessageKey> = {
@@ -47,29 +59,54 @@ export type UnsentReading = 'reading' | 'complete' | 'incomplete' | 'failed'
 /** The list behind the sync sheet, read on demand from the outbox. */
 export function useUnsentChanges(deps: {
   outbox: SyncOutbox | null
-  /** For the outbox's own count, which includes what it could not write. */
-  syncStatus?: {
+  syncStatus: {
+    /** The outbox's own count, which includes what it could not write. */
     parkedCount: Readonly<Ref<number>>
     /** The queue itself was not read, so no list of its parked changes is the whole answer. */
-    queueUnread?: Readonly<Ref<boolean>>
-  } | null
+    queueUnread: Readonly<Ref<boolean>>
+    setParked(n: number, reason: string | null): void
+    setPendingCount(n: number): void
+  }
+  now: () => number
+  drainMaster: () => Promise<void>
+  drainTrip: (tripId: string) => Promise<void>
 }): {
-  entries: Ref<UnsentEntry[]>
+  entries: Readonly<Ref<UnsentEntry[]>>
   reading: Readonly<Ref<UnsentReading>>
   refresh(): Promise<void>
+  resend(keys: string[]): Promise<ResendResult>
 } {
   const trips = useTripStore()
   const master = useMasterStore()
-  const entries = ref<UnsentEntry[]>([])
+  const listed = shallowRef<ParkedMutation[]>([])
+  const sending = ref(new Set<string>())
+  const refused = ref(new Map<string, number>())
   const phase = ref<'reading' | 'read' | 'failed'>('reading')
+  /** A list already read is being read again; until then its count is not judged. */
+  const rereading = ref(false)
+  const entries = computed(() => listed.value.map(describe))
   const reading = computed<UnsentReading>(() => {
     if (phase.value !== 'read') return phase.value
-    if (deps.syncStatus?.queueUnread?.value) return 'failed'
-    return entries.value.length < (deps.syncStatus?.parkedCount.value ?? 0)
+    if (deps.syncStatus.queueUnread.value) return 'failed'
+    return !rereading.value && listed.value.length < deps.syncStatus.parkedCount.value
       ? 'incomplete'
       : 'complete'
   })
   let latest = 0
+  let current: Promise<void> = Promise.resolve()
+
+  // A change parked while the list is open belongs in it. A resend reads for itself.
+  watch(
+    deps.syncStatus.parkedCount,
+    (count, before) => {
+      if (count > before && latest > 0 && sending.value.size === 0) void reread()
+    },
+    { flush: 'sync' },
+  )
+
+  function keyOf({ mutation }: ParkedMutation): string {
+    return `${mutation.table}:${mutation.id}:${mutation.hlc}`
+  }
 
   function storedName(table: string, id: string, tripId: string | null): string | undefined {
     switch (table) {
@@ -118,8 +155,9 @@ export function useUnsentChanges(deps: {
         : mutation.table
     const trip = type === 'trip' && tripId ? trips.getTrip(tripId) : undefined
     const reasonKey = rejectionReasonKey(entry.reason)
+    const key = keyOf(entry)
     return {
-      key: `${mutation.table}:${mutation.id}:${mutation.hlc}`,
+      key,
       mutationId: mutation.mutation_id,
       subject,
       what: t(WHAT_KEYS[mutation.op], { subject }),
@@ -131,6 +169,9 @@ export function useUnsentChanges(deps: {
       madeAt: madeAt(entry),
       reason: reasonKey ? t(reasonKey) : t('sync.detail.unsent.reasonUnknown'),
       rawReason: entry.reason,
+      outlook: resendOutlook(entry, deps.outbox?.canRequeue(entry) ?? false, deps.now()),
+      sending: sending.value.has(key),
+      refusedAgainAt: refused.value.get(key) ?? null,
     }
   }
 
@@ -138,23 +179,89 @@ export function useUnsentChanges(deps: {
    * Never rejects, and may never settle where the storage does not answer:
    * nothing waits for it, and `reading` says how far it got.
    */
-  async function refresh(): Promise<void> {
-    const mine = ++latest
+  function refresh(): Promise<void> {
     phase.value = 'reading'
-    entries.value = []
-    let parked: ParkedMutation[]
-    try {
-      // A change is counted as parked before it is written.
-      await deps.outbox?.whenPersisted()
-      parked = (await deps.outbox?.loadParked()) ?? []
-    } catch {
-      if (mine === latest) phase.value = 'failed'
-      return
-    }
-    if (mine !== latest) return
-    entries.value = parked.map(describe)
-    phase.value = 'read'
+    listed.value = []
+    rereading.value = false
+    return read()
   }
 
-  return { entries, reading, refresh }
+  /** Reads again without emptying the list, so what is on screen stays where it is. */
+  function reread(): Promise<void> {
+    rereading.value = phase.value === 'read'
+    return read()
+  }
+
+  function read(): Promise<void> {
+    const mine = ++latest
+    current = (async () => {
+      let parked: ParkedMutation[]
+      try {
+        // A change is counted as parked before it is written.
+        await deps.outbox?.whenPersisted()
+        parked = (await deps.outbox?.loadParked()) ?? []
+      } catch {
+        if (mine !== latest) return current
+        listed.value = []
+        phase.value = 'failed'
+        rereading.value = false
+        return
+      }
+      // Overtaken: whoever waits for this one gets the newer answer.
+      if (mine !== latest) return current
+      listed.value = parked
+      phase.value = 'read'
+      rereading.value = false
+    })()
+    return current
+  }
+
+  function recount(outbox: SyncOutbox): void {
+    deps.syncStatus.setParked(outbox.parkedCount(), outbox.lastParkedReason())
+  }
+
+  async function resend(keys: string[]): Promise<ResendResult> {
+    const { outbox } = deps
+    const chosen = listed.value.filter((entry) => {
+      const key = keyOf(entry)
+      if (!keys.includes(key) || sending.value.has(key) || !outbox) return false
+      return resendOutlook(entry, outbox.canRequeue(entry), deps.now()).kind === 'ok'
+    })
+    if (!outbox || chosen.length === 0) return { sent: 0, left: 0 }
+    const taken = chosen.map(keyOf)
+    taken.forEach((key) => {
+      sending.value.add(key)
+      refused.value.delete(key)
+    })
+    try {
+      const parts = await outbox.requeue(chosen.map((entry) => entry.mutation.mutation_id))
+      recount(outbox)
+      deps.syncStatus.setPendingCount(outbox.totalPending())
+      // In the order given: a trip's rows refer to the master feed's.
+      for (const { id } of parts) {
+        if (id === null) await deps.drainMaster()
+        else await deps.drainTrip(id)
+      }
+      await reread()
+      recount(outbox)
+      const result = { sent: 0, left: 0 }
+      if (phase.value !== 'read') return result
+      const again = new Set(listed.value.map(keyOf))
+      for (const entry of chosen) {
+        const key = keyOf(entry)
+        const { type, id } = partitionRef(entry.partition)
+        if (again.has(key)) {
+          refused.value.set(key, deps.now())
+          result.left++
+        } else if (outbox.pendingCount(type, id) === 0) {
+          result.sent++
+        }
+      }
+      return result
+    } finally {
+      taken.forEach((key) => sending.value.delete(key))
+    }
+  }
+
+  return { entries, reading, refresh, resend }
 }

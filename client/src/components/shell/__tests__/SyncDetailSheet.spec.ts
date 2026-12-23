@@ -384,6 +384,17 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(html.indexOf('unsent-list')).toBeLessThan(html.indexOf('sync-detail-pending'))
   })
 
+  it('adds no pending line for a change that is being sent again', () => {
+    const sending = { ...unsent('a'), sending: true }
+
+    expect(has(mountSheet({ pendingCount: 1, unsent: [sending] }), 'sync-detail-pending')).toBe(
+      false,
+    )
+    expect(
+      text(mountSheet({ pendingCount: 3, unsent: [sending] }), 'sync-detail-pending'),
+    ).toContain('2')
+  })
+
   it('passes a resend on', async () => {
     const wrapper = mountSheet({ unsent: [unsent('a')] })
 

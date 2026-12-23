@@ -104,6 +104,8 @@ test.describe('unsent changes (G-2)', () => {
       await route.continue()
     })
     const resend = entries.first().getByTestId('unsent-resend')
+    // Measured only once the sheet has stopped sliding in.
+    await expect(page.locator('ion-modal', { has: sheet })).toHaveAttribute('data-presented', 'true')
     await expect(resend).toBeInViewport({ ratio: 1 })
     const boxes = async () => ({
       button: await resend.boundingBox(),
