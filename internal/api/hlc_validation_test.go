@@ -313,7 +313,7 @@ func TestMasterPush_AMarkOverTheCapStillRepairsTheRow_ADR031(t *testing.T) {
 
 // A tombstone under the refused clock would refuse every honest write of the
 // id until that date arrives — the harm clock_ahead exists to prevent (C3).
-func TestPush_ARefusedInsertLeavesATombstoneAtTheServerClock(t *testing.T) {
+func TestPush_ARefusedInsertLeavesATombstoneNotAboveTheServerClock(t *testing.T) {
 	srv, st := repairServer(t)
 	bearer := token(t, userA, testSecret)
 	fields := map[string]any{"trip_id": trip, "name": "Zelt", "quantity": 1}
@@ -331,11 +331,7 @@ func TestPush_ARefusedInsertLeavesATombstoneAtTheServerClock(t *testing.T) {
 	if entries != 1 || !deleted {
 		t.Fatalf("feed entries = %d (deleted %v), want one tombstone", entries, deleted)
 	}
-	millis, _, _, err := syncpkg.Parse(syncpkg.HLC(hlc))
-	if err != nil {
-		t.Fatalf("tombstone clock: %v", err)
-	}
-	if millis > repairNow.UnixMilli() {
+	if hlc > hlcAt(repairNow) {
 		t.Errorf("tombstone clock = %s, want none above the server's now", hlc)
 	}
 
@@ -388,7 +384,7 @@ func TestPush_ARepairAfterADeleteStillLetsAnOfflineUndoThrough_ADR031(t *testing
 	}
 }
 
-// The refused clock was honest here, so the correction made after it wins.
+// The refused insert deleted nothing, so the correction made after it applies.
 func TestMasterPush_ACorrectionInTheSameBatchAsItsRefusedInsertApplies_ADR031(t *testing.T) {
 	srv, _ := repairServer(t)
 

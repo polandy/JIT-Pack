@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"testing"
-	"time"
 
 	"jitpack/internal/sync"
 )
@@ -277,32 +276,60 @@ func TestPullMaster_AfterARetire_OffersTheChildrenTheClientMirroredAway(t *testi
 	}
 }
 
-// A row under a clock ahead of the server's makes the store's generator run
-// ahead with it. A tombstone stamped from there would refuse honest inserts
-// for up to a day, so the repair reads the wall clock alone.
-func TestRepairRefused_TombstoneIgnoresAClockTheGeneratorObserved(t *testing.T) {
-	s := openTestStoreAt(t, storeClockInstant)
-	ahead := storeClockInstant.Add(sync.MaxClockAhead)
-	device, err := sync.NewGenerator(storeClock{now: func() time.Time { return ahead }}, "a1b2c3d4")
-	if err != nil {
-		t.Fatal(err)
+// The tombstone of a row nothing ever deleted drops the phantom and outranks
+// no write, whatever clock the refused mutation carried.
+func TestRepairRefused_APhantomsTombstoneCarriesNoDeleteClock(t *testing.T) {
+	for name, refused := range map[string]sync.HLC{
+		"malformed": "~",
+		"ahead":     "9999999999999-0000-aaaaaaaa",
+		"honest":    "0000000001000-0000-aaaaaaaa",
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := openTestStore(t)
+
+			seq, err := s.RepairRefused(context.Background(), testTrip, testUser,
+				upsert("ti-phantom", "rp-1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, refused))
+			if err != nil {
+				t.Fatalf("RepairRefused: %v", err)
+			}
+
+			var hlc string
+			if err := s.db.QueryRow(`SELECT hlc FROM change_log WHERE seq = ? AND deleted = 1`, seq).Scan(&hlc); err != nil {
+				t.Fatalf("tombstone at seq %d: %v", seq, err)
+			}
+			if hlc != "" {
+				t.Errorf("tombstone clock = %q, want the empty one", hlc)
+			}
+		})
 	}
-	if err := s.hlc.Observe(device.Next()); err != nil {
-		t.Fatal(err)
+}
+
+// Where the row was deleted, the repair repeats that delete's clock, so the
+// feed still knows it once the older tombstone is purged.
+func TestRepairRefused_ADeletedRowsTombstoneRepeatsTheDeletesClock(t *testing.T) {
+	s := openTestStore(t)
+	const deletedAt = "0000000002000-0000-aaaaaaaa"
+	for _, m := range []sync.Mutation{
+		masterMut(sync.OpInsert, TableItems, "item-gone", "rp-5", map[string]any{"name": "Zelt"}, "0000000001000-0000-aaaaaaaa"),
+		masterMut(sync.OpDelete, TableItems, "item-gone", "rp-6", nil, deletedAt),
+	} {
+		if res := applyMaster(t, s, testUser, m); res.Outcome != sync.OutcomeApplied {
+			t.Fatalf("seed %s = %q, want applied", m.MutationID, res.Outcome)
+		}
 	}
 
-	seq, err := s.RepairRefused(context.Background(), testTrip, testUser,
-		upsert("ti-phantom", "rp-1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "~"))
+	seq, err := s.RepairRefusedMaster(context.Background(), testUser,
+		masterMut(sync.OpUpsert, TableItems, "item-gone", "rp-7", map[string]any{"name": "Zelt"}, "~"))
 	if err != nil {
-		t.Fatalf("RepairRefused: %v", err)
+		t.Fatalf("RepairRefusedMaster: %v", err)
 	}
 
 	var hlc string
 	if err := s.db.QueryRow(`SELECT hlc FROM change_log WHERE seq = ? AND deleted = 1`, seq).Scan(&hlc); err != nil {
 		t.Fatalf("tombstone at seq %d: %v", seq, err)
 	}
-	if want := s.hlc.WallClock(); sync.HLC(hlc) != want {
-		t.Errorf("tombstone clock = %s, want the server's now %s", hlc, want)
+	if hlc != deletedAt {
+		t.Errorf("tombstone clock = %q, want the delete's own %s", hlc, deletedAt)
 	}
 }
 
@@ -357,26 +384,5 @@ func TestRepairRefused_ATableOfTheOtherPartitionRepairsNothing(t *testing.T) {
 	}
 	if page := pullMasterAfter(t, s, testUser, before); len(page.Changes) != 0 {
 		t.Errorf("the refusal wrote %+v, want nothing", page.Changes)
-	}
-}
-
-// A clock that was refused for something else is honest, and later writes are
-// judged against it as they are after a store refusal.
-func TestRepairRefused_AnHonestRefusedClockIsTheTombstones(t *testing.T) {
-	s := openTestStoreAt(t, storeClockInstant)
-	const honest = "0000000001000-0000-aaaaaaaa"
-
-	seq, err := s.RepairRefusedMaster(context.Background(), testUser,
-		masterMut(sync.OpInsert, TableItems, "item-phantom", "rp-5", map[string]any{"name": "Zelt"}, honest))
-	if err != nil {
-		t.Fatalf("RepairRefusedMaster: %v", err)
-	}
-
-	var hlc string
-	if err := s.db.QueryRow(`SELECT hlc FROM change_log WHERE seq = ? AND deleted = 1`, seq).Scan(&hlc); err != nil {
-		t.Fatalf("tombstone at seq %d: %v", seq, err)
-	}
-	if hlc != honest {
-		t.Errorf("tombstone clock = %s, want the refused mutation's own %s", hlc, honest)
 	}
 }

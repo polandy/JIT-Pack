@@ -533,11 +533,11 @@ copy until it discards it (lazy, same semantics as trip deletes).
   delivers a tombstone that drops the phantom. A refused **delete** re-logs the rows its cascade would have taken as
   well, because a client mirrors that cascade optimistically and would otherwise get the parent back with none of its
   children. The same holds for a mutation refused **before the store**: `malformed_hlc`, `clock_ahead`, a mark over its
-  cap, an unknown column. Such a repair states no new delete, so its tombstone does not raise the delete's clock: it
-  repeats the newest tombstone the feed has for that id; without one it carries the refused clock, if that is valid and
-  not past the server's now; otherwise the server's now, because a refused clock ahead of it would outrank every honest
-  write of the id. An unknown table repairs nothing. The entries land in the shared feed, so devices that did nothing
-  pull rows that did not change; that is the accepted cost of not opening a second read path. Two limits are deliberate:
+  cap, an unknown column. Such a repair states no new delete, so its tombstone outranks no write the row's real
+  history lets through: it repeats the clock of the newest tombstone the feed has for that id, and carries an empty
+  clock where the row was never deleted. An unknown table repairs nothing. The entries land in the shared feed, so
+  devices that did nothing pull rows that did not change; that is the accepted cost of not opening a second read path.
+  Two limits are deliberate:
   * **`out_of_scope` re-logs nothing**, and neither does a refusal before the store of a row the pusher may not see.
     The row belongs to another trip, and an entry for it under this one would hand the pusher the foreign snapshot on
     the next pull — the exact leak P-3 exists to prevent. The client repairs an `out_of_scope` itself, by dropping the
@@ -547,8 +547,8 @@ copy until it discards it (lazy, same semantics as trip deletes).
     is still announced.
 
   A replay repairs nothing further: the memo answers it `duplicate` before the store is reached (P-5), so a boot replay
-  of a parked mutation does not append a repair per attempt. A refusal before the store has no memo, so sending such a
-  change again is refused and repaired again.
+  of a parked mutation does not append a repair per attempt. A refusal before the store has no memo: sending such a
+  change again is judged afresh, and refused and repaired again only while the cause stands.
 * **A delete the data still depends on is refused, not cascaded** — for every entity except the two FR-24.3 governs.
   The deliberately restricting references carry no `ON DELETE` clause on purpose: FR-9.2 has an
   archived trip keep naming the Vorlage its rows came from, and the same holds for a master item a template position or
