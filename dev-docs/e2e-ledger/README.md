@@ -118,4 +118,4 @@ reading a file. **A new narrative goes at the bottom of the current month's file
 |---|---|
 | [`2026-08`](2026-08.md) | 91 |
 | [`2026-09`](2026-09.md) | 30 |
-| [`2026-12`](2026-12.md) | 1 |
+| [`2026-12`](2026-12.md) | 2 |

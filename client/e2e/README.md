@@ -198,6 +198,14 @@ them.
   (`useTransitionSettled` in `composables/shared/transitionSettled.ts`, `data-settled`) and the
   case waits on that — `connectionTaken(sheet)` for the day entry's connection
   (E2E-M27-18 lost its save on a 3-frames-a-second WebKit runner).
+- **A sheet takes no press before it has arrived, and you get that for free.**
+  The same trap as above, for every Ionic modal and action sheet: visible from
+  the first frame, at rest for a moment, then sliding under the pointer. The
+  `context` fixture makes everything inside one unhittable from Ionic's
+  `WillPresent` to its `DidPresent` (`sheetsArriveFirst` in `fixtures.ts`,
+  held by `sheet-arrival.spec.ts`), so a `click()` waits by itself. It covers
+  presses only: a case that types, sends a key, measures a box or drives
+  `page.mouse` still waits for `data-presented`.
 - **Seed through the app, not around it** (spec §2.4). `createTripViaWizard` and
   friends. A fast path that writes rows directly is allowed only for `server`
   preconditions that are not themselves under test.
