@@ -20,16 +20,42 @@ const created: CreatedAlert[] = []
 /** The role the fake alert reports; a cancel is what Ionic sends on dismiss. */
 let dismissRole = 'cancel'
 const setAttribute = vi.fn()
+/** What a case does while the fake alert's enter animation is ending. */
+let whilePresenting: (alert: HTMLElement) => void = () => {}
+
+/**
+ * An alert as Ionic presents one: it announces itself, then focuses its own
+ * wrapper — whatever holds the focus by then.
+ */
+function fakeAlert(options: CreatedAlert) {
+  const alert = document.createElement('div')
+  const wrapper = document.createElement('div')
+  wrapper.tabIndex = 0
+  for (const input of options.inputs ?? []) {
+    const field = document.createElement('input')
+    field.value = input.value ?? ''
+    wrapper.append(field)
+  }
+  wrapper.append(document.createElement('button'))
+  alert.append(wrapper)
+  document.body.append(alert)
+  return Object.assign(alert, {
+    present: () => {
+      whilePresenting(alert)
+      alert.dispatchEvent(new CustomEvent('ionAlertDidPresent'))
+      wrapper.focus()
+      return Promise.resolve()
+    },
+    onDidDismiss: () => Promise.resolve({ role: dismissRole }),
+    setAttribute,
+  })
+}
 
 vi.mock('@ionic/vue', () => ({
   alertController: {
     create: (options: CreatedAlert) => {
       created.push(options)
-      return Promise.resolve({
-        present: () => Promise.resolve(),
-        onDidDismiss: () => Promise.resolve({ role: dismissRole }),
-        setAttribute,
-      })
+      return Promise.resolve(fakeAlert(options))
     },
   },
 }))
@@ -38,6 +64,8 @@ beforeEach(() => {
   created.length = 0
   dismissRole = 'cancel'
   setAttribute.mockClear()
+  whilePresenting = () => {}
+  document.body.replaceChildren()
 })
 
 /** The confirming button of the alert that was created last. */
@@ -100,6 +128,17 @@ describe('promptText', () => {
         attributes: { 'aria-label': 'name' },
       },
     ])
+  })
+
+  it('leaves the focus in the field that was tapped while the prompt was arriving', async () => {
+    whilePresenting = (alert) => alert.querySelector('input')!.focus()
+    await promptText({ value: 'Sommer', confirmLabel: 'Save', onConfirm: () => true })
+    expect(document.activeElement).toBe(document.querySelector('input'))
+  })
+
+  it('does not open the keyboard on a field nobody tapped', async () => {
+    await promptText({ value: 'Sommer', confirmLabel: 'Save', onConfirm: () => true })
+    expect(document.activeElement).toBe(document.querySelector('[tabindex="0"]'))
   })
 
   it('hands the answer over trimmed', async () => {

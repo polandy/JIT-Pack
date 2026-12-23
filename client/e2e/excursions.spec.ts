@@ -362,6 +362,54 @@ test.describe('M27 — a trip’s excursions (FR-31) @local @m27', () => {
   })
 
   /**
+   * E2E-M27-23: a name typed the moment the prompt arrives is the name that is
+   * saved. The field is focused as the prompt's enter animation ends, which is
+   * when the alert focuses itself; the event fixes that order, so the case does
+   * not depend on how fast the machine animates.
+   */
+  test('E2E-M27-23: a name typed while the prompt arrives is the name the group gets', async ({
+    page,
+  }) => {
+    await tripWithRows(page, ['Stirnlampe'], 'Sardinien')
+    await openExcursions(page)
+    await createExcursion(page, { name: 'Bootsausflug' })
+    await addToExcursion(page, 'Sonnenhut')
+
+    const fieldTapped = page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          document.addEventListener(
+            'ionAlertDidPresent',
+            (event) => {
+              const field = (event.target as HTMLElement).querySelector('input')!
+              field.focus()
+              field.select()
+              resolve()
+            },
+            { once: true, capture: true },
+          )
+        }),
+    )
+    await excursionMenu(page, 'm27-save-as-group')
+    await fieldTapped
+    await page.keyboard.type('Boot')
+    const prompt = page.getByTestId('m27-save-group')
+    await expect(prompt.locator('input')).toHaveValue('Boot')
+    await expect(prompt.locator('input')).toBeFocused()
+    await prompt.locator('button').filter({ hasText: 'Save' }).click()
+    await expect(prompt).toHaveCount(0)
+
+    await writesLanded(page)
+    await page.goto(PATH.templates)
+    await visible(page).getByTestId('m7-scope-group').click()
+    await expect(
+      visible(page)
+        .locator('ion-item')
+        .filter({ hasText: /Boot(?!sausflug)/ }),
+    ).toHaveCount(1)
+  })
+
+  /**
    * E2E-M27-07: something bought on the spot joins the trip. The rain cape the
    * hut tour could not borrow is bought through M6, then taken *Auf die
    * Packliste*: it is a packed row of the trip — shown when the packed rows
