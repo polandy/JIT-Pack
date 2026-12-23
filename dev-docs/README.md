@@ -48,6 +48,7 @@ Which tier a document belongs to is decided by **who reads it**, never by what i
   cost, with its consequences and a revisit trigger. One file per decision.
 - [`CODING_PRINCIPLES.md`](CODING_PRINCIPLES.md) — **binding**; read before writing
   code.
+- [`copy-from.md`](copy-from.md) — which file and test to copy for each recurring kind of change.
 - [`glossary.md`](glossary.md) — one word per concept (task, row, line, entry, member,
   traveler …) and where each lives: table, Go constant, TS type, i18n prefix, spec section.
 - [`ci.md`](ci.md) — what runs locally and what on GitHub, reading a red run, the e2e legs,
