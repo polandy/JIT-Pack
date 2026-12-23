@@ -217,9 +217,9 @@ export default defineConfig({
      * routes every context through the preview proxy, whose target port is
      * fixed when this config loads, and the multi-context convergence cases
      * need one shared server anyway. Isolation is therefore per-test data
-     * (unique trip names) on a database that is fresh per run, and the
-     * project runs its files serially (`fullyParallel: false`) so two tests
-     * never race the shared master partition.
+     * (unique trip names) on a database that is fresh per run — which cannot
+     * cover the one account every file shares, so the project runs on one
+     * worker. `fullyParallel: false` alone only orders the cases inside a file.
      *
      * Chromium only, deliberately: the surface under test is the sync wire
      * (queue, WebSocket, merge), not the rendering engine — the screens
@@ -232,6 +232,7 @@ export default defineConfig({
             name: 'single',
             testMatch: BACKEND_SPECS,
             fullyParallel: false,
+            workers: 1,
             use: { ...devices['Desktop Chrome'], viewport: BEHAVIOUR_VIEWPORT },
           },
         ]
@@ -242,9 +243,10 @@ export default defineConfig({
      * logged in as *different* accounts. This is the only project where
      * "whose name is on the row" can be asserted at all.
      *
-     * Serial for the same reason `single` is: one backend per run, so the
-     * shared master partition is not raced. Chromium only — what is under
-     * test is identity and the wire, not a rendering engine.
+     * `fullyParallel: false` orders the cases inside a file; the files still
+     * run side by side against the one backend, so an account a file changes is
+     * logged in by that file alone (`e2e/server/mockIdp.mjs`). Chromium only —
+     * what is under test is identity and the wire, not a rendering engine.
      */
     ...(MULTI_USER
       ? [
