@@ -13,11 +13,18 @@ import { fixedClock } from '@/__tests__/fixedClock'
 import { ERROR_TOAST_DURATION_MS } from '@/composables/globalErrors'
 import { useSyncStatus } from '@/composables/useSyncStatus'
 
-const { presentToast, resend } = vi.hoisted(() => ({ presentToast: vi.fn(), resend: vi.fn() }))
+const { presentToast, resend, discard, deps } = vi.hoisted(() => ({
+  presentToast: vi.fn(),
+  resend: vi.fn(),
+  discard: vi.fn(),
+  deps: { confirmDiscard: undefined as undefined | (() => Promise<boolean>) },
+}))
 vi.mock('@/composables/shared/toast', async (original) => ({ ...(await original()), presentToast }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/composables/useUnsentChanges', () => ({
-  useUnsentChanges: () => ({
+  useUnsentChanges: (given: { confirmDiscard: () => Promise<boolean> }) => ({
+    ...((deps.confirmDiscard = given.confirmDiscard), {}),
+    discard,
     entries: ref([
       { key: 'k1', subject: '“Tent”' },
       { key: 'k2', subject: '“Map”' },
@@ -71,5 +78,46 @@ describe('SyncDetailPanel, send again (G-2)', () => {
       message: '“Tent” was not sent: this device could not read it. Try again.',
       duration: ERROR_TOAST_DURATION_MS,
     })
+  })
+})
+
+describe('SyncDetailPanel, discard (G-2)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    presentToast.mockReset()
+    discard.mockReset()
+  })
+
+  it('passes a discard to the list', () => {
+    sheet().vm.$emit('discardUnsent', 'k2')
+
+    expect(discard).toHaveBeenCalledExactlyOnceWith('k2')
+  })
+
+  /** The toast as far as the panel uses it: its dismissal, ended by the case. */
+  async function toastEndedBy(role: string | undefined) {
+    presentToast.mockImplementation(
+      (_options, beforePresent: (toast: { onDidDismiss(): Promise<unknown> }) => void) => {
+        beforePresent({ onDidDismiss: () => Promise.resolve({ role }) })
+        return Promise.resolve()
+      },
+    )
+    sheet()
+    return deps.confirmDiscard!()
+  }
+
+  it('goes on with a discard once the toast ran out', async () => {
+    await expect(toastEndedBy('timeout')).resolves.toBe(true)
+
+    expect(presentToast.mock.calls[0]![0]).toMatchObject({
+      message: 'Change discarded',
+      duration: 6000,
+      buttons: [{ text: 'Undo', role: 'undo' }],
+      htmlAttributes: { 'data-testid': 'unsent-discard-toast' },
+    })
+  })
+
+  it('takes a discard back on undo', async () => {
+    await expect(toastEndedBy('undo')).resolves.toBe(false)
   })
 })

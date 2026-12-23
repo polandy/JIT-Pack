@@ -58,6 +58,73 @@ test.describe('unsent changes (G-2)', () => {
     await ctx.close()
   })
 
+  test('E2E-G2-28: discards a refused change and takes the row back', async ({ browser }) => {
+    const item = `Regenjacke ${uniq()}`
+
+    const ctx = await browser.newContext()
+    const page = await bootPage(ctx)
+    await page.setViewportSize({ width: 744, height: 1133 })
+    await createTripViaWizard(page, { name: `Discard ${uniq()}` })
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+
+    await page.route('**/api/v1/trips/*/sync', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 422,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: { code: 'validation', message: 'e2e: push refused' } }),
+          })
+        : route.continue(),
+    )
+    const refused = page.waitForResponse((r) => r.status() === 422)
+    await quickAddItem(page, item)
+    await refused
+    await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+    const row = visiblePage(page).getByTestId(`m4-row-${item}`)
+    await expect(row).toBeVisible()
+
+    await indicator.click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    const entries = sheet.getByTestId('unsent-entry')
+    await expect(entries.first()).toBeVisible()
+    await expect(page.locator('ion-modal', { has: sheet })).toHaveAttribute(
+      'data-presented',
+      'true',
+    )
+    const count = await entries.count()
+    const head = sheet.getByTestId('sync-detail-parked')
+    const box = await head.boundingBox()
+    const toast = page.getByTestId('unsent-discard-toast')
+
+    await entries.first().getByTestId('unsent-discard').click()
+    await expect(entries).toHaveCount(count - 1)
+    await expect(toast).toBeVisible()
+    expect(await head.boundingBox()).toEqual(box)
+
+    await toast.getByRole('button', { name: /undo|rückgängig/i }).click()
+    await expect(entries).toHaveCount(count)
+    await expect(toast).toHaveCount(0)
+
+    for (let left = count; left > 0; left--) {
+      await entries.first().getByTestId('unsent-discard').click()
+      await expect(toast).toHaveAttribute('data-presented', 'true')
+      // Ends the six seconds without waiting for them.
+      await toast.evaluate((el) => (el as HTMLIonToastElement).dismiss())
+      await expect(toast).toHaveCount(0)
+      await expect(entries).toHaveCount(left - 1)
+    }
+    await expect(sheet.getByTestId('unsent-list')).toHaveCount(0)
+    await expect(sheet.getByTestId('unsent-empty')).toBeVisible()
+    await expect(head).toHaveCount(0)
+
+    await page.getByTestId('sync-detail-close').click()
+    await expect(sheet).toBeHidden()
+    await expect(row).toHaveCount(0)
+
+    await ctx.close()
+  })
+
   test('E2E-G2-25: sends a refused change again once the server takes it', async ({ browser }) => {
     const trip = `Resend ${uniq()}`
     const first = `Regenjacke ${uniq()}`
