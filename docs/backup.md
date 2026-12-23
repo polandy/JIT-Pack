@@ -188,6 +188,8 @@ compacted, with no sidecars to copy beside it.
 
 - A missing target directory is created. An existing file is **never overwritten**: the command
   exits `1` and leaves it as it is (`2` means the command line was wrong).
+- A run that is killed midway can leave a partial file under the name you gave; delete it, it is
+  not a backup.
 - It only reads the database. A newer binary taking a snapshot does not upgrade it.
 
 ### With the `sqlite3` CLI
