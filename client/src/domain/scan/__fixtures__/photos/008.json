@@ -1,0 +1,681 @@
+{
+ "name": "008",
+ "why": "dotted cloth",
+ "sheet": "long/2",
+ "pen": "blau",
+ "level": "normal",
+ "payload_hex": "a101e1da8350fde553f85309f322032297b3176fe9be23febc7861723cfc3cf1010f3e480125e96f012fad76011983b201b3c3eef001b1df9a232975117c702075675b3371c6a0020f3a1e029791cf0233b3fce902fdd1250221fe3b0201ea3d75012beb2f011160b833f92bc7072affd20779ef4807f0332c423e0274e3d402b5c9db0233e7e7600748b04007fdf3de0701e9ed5311472e6b03226912de9c68ac012086d6f0f2f2f2f2",
+ "code_corners_px": [
+  [
+   1217.0,
+   329.0
+  ],
+  [
+   1373.0,
+   353.0
+  ],
+  [
+   1344.0,
+   507.0
+  ],
+  [
+   1188.0,
+   482.0
+  ]
+ ],
+ "rows": [
+  {
+   "name": "Buch",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kartenspiel",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Malstifte",
+   "people": []
+  },
+  {
+   "name": "Würfelspiel",
+   "people": []
+  },
+  {
+   "name": "Rätselheft",
+   "people": []
+  },
+  {
+   "name": "Hörspielbox",
+   "people": []
+  },
+  {
+   "name": "Puzzle",
+   "people": []
+  },
+  {
+   "name": "Ladegerät",
+   "people": []
+  },
+  {
+   "name": "Stirnlampe",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kopfhörer",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Powerbank",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kamera",
+   "people": []
+  },
+  {
+   "name": "Mehrfachstecker",
+   "people": []
+  },
+  {
+   "name": "Ersatzbatterien",
+   "people": []
+  },
+  {
+   "name": "Lautsprecher",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Ausweise",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Skipässe",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Krankenkassenkarte",
+   "people": []
+  },
+  {
+   "name": "Bahnbillette",
+   "people": []
+  },
+  {
+   "name": "Schlüssel Ferienwohnung",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Bargeld",
+   "people": []
+  }
+ ],
+ "truth": [
+  {
+   "kind": "row",
+   "row": 0,
+   "boxes": [
+    "tick",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 1,
+   "boxes": [
+    "empty",
+    "cross",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 2,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 3,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 4,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 5,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 6,
+   "boxes": [
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 7,
+   "boxes": [
+    "void"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 8,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 9,
+   "boxes": [
+    "cross",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 10,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 11,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 12,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 13,
+   "boxes": [
+    "outside"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 14,
+   "boxes": [
+    "empty",
+    "empty",
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 15,
+   "boxes": [
+    "empty",
+    "cross",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 16,
+   "boxes": [
+    "stray",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 17,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 18,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 19,
+   "boxes": [
+    "cross",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 20,
+   "boxes": [
+    "void"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "write",
+   "n": 0,
+   "text": null,
+   "box": "empty"
+  },
+  {
+   "kind": "write",
+   "n": 1,
+   "text": "Fondue Gabeln",
+   "box": "empty"
+  },
+  {
+   "kind": "write",
+   "n": 2,
+   "text": "Skiwachs",
+   "box": "tick"
+  },
+  {
+   "kind": "write",
+   "n": 3,
+   "text": "Gummistiefel",
+   "box": "tick"
+  }
+ ],
+ "bench_reading": {
+  "status": "ok",
+  "rows": [
+   {
+    "row": 0,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 1,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "unsure",
+      "why": "scribble"
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 2,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 3,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 4,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 5,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 6,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "yes"
+   },
+   {
+    "row": 7,
+    "boxes": [
+     {
+      "state": "void",
+      "why": "blacked out"
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 8,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 9,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 10,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 11,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 12,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 13,
+    "boxes": [
+     {
+      "state": "unsure",
+      "why": "beside"
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 14,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 15,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 16,
+    "boxes": [
+     {
+      "state": "unsure",
+      "why": "faint"
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 17,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 18,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 19,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 20,
+    "boxes": [
+     {
+      "state": "void",
+      "why": "blacked out"
+     }
+    ],
+    "strike": "no"
+   }
+  ],
+  "writes": [
+   {
+    "line": 0,
+    "written": false,
+    "box": "empty"
+   },
+   {
+    "line": 1,
+    "written": true,
+    "box": "empty"
+   },
+   {
+    "line": 2,
+    "written": true,
+    "box": "ticked"
+   },
+   {
+    "line": 3,
+    "written": true,
+    "box": "ticked"
+   }
+  ],
+  "rings": 6,
+  "ring_residual_mm": 0.02,
+  "code_offset_mm": 0.19
+ }
+}

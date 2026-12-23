@@ -1,0 +1,380 @@
+{
+ "name": "050",
+ "why": "hard:dunkel",
+ "sheet": "long/2",
+ "pen": "schwarz",
+ "level": "hard:dunkel",
+ "payload_hex": "a101e1da8350fde553f85309f322032297b3176fe9be23febc7861723cfc3cf1010f3e480125e96f012fad76011983b201b3c3eef001b1df9a232975117c702075675b3371c6a0020f3a1e029791cf0233b3fce902fdd1250221fe3b0201ea3d75012beb2f011160b833f92bc7072affd20779ef4807f0332c423e0274e3d402b5c9db0233e7e7600748b04007fdf3de0701e9ed5311472e6b03226912de9c68ac012086d6f0f2f2f2f2",
+ "code_corners_px": [
+  [
+   995.0,
+   136.0
+  ],
+  [
+   1168.0,
+   114.0
+  ],
+  [
+   1193.0,
+   285.0
+  ],
+  [
+   1019.0,
+   307.0
+  ]
+ ],
+ "rows": [
+  {
+   "name": "Buch",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kartenspiel",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Malstifte",
+   "people": []
+  },
+  {
+   "name": "Würfelspiel",
+   "people": []
+  },
+  {
+   "name": "Rätselheft",
+   "people": []
+  },
+  {
+   "name": "Hörspielbox",
+   "people": []
+  },
+  {
+   "name": "Puzzle",
+   "people": []
+  },
+  {
+   "name": "Ladegerät",
+   "people": []
+  },
+  {
+   "name": "Stirnlampe",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kopfhörer",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Powerbank",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kamera",
+   "people": []
+  },
+  {
+   "name": "Mehrfachstecker",
+   "people": []
+  },
+  {
+   "name": "Ersatzbatterien",
+   "people": []
+  },
+  {
+   "name": "Lautsprecher",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Ausweise",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Skipässe",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Krankenkassenkarte",
+   "people": []
+  },
+  {
+   "name": "Bahnbillette",
+   "people": []
+  },
+  {
+   "name": "Schlüssel Ferienwohnung",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Bargeld",
+   "people": []
+  }
+ ],
+ "truth": [
+  {
+   "kind": "row",
+   "row": 0,
+   "boxes": [
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 1,
+   "boxes": [
+    "empty",
+    "cross",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 2,
+   "boxes": [
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 3,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 4,
+   "boxes": [
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 5,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 6,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 7,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 8,
+   "boxes": [
+    "tick",
+    "cross",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 9,
+   "boxes": [
+    "tick",
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 10,
+   "boxes": [
+    "empty",
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 11,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 12,
+   "boxes": [
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 13,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 14,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 15,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 16,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 17,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 18,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 19,
+   "boxes": [
+    "cross",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 20,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "write",
+   "n": 0,
+   "text": null,
+   "box": "empty"
+  },
+  {
+   "kind": "write",
+   "n": 1,
+   "text": null,
+   "box": "empty"
+  },
+  {
+   "kind": "write",
+   "n": 2,
+   "text": "Schneeschuhe",
+   "box": "empty"
+  },
+  {
+   "kind": "write",
+   "n": 3,
+   "text": null,
+   "box": "empty"
+  }
+ ],
+ "bench_reading": {
+  "status": "dark"
+ }
+}
