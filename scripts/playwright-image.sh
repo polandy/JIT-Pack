@@ -12,7 +12,8 @@
 #
 # This is the one pin Dependabot does not maintain: its docker ecosystem reads
 # Dockerfiles, not shell scripts. Bumping it is deliberate — it rewrites every
-# visual baseline (ADR-013), so it belongs in its own PR.
+# visual baseline (ADR-013), so it belongs in its own PR. For the same reason
+# .github/dependabot.yml ignores @playwright/test: bump it by hand, with this.
 # shellcheck disable=SC2034  # read by the scripts that source this file
 PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27" # v1.63.0-noble
 
