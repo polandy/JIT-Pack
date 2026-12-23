@@ -29,7 +29,13 @@ const snapshotDirPerm = 0o700
 //
 // It deliberately does not go through Open, which would migrate the live file
 // whenever the binary taking the backup is newer than the one serving it.
-func Snapshot(ctx context.Context, dbPath, target string) (err error) {
+func Snapshot(ctx context.Context, dbPath, target string) error {
+	return snapshot(ctx, dbPath, target, func() {})
+}
+
+// snapshot is Snapshot with a seam just before the target is written, where a
+// test lets a second run finish first.
+func snapshot(ctx context.Context, dbPath, target string, beforeWrite func()) (err error) {
 	if _, err := os.Stat(dbPath); errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%w at %s", ErrNoDatabase, dbPath)
 	} else if err != nil {
@@ -55,6 +61,7 @@ func Snapshot(ctx context.Context, dbPath, target string) (err error) {
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
 
+	beforeWrite()
 	if _, err := db.ExecContext(ctx, `VACUUM INTO ?`, target); err != nil {
 		// The target did not exist a moment ago, so what is there now is this
 		// attempt's partial copy.

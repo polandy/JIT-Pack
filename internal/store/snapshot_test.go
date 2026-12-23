@@ -228,3 +228,76 @@ func TestSnapshot_ReadsAPathWithURICharacters(t *testing.T) {
 		t.Fatalf("Snapshot: %v", err)
 	}
 }
+
+// The copy holds every account and session, so it is the owner's alone.
+func TestSnapshot_IsReadableByItsOwnerOnly(t *testing.T) {
+	_, path := openSource(t)
+	target := filepath.Join(t.TempDir(), "snapshot.db")
+
+	if err := store.Snapshot(context.Background(), path, target); err != nil {
+		t.Fatalf("Snapshot: %v", err)
+	}
+	info, err := os.Stat(target)
+	if err != nil {
+		t.Fatalf("stat: %v", err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Errorf("mode = %o, want 600", got)
+	}
+}
+
+// A target is a file name, also where SQLite would read something else into
+// it: reporting success means there is a file.
+func TestSnapshot_WritesAFileForANameSQLiteGivesAMeaning(t *testing.T) {
+	_, path := openSource(t)
+	for _, name := range []string{":memory:", "file:snapshot.db"} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Chdir(dir)
+
+			if err := store.Snapshot(context.Background(), path, name); err != nil {
+				t.Fatalf("Snapshot: %v", err)
+			}
+			info, err := os.Stat(filepath.Join(dir, name))
+			if err != nil || info.Size() == 0 {
+				t.Fatalf("no copy under that name: %v", err)
+			}
+			if err := store.Snapshot(context.Background(), path, name); !errors.Is(err, store.ErrSnapshotExists) {
+				t.Errorf("second run: %v, want ErrSnapshotExists", err)
+			}
+		})
+	}
+}
+
+// The live file is only read: after a crash its WAL is still unfolded, and a
+// writing connection would fold it into the database on the way out.
+func TestSnapshot_LeavesTheDatabaseAndItsWALAsTheyWere(t *testing.T) {
+	st, path := openSource(t)
+	if _, err := st.DB().Exec(insertUser, "u-1", "auth|1"); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	// Copied while the store is open: what a killed server leaves behind.
+	crashed := filepath.Join(t.TempDir(), "crashed.db")
+	before := map[string][]byte{}
+	for _, suffix := range []string{"", "-wal"} {
+		content, err := os.ReadFile(path + suffix)
+		if err != nil || len(content) == 0 {
+			t.Fatalf("read %q: %d bytes (%v)", suffix, len(content), err)
+		}
+		if err := os.WriteFile(crashed+suffix, content, 0o600); err != nil {
+			t.Fatalf("copy: %v", err)
+		}
+		before[suffix] = content
+	}
+
+	if err := store.Snapshot(context.Background(), crashed, filepath.Join(t.TempDir(), "snapshot.db")); err != nil {
+		t.Fatalf("Snapshot: %v", err)
+	}
+
+	for suffix, content := range before {
+		after, err := os.ReadFile(crashed + suffix)
+		if err != nil || !bytes.Equal(after, content) {
+			t.Errorf("%q changed (%v)", crashed+suffix, err)
+		}
+	}
+}
