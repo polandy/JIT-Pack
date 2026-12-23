@@ -72,7 +72,10 @@ test.describe('unsent changes (G-2)', () => {
         return getAll.apply(this, args)
       }
     })
+    // The first pull follows the start's own reading, which is to succeed here.
+    const pulled = page.waitForResponse('**/api/v1/master/sync?*')
     await page.goto('/')
+    await pulled
     const indicator = page.getByTestId('sync-indicator')
     await expect(indicator).toHaveAttribute('data-state', 'synced')
     await page.evaluate(() => sessionStorage.setItem('e2e-refuse-parked', '1'))
@@ -131,6 +134,62 @@ test.describe('unsent changes (G-2)', () => {
     await expect(sheet.getByTestId('unsent-empty')).toBeVisible()
     await expect(sheet.getByTestId('sync-detail-title')).toHaveText('Synced')
     await expect(last).toBeInViewport({ ratio: 1 })
+
+    await ctx.close()
+  })
+
+  test('E2E-G2-24: a queue the device could not read at start is said, then read and sent when the app comes back', async ({
+    browser,
+  }) => {
+    const item = `Regenjacke ${uniq()}`
+    const ctx = await browser.newContext()
+    const page = await bootPage(ctx)
+    await createTripViaWizard(page, { name: `Unread ${uniq()}` })
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+
+    // The change stays queued: its push never arrives.
+    const TRIP_SYNC = '**/api/v1/trips/*/sync'
+    await page.route(TRIP_SYNC, (route) =>
+      route.request().method() === 'POST' ? route.abort() : route.continue(),
+    )
+    await quickAddItem(page, item)
+    await expect(indicator.getByTestId('sync-queue-count')).toHaveText(/[1-9]/)
+
+    // The next start cannot read the queue; every pull is answered.
+    await page.addInitScript(() => {
+      const getAll = IDBIndex.prototype.getAll
+      IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+        if (sessionStorage.getItem('e2e-refuse-pending') && this.objectStore.name === 'pending') {
+          throw new DOMException('refused by the test', 'UnknownError')
+        }
+        return getAll.apply(this, args)
+      }
+    })
+    await page.evaluate(() => sessionStorage.setItem('e2e-refuse-pending', '1'))
+    await page.reload()
+
+    await expect(indicator).toHaveAttribute('data-state', 'unread')
+    await indicator.click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    await expect(sheet.getByTestId('sync-detail-title')).toHaveText('Maybe not everything was sent')
+    await expect(sheet.getByTestId('unsent-unknown')).toBeVisible()
+    await expect(sheet.getByTestId('unsent-empty')).toHaveCount(0)
+    await page.getByTestId('sync-detail-close').click()
+    await expect(sheet).toBeHidden()
+
+    await page.unroute(TRIP_SYNC)
+    const sent = page.waitForRequest(
+      (r) => r.method() === 'POST' && /\/trips\/[^/]+\/sync$/.test(r.url()),
+    )
+    await page.evaluate(() => {
+      sessionStorage.removeItem('e2e-refuse-pending')
+      window.dispatchEvent(new Event('online'))
+    })
+
+    expect((await sent).postData()).toContain(item)
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+    await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
 
     await ctx.close()
   })

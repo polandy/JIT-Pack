@@ -118,16 +118,18 @@ export async function pullPartitionAll(
  *
  * The batch is the caller's to size: the server caps it at `MAX_PUSH_BATCH`
  * and refuses the whole envelope past that, so both callers chunk before
- * they get here.
+ * they get here. `maySend` can still withhold it once the token is known.
  */
 export async function pushPartition(
   client: APIClient,
   hlc: HLCGenerator,
   partition: PartitionRef,
   mutations: Mutation[],
+  maySend?: () => boolean,
 ): Promise<PushResponse> {
-  return client.post<PushResponse>(syncPath(partition), {
-    client_hlc: hlc.next(),
-    mutations,
-  })
+  return client.post<PushResponse>(
+    syncPath(partition),
+    { client_hlc: hlc.next(), mutations },
+    maySend,
+  )
 }

@@ -18,9 +18,8 @@
  * the memo is the guarantee the client relies on.
  */
 
-import { APIRequestError, type APIClient } from '@/sync/apiClient'
-import { isClientError, isTransientClientStatus, UNAUTHORIZED_STATUS } from '@/api/status'
-import { ERROR_CODE, type Mutation, type PullChange, type PushResponse } from '@/api/types'
+import { SendWithheldError, type APIClient } from '@/sync/apiClient'
+import type { Mutation, PullChange, PushResponse } from '@/api/types'
 import type { HLCGenerator } from '@/sync/hlc'
 import type { NowMs } from '@/lib/clock'
 import { hasFurtherPage } from '@/sync/pullProtocol'
@@ -32,14 +31,12 @@ import {
   type PartitionType,
 } from '@/sync/partition'
 import type { OutboxOwner, OutboxStore, ParkedMutation, PartitionKey } from '@/sync/outboxStore'
+import { ownership } from '@/sync/ownership'
+import { MASTER_KEY, partitionKey, partitionRef, rowKey, splitRowKey } from '@/sync/outboxKeys'
 import { PARK_REASON } from '@/sync/parkReasons'
 import { isRecordedRefusal, REJECTION_REASON } from '@/sync/rejectionReasons'
+import { isCursorExpired, isPermanentRefusal } from '@/sync/syncErrors'
 import { newId } from '@/lib/ids'
-
-/** The partition key prefix a trip's queue carries in storage. */
-const TRIP_PREFIX = 'trip:'
-/** The partition key the master feed's queue carries in storage. */
-const MASTER_KEY = 'master'
 
 /** The outcome the push endpoint reports for a mutation it will never apply. */
 const OUTCOME_REJECTED = 'rejected'
@@ -47,50 +44,6 @@ const OUTCOME_MERGED = 'merged'
 
 /** The reason recorded when the server refused the envelope without words. */
 const UNSPECIFIED_REJECTION = 'the server refused the change'
-
-function partitionKey(type: PartitionType, id: string | null): PartitionKey {
-  return type === 'master' ? MASTER_KEY : `${TRIP_PREFIX}${id}`
-}
-
-/** partitionRef is `partitionKey` read backwards, for the boot replay. */
-export function partitionRef(key: PartitionKey): PartitionRef {
-  return key === MASTER_KEY
-    ? { type: 'master', id: null }
-    : { type: 'trip', id: key.slice(TRIP_PREFIX.length) }
-}
-
-/** A row's identity within its partition, as the held set keeps it. */
-function rowKey(change: Pick<PullChange, 'table' | 'id'>): string {
-  return `${change.table}/${change.id}`
-}
-
-/** rowKey read backwards; a table name never contains the slash. */
-function splitRowKey(key: string): [string, string] {
-  const slash = key.indexOf('/')
-  return [key.slice(0, slash), key.slice(slash + 1)]
-}
-
-/** Whether a pull was refused because the server purged what lies above its cursor (ADR-110). */
-function isCursorExpired(err: unknown): boolean {
-  return err instanceof APIRequestError && err.apiError?.code === ERROR_CODE.cursor_expired
-}
-
-/**
- * Whether a failed push will still be refused on every later attempt.
- * A network error is not an `APIRequestError` at all, a 5xx is the server
- * failing rather than refusing, and a 4xx without the server's error code
- * comes from something in front of it — all keep their batch queued (ADR-059).
- */
-function isPermanentRefusal(err: unknown): err is APIRequestError {
-  return (
-    err instanceof APIRequestError &&
-    Boolean(err.apiError?.code) &&
-    isClientError(err.status) &&
-    // Retryable here: the client refreshes its token and sends the same envelope again (§2).
-    err.status !== UNAUTHORIZED_STATUS &&
-    !isTransientClientStatus(err.status)
-  )
-}
 
 /**
  * What one push had refused, and why (Sync-API §5, ADR-031).
@@ -114,14 +67,6 @@ export interface ConflictReport {
   count: number
   type: PartitionType
   id: string | null
-}
-
-/** Whose a restored mutation is (C2); unknown while nobody is logged in, so the login boot parks nothing. */
-function ownership(stamp: OutboxOwner, current: OutboxOwner): 'mine' | 'foreign' | 'unknown' {
-  if (stamp.origin !== current.origin) return 'foreign'
-  if (stamp.subject === current.subject) return 'mine'
-  if (current.subject === null) return 'unknown'
-  return 'foreign'
 }
 
 /** How far a partition's feed was read, and the rows that reading left live (ADR-112). */
@@ -163,7 +108,7 @@ export interface SyncOutboxOptions {
    * queue is not an edit — so only `enqueue` moves this number.
    */
   onCaptureChanged?: (uncaptured: number) => void
-  /** Who is sending now (C2): stamped on every queued mutation; a restored one stamped otherwise is parked. */
+  /** Who is sending now (C2): stamped on every queued mutation; one stamped otherwise is parked, never sent. */
   owner?: () => OutboxOwner
   /**
    * Called with the partition's new state after every pulled page; a replay is reported once, after its
@@ -211,6 +156,14 @@ export class SyncOutbox {
   private acted: Promise<unknown> = Promise.resolve()
   /** Edits enqueued but not yet written to the device (FR-25.15). */
   private uncaptured = 0
+  /** Whose each queued mutation is (C2); one without an entry may be anyone's. */
+  private readonly owners = new WeakMap<Mutation, OutboxOwner>()
+  /** Whether the last reading of the earlier sessions' queue failed. */
+  private unread = false
+  /** The reading under way, shared by callers that ask meanwhile. */
+  private restoring: Promise<PartitionRef[]> | null = null
+  /** What this session queued before the reading succeeded: stored too, but not left behind. Null afterwards. */
+  private queuedBeforeRead: Set<string> | null = new Set()
 
   /**
    * Tail of the chain of storage writes issued so far. It exists so a test
@@ -259,12 +212,20 @@ export class SyncOutbox {
     queue.push(mutation)
     this.queues.set(key, queue)
     this.setUncaptured(this.uncaptured + 1)
-    const owner = this.owner?.()
+    const owner = this.stamp(mutation)
     this.persist(() => this.store?.append(key, mutation, owner))
     // `persist` has just extended the chain, so its tail is this append.
     // A device with no store resolves at once, which is the honest answer:
     // there is nothing left for the edit to arrive in.
     void this.persisted.then(() => this.setUncaptured(this.uncaptured - 1))
+  }
+
+  /** Records that this session queued `mutation`, and for whom. */
+  private stamp(mutation: Mutation): OutboxOwner | undefined {
+    const owner = this.owner?.()
+    if (owner) this.owners.set(mutation, owner)
+    this.queuedBeforeRead?.add(mutation.mutation_id)
+    return owner
   }
 
   private setUncaptured(next: number): void {
@@ -334,19 +295,21 @@ export class SyncOutbox {
   /**
    * Moves parked changes back to their queues and returns the partitions to
    * drain, the master feed first because a trip's rows refer to it. A change
-   * keeps its mutation id only where the server cannot have recorded the
-   * refusal under it (see `isRecordedRefusal`).
+   * keeps its mutation id wherever the server cannot have recorded the refusal
+   * under it: an earlier push may have been applied with the answer lost, and
+   * only the old id is recognised (P-5, see `isRecordedRefusal`).
    */
   requeue(mutationIds: string[]): Promise<PartitionRef[]> {
     return this.actOnParked(mutationIds, (entry) => {
       if (!this.canRequeue(entry)) return false
-      const { partition, reason } = entry
+      const { partition, reason, wholeBatch } = entry
       const parkedId = entry.mutation.mutation_id
-      const mutation = isRecordedRefusal(reason)
-        ? { ...entry.mutation, mutation_id: newId() }
-        : entry.mutation
+      const mutation =
+        !wholeBatch && isRecordedRefusal(reason)
+          ? { ...entry.mutation, mutation_id: newId() }
+          : entry.mutation
       this.queues.set(partition, [...(this.queues.get(partition) ?? []), mutation])
-      const owner = this.owner?.()
+      const owner = this.stamp(mutation)
       this.persist(() => this.store?.requeue(parkedId, partition, mutation, owner))
       return true
     })
@@ -413,45 +376,63 @@ export class SyncOutbox {
     return this.persisted
   }
 
+  /** Whether an earlier session's queue may still be on the device, unread: nothing then says all was sent. */
+  isQueueUnread(): boolean {
+    return this.unread
+  }
+
   /**
    * restore rebuilds the in-memory queue from the device and reports which
    * partitions have work waiting, so the caller can drain them on boot
-   * *before* the first pull. Without a store it is a no-op.
+   * *before* the first pull. Without a store it is a no-op. A reading that
+   * failed is remembered (`isQueueUnread`), and calling again retries it.
    */
   async restore(): Promise<PartitionRef[]> {
     if (!this.store) return []
+    this.restoring ??= this.readQueue(this.store).finally(() => (this.restoring = null))
+    return this.restoring
+  }
+
+  private async readQueue(store: OutboxStore): Promise<PartitionRef[]> {
     let pending
+    let parked
     try {
-      pending = await this.store.loadPending()
-      const parked = await this.store.loadParked()
-      this.parked = parked.length
-      // Oldest first, so the reason to show is the tail's.
-      this.lastReason = parked.length > 0 ? parked[parked.length - 1]!.reason : null
+      pending = await store.loadPending()
+      parked = await store.loadParked()
     } catch {
       // A browser with IndexedDB switched off fails here, on the boot path.
       // Losing durability is a degradation; taking `connect()` down with it
       // would be an outage in a mode that otherwise works perfectly.
       this.setDurable(false)
+      this.unread = true
       return []
     }
-    const order: string[] = []
+    this.unread = false
+    // Not less than this session counted: a park the device refused is not in the reading.
+    this.parked = Math.max(this.parked, parked.length)
+    // Oldest first, so the reason to show is the tail's.
+    this.lastReason = parked.at(-1)?.reason ?? this.lastReason
+    const own = this.queuedBeforeRead
+    this.queuedBeforeRead = null
     const current = this.owner?.()
+    const leftBehind = new Map<PartitionKey, Mutation[]>()
     for (const { partition, mutation, owner } of pending) {
+      if (own?.has(mutation.mutation_id)) continue
       const verdict = current && owner ? ownership(owner, current) : 'mine'
       if (verdict === 'unknown') continue
       if (verdict === 'foreign') {
-        this.park(partition, mutation, PARK_REASON.otherAccount, owner)
+        this.park(partition, mutation, PARK_REASON.otherAccount, { owner })
         continue
       }
-      const queue = this.queues.get(partition)
-      if (queue) {
-        queue.push(mutation)
-      } else {
-        this.queues.set(partition, [mutation])
-        order.push(partition)
-      }
+      // An unstamped one goes with the account that takes it up, and no other after it.
+      const taker = owner ?? (current?.subject ? current : undefined)
+      if (taker) this.owners.set(mutation, taker)
+      leftBehind.set(partition, [...(leftBehind.get(partition) ?? []), mutation])
     }
-    return order.map(partitionRef)
+    for (const [partition, older] of leftBehind) {
+      this.queues.set(partition, [...older, ...(this.queues.get(partition) ?? [])])
+    }
+    return [...leftBehind.keys()].map(partitionRef)
   }
 
   /**
@@ -510,30 +491,7 @@ export class SyncOutbox {
       // through; the live queue is what gets shortened, so a mutation
       // enqueued mid-drain is neither pushed twice nor dropped.
       for (let offset = 0; offset < queue.length; offset += MAX_PUSH_BATCH) {
-        const chunk = queue.slice(offset, offset + MAX_PUSH_BATCH)
-        let resp: PushResponse
-        try {
-          resp = await pushPartition(this.client, this.hlc, partition, chunk)
-        } catch (err) {
-          if (!isPermanentRefusal(err)) throw err
-          // The server has seen this envelope and will refuse it again.
-          // Keeping it would take the whole partition hostage, so it is
-          // parked — out of the queue, still on the device as evidence.
-          this.parkAll(key, chunk, err.message)
-          continue
-        }
-        // Park before forgetting, not after: the two are separate storage
-        // writes, and a device that died between them would have dropped a
-        // refused mutation without leaving the evidence behind.
-        const parked = this.parkRejected(key, chunk, resp)
-        this.repairRejected(type, id, chunk, resp)
-        this.reportConflicts(type, id, resp)
-        // Drop what was pushed by id rather than by count: the chunk and
-        // the live queue can have drifted apart while the request was open.
-        this.forget(
-          key,
-          chunk.filter((m) => !parked.has(m.mutation_id)),
-        )
+        await this.pushChunk(key, partition, queue.slice(offset, offset + MAX_PUSH_BATCH))
       }
     }
 
@@ -589,6 +547,66 @@ export class SyncOutbox {
       this.dropMissedDeletes(key, replay)
       this.reportPulled(key)
     }
+  }
+
+  /** Pushes one chunk and settles every mutation of it that got an answer. */
+  private async pushChunk(
+    key: PartitionKey,
+    partition: PartitionRef,
+    candidates: Mutation[],
+  ): Promise<void> {
+    const chunk = this.setAsideForeign(key, candidates)
+    if (chunk.length === 0) return
+    let resp: PushResponse
+    try {
+      resp = await pushPartition(
+        this.client,
+        this.hlc,
+        partition,
+        chunk,
+        () => !chunk.some(this.foreignNow()),
+      )
+    } catch (err) {
+      // The login changed after the check above, and the server took nothing: check again.
+      if (err instanceof SendWithheldError) return this.pushChunk(key, partition, chunk)
+      if (!isPermanentRefusal(err)) throw err
+      // The server has seen this envelope and will refuse it again.
+      // Keeping it would take the whole partition hostage, so it is
+      // parked — out of the queue, still on the device as evidence.
+      for (const m of chunk) this.park(key, m, err.message, { wholeBatch: true })
+      return
+    }
+    // Park before forgetting, not after: the two are separate storage
+    // writes, and a device that died between them would have dropped a
+    // refused mutation without leaving the evidence behind.
+    const parked = this.parkRejected(key, chunk, resp)
+    this.repairRejected(partition.type, partition.id, chunk, resp)
+    this.reportConflicts(partition.type, partition.id, resp)
+    // Drop what was pushed by id rather than by count: the chunk and
+    // the live queue can have drifted apart while the request was open.
+    this.forget(
+      key,
+      chunk.filter((m) => !parked.has(m.mutation_id)),
+    )
+  }
+
+  /** Tells another account's mutations from the ones whoever is logged in now may send (C2). */
+  private foreignNow(): (mutation: Mutation) => boolean {
+    const current = this.owner?.()
+    return (mutation) => {
+      const stamp = this.owners.get(mutation)
+      return !!current && !!stamp && ownership(stamp, current) === 'foreign'
+    }
+  }
+
+  /** Parks what another account queued before a login change, and returns the rest. */
+  private setAsideForeign(key: PartitionKey, mutations: Mutation[]): Mutation[] {
+    const isForeign = this.foreignNow()
+    return mutations.filter((m) => {
+      if (!isForeign(m)) return true
+      this.park(key, m, PARK_REASON.otherAccount)
+      return false
+    })
   }
 
   /** Hands changes to the caller and keeps the partition's held rows in step. */
@@ -696,16 +714,19 @@ export class SyncOutbox {
     return parked
   }
 
-  private parkAll(key: string, chunk: Mutation[], reason: string): void {
-    for (const mutation of chunk) this.park(key, mutation, reason)
-  }
-
   /**
    * Takes one mutation out of the queue for good. The storage write moves it
    * from the pending store to the parked one in a single transaction, so it
-   * is never in both and never in neither.
+   * is never in both and never in neither. The owner is the one who queued it,
+   * who need not be the one logged in now.
    */
-  private park(key: string, mutation: Mutation, reason: string, owner = this.owner?.()): void {
+  private park(
+    key: string,
+    mutation: Mutation,
+    reason: string,
+    more: Pick<ParkedMutation, 'owner' | 'wholeBatch'> = {},
+  ): void {
+    const owner = more.owner ?? this.owners.get(mutation) ?? this.owner?.()
     const live = this.queues.get(key) ?? []
     this.queues.set(
       key,
@@ -716,12 +737,13 @@ export class SyncOutbox {
       mutation,
       reason,
       at: this.now(),
+      ...more,
       ...(owner && { owner }),
     }
     this.parked++
     this.parkEvents++
     this.lastReason = reason
-    this.persist(() => this.store?.park(key, mutation, reason, entry.at, owner))
+    this.persist(() => this.store?.park(entry))
     this.onParked?.(entry)
   }
 

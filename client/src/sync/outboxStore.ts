@@ -73,6 +73,8 @@ export interface ParkedMutation {
   at: number
   /** Whose it is; absent on a record written before parked mutations were stamped. */
   owner?: OutboxOwner
+  /** Set where the server refused the whole batch, which it does before it memoizes any id (P-5). */
+  wholeBatch?: true
 }
 
 /**
@@ -88,13 +90,7 @@ export interface OutboxStore {
   /** Drops acknowledged mutations by id. Unknown ids are ignored. */
   remove(mutationIds: string[]): Promise<void>
   /** Moves a mutation out of the queue and into the parked list. */
-  park(
-    partition: PartitionKey,
-    mutation: Mutation,
-    reason: string,
-    at: number,
-    owner?: OutboxOwner,
-  ): Promise<void>
+  park(entry: ParkedMutation): Promise<void>
   /** Moves the parked mutation `parkedId` back to the tail of the queue, as `mutation`. */
   requeue(
     parkedId: string,
@@ -118,10 +114,7 @@ interface PendingRecord {
   owner?: OutboxOwner
 }
 
-interface ParkedRecord extends PendingRecord {
-  reason: string
-  at: number
-}
+interface ParkedRecord extends PendingRecord, ParkedMutation {}
 
 /** IndexedDB implementation of {@link OutboxStore}. */
 export class IndexedDBOutboxStore implements OutboxStore {
@@ -231,30 +224,20 @@ export class IndexedDBOutboxStore implements OutboxStore {
     })
   }
 
-  park(
-    partition: PartitionKey,
-    mutation: Mutation,
-    reason: string,
-    at: number,
-    owner?: OutboxOwner,
-  ): Promise<void> {
+  park(entry: ParkedMutation): Promise<void> {
     return this.enqueueWrite(async () => {
       const db = await this.open()
       const record: ParkedRecord = {
-        mutation_id: mutation.mutation_id,
+        ...entry,
+        mutation_id: entry.mutation.mutation_id,
         seq: this.seq++,
-        partition,
-        mutation,
-        reason,
-        at,
-        ...(owner && { owner }),
       }
       // One transaction over both stores: a parked mutation that stayed in
       // the queue would be pushed again forever, and one removed without
       // being parked would vanish without a trace.
       await runWrite(db, [PENDING, PARKED], (tx) => {
         tx.objectStore(PARKED).put(record)
-        tx.objectStore(PENDING).delete(mutation.mutation_id)
+        tx.objectStore(PENDING).delete(record.mutation_id)
       })
     })
   }
@@ -308,6 +291,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
       reason: r.reason,
       at: r.at,
       ...(r.owner && { owner: r.owner }),
+      ...(r.wholeBatch && { wholeBatch: r.wholeBatch }),
     }))
   }
 

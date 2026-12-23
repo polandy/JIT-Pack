@@ -38,9 +38,9 @@ export class MemoryOutboxStore implements OutboxStore {
     this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
     return Promise.resolve()
   }
-  park(partition: string, mutation: Mutation, reason: string, at: number, owner?: OutboxOwner) {
-    this.pending = this.pending.filter((p) => p.mutation.mutation_id !== mutation.mutation_id)
-    this.parked.push({ partition, mutation, reason, at, ...(owner && { owner }) })
+  park(entry: ParkedMutation) {
+    this.pending = this.pending.filter((p) => p.mutation.mutation_id !== entry.mutation.mutation_id)
+    this.parked.push(entry)
     return Promise.resolve()
   }
   requeue(parkedId: string, partition: string, mutation: Mutation, owner?: OutboxOwner) {

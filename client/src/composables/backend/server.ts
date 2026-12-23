@@ -122,14 +122,27 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     },
   })
 
+  /** Takes up what an earlier session could not send, and sends it. */
+  async function replayQueue(): Promise<void> {
+    const restored = await outbox.restore()
+    syncStatus.setQueueUnread(outbox.isQueueUnread())
+    syncStatus.setPendingCount(outbox.totalPending())
+    syncStatus.setParked(outbox.parkedCount(), outbox.lastParkedReason())
+    for (const partition of restored) {
+      await (partition.type === 'master' ? drainMaster() : drainTrip(partition.id!))
+    }
+  }
+
   /**
    * Pull everything this device is watching. The socket only ever says
    * *that* something changed; after a gap nobody said anything, so the
    * master partition and every subscribed trip are asked directly.
    * Background: this is the app catching up, not the user doing something,
    * and eight trips flickering the glyph through *syncing* would be noise.
+   * A queue that could not be read at start is read again first (Sync-API §5.1).
    */
   async function catchUp(): Promise<void> {
+    if (outbox.isQueueUnread()) await replayQueue()
     await drainMaster()
     for (const tripId of subscribedTrips) {
       await drainTrip(tripId, { background: true })
@@ -244,12 +257,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
       // App.vue's own drainMaster follows this call, and two overlapping
       // drains of the same partition would push the same chunk twice.
       await hydrate()
-      const restored = await outbox.restore()
-      syncStatus.setPendingCount(outbox.totalPending())
-      syncStatus.setParked(outbox.parkedCount(), outbox.lastParkedReason())
-      for (const partition of restored) {
-        await (partition.type === 'master' ? drainMaster() : drainTrip(partition.id!))
-      }
+      await replayQueue()
       await ws.connect()
       deps.onConnected()
     },

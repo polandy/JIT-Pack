@@ -48,9 +48,10 @@ the server.
 
 Two things worth knowing:
 
-- The changes go out when the app **does something** with a network again:
-  when it starts, when you open the trip, or when you make the next change.
-  It does not send them the instant the wifi returns while the app sits idle.
+- The changes go out by themselves when the network returns while the app is
+  open, or when you come back to the app. Changes to a trip you have not opened
+  since the app started go out when you open that trip, or at the next start
+  with a network.
 - Very rarely the browser refuses to store anything more (no space left). The
   detail view then says so instead of promising your changes are safe — back
   out of the packing screen and reconnect before you close the app.
@@ -70,6 +71,12 @@ read them again after the message is gone: what was changed, in which trip,
 when, and why. These changes exist only on that device. If the app cannot read
 all of them from the device's storage, the view says so instead of telling you
 that everything was sent.
+
+If the device could not read its waiting changes when the app started, the sync
+indicator itself turns into a yellow warning, **Maybe not everything was sent**.
+The app tries again, and sends them, when you come back to it or when the
+connection returns. Do not clear the browser's data meanwhile: the changes may
+still be there.
 
 The refused change is not tried again — trying forever would hold up everything
 behind it. If you still want it, make it again once the reason no longer

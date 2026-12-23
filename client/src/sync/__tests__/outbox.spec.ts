@@ -48,7 +48,11 @@ describe('SyncOutbox', () => {
       })
       outbox.enqueue('trip', 'trip-1', makeMutation())
       await outbox.drain('trip', 'trip-1')
-      expect(client.post).toHaveBeenCalledWith('/api/v1/trips/trip-1/sync', expect.anything())
+      expect(client.post).toHaveBeenCalledWith(
+        '/api/v1/trips/trip-1/sync',
+        expect.anything(),
+        expect.any(Function),
+      )
     })
 
     it('names the master partition', async () => {
@@ -57,7 +61,11 @@ describe('SyncOutbox', () => {
       })
       outbox.enqueue('master', null, makeMutation({ table: 'items' }))
       await outbox.drain('master', null)
-      expect(client.post).toHaveBeenCalledWith('/api/v1/master/sync', expect.anything())
+      expect(client.post).toHaveBeenCalledWith(
+        '/api/v1/master/sync',
+        expect.anything(),
+        expect.any(Function),
+      )
     })
 
     it('refuses a trip partition without a trip id instead of pushing to "null"', async () => {
@@ -222,7 +230,11 @@ describe('SyncOutbox', () => {
 
     await outbox.drain('master', null)
 
-    expect(client.post).toHaveBeenCalledWith('/api/v1/master/sync', expect.any(Object))
+    expect(client.post).toHaveBeenCalledWith(
+      '/api/v1/master/sync',
+      expect.any(Object),
+      expect.any(Function),
+    )
     expect(outbox.pendingCount('master', null)).toBe(0)
   })
 
@@ -293,15 +305,16 @@ describe('SyncOutbox durability', () => {
       this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
       return Promise.resolve()
     }
-    park(partition: string, mutation: Mutation, reason: string, at: number, owner?: OutboxOwner) {
+    park(entry: ParkedMutation) {
       if (this.failParkWith) {
         const err = this.failParkWith
         this.failParkWith = null
         return Promise.reject(err)
       }
-      this.calls.push(`park:${mutation.mutation_id}`)
-      this.pending = this.pending.filter((p) => p.mutation.mutation_id !== mutation.mutation_id)
-      this.parked.push({ partition, mutation, reason, at, ...(owner && { owner }) })
+      const id = entry.mutation.mutation_id
+      this.calls.push(`park:${id}`)
+      this.pending = this.pending.filter((p) => p.mutation.mutation_id !== id)
+      this.parked.push(entry)
       return Promise.resolve()
     }
     loadParked() {
@@ -839,6 +852,7 @@ describe('SyncOutbox durability', () => {
       expect(client.post).toHaveBeenCalledWith(
         '/api/v1/master/sync',
         expect.objectContaining({ mutations: [late] }),
+        expect.any(Function),
       )
       expect(outbox.pendingCount('master', null)).toBe(0)
     })

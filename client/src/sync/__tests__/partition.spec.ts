@@ -204,10 +204,13 @@ describe('pushPartition', () => {
 
     await pushPartition(client, mockHLC(), tripPartition('trip-1'), [mutation])
 
-    expect(client.post).toHaveBeenCalledWith('/api/v1/trips/trip-1/sync', {
-      client_hlc: '0000000001000-0000-abcd1234',
-      mutations: [expect.objectContaining({ mutation_id: 'uuid-1' })],
-    })
+    expect(client.post.mock.calls[0]!.slice(0, 2)).toEqual([
+      '/api/v1/trips/trip-1/sync',
+      {
+        client_hlc: '0000000001000-0000-abcd1234',
+        mutations: [expect.objectContaining({ mutation_id: 'uuid-1' })],
+      },
+    ])
   })
 
   it('pushes the master feed through the same call', async () => {
@@ -215,7 +218,7 @@ describe('pushPartition', () => {
 
     await pushPartition(client, mockHLC(), MASTER_PARTITION, [mutation])
 
-    expect(client.post).toHaveBeenCalledWith('/api/v1/master/sync', expect.any(Object))
+    expect(client.post.mock.calls[0]![0]).toBe('/api/v1/master/sync')
   })
 
   /*
