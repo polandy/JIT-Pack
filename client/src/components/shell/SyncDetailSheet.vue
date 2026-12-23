@@ -145,6 +145,7 @@ const emit = defineEmits<{
   openTrip: [tripId: string]
   /** G-2: send this change, which was not sent, again. */
   resendUnsent: [key: string]
+  discardUnsent: [key: string]
 }>()
 
 const hasQueue = computed(() => capabilitiesOf(props.mode).syncQueue)
@@ -299,6 +300,7 @@ const backupAge = computed(() => {
         :entries="unsent"
         :now="now"
         @resend="emit('resendUnsent', $event)"
+        @discard="emit('discardUnsent', $event)"
       />
     </section>
 

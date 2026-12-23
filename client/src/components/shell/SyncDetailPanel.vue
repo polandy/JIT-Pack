@@ -24,6 +24,9 @@ import { PATH, tripOpenPath, tripSubPath } from '@/router/paths'
 import { useIdentityStore } from '@/stores/identityStore'
 import { useTripStore } from '@/stores/tripStore'
 
+/** How long a discard can be taken back. */
+const DISCARD_UNDO_MS = 6000
+
 const props = defineProps<{
   orchestrator: ReturnType<typeof useSyncOrchestrator>
   mode: ClientMode
@@ -55,6 +58,7 @@ const unsent = useUnsentChanges({
   now: props.clock,
   drainMaster: props.orchestrator.drainMaster,
   drainTrip: props.orchestrator.drainTrip,
+  confirmDiscard,
 })
 const storage = ref<StorageStatus | null>(null)
 const lastExport = ref<number | null>(null)
@@ -77,6 +81,33 @@ async function open() {
 }
 
 defineExpose({ open })
+
+/** The last undo toast asked for: there is at most one, the next replaces it. */
+let undoToast: Promise<HTMLIonToastElement | null> = Promise.resolve(null)
+
+/** The undo is the toast's button, and its own dismissal is the only clock. */
+function confirmDiscard(): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const present = async (standing: HTMLIonToastElement | null) => {
+      // Dismissing it carries the earlier discard out: its undo can no longer be reached.
+      await standing?.dismiss()
+      return presentToast(
+        {
+          message: t('sync.detail.unsent.discarded'),
+          duration: DISCARD_UNDO_MS,
+          buttons: [{ text: t('sync.detail.unsent.undo'), role: 'undo' }],
+          htmlAttributes: { 'data-testid': 'unsent-discard-toast' },
+          cssClass: 'pack-toast',
+        },
+        (toast) => void toast.onDidDismiss().then(({ role }) => resolve(role !== 'undo')),
+      )
+    }
+    undoToast = undoToast.then(present).catch((error: unknown) => {
+      reject(error)
+      return null
+    })
+  })
+}
 
 async function resend(key: string) {
   const entry = unsent.entries.value.find((candidate) => candidate.key === key)
@@ -154,6 +185,7 @@ async function saveDeviceCopy() {
       @apply-update="applyUpdate()"
       @open-trip="(id: string) => leaveFor(tripOpenPath(id))"
       @resend-unsent="resend"
+      @discard-unsent="(key: string) => unsent.discard(key)"
     />
   </SheetModal>
 </template>

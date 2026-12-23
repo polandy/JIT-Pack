@@ -88,6 +88,9 @@ export const syncEn = {
   'sync.detail.unsent.what.upsert': '{subject} changed',
   'sync.detail.unsent.what.delete': '{subject} removed',
   'sync.detail.unsent.resend': 'Send again',
+  'sync.detail.unsent.discard': 'Discard',
+  'sync.detail.unsent.discarded': 'Change discarded',
+  'sync.detail.unsent.undo': 'Undo',
   'sync.detail.unsent.blocked.otherAccount': 'Only that account can send it.',
   'sync.detail.unsent.blocked.never':
     'It cannot be sent again: its timestamp is unusable, and the server would refuse it every time.',

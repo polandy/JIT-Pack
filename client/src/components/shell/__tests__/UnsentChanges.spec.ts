@@ -135,6 +135,34 @@ describe('UnsentChanges (G-2)', () => {
     )
   })
 
+  const discards = (entries: UnsentEntry[]) =>
+    cards(entries)
+      .findAll('[data-testid="unsent-discard"]')
+      .map((b) => (b.element as HTMLIonButtonElement).disabled)
+
+  it('offers discard on every entry, also one that cannot be sent', () => {
+    expect(
+      discards([
+        entry(),
+        entry({ key: 'k2', outlook: { kind: 'otherAccount' } }),
+        entry({ key: 'k3', outlook: { kind: 'never' } }),
+        entry({ key: 'k4', outlook: { kind: 'notBefore', at: at(24, 8, 15) } }),
+      ]),
+    ).toEqual([false, false, false, false])
+  })
+
+  it('blocks discard while the entry is sending', () => {
+    expect(discards([entry({ sending: true })])).toEqual([true])
+  })
+
+  it('emits discard with the entry key', async () => {
+    const wrapper = cards([entry(), entry({ key: 'k2' })])
+
+    await wrapper.findAll('[data-testid="unsent-discard"]')[1]!.trigger('click')
+
+    expect(wrapper.emitted('discard')).toEqual([['k2']])
+  })
+
   it('ties a disabled button to its reason', () => {
     const wrapper = cards([entry(), entry({ key: 'k2', outlook: { kind: 'otherAccount' } })])
 

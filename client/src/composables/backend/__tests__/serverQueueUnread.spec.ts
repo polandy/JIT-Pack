@@ -76,6 +76,7 @@ describe('a queue that could not be read at start (G-2)', () => {
       now: fixedClock,
       drainMaster: () => backend.drainMaster(),
       drainTrip: (tripId) => backend.drainTrip(tripId),
+      confirmDiscard: () => Promise.resolve(true),
     })
     await unsent.refresh()
     expect(unsent.reading.value).toBe('failed')

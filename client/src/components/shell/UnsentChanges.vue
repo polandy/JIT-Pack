@@ -12,6 +12,8 @@ const props = defineProps<{ entries: UnsentEntry[]; now: number }>()
 const emit = defineEmits<{
   /** Send this change again. */
   resend: [key: string]
+  /** Drop this change for good. */
+  discard: [key: string]
 }>()
 
 /** Why "send again" cannot work, or null where it can. */
@@ -93,6 +95,15 @@ function when(at: number): string {
             {{ t('sync.detail.unsent.resend') }}
           </span>
         </IonButton>
+        <IonButton
+          fill="clear"
+          class="discard"
+          data-testid="unsent-discard"
+          :disabled="entry.sending"
+          @click="emit('discard', entry.key)"
+        >
+          {{ t('sync.detail.unsent.discard') }}
+        </IonButton>
       </span>
     </li>
   </ul>
@@ -155,7 +166,13 @@ function when(at: number): string {
   --padding-end: 32px;
 }
 
-.act.button-disabled {
+.discard {
+  min-height: var(--jp-hit);
+  margin: 0;
+}
+
+.act.button-disabled,
+.discard.button-disabled {
   opacity: 0.4;
 }
 
