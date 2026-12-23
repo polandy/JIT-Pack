@@ -70,7 +70,7 @@ export function useUnsentChanges(deps: {
   }
   now: () => number
   drainMaster: () => Promise<void>
-  drainTrip: (tripId: string, options?: { background?: boolean }) => Promise<void>
+  drainTrip: (tripId: string) => Promise<void>
   /** Offers the undo: true to go on, false where the discard was taken back. */
   confirmDiscard: () => Promise<boolean>
 }): {
@@ -310,7 +310,8 @@ export function useUnsentChanges(deps: {
       // nothing on screen to repair, and its pull would be refused.
       for (const { id } of parts) {
         if (id === null) await deps.drainMaster()
-        else if (tripKnown) await deps.drainTrip(id, { background: true })
+        // In the foreground: a pull that fails must show, the discarded row still stands.
+        else if (tripKnown) await deps.drainTrip(id)
       }
       await reread()
     } finally {

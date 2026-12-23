@@ -61,7 +61,7 @@ describe('a discard whose pull fails (G-2)', () => {
       owner: () => owner,
       outboxStore: store,
     })
-    await backend.outbox.restore()
+    await backend.outbox!.restore()
     const unsent = useUnsentChanges({
       outbox: backend.outbox,
       syncStatus,
