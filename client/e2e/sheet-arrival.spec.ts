@@ -1,6 +1,7 @@
 import { test, expect, visiblePage } from './fixtures'
-import type { Locator, Page } from '@playwright/test'
+import type { Locator } from '@playwright/test'
 
+import { holdAnimations, releaseAnimations, SLIDING } from './helpers/heldAnimation'
 import { addOwnTask, openTasks, tripWithRows } from './helpers/m4'
 import { PATH } from './routes'
 
@@ -12,32 +13,6 @@ import { PATH } from './routes'
  * a moment is one the case can stand in. The sheet is visible there, and it
  * does not move, which is all Playwright's own checks ask for.
  */
-
-type HeldWindow = Window & { releaseSheet?: () => void }
-
-/** The part of each overlay that slides, by its Ionic class. */
-const SHEET = 'modal-wrapper'
-const ACTION_SHEET = 'action-sheet-wrapper'
-
-/** Keep the next overlay halfway through its enter animation until `releaseSheet`. */
-async function holdSheetArrival(page: Page, sliding: string) {
-  await page.evaluate((slidingClass) => {
-    const play = Animation.prototype.play
-    const held: Animation[] = []
-    Animation.prototype.play = function (this: Animation) {
-      const target = this.effect instanceof KeyframeEffect ? this.effect.target : null
-      if (!target?.classList.contains(slidingClass)) return play.call(this)
-      this.currentTime = Number(this.effect?.getComputedTiming().duration) / 2
-      held.push(this)
-    }
-    ;(window as HeldWindow).releaseSheet = () => {
-      Animation.prototype.play = play
-      for (const animation of held) play.call(animation)
-    }
-  }, sliding)
-}
-
-const releaseSheet = (page: Page) => page.evaluate(() => (window as HeldWindow).releaseSheet?.())
 
 /**
  * Asserts that a press on `target` would not reach it while its sheet is held:
@@ -65,12 +40,12 @@ test.describe('a sheet takes no press before it has arrived @local', () => {
     await addOwnTask(page, 'Fetch the salve')
     await openTasks(page, 'before')
 
-    await holdSheetArrival(page, SHEET)
+    await holdAnimations(page, SLIDING.modal)
     await visiblePage(page).getByTestId('trip-task-open-Fetch the salve').click()
     const chip = page.getByTestId('task-sheet').getByTestId('due-chip-today')
     await expectPressRefused(chip)
 
-    await releaseSheet(page)
+    await releaseAnimations(page)
     await chip.click()
     await expect(visiblePage(page).getByTestId('m25-due')).toBeVisible()
   })
@@ -79,12 +54,12 @@ test.describe('a sheet takes no press before it has arrived @local', () => {
     page,
   }) => {
     await page.goto(PATH.trips)
-    await holdSheetArrival(page, ACTION_SHEET)
+    await holdAnimations(page, SLIDING.actionSheet)
     await page.getByTestId('header-overflow').click()
     const entry = page.locator('ion-action-sheet').getByTestId('m2-portable-import')
     await expectPressRefused(entry)
 
-    await releaseSheet(page)
+    await releaseAnimations(page)
     await entry.click()
     await expect(page.locator('ion-action-sheet')).toHaveCount(0)
   })

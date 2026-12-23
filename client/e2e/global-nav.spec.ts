@@ -18,6 +18,7 @@ import {
 } from './fixtures'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
+import { holdAnimations, releaseAnimations, SLIDING } from './helpers/heldAnimation'
 import { navigateWhileWriting } from './helpers/navigation'
 import { backToInventory, createItem, openViewSheet } from './helpers/m9'
 import { addTripNote, openThread } from './helpers/m4'
@@ -1348,5 +1349,26 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     // simply keep growing into a normal laptop window.
     await page.setViewportSize(DESKTOP)
     expect((await area())!.width).toBe(capped)
+  })
+
+  // E2E-G9-25 (G-9): the page asked for is the very one leaving, and must not go when that change ends.
+  test('E2E-G9-25: a view tapped while the page change before it still runs is the one shown', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await openTripView(page, 'tasks')
+    await expect(visiblePage(page).getByTestId('m25-during')).toBeVisible()
+    await expect(visiblePage(page)).toHaveCount(1)
+
+    await holdAnimations(page, SLIDING.page)
+    await page.getByTestId('trip-view-packing').click()
+    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
+    await expect(visiblePage(page)).toHaveCount(2)
+    await page.getByTestId('trip-view-tasks').click()
+    await releaseAnimations(page)
+
+    await expect(page.getByTestId('trip-view-tasks')).toHaveAttribute('aria-current', 'page')
+    await expect(visiblePage(page)).toHaveCount(1)
+    await expect(visiblePage(page).getByTestId('m25-during')).toBeVisible()
   })
 })

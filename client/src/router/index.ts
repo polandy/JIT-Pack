@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from '@ionic/vue-router'
 
 import { installOverlayBackGuard } from './overlayBackGuard'
 import { installOriginStamp } from './originStamp'
+import { installOutletRest } from './outletRest'
 import { serverOnly } from './serverOnly'
 import { TRIP_OPEN_ROUTE } from './tripOpening'
 import { UNKNOWN_ROUTE_PATH, unknownRouteRedirect } from './unknownRoute'
@@ -400,5 +401,8 @@ installOriginStamp(router)
 
 // Browser-back with an overlay open closes the overlay, like the chevron.
 installOverlayBackGuard(router)
+
+// A page change waits for the one still running, or the screen ends up empty.
+installOutletRest(router)
 
 export default router

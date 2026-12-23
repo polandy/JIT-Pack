@@ -331,6 +331,8 @@ export async function dragHandle(
   dy: number,
 ): Promise<void> {
   const page = editor.page()
+  // `hover` waits until the handle can be hit; `page.mouse` does not.
+  await editor.getByTestId(`route-handle-${index}`).hover()
   const from = await handleCentre(editor, index)
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
@@ -338,15 +340,21 @@ export async function dragHandle(
   await page.mouse.up()
 }
 
+/** Taps the map at a point of its own — a `click`, which waits until the map can be hit; `page.mouse` does not. */
+async function tapMapAt(editor: Locator, position: { x: number; y: number }): Promise<void> {
+  await editor.getByTestId('route-map').click({ position })
+}
+
 /** Taps the route halfway between two handles — on the line where the leg between them is straight. */
 export async function tapBetween(editor: Locator, a: number, b: number): Promise<void> {
+  const map = (await editor.getByTestId('route-map').boundingBox())!
   const one = await handleCentre(editor, a)
   const two = await handleCentre(editor, b)
-  await editor.page().mouse.click((one.x + two.x) / 2, (one.y + two.y) / 2)
+  await tapMapAt(editor, { x: (one.x + two.x) / 2 - map.x, y: (one.y + two.y) / 2 - map.y })
 }
 
 /** Taps the map at a share of its width and height. */
 export async function tapMap(editor: Locator, x: number, y: number): Promise<void> {
   const box = (await editor.getByTestId('route-map').boundingBox())!
-  await editor.page().mouse.click(box.x + box.width * x, box.y + box.height * y)
+  await tapMapAt(editor, { x: box.width * x, y: box.height * y })
 }
