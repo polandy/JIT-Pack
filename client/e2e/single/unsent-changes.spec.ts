@@ -103,7 +103,9 @@ test.describe('unsent changes (G-2)', () => {
     expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
 
     const copy = sheet.getByRole('button', { name: /copy all|alle kopieren/i })
-    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // The layout height, not a box: the sheet may still be sliding in, and a box
+    // measured through its transform comes out a rounding error short.
+    await expect(copy).toHaveCSS('height', '44px')
 
     await page.unroute(TRIP_SYNC)
     await sheet.getByTestId('unsent-resend-all').click()
