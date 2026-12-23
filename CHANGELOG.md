@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.33.0](https://github.com/polandy/JIT-Pack/compare/v0.32.2...v0.33.0) (2026-12-23)
+
+
+### Features
+
+* **sync:** a change that was not sent can be sent again (G-2) ([#1008](https://github.com/polandy/JIT-Pack/issues/1008)) ([ebdb176](https://github.com/polandy/JIT-Pack/commit/ebdb176da317197fa225336912462d58562467be))
+* **sync:** the sync sheet lists the changes that were not sent (G-2) ([#1005](https://github.com/polandy/JIT-Pack/issues/1005)) ([3ce1a43](https://github.com/polandy/JIT-Pack/commit/3ce1a434bfc33500682f9d363912dda476f30b66))
+
+
+### Bug Fixes
+
+* **prompts:** a name typed while the prompt arrives is kept (FR-31.11) ([#1009](https://github.com/polandy/JIT-Pack/issues/1009)) ([ac8a3b8](https://github.com/polandy/JIT-Pack/commit/ac8a3b87718714c09d0e4f0c711617874d6c3969))
+* **sync:** a carried-over outbox sends nothing twice and nothing under another account ([#1007](https://github.com/polandy/JIT-Pack/issues/1007)) ([560fc49](https://github.com/polandy/JIT-Pack/commit/560fc497e50a81efc58ffe91a2f68797177d614e))
+* **sync:** the account that made a set-aside change can send it again (C2) ([#1003](https://github.com/polandy/JIT-Pack/issues/1003)) ([ffcfa57](https://github.com/polandy/JIT-Pack/commit/ffcfa57a3a48e9cb5c66eab6517e58c9e4e0e165))
+
 ## [0.32.2](https://github.com/polandy/JIT-Pack/compare/v0.32.1...v0.32.2) (2026-12-22)
 
 
