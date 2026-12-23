@@ -4,7 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
-import { useUnsentChanges } from '../useUnsentChanges'
+import { sendableInBulk, unsentWhen, useUnsentChanges } from '../useUnsentChanges'
+import { copyText } from '@/lib/clipboard'
 import { useSyncStatus } from '@/composables/useSyncStatus'
 import { APIRequestError } from '@/sync/apiClient'
 import { TABLE } from '@/api/tables'
@@ -17,6 +18,8 @@ import { PARK_REASON } from '@/sync/parkReasons'
 import { REJECTION_REASON } from '@/sync/rejectionReasons'
 import { fakeApiClient, MemoryOutboxStore } from '@/__tests__/fakes'
 import { fixedClock } from '@/__tests__/fixedClock'
+
+vi.mock('@/lib/clipboard', () => ({ copyText: vi.fn() }))
 
 function parked(
   mutation: Partial<Mutation> = {},
@@ -445,6 +448,79 @@ describe('useUnsentChanges (G-2)', () => {
         expect(outbox.parkedCount()).toBe(1)
         expect(setParked).toHaveBeenLastCalledWith(1, outbox.lastParkedReason())
         expect(unsent.entries.value.map((e) => e.key)).toEqual([keys[1]])
+      })
+    })
+
+    describe('all at once', () => {
+      it("copies one block per entry, the server's own words last", async () => {
+        vi.mocked(copyText).mockResolvedValue(true)
+        const { unsent } = await sending([
+          mine({ op: 'insert', fields: { name: 'Tent' } }),
+          mine(
+            { mutation_id: 'm2', id: 'i2', fields: { name: 'Map' } },
+            { reason: 'e2e: refused' },
+          ),
+        ])
+        const block = (what: string, at: number, reason: string, raw: string) =>
+          [
+            what,
+            'Trip: A trip this device no longer holds',
+            `When: ${unsentWhen(at, fixedClock())}`,
+            `Reason: ${reason}`,
+            `Server: ${raw}`,
+          ].join('\n')
+        const [first, second] = unsent.entries.value
+
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: true, count: 2 })
+
+        expect(copyText).toHaveBeenLastCalledWith(
+          [
+            block('“Tent” added', first!.madeAt, first!.reason, REJECTION_REASON.stillReferenced),
+            block('“Map” changed', second!.madeAt, second!.reason, 'e2e: refused'),
+          ].join('\n\n'),
+        )
+      })
+
+      it('answers not ok where the browser refuses the copy', async () => {
+        vi.mocked(copyText).mockResolvedValue(false)
+        const { unsent } = await sending([mine()])
+
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: false, count: 1 })
+      })
+
+      it('sends every sendable change in one requeue call', async () => {
+        const { unsent, requeue } = await sending([
+          mine(),
+          mine({ mutation_id: 'm2', id: 'i2' }),
+          mine({ mutation_id: 'm3', id: 'i3' }, { reason: REJECTION_REASON.malformedHlc }),
+        ])
+
+        await unsent.resend(unsent.entries.value.filter(sendableInBulk).map((e) => e.key))
+
+        expect(requeue).toHaveBeenCalledExactlyOnceWith(['m1', 'm2'])
+      })
+
+      // The card asks to check first; an act on all of them would skip that.
+      it('leaves an unconfirmed change out of send all, and copies it', async () => {
+        vi.mocked(copyText).mockResolvedValue(true)
+        const { unsent } = await sending([mine({}, { reason: PARK_REASON.unconfirmed })])
+
+        expect(unsent.entries.value.filter(sendableInBulk)).toEqual([])
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: true, count: 1 })
+      })
+
+      it('leaves a change whose Undo stands out of copy and send all, and still counts it', async () => {
+        vi.mocked(copyText).mockResolvedValue(true)
+        const { unsent, keys, syncStatus } = await sending(
+          [mine(), mine({ mutation_id: 'm2', id: 'i2' })],
+          { confirmDiscard: () => new Promise<boolean>(() => {}) },
+        )
+
+        void unsent.discard(keys[0]!)
+
+        expect(unsent.entries.value.filter(sendableInBulk).map((e) => e.key)).toEqual([keys[1]])
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: true, count: 1 })
+        expect(syncStatus.parkedCount.value).toBe(2)
       })
     })
 

@@ -47,7 +47,7 @@ test('E2E-M17-19: a change left by one account is set aside, not sent, when anot
   await page.getByTestId('idp-login-bob').click()
   await expect(visiblePage(page).getByTestId('dashboard')).toBeVisible()
 
-  await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+  await expect(indicator.getByTestId('sync-unsent-count')).toHaveText(waiting)
   await indicator.click()
   await expect(page.getByTestId('sync-detail-sheet')).toBeVisible()
   await expect(page.getByTestId('sync-detail-parked')).toContainText(waiting)

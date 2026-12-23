@@ -901,7 +901,7 @@ test.describe('Single-User backend sync @single', () => {
     // The queue is empty because the mutation was answered — not because it
     // is still waiting, and not because it was silently dropped: G-2 names
     // it as refused and kept.
-    await expect(indicatorA.getByTestId('sync-queue-count')).toHaveCount(0)
+    await expect(indicatorA.getByTestId('sync-unsent-count')).toHaveText('1')
     await indicatorA.click()
     await expect(pageA.getByTestId('sync-detail-sheet')).toBeVisible()
     await expect(pageA.getByTestId('sync-detail-parked')).toContainText('1')
