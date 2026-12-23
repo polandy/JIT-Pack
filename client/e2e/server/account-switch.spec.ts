@@ -51,9 +51,7 @@ test('E2E-M17-19: a change left by one account is set aside, not sent, when anot
   await indicator.click()
   await expect(page.getByTestId('sync-detail-sheet')).toBeVisible()
   await expect(page.getByTestId('sync-detail-parked')).toContainText(waiting)
-  await expect(page.getByTestId('sync-detail-parked-reason')).toContainText(
-    'another account was logged in',
-  )
+  await expect(page.getByTestId('unsent-reason')).toContainText('another account was logged in')
   expect(pushes.slice(before)).toEqual([])
 
   await context.close()

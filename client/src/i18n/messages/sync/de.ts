@@ -72,9 +72,19 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.conflictToastOpen': 'Ansehen',
   'sync.detail.conflicted':
     '{n} Feld deiner Änderungen wurde von einem anderen Gerät überschrieben | {n} Felder deiner Änderungen wurden von einem anderen Gerät überschrieben',
-  'sync.detail.parked': '{n} Änderung wurde nicht gesendet | {n} Änderungen wurden nicht gesendet',
-  'sync.detail.parkedHint':
-    'Sie wurden aus der Warteschlange genommen, damit der Rest rausgeht, und bleiben auf diesem Gerät. Erneut versucht werden sie nicht.',
+  'sync.detail.unsent.title': 'Nicht alles gesendet',
+  'sync.detail.unsent.explain': 'Diese Änderungen liegen nur auf diesem Gerät.',
+  'sync.detail.unsent.changes': 'Änderungen',
+  'sync.detail.unsent.none': 'Nicht gesendet',
+  'sync.detail.unsent.noneHint': 'Nichts liegen geblieben.',
+  'sync.detail.unsent.quoted': '„{name}“',
+  'sync.detail.unsent.what.insert': '{subject} hinzugefügt',
+  'sync.detail.unsent.what.upsert': '{subject} geändert',
+  'sync.detail.unsent.what.delete': '{subject} entfernt',
+  'sync.detail.unsent.master': 'Gehört zu keiner einzelnen Reise',
+  'sync.detail.unsent.tripGone': 'Eine Reise, die dieses Gerät nicht mehr hat',
+  'sync.detail.unsent.reasonUnknown':
+    'Der Server hat sie abgelehnt, ohne einen Grund, den diese App kennt.',
   'sync.rejectionToast':
     'Der Server hat {n} Änderung abgelehnt — sie wurde zurückgenommen | Der Server hat {n} Änderungen abgelehnt — sie wurden zurückgenommen',
   'sync.detail.rejected.notAuthorized': 'Du darfst diese Änderung nicht machen.',
@@ -94,8 +104,7 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
     'Jemand hat den Eintrag gelöscht, nachdem Sie diese Änderung gemacht haben — der Server hat ihn nicht wieder angelegt.',
   'sync.detail.rejected.notATripMember':
     'Diese Person ist kein Mitglied dieser Reise — laden Sie sie ein, bevor Sie den Account verknüpfen.',
-  'sync.detail.rejected.otherAccount':
-    'Entstanden, als ein anderer Account auf diesem Gerät angemeldet war — beiseitegelegt statt unter Ihrem gesendet.',
+  'sync.detail.rejected.otherAccount': 'Entstanden, als ein anderes Konto angemeldet war.',
 
   // G-2 Konfliktprotokoll (NFR-4.2a).
   'conflicts.title': 'Konfliktprotokoll',

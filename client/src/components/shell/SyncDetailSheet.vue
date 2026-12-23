@@ -37,10 +37,11 @@ import { intlLocale, formatNumber, t } from '@/i18n'
 import { reminderState } from '@/local/exportReminder'
 import { capabilitiesOf } from '@/mode'
 import { evictionRisk, type StorageStatus } from '@/local/storageStatus'
-import { rejectionReasonKey } from '@/sync/rejectionReasons'
 import { SYNC_EXPLAIN_KEYS, SYNC_LABEL_KEYS, type SyncState } from '@/composables/useSyncStatus'
 import SectionHead from '@/components/global/SectionHead.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
+import UnsentChanges from './UnsentChanges.vue'
+import type { UnsentEntry } from '@/composables/useUnsentChanges'
 import type { OnlineRow } from '@/lib/onlineRows'
 
 const props = withDefaults(
@@ -55,14 +56,12 @@ const props = withDefaults(
      * but closing the app now would lose them, and only this sheet can say so.
      */
     queueDurable?: boolean
-    /** Mutations the server refused for good, parked out of the queue. */
-    parkedCount?: number
     /**
-     * Why the most recent one was refused (Sync-API §5). A count alone
-     * cannot be acted on — the app has usually already removed the row the
-     * server kept, and this is the only place that says why.
+     * The changes parked out of the queue, as they stood when the sheet
+     * opened: head and list follow this one reading, so neither moves under
+     * the reader.
      */
-    parkedReason?: string | null
+    unsent?: UnsentEntry[]
     /**
      * Fields of this device's changes the server merged away this session
      * (NFR-4.2a). The durable record is the conflict log; this is the
@@ -118,7 +117,7 @@ const props = withDefaults(
   // never had a queue to keep has not failed to keep one.
   {
     queueDurable: true,
-    parkedCount: 0,
+    unsent: () => [],
     conflictCount: 0,
     live: false,
     updateApplying: false,
@@ -143,26 +142,19 @@ const emit = defineEmits<{
 
 const hasQueue = computed(() => capabilitiesOf(props.mode).syncQueue)
 
-const title = computed(() => t(SYNC_LABEL_KEYS[props.state]))
-const explanation = computed(() => t(SYNC_EXPLAIN_KEYS[props.state]))
+/** Local Mode has no server, so nothing there can be unsent. */
+const hasUnsent = computed(() => hasQueue.value && props.unsent.length > 0)
+
+const title = computed(() =>
+  hasUnsent.value ? t('sync.detail.unsent.title') : t(SYNC_LABEL_KEYS[props.state]),
+)
+const explanation = computed(() =>
+  hasUnsent.value ? t('sync.detail.unsent.explain') : t(SYNC_EXPLAIN_KEYS[props.state]),
+)
 
 /** The queue is only a story while something is in it. */
 const showPending = computed(() => hasQueue.value && props.pendingCount > 0)
 
-/**
- * A refusal is Server Mode's story too: Local Mode has no server to refuse
- * anything, so the line would describe a mode the user is not in.
- */
-const showParked = computed(() => hasQueue.value && (props.parkedCount ?? 0) > 0)
-
-/**
- * The refusal in words, or null when the server sent something this build
- * has no sentence for — raw server text is a diagnostic, not screen copy.
- */
-const parkedReasonText = computed(() => {
-  const key = rejectionReasonKey(props.parkedReason)
-  return key === null ? null : t(key)
-})
 const showConflicted = computed(() => hasQueue.value && (props.conflictCount ?? 0) > 0)
 
 /**
@@ -221,14 +213,30 @@ const backupAge = computed(() => {
       @close="emit('close')"
     >
       <template #lead>
-        <span class="glyph" :class="state" data-testid="sync-detail-glyph"
-          ><IonIcon :icon="SYNC_GLYPHS[state]"
+        <span class="glyph" :class="hasUnsent ? 'unsent' : state" data-testid="sync-detail-glyph"
+          ><IonIcon :icon="hasUnsent ? warningOutline : SYNC_GLYPHS[state]"
         /></span>
       </template>
       <template #meta>
         <span data-testid="sync-detail-explain">{{ explanation }}</span>
       </template>
     </SheetHead>
+
+    <!-- B2: what the server refused, or this device set aside, stands first. -->
+    <section v-if="hasQueue" class="unsent-block">
+      <template v-if="hasUnsent">
+        <SectionHead
+          :title="t('sync.detail.unsent.changes')"
+          :count="unsent.length"
+          data-testid="sync-detail-parked"
+        />
+        <UnsentChanges :entries="unsent" :now="now" />
+      </template>
+      <template v-else>
+        <SectionHead :title="t('sync.detail.unsent.none')" />
+        <p class="note" data-testid="unsent-empty">{{ t('sync.detail.unsent.noneHint') }}</p>
+      </template>
+    </section>
 
     <template v-if="showPending">
       <p class="line" data-testid="sync-detail-pending">
@@ -249,21 +257,6 @@ const backupAge = computed(() => {
     <p v-if="lastSyncedText" class="note" data-testid="sync-detail-last-synced">
       {{ lastSyncedText }}
     </p>
-
-    <!-- B2: a change the server refused is out of the queue on purpose —
-         keeping it would take everything behind it hostage. -->
-    <template v-if="showParked">
-      <p class="warn" data-testid="sync-detail-parked">
-        <IonIcon :icon="warningOutline" />
-        <span>{{ t('sync.detail.parked', { n: parkedCount ?? 0 }) }}</span>
-      </p>
-      <p v-if="parkedReasonText" class="note" data-testid="sync-detail-parked-reason">
-        {{ parkedReasonText }}
-      </p>
-      <p class="note" data-testid="sync-detail-parked-hint">
-        {{ t('sync.detail.parkedHint') }}
-      </p>
-    </template>
 
     <!-- NFR-4.2a: a `merged` push applied, and quietly dropped fields on the
          way. The log holds the detail; this is the only place that says it
@@ -439,7 +432,8 @@ const backupAge = computed(() => {
   color: var(--jp-action);
 }
 
-.glyph.offline {
+.glyph.offline,
+.glyph.unsent {
   color: var(--ion-color-warning);
 }
 

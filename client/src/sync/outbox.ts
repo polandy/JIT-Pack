@@ -53,7 +53,7 @@ function partitionKey(type: PartitionType, id: string | null): PartitionKey {
 }
 
 /** partitionRef is `partitionKey` read backwards, for the boot replay. */
-function partitionRef(key: PartitionKey): PartitionRef {
+export function partitionRef(key: PartitionKey): PartitionRef {
   return key === MASTER_KEY
     ? { type: 'master', id: null }
     : { type: 'trip', id: key.slice(TRIP_PREFIX.length) }

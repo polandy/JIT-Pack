@@ -652,7 +652,7 @@ untouched:
   as in an outage (ADR-059). A drain that fails in its push does not pull, and a
   trip's drain waits for the master queue: while a master push is refused this
   way, no trip pushes or pulls; a trip push refused this way holds that trip only.
-  G-2 states how many are parked; **no screen lists them individually yet**.
+  G-2 states how many are parked and lists them.
 * **The device can send a parked change again, or discard it** — only when the
   person asks. A change parked as `malformed_hlc`, `clock_ahead` or
   `other_account` keeps its `mutation_id`. The first two are answered before the

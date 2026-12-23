@@ -905,7 +905,7 @@ test.describe('Single-User backend sync @single', () => {
     await indicatorA.click()
     await expect(pageA.getByTestId('sync-detail-sheet')).toBeVisible()
     await expect(pageA.getByTestId('sync-detail-parked')).toContainText('1')
-    await expect(pageA.getByTestId('sync-detail-parked-hint')).toBeVisible()
+    await expect(pageA.getByTestId('unsent-list')).toBeVisible()
 
     await ctxA.close()
     await ctxB.close()
