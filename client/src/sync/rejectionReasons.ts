@@ -8,7 +8,7 @@
  *
  * Anything outside the set — a validation error naming a column, an older
  * server saying nothing at all — is deliberately not translated: raw server
- * words are diagnostics, not copy, and G-2 keeps its general hint for them.
+ * words are diagnostics, not copy, and G-2 says that no known reason was given.
  */
 
 import { t, type MessageKey } from '@/i18n'

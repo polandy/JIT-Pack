@@ -40,11 +40,14 @@ const WHAT_KEYS: Record<MutationOp, MessageKey> = {
 /** The list behind the sync sheet, read on demand from the outbox. */
 export function useUnsentChanges(deps: { outbox: SyncOutbox | null }): {
   entries: Ref<UnsentEntry[]>
+  /** True while the last read failed: nobody knows then whether anything is unsent. */
+  failed: Ref<boolean>
   refresh(): Promise<void>
 } {
   const trips = useTripStore()
   const master = useMasterStore()
   const entries = ref<UnsentEntry[]>([])
+  const failed = ref(false)
 
   function storedName(table: string, id: string, tripId: string | null): string | undefined {
     switch (table) {
@@ -109,10 +112,19 @@ export function useUnsentChanges(deps: { outbox: SyncOutbox | null }): {
     }
   }
 
+  /** Never rejects: the sheet opens on this, and matters most where storage is broken. */
   async function refresh(): Promise<void> {
-    const parked = (await deps.outbox?.loadParked()) ?? []
+    let parked: ParkedMutation[] = []
+    try {
+      // A change is counted as parked before it is written.
+      await deps.outbox?.whenPersisted()
+      parked = (await deps.outbox?.loadParked()) ?? []
+      failed.value = false
+    } catch {
+      failed.value = true
+    }
     entries.value = parked.map(describe)
   }
 
-  return { entries, refresh }
+  return { entries, failed, refresh }
 }

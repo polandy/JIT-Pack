@@ -62,6 +62,8 @@ const props = withDefaults(
      * the reader.
      */
     unsent?: UnsentEntry[]
+    /** The parked changes could not be read, so an empty list says nothing. */
+    unsentFailed?: boolean
     /**
      * Fields of this device's changes the server merged away this session
      * (NFR-4.2a). The durable record is the conflict log; this is the
@@ -118,6 +120,7 @@ const props = withDefaults(
   {
     queueDurable: true,
     unsent: () => [],
+    unsentFailed: false,
     conflictCount: 0,
     live: false,
     updateApplying: false,
@@ -223,7 +226,7 @@ const backupAge = computed(() => {
     </SheetHead>
 
     <!-- B2: what the server refused, or this device set aside, stands first. -->
-    <section v-if="hasQueue" class="unsent-block">
+    <section v-if="hasQueue" class="block">
       <template v-if="hasUnsent">
         <SectionHead
           :title="t('sync.detail.unsent.changes')"
@@ -234,7 +237,11 @@ const backupAge = computed(() => {
       </template>
       <template v-else>
         <SectionHead :title="t('sync.detail.unsent.none')" />
-        <p class="note" data-testid="unsent-empty">{{ t('sync.detail.unsent.noneHint') }}</p>
+        <p v-if="unsentFailed" class="warn" data-testid="unsent-unknown">
+          <IonIcon :icon="warningOutline" />
+          <span>{{ t('sync.detail.unsent.unknown') }}</span>
+        </p>
+        <p v-else class="note" data-testid="unsent-empty">{{ t('sync.detail.unsent.noneHint') }}</p>
       </template>
     </section>
 

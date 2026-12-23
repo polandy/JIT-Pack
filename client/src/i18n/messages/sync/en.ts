@@ -75,6 +75,7 @@ export const syncEn = {
   'sync.detail.unsent.changes': 'Changes',
   'sync.detail.unsent.none': 'Not sent',
   'sync.detail.unsent.noneHint': 'Nothing was left behind.',
+  'sync.detail.unsent.unknown': 'This device could not read its unsent changes.',
   'sync.detail.unsent.quoted': '“{name}”',
   'sync.detail.unsent.what.insert': '{subject} added',
   'sync.detail.unsent.what.upsert': '{subject} changed',

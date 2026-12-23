@@ -661,6 +661,7 @@ async function saveDeviceCopy() {
           :pending-count="syncStatus.pendingCount.value"
           :queue-durable="syncStatus.queueDurable.value"
           :unsent="unsent.entries.value"
+          :unsent-failed="unsent.failed.value"
           :conflict-count="syncStatus.conflictCount.value"
           :live="syncStatus.live.value"
           :last-failure="syncStatus.lastFailure.value"
