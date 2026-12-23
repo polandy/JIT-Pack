@@ -95,7 +95,9 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
     'Erneut senden geht nicht: Der Zeitstempel ist unbrauchbar, der Server würde sie jedes Mal ablehnen.',
   'sync.detail.unsent.blocked.notBefore':
     'Erneut senden geht erst ab {when}: Die Änderung ist mehr als einen Tag vordatiert.',
-  'sync.detail.unsent.refusedAgain': 'Um {when} erneut abgelehnt.',
+  'sync.detail.unsent.refusedAgain': 'Erneut abgelehnt: {when}.',
+  'sync.detail.unsent.resendFailed':
+    '{subject} wurde nicht gesendet: Dieses Gerät konnte die Änderung nicht lesen. Versuch es noch einmal.',
   'sync.detail.unsent.sent': '{subject} gesendet',
   'sync.detail.unsent.master': 'Gehört zu keiner einzelnen Reise',
   'sync.detail.unsent.tripGone': 'Eine Reise, die dieses Gerät nicht mehr hat',

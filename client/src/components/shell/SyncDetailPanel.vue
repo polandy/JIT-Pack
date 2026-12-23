@@ -9,6 +9,7 @@ import { useRouter } from 'vue-router'
 
 import SheetModal from '@/components/global/SheetModal.vue'
 import SyncDetailSheet from './SyncDetailSheet.vue'
+import { ERROR_TOAST_DURATION_MS } from '@/composables/globalErrors'
 import { presentToast } from '@/composables/shared/toast'
 import { useDeviceBackup } from '@/composables/useDeviceBackup'
 import type { useSyncOrchestrator } from '@/composables/useSyncOrchestrator'
@@ -79,7 +80,16 @@ defineExpose({ open })
 
 async function resend(key: string) {
   const entry = unsent.entries.value.find((candidate) => candidate.key === key)
-  const { sent } = await unsent.resend([key])
+  let sent: number
+  try {
+    ;({ sent } = await unsent.resend([key]))
+  } catch {
+    if (entry) {
+      const message = t('sync.detail.unsent.resendFailed', { subject: entry.subject })
+      void presentToast({ message, duration: ERROR_TOAST_DURATION_MS })
+    }
+    return
+  }
   // The refusal's time is judged against the sheet's own clock.
   detailNow.value = props.clock()
   if (entry && sent === 1) {

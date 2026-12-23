@@ -93,7 +93,9 @@ export const syncEn = {
     'It cannot be sent again: its timestamp is unusable, and the server would refuse it every time.',
   'sync.detail.unsent.blocked.notBefore':
     'It cannot be sent again before {when}: it is dated more than a day ahead.',
-  'sync.detail.unsent.refusedAgain': 'Refused again at {when}.',
+  'sync.detail.unsent.refusedAgain': 'Refused again: {when}.',
+  'sync.detail.unsent.resendFailed':
+    '{subject} was not sent: this device could not read it. Try again.',
   'sync.detail.unsent.sent': '{subject} sent',
   'sync.detail.unsent.master': 'Not part of one trip',
   'sync.detail.unsent.tripGone': 'A trip this device no longer holds',

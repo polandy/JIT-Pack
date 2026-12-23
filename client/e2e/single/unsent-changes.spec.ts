@@ -115,6 +115,7 @@ test.describe('unsent changes (G-2)', () => {
       second: await entries.nth(1).boundingBox(),
     })
     const idle = await boxes()
+    expect(idle.button!.height).toBe(44)
 
     await resend.click()
     await expect(resend).toHaveAttribute('aria-busy', 'true')

@@ -86,7 +86,7 @@ describe('UnsentChanges (G-2)', () => {
     ])
 
     const buttons = wrapper.findAll('[data-testid="unsent-resend"]')
-    expect(buttons.map((b) => b.attributes('disabled') !== undefined)).toEqual([
+    expect(buttons.map((b) => (b.element as HTMLIonButtonElement).disabled)).toEqual([
       false,
       true,
       true,
@@ -106,7 +106,7 @@ describe('UnsentChanges (G-2)', () => {
     expect(idle.attributes('aria-busy')).toBe('false')
     expect(idle.get('.dots').classes()).not.toContain('on')
     expect(busy.attributes('aria-busy')).toBe('true')
-    expect(busy.attributes('disabled')).toBeDefined()
+    expect((busy.element as HTMLIonButtonElement).disabled).toBe(true)
     expect(busy.get('.dots').classes()).toContain('on')
   })
 

@@ -58,10 +58,12 @@ These patterns apply to every screen and are specified once.
   and one sentence under the reason says why: another account made the change (*Only that account can send it*); its
   timestamp is unusable, so the server would refuse it every time; or it is dated more than a day ahead, with the date and time from which it can be sent. From the press
   until the answer the button shows three dots before its label and is disabled; the dots always take their room, so no
-  box changes size. A change the server refuses again stays listed, its card marked as failed, with *Refused again at
-  {when}* as an alert between the reason and the button: the only thing that adds height. A change that went raises one
-  toast naming it. One that could not reach the server waits in the queue, counts as pending and gets no toast. The
-  device judges a date by its own clock, so while that is still wrong the button is enabled and the server refuses again.
+  box changes size. A change the server refuses again stays listed, its card marked as failed, with *Refused again:
+  {when}* (with the day where it is not today) as an alert between the reason and the button: the only thing that adds
+  height. Several can be sent at once: each keeps its card and its place until its own answer. A change that went raises
+  one toast naming it. One that could not reach the server waits in the queue, counts as pending and gets no toast. One
+  the device cannot read stays listed, and a toast says it was not sent. The device judges a date by its own clock, so
+  while that is still wrong the button is enabled and the server refuses again.
   **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
   holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
   from the screen by itself. That is why it is also **said**: one toast per push, naming how many changes were refused

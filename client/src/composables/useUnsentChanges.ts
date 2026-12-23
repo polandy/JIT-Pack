@@ -11,7 +11,7 @@ import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
 import { parseHLC } from '@/sync/hlc'
 import type { SyncOutbox } from '@/sync/outbox'
-import { partitionRef } from '@/sync/outboxKeys'
+import { changeKey, partitionRef } from '@/sync/outboxKeys'
 import type { ParkedMutation } from '@/sync/outboxStore'
 import { resendOutlook, type ResendOutlook } from '@/sync/parkedOutlook'
 import { rejectionReasonKey } from '@/sync/rejectionReasons'
@@ -105,7 +105,7 @@ export function useUnsentChanges(deps: {
   )
 
   function keyOf({ mutation }: ParkedMutation): string {
-    return `${mutation.table}:${mutation.id}:${mutation.hlc}`
+    return changeKey(mutation)
   }
 
   function storedName(table: string, id: string, tripId: string | null): string | undefined {
@@ -181,7 +181,7 @@ export function useUnsentChanges(deps: {
    */
   function refresh(): Promise<void> {
     phase.value = 'reading'
-    listed.value = []
+    listed.value = listed.value.filter((entry) => sending.value.has(keyOf(entry)))
     rereading.value = false
     return read()
   }
@@ -216,11 +216,19 @@ export function useUnsentChanges(deps: {
     return current
   }
 
-  /** A change refused again is parked anew, at the store's end; on screen it stays where it stood. */
-  function inListedOrder(parked: ParkedMutation[]): ParkedMutation[] {
+  /**
+   * A change refused again is parked anew, at the store's end; on screen it stays where it stood.
+   * One still being sent is in no store of parked changes, and keeps its card.
+   */
+  function inListedOrder(read: ParkedMutation[]): ParkedMutation[] {
+    const known = new Set(read.map(keyOf))
+    const inFlight = listed.value.filter(
+      (entry) => sending.value.has(keyOf(entry)) && !known.has(keyOf(entry)),
+    )
+    const parked = [...read, ...inFlight]
     const places = new Map(listed.value.map((entry, place) => [keyOf(entry), place]))
     const placeOf = (entry: ParkedMutation) => places.get(keyOf(entry)) ?? places.size
-    return [...parked].sort((a, b) => placeOf(a) - placeOf(b))
+    return parked.sort((a, b) => placeOf(a) - placeOf(b))
   }
 
   function recount(outbox: SyncOutbox): void {
@@ -235,11 +243,16 @@ export function useUnsentChanges(deps: {
       return resendOutlook(entry, outbox.canRequeue(entry), deps.now()).kind === 'ok'
     })
     if (!outbox || chosen.length === 0) return { sent: 0, left: 0 }
-    const taken = chosen.map(keyOf)
+    const taken = new Set(chosen.map(keyOf))
     taken.forEach((key) => {
       sending.value.add(key)
       refused.value.delete(key)
     })
+    const parkedAgain = new Map<string, ParkedMutation>()
+    const watcher = (entry: ParkedMutation) => {
+      if (taken.has(keyOf(entry))) parkedAgain.set(keyOf(entry), entry)
+    }
+    outbox.parkWatchers.add(watcher)
     try {
       const parts = await outbox.requeue(chosen.map((entry) => entry.mutation.mutation_id))
       recount(outbox)
@@ -249,25 +262,22 @@ export function useUnsentChanges(deps: {
         if (id === null) await deps.drainMaster()
         else await deps.drainTrip(id)
       }
-      await reread()
       recount(outbox)
-      const result = { sent: 0, left: 0 }
-      if (phase.value !== 'read') return result
-      const again = new Set(listed.value.map(keyOf))
-      for (const entry of chosen) {
-        const key = keyOf(entry)
-        const { type, id } = partitionRef(entry.partition)
-        if (again.has(key)) {
-          refused.value.set(key, deps.now())
-          result.left++
-        } else if (outbox.pendingCount(type, id) === 0) {
-          result.sent++
-        }
-      }
-      return result
+      parkedAgain.forEach((entry, key) => refused.value.set(key, entry.at))
+      listed.value = listed.value.flatMap((entry) =>
+        taken.has(keyOf(entry)) ? (parkedAgain.get(keyOf(entry)) ?? []) : [entry],
+      )
     } finally {
+      outbox.parkWatchers.delete(watcher)
       taken.forEach((key) => sending.value.delete(key))
     }
+    await reread()
+    const listedStill = new Set(listed.value.map(keyOf))
+    const went = chosen.filter(
+      (entry) =>
+        !parkedAgain.has(keyOf(entry)) && !listedStill.has(keyOf(entry)) && !outbox.isQueued(entry),
+    )
+    return { sent: went.length, left: parkedAgain.size }
   }
 
   return { entries, reading, refresh, resend }

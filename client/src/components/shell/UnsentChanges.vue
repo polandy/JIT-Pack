@@ -3,6 +3,8 @@
  * G-2 — one card per change that was not sent: what, where, when and why.
  * The day is judged against the injected `now`, never the clock.
  */
+import { IonButton } from '@ionic/vue'
+
 import { intlLocale, t } from '@/i18n'
 import type { UnsentEntry } from '@/composables/useUnsentChanges'
 
@@ -31,13 +33,9 @@ function blocked({ outlook }: UnsentEntry): string | null {
   }
 }
 
-function clock(at: number): string {
-  return new Date(at).toLocaleTimeString(intlLocale(), { timeStyle: 'short' })
-}
-
 function when(at: number): string {
   const date = new Date(at)
-  const time = clock(at)
+  const time = date.toLocaleTimeString(intlLocale(), { timeStyle: 'short' })
   const today = new Date(props.now)
   if (date.toDateString() === today.toDateString()) return time
   today.setDate(today.getDate() - 1)
@@ -76,21 +74,25 @@ function when(at: number): string {
         class="refused"
         role="alert"
         data-testid="unsent-refused-again"
-        >{{ t('sync.detail.unsent.refusedAgain', { when: clock(entry.refusedAgainAt) }) }}</span
+        >{{ t('sync.detail.unsent.refusedAgain', { when: when(entry.refusedAgainAt) }) }}</span
       >
       <span class="acts">
-        <button
-          type="button"
+        <!-- By text, not by id: the button inside the shadow root cannot refer out of it. -->
+        <IonButton
+          fill="outline"
           class="act"
           data-testid="unsent-resend"
           :disabled="entry.sending || entry.outlook.kind !== 'ok'"
           :aria-busy="entry.sending"
+          :aria-description="blocked(entry) ?? ''"
           @click="emit('resend', entry.key)"
         >
-          <!-- Always in the box, so busy and idle are one size. -->
-          <span class="dots" :class="{ on: entry.sending }" aria-hidden="true">•••</span>
-          {{ t('sync.detail.unsent.resend') }}
-        </button>
+          <!-- The dots stand in the padding, so busy and idle are one size. -->
+          <span class="label">
+            <span class="dots" :class="{ on: entry.sending }" aria-hidden="true">•••</span>
+            {{ t('sync.detail.unsent.resend') }}
+          </span>
+        </IonButton>
       </span>
     </li>
   </ul>
@@ -147,25 +149,25 @@ function when(at: number): string {
 }
 
 .act {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 1px solid var(--jp-action);
-  border-radius: var(--jp-r-md);
-  background: transparent;
-  color: var(--jp-action);
-  font-size: var(--jp-text-sm);
-  cursor: pointer;
+  min-height: var(--jp-hit);
+  margin: 0;
+  --padding-start: 32px;
+  --padding-end: 32px;
 }
 
-.act:disabled {
-  cursor: default;
-  opacity: 0.6;
+.act.button-disabled {
+  opacity: 0.4;
+}
+
+.label {
+  position: relative;
 }
 
 .dots {
+  position: absolute;
+  inset-inline-end: 100%;
+  white-space: nowrap;
+  margin-inline-end: 6px;
   visibility: hidden;
 }
 

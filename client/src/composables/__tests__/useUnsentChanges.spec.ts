@@ -473,6 +473,22 @@ describe('useUnsentChanges (G-2)', () => {
         expect(shown()).toEqual([[keys[2], false]])
       })
 
+      it('keeps both on their cards when the sheet is opened anew meanwhile', async () => {
+        const { gates, first, second, shown, keys, unsent } = await twoInFlight()
+
+        await unsent.refresh()
+
+        expect(shown()).toEqual([
+          [keys[0], true],
+          [keys[1], true],
+          [keys[2], false],
+        ])
+        gates.trip()
+        gates.master()
+        await Promise.all([first, second])
+        expect(shown()).toEqual([[keys[2], false]])
+      })
+
       it('returns the second to its own place when it is refused', async () => {
         const { gates, first, second, shown, keys, client, unsent } = await twoInFlight()
 
@@ -524,6 +540,15 @@ describe('useUnsentChanges (G-2)', () => {
       expect(unsent.reading.value).toBe('complete')
       await unsent.refresh()
       expect(unsent.entries.value).toEqual([])
+    })
+
+    it('does not count a change the outbox did not take up', async () => {
+      const { unsent, keys, requeue } = await sending([mine()])
+      requeue.mockResolvedValue([])
+
+      expect(await unsent.resend(keys)).toEqual({ sent: 0, left: 0 })
+
+      expect(unsent.entries.value).toMatchObject([{ key: keys[0], refusedAgainAt: null }])
     })
 
     it('rejects and lists the change as before where the device cannot read it', async () => {
