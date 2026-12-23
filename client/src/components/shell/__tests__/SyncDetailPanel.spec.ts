@@ -114,6 +114,7 @@ describe('SyncDetailPanel, discard (G-2)', () => {
       duration: 6000,
       buttons: [{ text: 'Undo', role: 'undo' }],
       htmlAttributes: { 'data-testid': 'unsent-discard-toast' },
+      cssClass: 'pack-toast',
     })
   })
 

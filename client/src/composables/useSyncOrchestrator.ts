@@ -462,7 +462,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
     baseUrl: config.baseUrl,
     applyChanges: onPullChanges,
     drainMaster,
-    drainTrip: (tripId: string) => drainTrip(tripId),
+    drainTrip: (tripId: string, options?: { background?: boolean }) => drainTrip(tripId, options),
     // In drainTrip's order: a new trip reaches the server through the
     // master partition, and its rows are refused until it has.
     whenSent: async (tripId: string) => {

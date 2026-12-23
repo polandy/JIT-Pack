@@ -228,7 +228,8 @@ app from. Two actions:
   again; the confirmation says how many are waiting. If a different account logs in on
   the device instead, those changes are set aside rather than sent under the wrong name —
   the sync status lists them as not sent, made while another account was logged in. Once the account that made
-  them logs in again, it can send them from that list.
+  them logs in again, it can send them from that list. Discarding one drops the change for good and shows the
+  server's state of that row again; the toast takes it back for a few seconds.
 * **Reset connection** forgets the session, the mode and the stored server address and
   asks again on the next start — the first-launch question. Nothing on the device is
   deleted. Use it when the stored address is wrong, when the mode was chosen by mistake,

@@ -692,7 +692,9 @@ untouched:
   own refusal carries; if the server had recorded it, the answer is `duplicate` and
   the change is parked as `unconfirmed`. An `unconfirmed` change goes out under a new
   id, because the old one can only be answered `duplicate`: the person is told to check
-  first, and with the original HLC the merge lets every newer value and delete win. The HLC stays the original one, so a `clock_ahead`
+  first, and with the original HLC the merge lets every newer value and delete win, with two
+  exceptions (§6): a truthy `flag_unused` or `flag_missing` always applies, and `packed` beats `packing_now` whatever
+  the HLC. The HLC stays the original one, so a `clock_ahead`
   change is refused again until the server's clock has caught up with it. A
   change made under another account is not sent (C2): only the account stamped on
   it can send it again, also when it was set aside as `other_account`; every

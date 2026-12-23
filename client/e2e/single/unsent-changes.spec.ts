@@ -94,13 +94,18 @@ test.describe('unsent changes (G-2)', () => {
     )
     const count = await entries.count()
     const head = sheet.getByTestId('sync-detail-parked')
-    const box = await head.boundingBox()
+    // The sheet hangs from the bottom and follows its content, so the box is read within it.
+    const headBox = async () => {
+      const own = (await head.boundingBox())!
+      return { ...own, y: own.y - (await sheet.boundingBox())!.y }
+    }
+    const box = await headBox()
     const toast = page.getByTestId('unsent-discard-toast')
 
     await entries.first().getByTestId('unsent-discard').click()
     await expect(entries).toHaveCount(count - 1)
     await expect(toast).toBeVisible()
-    expect(await head.boundingBox()).toEqual(box)
+    expect(await headBox()).toEqual(box)
 
     await toast.getByRole('button', { name: /undo|rückgängig/i }).click()
     await expect(entries).toHaveCount(count)
