@@ -29,12 +29,13 @@ const label = (wrapper: ReturnType<typeof mount>, id: string) =>
   wrapper.get(`[data-testid="trip-view-${id}"]`).attributes('aria-label')
 
 const push = vi.fn()
+const replace = vi.fn()
+const HERE = '/trips/t1/shopping?item=i1'
 const navigate = vi.fn()
 
-const rest = vi.hoisted(() => ({ pendingRoute: vi.fn(), cancelPendingChange: vi.fn() }))
-
-vi.mock('@/router/outletRest', () => rest)
-vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push, replace, currentRoute: { value: { fullPath: HERE } } }),
+}))
 vi.mock('@ionic/vue', () => ({
   useIonRouter: () => ({ navigate }),
   IonIcon: { template: '<i class="icon" />' },
@@ -123,9 +124,8 @@ function mountNav(
 beforeEach(() => {
   installHarness()
   push.mockClear()
+  replace.mockClear()
   navigate.mockClear()
-  rest.pendingRoute.mockReset().mockReturnValue(null)
-  rest.cancelPendingChange.mockReset()
 })
 
 describe('TripViewNav', () => {
@@ -245,21 +245,13 @@ describe('TripViewNav', () => {
     expect(navigate).toHaveBeenCalledWith(`/trips/${TRIP}`, 'back', 'replace')
   })
 
-  it('does nothing when the view you are on is tapped', async () => {
+  // The router takes the same route as 'stay here': it moves nothing and drops a change still on its way.
+  it('stays when the view you are on is tapped, a view still loading included', async () => {
     seed()
     const wrapper = mountNav('shopping')
     await wrapper.get('[data-testid="trip-view-shopping"]').trigger('click')
+    expect(replace).toHaveBeenCalledExactlyOnceWith(HERE)
     expect(push).not.toHaveBeenCalled()
-    expect(navigate).not.toHaveBeenCalled()
-    expect(rest.cancelPendingChange).not.toHaveBeenCalled()
-  })
-
-  it('stays on the view you are on when it is tapped while another is on its way (G-9)', async () => {
-    seed()
-    rest.pendingRoute.mockReturnValue({ path: `/trips/${TRIP}/tasks` })
-    const wrapper = mountNav('packing')
-    await wrapper.get('[data-testid="trip-view-packing"]').trigger('click')
-    expect(rest.cancelPendingChange).toHaveBeenCalledOnce()
     expect(navigate).not.toHaveBeenCalled()
   })
 

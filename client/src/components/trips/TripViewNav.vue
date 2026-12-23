@@ -4,7 +4,6 @@ import { IonIcon, useIonRouter } from '@ionic/vue'
 import { computed, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { t } from '@/i18n'
-import { cancelPendingChange, pendingRoute } from '@/router/outletRest'
 import { useTripStore } from '@/stores/tripStore'
 import {
   absentViews,
@@ -40,8 +39,8 @@ const columns = computed(() => tripViewColumns(views.value.length))
 /** The packing list is the others' parent (ADR-011), so reaching it is a return, not a push (ADR-046). */
 function go(view: TripViewEntry) {
   if (view.id === props.current) {
-    // The view in sight, tapped while another is on its way: stay.
-    if (pendingRoute()) void cancelPendingChange(router)
+    // Staying is an answer too: it drops a view tapped just before that is still loading.
+    void router.replace(router.currentRoute.value.fullPath)
     return
   }
   if (view.id === 'packing') ionRouter.navigate(view.path, 'back', 'replace')
