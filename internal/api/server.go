@@ -404,8 +404,8 @@ func (s *Server) authed(next http.HandlerFunc) http.HandlerFunc {
 			// An unlisted refusal is a bug in this package rather than
 			// anything the caller did, so it answers 500 rather than
 			// letting an unknown case through as authenticated.
-			if !answerFrom(w, identityRefusals, err) {
-				writeError(w, http.StatusInternalServerError, ErrInternal, "authentication failed")
+			if !answerFrom(r.Context(), w, identityRefusals, err) {
+				writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "authentication failed", err)
 			}
 			return
 		}
@@ -424,7 +424,7 @@ func (s *Server) adminOnly(next http.HandlerFunc) http.HandlerFunc {
 		userID := callerID(r.Context())
 		admin, err := s.store.IsInstanceAdmin(r.Context(), userID)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, ErrInternal, "admin lookup failed")
+			writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "admin lookup failed", err)
 			return
 		}
 		if !admin {
@@ -441,7 +441,7 @@ func (s *Server) member(next http.HandlerFunc) http.HandlerFunc {
 		userID := callerID(r.Context())
 		ok, err := s.identity.isMember(r.Context(), tripID, userID)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, ErrInternal, "membership check failed")
+			writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "membership check failed", err)
 			return
 		}
 		if !ok {
@@ -475,7 +475,7 @@ func (s *Server) handlePull(w http.ResponseWriter, r *http.Request) {
 	}
 	tripID := r.PathValue(PathTripID)
 	page, err := s.store.Pull(r.Context(), tripID, q.cursor, int(q.limit))
-	if !pullAnswered(w, err) {
+	if !pullAnswered(r.Context(), w, err) {
 		return
 	}
 	if q.device != "" {
@@ -511,11 +511,11 @@ func parsePullQuery(w http.ResponseWriter, r *http.Request) (pullQuery, bool) {
 }
 
 // pullAnswered writes the error a failed pull owes and reports whether the pull succeeded.
-func pullAnswered(w http.ResponseWriter, err error) bool {
+func pullAnswered(ctx context.Context, w http.ResponseWriter, err error) bool {
 	if err == nil {
 		return true
 	}
-	writeStoreError(w, err, "pull failed")
+	writeStoreError(ctx, w, err, "pull failed")
 	return false
 }
 
@@ -609,6 +609,12 @@ func (p pushedMutation) landed() bool {
 	return p.outcome == OutcomeApplied || p.outcome == OutcomeMerged
 }
 
+// The two lines an operator searches the log for (docs/troubleshooting.md).
+const (
+	msgRequestFailed   = "request failed"
+	msgMutationRefused = "mutation refused"
+)
+
 // applyPushBatch decodes the push envelope and applies each mutation via
 // apply, judging clocks against now. It answers every mutation twice in
 // step: once on the wire, once as a pushedMutation for the side effects. It
@@ -627,7 +633,11 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 
 	var out PushResponse
 	pushed := make([]pushedMutation, 0, len(req.Mutations))
-	answer := func(mut syncpkg.Mutation, res MutationResult) {
+	// inLog is apart from res.Error, which may quote a key the client sent.
+	answer := func(mut syncpkg.Mutation, res MutationResult, inLog string) {
+		if res.Outcome == OutcomeRejected {
+			logger(r.Context()).Warn(msgMutationRefused, "table", mut.Table, "reason", inLog, "op", mut.Op)
+		}
 		out.Results = append(out.Results, res)
 		pushed = append(pushed, pushedMutation{mut: mut, outcome: res.Outcome})
 	}
@@ -644,7 +654,7 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 			answer(mut, MutationResult{
 				MutationID: m.MutationID, Outcome: OutcomeRejected,
 				Error: string(store.ReasonMalformedHLC),
-			})
+			}, string(store.ReasonMalformedHLC))
 			continue
 		}
 		// C3: a clock from a device dated far ahead would outrank every honest write until that date arrives.
@@ -652,7 +662,7 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 			answer(mut, MutationResult{
 				MutationID: m.MutationID, Outcome: OutcomeRejected,
 				Error: string(store.ReasonClockAhead),
-			})
+			}, string(store.ReasonClockAhead))
 			continue
 		}
 		// FR-28.9: refused by length before the store sees it, so the client
@@ -660,18 +670,22 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 		if err := capMark(&mut); err != nil {
 			answer(mut, MutationResult{
 				MutationID: m.MutationID, Outcome: OutcomeRejected, Error: err.Error(),
-			})
+			}, err.Error())
 			continue
 		}
 		res, err := apply(mut)
 		switch {
 		case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrUnknownColumn):
+			sentinel := store.ErrUnknownTable
+			if errors.Is(err, store.ErrUnknownColumn) {
+				sentinel = store.ErrUnknownColumn
+			}
 			answer(mut, MutationResult{
 				MutationID: m.MutationID, Outcome: OutcomeRejected, Error: err.Error(),
-			})
+			}, sentinel.Error())
 			continue
 		case err != nil:
-			writeError(w, http.StatusInternalServerError, ErrInternal, "push failed")
+			writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "push failed", err)
 			return PushResponse{}, nil, false
 		}
 		// Sync-API §5: a refusal carries its reason, so the client can say
@@ -681,7 +695,7 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 		answer(mut, MutationResult{
 			MutationID: res.MutationID, Outcome: MutationOutcome(res.Outcome),
 			Conflicts: toWireConflicts(res.Conflicts), Error: string(res.Reason),
-		})
+		}, string(res.Reason))
 		if res.Seq > out.PullHint.NextCursor {
 			out.PullHint.NextCursor = res.Seq
 		}
@@ -728,7 +742,7 @@ type errorResponse struct {
 // answerFrom writes the first row matching err and reports whether the
 // table knew it. The caller decides what an unknown error means, because
 // that differs: a login says 500, a store error may have a fallback.
-func answerFrom(w http.ResponseWriter, table []errorResponse, err error) bool {
+func answerFrom(ctx context.Context, w http.ResponseWriter, table []errorResponse, err error) bool {
 	for _, e := range table {
 		if errors.Is(err, e.err) {
 			msg := e.msg
@@ -737,11 +751,20 @@ func answerFrom(w http.ResponseWriter, table []errorResponse, err error) bool {
 				// storeErrorResponses for when that is the right call.
 				msg = err.Error()
 			}
-			writeError(w, e.status, e.code, msg)
+			writeFailure(ctx, w, e.status, e.code, msg, err)
 			return true
 		}
 	}
 	return false
+}
+
+// writeFailure answers like writeError and, for a status of 500 or above, logs
+// the cause: the message on the wire is deliberately generic (NFR-4.14).
+func writeFailure(ctx context.Context, w http.ResponseWriter, status int, code ErrorCode, message string, err error) {
+	if status >= http.StatusInternalServerError {
+		logger(ctx).Error(msgRequestFailed, "status", status, "code", code, "error", err.Error())
+	}
+	writeError(w, status, code, message)
 }
 
 // writeError writes the one error shape the whole surface uses (NFR-4.14).

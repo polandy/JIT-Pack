@@ -206,7 +206,7 @@ func TestIdentityRefusals_AnswersEveryRefusal(t *testing.T) {
 	for name, err := range identitySentinels {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			if !answerFrom(rec, identityRefusals, err) {
+			if !answerFrom(context.Background(), rec, identityRefusals, err) {
 				t.Fatalf("%s has no row in identityRefusals", name)
 			}
 			if rec.Code == http.StatusInternalServerError && !errors.Is(err, errAccountLookup) {

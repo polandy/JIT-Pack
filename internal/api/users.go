@@ -10,7 +10,7 @@ import (
 func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	users, err := s.store.ListUsers(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "user listing failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "user listing failed", err)
 		return
 	}
 	out := make([]DirectoryUser, 0, len(users))

@@ -28,7 +28,7 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 
 	list, err := s.store.ListNotifications(r.Context(), userID, unread, int(limit))
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "list failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "list failed", err)
 		return
 	}
 	out := make([]NotificationEntry, 0, len(list))
@@ -45,7 +45,7 @@ func (s *Server) handleMarkNotificationRead(w http.ResponseWriter, r *http.Reque
 	userID := callerID(r.Context())
 	err := s.store.MarkNotificationRead(r.Context(), userID, r.PathValue(PathNotificationID))
 	if err != nil {
-		writeStoreError(w, err, "mark read failed")
+		writeStoreError(r.Context(), w, err, "mark read failed")
 		return
 	}
 	writeJSON(w, OKResponse{OK: true})
@@ -56,7 +56,7 @@ func (s *Server) handleGetNotificationPrefs(w http.ResponseWriter, r *http.Reque
 	userID := callerID(r.Context())
 	prefs, err := s.store.NotificationPrefs(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "prefs failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "prefs failed", err)
 		return
 	}
 	writeJSON(w, NotificationPrefs{
@@ -89,7 +89,7 @@ func (s *Server) handlePutNotificationPrefs(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err := s.store.SetNotificationPrefs(r.Context(), userID, prefs); err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "save prefs failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "save prefs failed", err)
 		return
 	}
 	writeJSON(w, OKResponse{OK: true})

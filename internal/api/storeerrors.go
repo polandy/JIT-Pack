@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"jitpack/internal/store"
@@ -63,8 +64,8 @@ var storeErrorResponses = []errorResponse{
 // handler's, because "revert failed" and "admin action failed" are not the
 // same thing to read — the table decides what a *known* refusal means, not
 // what an unknown one is called.
-func writeStoreError(w http.ResponseWriter, err error, fallback string) {
-	if !answerFrom(w, storeErrorResponses, err) {
-		writeError(w, http.StatusInternalServerError, ErrInternal, fallback)
+func writeStoreError(ctx context.Context, w http.ResponseWriter, err error, fallback string) {
+	if !answerFrom(ctx, w, storeErrorResponses, err) {
+		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, fallback, err)
 	}
 }

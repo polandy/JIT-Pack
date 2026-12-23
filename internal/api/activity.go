@@ -23,7 +23,7 @@ func (s *Server) handleTripActivity(w http.ResponseWriter, r *http.Request) {
 	}
 	entries, err := s.store.TripActivity(r.Context(), r.PathValue(PathTripID), before, limit)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "activity log failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "activity log failed", err)
 		return
 	}
 	writeActivity(w, entries, limit)
@@ -37,7 +37,7 @@ func (s *Server) handleMasterActivity(w http.ResponseWriter, r *http.Request) {
 	}
 	entries, err := s.store.InventoryActivity(r.Context(), userID, before, limit)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "activity log failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "activity log failed", err)
 		return
 	}
 	writeActivity(w, entries, limit)

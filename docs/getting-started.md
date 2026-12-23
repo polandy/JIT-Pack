@@ -57,7 +57,7 @@ The number of lines depends on your configuration, so read them by what they say
 - **The task-reminder line** shows when the [daily reminder](configuration.md#task-reminders) runs, in the container's time zone — `UTC` unless you set `TZ`.
 - **`listening`** is always last and means the HTTP listener is up.
 
-Nothing is logged per request, so silence afterwards is the expected state, not a stall.
+Nothing is logged per request — failed requests and refused changes are — so silence afterwards is the expected state, not a stall.
 
 Two startup failures you might see instead, both fatal and both immediate:
 

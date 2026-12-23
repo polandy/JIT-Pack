@@ -201,7 +201,7 @@ func TestWriteAuthError_AnswersEveryBrokerFailure(t *testing.T) {
 	for name, err := range brokerSentinels {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			writeAuthError(rec, err)
+			writeAuthError(context.Background(), rec, err)
 
 			if rec.Code == http.StatusInternalServerError {
 				t.Fatalf("%s falls through to the 500 fallback — add it to authErrorResponses", name)
@@ -226,7 +226,7 @@ func TestWriteAuthError_AnswersEveryBrokerFailure(t *testing.T) {
 // bug in this package, not something the caller did.
 func TestWriteAuthError_UnknownErrorIsThisServersFault(t *testing.T) {
 	rec := httptest.NewRecorder()
-	writeAuthError(rec, context.Canceled)
+	writeAuthError(context.Background(), rec, context.Canceled)
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("status = %d, want 500", rec.Code)
 	}

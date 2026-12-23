@@ -266,7 +266,7 @@ func TestPush_AStoreFailureMidBatchLogsOneErrorLine(t *testing.T) {
 // operator needs to see it too.
 func TestPush_ARefusedMutationLogsOneWarnLine(t *testing.T) {
 	_, lines, _ := pushThrough(t,
-		[]Mutation{namedMutation("a", "Tent", hlcAt(24*time.Hour))},
+		[]Mutation{namedMutation("a", "Tent", hlcAt(48*time.Hour))},
 		func(syncpkg.Mutation) (store.MutationResult, error) {
 			t.Fatal("a clock_ahead mutation reached the store")
 			return store.MutationResult{}, nil
@@ -289,7 +289,7 @@ func TestPush_TheRefusalLineHoldsNoRowContent(t *testing.T) {
 		hlc   string
 		apply func(syncpkg.Mutation) (store.MutationResult, error)
 	}{
-		"refused before the store": {hlc: hlcAt(24 * time.Hour)},
+		"refused before the store": {hlc: hlcAt(48 * time.Hour)},
 		"refused by the store": {hlc: hlcAt(0), apply: func(m syncpkg.Mutation) (store.MutationResult, error) {
 			return store.MutationResult{
 				MutationID: m.MutationID, Outcome: syncpkg.OutcomeRejected, Reason: store.ReasonOutOfScope,

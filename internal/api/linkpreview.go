@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -39,7 +40,7 @@ func (s *Server) handleLinkPreview(w http.ResponseWriter, r *http.Request) {
 	page, err := s.previews.Fetch(r.Context(), req.URL)
 	logPreview(r.Context(), "page", req.URL, err, s.now().Sub(started))
 	if err != nil {
-		writePreviewError(w, err)
+		writePreviewError(r.Context(), w, err)
 		return
 	}
 	links := page.Links
@@ -60,7 +61,7 @@ func (s *Server) handleLinkPreviewImage(w http.ResponseWriter, r *http.Request) 
 	image, kind, err := s.previews.FetchImage(r.Context(), req.URL)
 	logPreview(r.Context(), "picture", req.URL, err, s.now().Sub(started))
 	if err != nil {
-		writePreviewError(w, err)
+		writePreviewError(r.Context(), w, err)
 		return
 	}
 	writeJSON(w, LinkPreviewImageResponse{Image: base64.StdEncoding.EncodeToString(image), ImageType: kind})
@@ -80,9 +81,14 @@ func (s *Server) previewRequest(w http.ResponseWriter, r *http.Request) (LinkPre
 	return req, true
 }
 
-func writePreviewError(w http.ResponseWriter, err error) {
-	if !answerFrom(w, linkPreviewRefusals, err) {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "link preview failed")
+func writePreviewError(ctx context.Context, w http.ResponseWriter, err error) {
+	if !answerFrom(ctx, w, linkPreviewRefusals, err) {
+		// The HTTP client's error quotes the whole address; see logPreview.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, "link preview failed", err)
 	}
 }
 
