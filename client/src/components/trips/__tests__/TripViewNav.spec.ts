@@ -31,6 +31,9 @@ const label = (wrapper: ReturnType<typeof mount>, id: string) =>
 const push = vi.fn()
 const navigate = vi.fn()
 
+const rest = vi.hoisted(() => ({ pendingRoute: vi.fn(), cancelPendingChange: vi.fn() }))
+
+vi.mock('@/router/outletRest', () => rest)
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@ionic/vue', () => ({
   useIonRouter: () => ({ navigate }),
@@ -121,6 +124,8 @@ beforeEach(() => {
   installHarness()
   push.mockClear()
   navigate.mockClear()
+  rest.pendingRoute.mockReset().mockReturnValue(null)
+  rest.cancelPendingChange.mockReset()
 })
 
 describe('TripViewNav', () => {
@@ -245,6 +250,16 @@ describe('TripViewNav', () => {
     const wrapper = mountNav('shopping')
     await wrapper.get('[data-testid="trip-view-shopping"]').trigger('click')
     expect(push).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(rest.cancelPendingChange).not.toHaveBeenCalled()
+  })
+
+  it('stays on the view you are on when it is tapped while another is on its way (G-9)', async () => {
+    seed()
+    rest.pendingRoute.mockReturnValue({ path: `/trips/${TRIP}/tasks` })
+    const wrapper = mountNav('packing')
+    await wrapper.get('[data-testid="trip-view-packing"]').trigger('click')
+    expect(rest.cancelPendingChange).toHaveBeenCalledOnce()
     expect(navigate).not.toHaveBeenCalled()
   })
 

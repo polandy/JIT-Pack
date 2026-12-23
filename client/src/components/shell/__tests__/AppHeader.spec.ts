@@ -34,12 +34,20 @@ const route = {
  * what this bar owes is *asking* with the origin in hand.
  */
 const resolved: { path?: string; query?: Record<string, string> }[] = []
-const resolve = (to: { path: string; query: Record<string, string> }) => {
+const resolve = (to: string | { path: string; query: Record<string, string> }) => {
+  if (typeof to === 'string') return { path: to, fullPath: to }
   resolved.push(to)
   return { fullPath: `${to.path}?from=${to.query.from}` }
 }
 
 const pushed: string[] = []
+
+const { navigate, rest } = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  rest: { pendingRoute: vi.fn(), cancelPendingChange: vi.fn() },
+}))
+
+vi.mock('@/router/outletRest', () => rest)
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
@@ -68,7 +76,7 @@ vi.mock('@ionic/vue', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@ionic/vue')
   return {
     ...actual,
-    useIonRouter: () => ({ navigate: vi.fn() }),
+    useIonRouter: () => ({ navigate }),
     actionSheetController: {
       create: async (opts: { buttons: { text: string; handler?: () => void }[] }) => {
         let dismiss = () => {}
@@ -102,6 +110,35 @@ beforeEach(() => {
   resolved.length = 0
   sheets.length = 0
   pushed.length = 0
+  navigate.mockReset()
+  rest.pendingRoute.mockReset().mockReturnValue(null)
+  rest.cancelPendingChange.mockReset()
+})
+
+describe('AppHeader — back while a page change is on its way (G-9)', () => {
+  const tapBack = () => mountHeader().get('[data-testid="header-back"]').trigger('click')
+
+  it('goes back from the page on screen when none is', async () => {
+    await tapBack()
+    expect(navigate).toHaveBeenCalledWith('/tabs/trips', 'back', 'replace')
+  })
+
+  it('stays when the change on its way came from this very page', async () => {
+    rest.pendingRoute.mockReturnValue({ path: M6_PATH, meta: { parent: M4_PATH }, params: {} })
+    await tapBack()
+    expect(rest.cancelPendingChange).toHaveBeenCalledOnce()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('goes to the parent of the page on its way, not of the one on screen', async () => {
+    rest.pendingRoute.mockReturnValue({
+      path: '/items/i1',
+      meta: { parent: PATH.items },
+      params: {},
+    })
+    await tapBack()
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(PATH.items, 'back', 'replace')
+  })
 })
 
 describe('AppHeader — the left slot (G-9)', () => {

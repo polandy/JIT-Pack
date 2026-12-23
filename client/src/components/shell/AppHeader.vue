@@ -31,6 +31,7 @@ import { useRoute, useRouter } from 'vue-router'
 import SyncIndicator from './SyncIndicator.vue'
 import BrandMark from '@/components/global/BrandMark.vue'
 import { backTarget, settingsHref as settingsHrefOf } from '@/router/backTarget'
+import { cancelPendingChange, pendingRoute } from '@/router/outletRest'
 import { actionsFor, type HeaderAction } from '@/composables/shared/useHeaderActions'
 import { selectionFor } from '@/composables/shared/useHeaderSelection'
 import { backHandlerFor } from '@/composables/shared/useHeaderBack'
@@ -244,6 +245,15 @@ function goHome() {
  * list's search field ended up rendered on a page nobody could see.
  */
 function goBack() {
+  const pending = pendingRoute()
+  if (pending) {
+    // Back from where the last tap led, though the route does not say so yet.
+    const target = backTarget(pending)
+    if (!target) return
+    if (router.resolve(target).path === route.path) void cancelPendingChange(router)
+    else ionRouter.navigate(target, 'back', 'replace')
+    return
+  }
   const step = backHandlerFor(route.path)
   if (step) step()
   else if (back.value) ionRouter.navigate(back.value, 'back', 'replace')

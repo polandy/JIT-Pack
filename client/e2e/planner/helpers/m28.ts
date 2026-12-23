@@ -347,10 +347,23 @@ async function tapMapAt(editor: Locator, position: { x: number; y: number }): Pr
 
 /** Taps the route halfway between two handles — on the line where the leg between them is straight. */
 export async function tapBetween(editor: Locator, a: number, b: number): Promise<void> {
-  const map = (await editor.getByTestId('route-map').boundingBox())!
-  const one = await handleCentre(editor, a)
-  const two = await handleCentre(editor, b)
-  await tapMapAt(editor, { x: (one.x + two.x) / 2 - map.x, y: (one.y + two.y) / 2 - map.y })
+  // Drawn once the map is framed; then read in one go, as an arriving editor moves between two reads.
+  for (const index of [a, b])
+    await expect(editor.getByTestId(`route-handle-${index}`)).toBeAttached()
+  const halfway = await editor.getByTestId('route-map').evaluate(
+    (map, ids) => {
+      const box = map.getBoundingClientRect()
+      const [one, two] = ids.map((id) =>
+        map.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect(),
+      )
+      return {
+        x: (one!.x + one!.width / 2 + two!.x + two!.width / 2) / 2 - box.x,
+        y: (one!.y + one!.height / 2 + two!.y + two!.height / 2) / 2 - box.y,
+      }
+    },
+    [`route-handle-${a}`, `route-handle-${b}`],
+  )
+  await tapMapAt(editor, halfway)
 }
 
 /** Taps the map at a share of its width and height. */

@@ -206,7 +206,7 @@ them.
   `WillPresent` to its `DidPresent` (`sheetsArriveFirst` in `fixtures.ts`,
   held by `sheet-arrival.spec.ts`), so a `click()` waits by itself. It covers
   presses only: a case that types, sends a key or measures a box still waits
-  for `data-presented`. `page.mouse` has no retry, so its press on an arriving
+  for `data-presented`, and two boxes to be compared are read in one `evaluate`. `page.mouse` has no retry, so its press on an arriving
   sheet is simply lost: tap a point with `click({ position })`, and `hover()`
   the grip before a drag.
 - **Seed through the app, not around it** (spec §2.4). `createTripViaWizard` and

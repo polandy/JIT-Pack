@@ -246,9 +246,10 @@ These patterns apply to every screen and are specified once.
   one on top, so a tap on the screen the URL named would go to the screen two anchors ago (E2E-G9-17, E2E-G1-06). The
   anchors stay real links: the `href` is what makes them middle-clickable and readable as links, and only the default
   action is taken over.
-* **A tap during a page change is kept.** It counts from where the change before it leads, so *Back* tapped twice goes
-  back twice (E2E-G9-26). Only the way back to the very page being left for good waits until that change has ended
-  (`router/outletRest.ts`, E2E-G9-25).
+* **A tap during a page change is kept.** However quickly a trip's views are tapped, the one tapped last is on screen
+  when all has settled. The way back to a page that is still leaving waits until that page has left; any other change
+  goes through at once (`router/outletRest.ts`, E2E-G9-25). *Back* counts from where the last tap leads, in sight yet or
+  not, so tapped twice it goes back twice (E2E-G9-26).
 * **G-9 (Header & Desktop Navigation):** The frame is two bands: the top bar, and — under it, inside the content column
   — the **page head**. The bar shows, left to right: the app logo on a tab root (a compact mark on mobile, the full
   wordmark from the desktop breakpoint up, a link/tap-target to M1; no build string beside it — M17's About names the

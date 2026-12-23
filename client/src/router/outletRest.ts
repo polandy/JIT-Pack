@@ -1,64 +1,80 @@
-import type { Router } from 'vue-router'
+import type { RouteLocationNormalized, Router } from 'vue-router'
 
-/** Ionic's announcement that its outlet starts a page change; it does not bubble. */
-const OUTLET_CHANGING = 'ionNavWillChange'
+const OUTLET = 'ion-router-outlet'
+const PAGE = '.ion-page'
 /** What Ionic sets on a page that has left. */
 const PAGE_HIDDEN = 'ion-page-hidden'
-const PAGE_ON_SCREEN = `:scope > .ion-page:not(.${PAGE_HIDDEN})`
 
-/** Resolves once one of the pages a change started with has left: hidden, or out of the outlet. */
-function onePageLeft(outlet: Element): Promise<void> {
-  const pages = [...outlet.querySelectorAll(PAGE_ON_SCREEN)]
+/** The page a tap has asked for while the route still names the one before: loading, or waiting to be free. */
+let pending: RouteLocationNormalized | null = null
+
+/** The page a route is shown on; Ionic keeps the instance on the route record. */
+function pageOf(route: RouteLocationNormalized): Element | null {
+  const el: unknown = route.matched[route.matched.length - 1]?.instances?.default?.$el
+  return el instanceof Element ? el.closest(PAGE) : null
+}
+
+const hasLeft = (page: Element) =>
+  !page.parentElement?.matches(OUTLET) || page.classList.contains(PAGE_HIDDEN)
+
+/** Resolves once this very page is hidden, or out of the outlet. */
+function leaves(page: Element): Promise<void> {
   return new Promise((resolve) => {
     const observer = new MutationObserver(() => {
-      const left = pages.some(
-        (page) => page.parentElement !== outlet || page.classList.contains(PAGE_HIDDEN),
-      )
-      if (!left) return
+      if (!hasLeft(page)) return
       observer.disconnect()
       resolve()
     })
-    observer.observe(outlet, {
-      attributes: true,
-      attributeFilter: ['class'],
-      childList: true,
-      subtree: true,
-    })
+    observer.observe(page.parentElement!, { childList: true })
+    observer.observe(page, { attributes: true, attributeFilter: ['class'] })
   })
 }
 
-/** installOutletRest makes a way back to a page wait while the running page change is about to unmount it (G-9). */
+/** pendingRoute is where the last tap leads if the route does not say so yet: the next tap counts from there. */
+export function pendingRoute(): RouteLocationNormalized | null {
+  return pending
+}
+
+/** cancelPendingChange stays on the current route: asking for it again makes the router drop the pending one. */
+export async function cancelPendingChange(router: Router): Promise<void> {
+  pending = null
+  await router.replace(router.currentRoute.value.fullPath)
+}
+
+/** installOutletRest makes the way back to a page wait while Ionic is still taking that page away (G-9). */
 export function installOutletRest(router: Router): () => void {
-  const { history } = router.options
-  let running: Promise<unknown> = Promise.resolve()
-  let position = Number(history.state.position ?? 0)
-  // Paths whose page Ionic unmounts when the change that left them ends.
-  const goingForGood = new Set<string>()
+  // By path, the page the last change away from it left behind.
+  const leaving = new Map<string, Element>()
 
-  const onChanging = ({ target }: Event) => {
-    if (target instanceof Element) running = Promise.all([running, onePageLeft(target)])
-  }
-  // Captured, because the event does not bubble up from the outlet.
-  document.addEventListener(OUTLET_CHANGING, onChanging, true)
+  const hooks = [
+    router.beforeEach((to, from) => {
+      pending = to.path === from.path ? null : to
+    }),
+    router.beforeResolve(async (to, from) => {
+      if (to.path === from.path) return
+      // Asked again after each wait, as a change queued meanwhile may be taking the page away once more.
+      for (let page = leaving.get(to.path); page && !hasLeft(page); page = leaving.get(to.path)) {
+        await leaves(page)
+      }
+    }),
+    router.afterEach((to, from, failure) => {
+      if (to === pending) pending = null
+      if (failure || to.path === from.path) return
+      leaving.delete(to.path)
+      const page = pageOf(from)
+      if (page) leaving.set(from.path, page)
+    }),
+  ]
 
-  const removeHook = router.afterEach((to, from, failure) => {
-    if (failure) return
-    const before = position
-    position = Number(history.state.position ?? 0)
-    if (to.path === from.path) return
-    goingForGood.delete(to.path)
-    // Only a step forward in the history keeps the page it leaves mounted.
-    if (position <= before) goingForGood.add(from.path)
-  })
-
-  // Every other change goes through at once: the frame reads the next tap's meaning off the route.
-  const removeGuard = router.beforeResolve(async (to, from) => {
-    if (to.path !== from.path && goingForGood.has(to.path)) await running
+  // A page that fails to load reaches no `afterEach`; Ionic logs the error only while nobody else listens.
+  const removeErrorHook = router.onError((error, to) => {
+    if (to === pending) pending = null
+    console.error(error)
   })
 
   return () => {
-    document.removeEventListener(OUTLET_CHANGING, onChanging, true)
-    removeHook()
-    removeGuard()
+    pending = null
+    removeErrorHook()
+    for (const remove of hooks) remove()
   }
 }
