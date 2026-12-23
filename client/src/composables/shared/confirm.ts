@@ -18,6 +18,9 @@ import { alertController } from '@ionic/vue'
 
 import { t } from '@/i18n'
 
+/** The event Ionic fires on an alert once its enter animation has played. */
+const ALERT_DID_PRESENT = 'ionAlertDidPresent'
+
 /** What a confirmation says; the cancel button is worded here. */
 export interface ConfirmOptions {
   /** The question, as a title. */
@@ -85,6 +88,31 @@ export async function chooseAction(options: ChoiceOptions): Promise<boolean | nu
   return null
 }
 
+/**
+ * Present an alert that has a field, and leave the focus in the field where the
+ * user already put it.
+ *
+ * `ion-alert` focuses its own wrapper once its enter animation has played,
+ * even when the field is focused by then. Whoever taps the field while the
+ * prompt is still arriving would type into nothing, and the prompt would save
+ * the name it opened with. The did-present event fires before that focus moves
+ * and `present()` resolves after it, in the same task, so no key falls between.
+ * A field nobody touched stays unfocused: focusing it would open the keyboard.
+ */
+async function presentKeepingFocus(alert: HTMLIonAlertElement): Promise<void> {
+  let field: HTMLInputElement | undefined
+  alert.addEventListener(
+    ALERT_DID_PRESENT,
+    () => {
+      const active = document.activeElement
+      if (active instanceof HTMLInputElement && alert.contains(active)) field = active
+    },
+    { once: true },
+  )
+  await alert.present()
+  field?.focus()
+}
+
 /** What a prompt asks for, and what it does with the answer. */
 export interface PromptOptions {
   header?: string
@@ -131,5 +159,5 @@ export async function promptText(options: PromptOptions): Promise<void> {
     ],
   })
   if (options.testid) alert.setAttribute('data-testid', options.testid)
-  await alert.present()
+  await presentKeepingFocus(alert)
 }
