@@ -404,6 +404,43 @@ func TestMasterPush_ACorrectionInTheSameBatchAsItsRefusedInsertApplies_ADR031(t 
 	}
 }
 
+// Two devices derive the same id for the same conversion made offline, so one
+// device's refused insert must not refuse the other's honest one.
+func TestPush_ARefusedInsertDoesNotRefuseAnotherDevicesOlderInsertOfTheId_ADR031(t *testing.T) {
+	srv, _ := repairServer(t)
+	fields := map[string]any{"trip_id": trip, "name": "Zelt", "quantity": 1}
+	if _, hint := pushRefused(t, pushURL(srv), token(t, userB, testSecret),
+		mutation("item-derived", "mi-1", "insert", fields, hlcAt(repairNow.Add(48*time.Hour)))); hint == 0 {
+		t.Fatal("the refused insert was not repaired, so this test proves nothing")
+	}
+
+	got := pushOutcomes(t, pushURL(srv), token(t, userA, testSecret),
+		mutation("item-derived", "mi-2", "insert", fields, hlcAt(repairNow.Add(-time.Hour))))
+
+	if len(got) != 1 || got[0] != "applied" {
+		t.Errorf("honest insert = %v, want applied", got)
+	}
+}
+
+// "Send again" keeps the mutation's id and clock (§5.1). Leaving the column
+// out stands for the server having learnt it in between.
+func TestPush_ARefusedInsertSentAgainAppliesOnceItsCauseIsGone_ADR031(t *testing.T) {
+	srv, _ := repairServer(t)
+	bearer := token(t, userA, testSecret)
+	hlc := hlcAt(repairNow.Add(-time.Hour))
+	if _, hint := pushRefused(t, pushURL(srv), bearer, mutation("item-again", "ma-1", "insert",
+		map[string]any{"trip_id": trip, "name": "Zelt", "quantity": 1, "nope": 1}, hlc)); hint == 0 {
+		t.Fatal("the refused insert was not repaired, so this test proves nothing")
+	}
+
+	got := pushOutcomes(t, pushURL(srv), bearer, mutation("item-again", "ma-1", "insert",
+		map[string]any{"trip_id": trip, "name": "Zelt", "quantity": 1}, hlc))
+
+	if len(got) != 1 || got[0] != "applied" {
+		t.Errorf("change sent again = %v, want applied", got)
+	}
+}
+
 // The client mirrors a delete's cascade, so the children come back too — and
 // under the server's clock, not the one that was just refused.
 func TestMasterPush_ARefusedDeleteBringsTheChildrenBackAtTheServerClock_ADR031(t *testing.T) {
