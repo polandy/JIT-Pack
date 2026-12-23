@@ -75,6 +75,10 @@ test('the command line switches reuse on for the literal true alone', () => {
   }
 })
 
+test('a dispatched run has every leg, whatever the reuse argument says', () => {
+  assert.deepEqual(e2eMatrix('workflow_dispatch', '', true), e2eMatrix('push', ''))
+})
+
 test('every leg names a project, so the visual baselines never ride along', () => {
   for (const event of ['pull_request', 'push']) {
     for (const leg of legs(event)) {

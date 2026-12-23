@@ -91,8 +91,10 @@ the complaint, and `main`'s full run is the stated safety net.
 ## Decision
 
 `scripts/e2e-matrix.mjs` decides the e2e legs. A pull request runs Chromium in full over six legs and WebKit on
-`@smoke|@webkit` on one. A push to `main` runs both engines in full, each sharded on its own axis. A module-only pull
-request keeps ADR-079's single leg over both engines.
+`@smoke|@webkit` on one. A push to `main` runs both engines in full, each sharded on its own axis; when its tree is one
+its pull request's run already proved (`scripts/ci-tree-reuse.mjs`), it runs the WebKit legs in full and no Chromium
+leg, because the pull request ran every Chromium case on that tree. A module-only pull request keeps ADR-079's single
+leg over both engines.
 
 ## Consequences
 

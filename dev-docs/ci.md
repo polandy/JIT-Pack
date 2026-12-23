@@ -39,7 +39,8 @@ nothing; fix a real flake at its cause (a missing signal in the production code)
 ## The e2e legs
 
 The leg counts are a measurement, not a constant — `scripts/e2e-matrix.mjs` (ADR-091: each browser sharded on its own
-axis; a pull request runs WebKit on `@smoke|@webkit` only, `main` both engines in full). A growing suite makes them
+axis; a pull request runs WebKit on `@smoke|@webkit` only, `main` both engines in full — or WebKit alone on a reused
+push, see "Workflows and branch protection"). A growing suite makes them
 stale silently, so when e2e feels slow read the per-leg times of a recent run first. **A single run cannot resolve a
 leg-count change**: the runners' variance is the size of every effect worth chasing (log: 'Three CI levers, two
 measured worse than nothing and one disproved').
@@ -52,10 +53,23 @@ e2e-server, docker-build, release-gate, dependabot-merge), `docker.yml` (image t
 (release-please, authenticated with a GitHub App token from the secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`
 so its PR and tag trigger CI and `docker.yml`; no `GITHUB_TOKEN` fallback). A `concurrency` group supersedes a
 superseded **pull-request** run; a push to main is never cancelled.
+
+**A push to main may reuse its pull request's run** (`scripts/ci-tree-reuse.mjs`, decided by the `changes` job). It
+then runs `changes`, `go` (refreshes the Go cache pull requests read, and is one real check on every main commit),
+`docker-build` (only a push writes the layer cache) and the six WebKit legs (a pull request runs a subset of WebKit);
+`go-lint`, `format`, `client-build`, `client-test`, `client`, `visual`, `e2e-single`, `e2e-server` and the Chromium
+legs are skipped. The conditions, all of them: the commit is the merge of exactly one pull request into main; its git
+tree is the tree of that pull request's head; that head contains the commit's parent; and the newest `pull_request` run
+of `ci.yml` on the head is green, with no job skipped except `release-gate` and `dependabot-merge`, and ran the whole
+pull-request matrix (so never after a module-only pull request or one that touched no app input). Anything else,
+including an API error or a `gh` call over 30 seconds, is a full run.
+
 `release-gate` runs on the release pull request alone and is red while main has no green full run
 (`scripts/release-gate.mjs`): from main's current tip it walks back over at most 20 commits, passes on the first whose
 push run is green and executed the e2e legs, and refuses if it first meets a commit whose run is red, unfinished or
-missing. **The verdict is a snapshot**, since nothing re-runs the job when main moves: **re-run it right before merging
+missing. A reused run may pass it: it is green only if every WebKit leg passed on main, and it exists only if every
+other suite passed on the identical tree, which together is every case of a full run.
+**The verdict is a snapshot**, since nothing re-runs the job when main moves: **re-run it right before merging
 the release PR.** The two refusals without a verdict differ:
 
 - `CI run not finished`: release-please updates its PR while main's run for the new commit is still going. Re-run the

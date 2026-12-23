@@ -2,12 +2,17 @@
  * Decides whether a push to main may reuse its pull request's run.
  *
  * The rule: the commit is the merge of exactly one pull request into main, its
- * git tree is the tree of that pull request's head, and the newest `pull_request`
- * run of CI on that head is green in every job and ran the whole pull-request
- * matrix. Anything else, including any doubt, is a full run.
+ * git tree is the tree of that pull request's head, the head contains the
+ * commit's parent, and the newest `pull_request` run of CI on that head is green
+ * and ran the whole pull-request matrix. Anything else, including any doubt, is
+ * a full run.
+ *
+ * The parent is asked for because, without required up-to-date branches, a pull
+ * request run may have tested a base that main no longer held.
  *
  * The run and its jobs are read rather than a list of check names, so a new job
- * or shard is covered without an edit here.
+ * or shard is covered without an edit here; two jobs (release-gate,
+ * dependabot-merge) may be skipped.
  *
  * Usage: `node scripts/ci-tree-reuse.mjs <owner/repo> <commit>`, the commit as a
  * full sha, with a token for `gh`. Prints one line and exits 0 on reuse, 1 on a
@@ -34,6 +39,9 @@ const MARKER_JOB = 'e2e (webkit-subset)'
 /** The one page read; a run with more jobs than this is a full run. */
 const PAGE_SIZE = 100
 
+/** How long one `gh` call may take; six of them fit inside the calling job's limit. */
+const GH_TIMEOUT_MS = 30_000
+
 const full = (reason) => ({ reuse: false, reason })
 
 /** `value` if the answer carries it, else a throw that ends in a full run. */
@@ -50,8 +58,14 @@ function decide(repo, sha, read) {
   if (merged.length !== 1) return full(`${merged.length} merged pull requests into ${BASE_BRANCH} made this commit`)
 
   const head = required(merged[0].head?.sha, 'head.sha')
-  const treeOf = (commit) => required(read(`repos/${repo}/git/commits/${commit}`).tree?.sha, 'tree.sha')
-  if (treeOf(sha) !== treeOf(head)) return full(`tree differs from the pull request head ${head}`)
+  const commitOf = (commit) => read(`repos/${repo}/git/commits/${commit}`)
+  const treeOf = (commit) => required(commit.tree?.sha, 'tree.sha')
+  const merge = commitOf(sha)
+  if (treeOf(merge) !== treeOf(commitOf(head))) return full(`tree differs from the pull request head ${head}`)
+
+  const parent = required(merge.parents?.[0]?.sha, 'parents[0].sha')
+  const behind = required(read(`repos/${repo}/compare/${parent}...${head}`).behind_by, 'behind_by', Number.isInteger)
+  if (behind !== 0) return full(`head ${head} lacks ${behind} commits of the merge's parent ${parent}`)
 
   const answer = read(
     `repos/${repo}/actions/workflows/${CI_WORKFLOW_FILE}/runs?head_sha=${head}&event=${PROVING_EVENT}&per_page=${PAGE_SIZE}`,
@@ -100,7 +114,18 @@ export function reuseVerdict(repo, sha, read) {
   }
 }
 
-const gh = (path) => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
+/** A `read` over `gh api`; a call past the limit throws. */
+export const ghReader =
+  (exec = execFileSync) =>
+  (path) =>
+    JSON.parse(
+      exec('gh', ['api', path], {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        timeout: GH_TIMEOUT_MS,
+        killSignal: 'SIGKILL',
+      }),
+    )
 
 /** Prints the verdict and returns the exit code: 0 is reuse. */
 export function main([repo, sha], read, print) {
@@ -112,5 +137,5 @@ export function main([repo, sha], read, print) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Not process.exit(): it can cut a piped line off.
-  process.exitCode = main(process.argv.slice(2), gh, (line) => process.stdout.write(line))
+  process.exitCode = main(process.argv.slice(2), ghReader(), (line) => process.stdout.write(line))
 }

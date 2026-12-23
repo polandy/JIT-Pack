@@ -4,18 +4,20 @@ import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { main, reuseVerdict } from './ci-tree-reuse.mjs'
+import { ghReader, main, reuseVerdict } from './ci-tree-reuse.mjs'
 
 const REPO = 'o/r'
 const SHA = 'a'.repeat(40)
 const HEAD = 'b'.repeat(40)
 const TREE = 'c'.repeat(40)
+const PARENT = 'f'.repeat(40)
 const RUN = 20
 
 const PULLS = `repos/${REPO}/commits/${SHA}/pulls?per_page=100`
 const COMMIT = `repos/${REPO}/git/commits/${SHA}`
 const HEAD_COMMIT = `repos/${REPO}/git/commits/${HEAD}`
 const RUNS = `repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${HEAD}&event=pull_request&per_page=100`
+const COMPARE = `repos/${REPO}/compare/${PARENT}...${HEAD}`
 const jobsOf = (id) => `repos/${REPO}/actions/runs/${id}/jobs?filter=latest&per_page=100`
 
 const pull = (over = {}) => ({
@@ -39,7 +41,8 @@ const jobList = (jobs) => ({ total_count: jobs.length, jobs })
 // What GitHub answers for a merged pull request whose run proved the tree; a case replaces one answer.
 const answers = (over = {}) => ({
   [PULLS]: [pull()],
-  [COMMIT]: { tree: { sha: TREE } },
+  [COMMIT]: { tree: { sha: TREE }, parents: [{ sha: PARENT }] },
+  [COMPARE]: { behind_by: 0 },
   [HEAD_COMMIT]: { tree: { sha: TREE } },
   [RUNS]: { workflow_runs: [run(RUN)] },
   [jobsOf(RUN)]: jobList(fullJobs()),
@@ -77,6 +80,77 @@ test('the newest run is red, an older one green: full', () => {
 
 test('the newest run is green, an older one red: reuse', () => {
   assertReuse(verdict({ [RUNS]: { workflow_runs: [run(10, 'failure'), run(RUN)] } }))
+})
+
+// The API answers newest first; the verdict must not depend on the order it arrives in.
+test('newest first: a red newest run is full, a green newest run is reuse', () => {
+  const red = [run(RUN, 'failure'), run(10)]
+  assertFull(verdict({ [RUNS]: { workflow_runs: red } }), /run 20 is completed\/failure/)
+  assertReuse(verdict({ [RUNS]: { workflow_runs: [run(RUN), run(10, 'failure')] } }))
+})
+
+test('a cancelled run: full', () => {
+  assertFull(verdict({ [RUNS]: { workflow_runs: [run(RUN, 'cancelled')] } }), /run 20 is completed\/cancelled/)
+})
+
+test('a green run with a cancelled job: full', () => {
+  const jobs = [...fullJobs(), job('visual', 'cancelled')]
+  assertFull(verdict({ [jobsOf(RUN)]: jobList(jobs) }), /job visual is cancelled/)
+})
+
+for (const name of ['release-gate', 'dependabot-merge']) {
+  test(`${name} failed: full`, () => {
+    const jobs = [...fullJobs(), job(name, 'failure')]
+    assertFull(verdict({ [jobsOf(RUN)]: jobList(jobs) }), new RegExp(`job ${name} is failure`))
+  })
+}
+
+test('the pull request is not merged: full', () => {
+  assertFull(verdict({ [PULLS]: [pull({ merged_at: null })] }), /0 merged pull requests/)
+})
+
+// A pull request run tests the head merged into the base of that moment, not the parent main got.
+test('the head contains the parent of the merge commit: reuse', () => {
+  assertReuse(verdict({ [COMPARE]: { behind_by: 0 } }))
+})
+
+test('the head lacks commits of the parent: full', () => {
+  assertFull(verdict({ [COMPARE]: { behind_by: 1 } }), /lacks 1 commits of the merge's parent/)
+})
+
+test('the parent is the first one the commit names', () => {
+  const merge = { tree: { sha: TREE }, parents: [{ sha: PARENT }, { sha: 'e'.repeat(40) }] }
+  assertReuse(verdict({ [COMMIT]: merge }))
+})
+
+test('no behind_by or no parent: full', () => {
+  for (const answer of [{}, { behind_by: null }, { behind_by: '0' }]) {
+    assertFull(verdict({ [COMPARE]: answer }), /behind_by is missing/)
+  }
+  for (const parents of [undefined, [], [{}]]) {
+    assertFull(verdict({ [COMMIT]: { tree: { sha: TREE }, parents } }), /parents\[0\]\.sha is missing/)
+  }
+})
+
+test('every gh call is given 30 seconds', () => {
+  const calls = []
+  const read = ghReader((file, args, options) => {
+    calls.push({ file, args, options })
+    return '{}'
+  })
+  assert.deepEqual(read('repos/o/r'), {})
+  assert.equal(calls[0].file, 'gh')
+  assert.deepEqual(calls[0].args, ['api', 'repos/o/r'])
+  assert.equal(calls[0].options.timeout, 30_000)
+  // gh cannot outlive the limit by ignoring the default signal.
+  assert.equal(calls[0].options.killSignal, 'SIGKILL')
+})
+
+test('a gh call that times out: full', () => {
+  const read = ghReader(() => {
+    throw Object.assign(new Error('spawnSync gh ETIMEDOUT'), { code: 'ETIMEDOUT' })
+  })
+  assertFull(reuseVerdict(REPO, SHA, read), /ETIMEDOUT/)
 })
 
 test('a green run with a skipped job: full', () => {
@@ -119,6 +193,7 @@ for (const [call, path] of Object.entries({
   pulls: PULLS,
   commit: COMMIT,
   'head commit': HEAD_COMMIT,
+  compare: COMPARE,
   runs: RUNS,
   jobs: jobsOf(RUN),
 })) {
