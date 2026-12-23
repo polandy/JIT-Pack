@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -129,7 +130,7 @@ func (b *oidcBroker) exchange(ctx context.Context, code, verifier, redirectURI, 
 
 	info, err := b.userinfo(ctx, tokens.AccessToken)
 	if err != nil {
-		return idpIdentity{}, errUserinfoUnreachable
+		return idpIdentity{}, fmt.Errorf("%w: %w", errUserinfoUnreachable, err)
 	}
 	// OIDC Core §5.3.2: the UserInfo sub MUST match the ID token's —
 	// this is the defense against a swapped-in access token.
@@ -188,7 +189,7 @@ type idpTokenSet struct {
 func (b *oidcBroker) tokenRequest(ctx context.Context, form url.Values) (idpTokenSet, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, b.tokenURL, strings.NewReader(form.Encode()))
 	if err != nil {
-		return idpTokenSet{}, errIDPUnreachable
+		return idpTokenSet{}, fmt.Errorf("%w: %w", errIDPUnreachable, err)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	// client_secret_basic (RFC 6749 §2.3.1) — the auth method Authelia
@@ -198,21 +199,22 @@ func (b *oidcBroker) tokenRequest(ctx context.Context, form url.Values) (idpToke
 
 	resp, err := b.client.Do(req)
 	if err != nil {
-		return idpTokenSet{}, errIDPUnreachable
+		return idpTokenSet{}, fmt.Errorf("%w: %w", errIDPUnreachable, err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, idpMaxBody))
 	if err != nil {
-		return idpTokenSet{}, errIDPUnreachable
+		return idpTokenSet{}, fmt.Errorf("%w: %w", errIDPUnreachable, err)
 	}
-	if err := classifyTokenResponse(ctx, resp.StatusCode, body); err != nil {
+	if err := classifyTokenResponse(resp.StatusCode, body); err != nil {
 		return idpTokenSet{}, err
 	}
 	var tokens idpTokenSet
 	if err := json.Unmarshal(body, &tokens); err != nil || tokens.AccessToken == "" {
 		// A 200 that is not a token set never came from a token
 		// endpoint — a captive portal or a misrouted proxy, not a grant.
-		return idpTokenSet{}, errIDPUnreachable
+		// The decoder's error is left out: it is derived from the body.
+		return idpTokenSet{}, fmt.Errorf("%w: status 200 without a token set", errIDPUnreachable)
 	}
 	return tokens, nil
 }
@@ -236,11 +238,12 @@ func (b *oidcBroker) userinfo(ctx context.Context, accessToken string) (map[stri
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, errors.New("userinfo endpoint refused the access token")
+		return nil, fmt.Errorf("userinfo endpoint answered status %d", resp.StatusCode)
 	}
 	var info map[string]any
 	if err := json.Unmarshal(body, &info); err != nil {
-		return nil, err
+		// The decoder's error is left out: it is derived from the body.
+		return nil, errors.New("userinfo answer is not a set of claims")
 	}
 	return info, nil
 }
@@ -284,30 +287,33 @@ const (
 //   - `invalid_client` and the remaining §5.2 codes. They describe the
 //     broker's registration or request, are identical for every user,
 //     and would turn one wrong secret into a fleet-wide permanent
-//     logout. Logged instead, because nothing else surfaces them.
+//     logout. invalid_client is named in the error, which is logged with
+//     the 502, because nothing else surfaces it.
 //
 // The asymmetry is deliberate. Reading a rejection as an outage costs a
 // session row that lingers to its absolute expiry while the user is cut
 // off anyway (no refresh ever succeeds); reading an outage as a
 // rejection destroys the session for good. Only the latter is
 // unrecoverable, so anything ambiguous resolves to outage.
-func classifyTokenResponse(ctx context.Context, statusCode int, body []byte) error {
+func classifyTokenResponse(statusCode int, body []byte) error {
 	if statusCode == http.StatusOK {
 		return nil
 	}
+	// The status is all the error says: the body is the IdP's, or a proxy's.
+	outage := fmt.Errorf("%w: status %d", errIDPUnreachable, statusCode)
 	var oauthErr oauthErrorResponse
 	if err := json.Unmarshal(body, &oauthErr); err != nil || oauthErr.Code == "" {
-		return errIDPUnreachable
+		return outage
 	}
 	if statusCode != http.StatusBadRequest && statusCode != http.StatusUnauthorized {
-		return errIDPUnreachable
+		return outage
+	}
+	if oauthErr.Code == errInvalidClient {
+		return fmt.Errorf("%w: IdP refused the broker's client credentials — "+
+			"check JITPACK_OIDC_CLIENT_ID and JITPACK_OIDC_CLIENT_SECRET (%s)", outage, errInvalidClient)
 	}
 	if oauthErr.Code != errInvalidGrant {
-		if oauthErr.Code == errInvalidClient {
-			logger(ctx).Error("IdP refused the broker's client credentials — check JITPACK_OIDC_CLIENT_ID and JITPACK_OIDC_CLIENT_SECRET",
-				"error", oauthErr.Code, "description", oauthErr.Description)
-		}
-		return errIDPUnreachable
+		return outage
 	}
 	return errIDPRejected
 }

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -615,6 +616,25 @@ const (
 	msgMutationRefused = "mutation refused"
 )
 
+// logUnknown stands in the log for a table or op the server does not have: the
+// string is the client's, of any content and length.
+const logUnknown = "unknown"
+
+func knownTable(table string) string {
+	if store.IsSyncTable(table) {
+		return table
+	}
+	return logUnknown
+}
+
+func knownOp(op syncpkg.Op) string {
+	switch op {
+	case syncpkg.OpUpsert, syncpkg.OpInsert, syncpkg.OpDelete:
+		return string(op)
+	}
+	return logUnknown
+}
+
 // applyPushBatch decodes the push envelope and applies each mutation via
 // apply, judging clocks against now. It answers every mutation twice in
 // step: once on the wire, once as a pushedMutation for the side effects. It
@@ -636,7 +656,7 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 	// inLog is apart from res.Error, which may quote a key the client sent.
 	answer := func(mut syncpkg.Mutation, res MutationResult, inLog string) {
 		if res.Outcome == OutcomeRejected {
-			logger(r.Context()).Warn(msgMutationRefused, "table", mut.Table, "reason", inLog, "op", mut.Op)
+			logger(r.Context()).Warn(msgMutationRefused, "table", knownTable(mut.Table), "reason", inLog, "op", knownOp(mut.Op))
 		}
 		out.Results = append(out.Results, res)
 		pushed = append(pushed, pushedMutation{mut: mut, outcome: res.Outcome})
@@ -758,11 +778,30 @@ func answerFrom(ctx context.Context, w http.ResponseWriter, table []errorRespons
 	return false
 }
 
+// quotedText is a Go-quoted string, with the "name " database/sql writes before
+// a column's name kept apart.
+var quotedText = regexp.MustCompile(`(name )?"(?:[^"\\]|\\.)*"`)
+
+// withoutQuotedValues cuts what an error quotes: a scan or parse error quotes
+// the stored value it choked on. Column names stay.
+func withoutQuotedValues(message string) string {
+	return quotedText.ReplaceAllStringFunc(message, func(match string) string {
+		if strings.HasPrefix(match, "name ") {
+			return match
+		}
+		return `"…"`
+	})
+}
+
 // writeFailure answers like writeError and, for a status of 500 or above, logs
 // the cause: the message on the wire is deliberately generic (NFR-4.14).
+//
+// ctx is the request's. Once it is done the client has gone, which is not this
+// server's failure, so nothing is logged. The one 5xx logged below ERROR is
+// /health's 503, a WARN of its own: a probe repeats it for as long as it lasts.
 func writeFailure(ctx context.Context, w http.ResponseWriter, status int, code ErrorCode, message string, err error) {
-	if status >= http.StatusInternalServerError {
-		logger(ctx).Error(msgRequestFailed, "status", status, "code", code, "error", err.Error())
+	if status >= http.StatusInternalServerError && ctx.Err() == nil {
+		logger(ctx).Error(msgRequestFailed, "status", status, "code", code, "error", withoutQuotedValues(err.Error()))
 	}
 	writeError(w, status, code, message)
 }

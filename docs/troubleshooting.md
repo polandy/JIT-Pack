@@ -502,7 +502,9 @@ in the server log. If it involves the database, check that the disk holding
 `JITPACK_DB_PATH` is not full and that the file is writable by the server's user; a
 read-only volume mount is a common cause after a deployment change.
 
-A failed request leaves one line, and so does every change the server refuses from a device:
+A failed request leaves one line, and so does every change the server refuses from a device. A request
+whose client hung up leaves none, and a failing `/health` check only warns, with
+`health: database did not answer`. The lines:
 
 ```text
 2026/03/14 09:12:07 ERROR request failed method=POST route="POST /api/v1/trips/{tripID}/sync" request_id=9f2c4b1a7d3e5608 caller=local status=500 code=internal error="database or disk is full (13)"
@@ -510,5 +512,6 @@ A failed request leaves one line, and so does every change the server refuses fr
 ```
 
 `reason=clock_ahead` means the device's clock is more than a day ahead: correct it. The refusal line
-holds nothing that was entered, no names and no row ids. The `error=` of a failed request is the
-server's own message and can name a row id.
+holds nothing that was entered, no names and no row ids; a table or operation the server does not know
+reads `unknown`. The `error=` of a failed request is the server's own message: it can name a row id,
+and anything it had in quotes is cut to `"…"`, column names excepted.

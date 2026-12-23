@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -98,7 +99,7 @@ func TestBrokerRefresh_UsableAnswers(t *testing.T) {
 			idp := tc.idp
 			id, err := brokerAgainst(t, &idp).refresh(context.Background(), "rt-1")
 			if tc.wantErr != nil {
-				if err != tc.wantErr {
+				if !errors.Is(err, tc.wantErr) {
 					t.Fatalf("err = %v, want %v", err, tc.wantErr)
 				}
 				return
@@ -135,7 +136,7 @@ func TestBrokerExchange_NoIDTokenIsItsOwnFailure(t *testing.T) {
 // rather than as a rejection of this user's grant.
 func TestBrokerExchange_A200ThatIsNotATokenSetIsAnOutage(t *testing.T) {
 	idp := stubIDP{http.StatusOK, `<html>sign in to the wifi</html>`, http.StatusOK, `{}`}
-	if _, err := brokerAgainst(t, &idp).exchange(context.Background(), "code", "verifier", "https://app/cb", "nonce"); err != errIDPUnreachable {
+	if _, err := brokerAgainst(t, &idp).exchange(context.Background(), "code", "verifier", "https://app/cb", "nonce"); !errors.Is(err, errIDPUnreachable) {
 		t.Fatalf("err = %v, want %v", err, errIDPUnreachable)
 	}
 }
@@ -162,7 +163,7 @@ func TestClassifyTokenResponse(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := classifyTokenResponse(context.Background(), tc.status, []byte(tc.body)); got != tc.want {
+			if got := classifyTokenResponse(tc.status, []byte(tc.body)); !errors.Is(got, tc.want) {
 				t.Errorf("classifyTokenResponse(%d, %q) = %v, want %v", tc.status, tc.body, got, tc.want)
 			}
 		})

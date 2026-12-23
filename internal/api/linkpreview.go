@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/base64"
-	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -83,11 +82,6 @@ func (s *Server) previewRequest(w http.ResponseWriter, r *http.Request) (LinkPre
 
 func writePreviewError(ctx context.Context, w http.ResponseWriter, err error) {
 	if !answerFrom(ctx, w, linkPreviewRefusals, err) {
-		// The HTTP client's error quotes the whole address; see logPreview.
-		var urlErr *url.Error
-		if errors.As(err, &urlErr) {
-			err = urlErr.Err
-		}
 		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, "link preview failed", err)
 	}
 }
