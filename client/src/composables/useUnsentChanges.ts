@@ -46,8 +46,8 @@ export type UnsentReading = 'reading' | 'complete' | 'incomplete' | 'failed'
 /** The list behind the sync sheet, read on demand from the outbox. */
 export function useUnsentChanges(deps: {
   outbox: SyncOutbox | null
-  /** The outbox's own count, which includes what it could not write. */
-  parkedCount?: Readonly<Ref<number>>
+  /** For the outbox's own count, which includes what it could not write. */
+  syncStatus?: { parkedCount: Readonly<Ref<number>> } | null
 }): {
   entries: Ref<UnsentEntry[]>
   reading: Readonly<Ref<UnsentReading>>
@@ -59,7 +59,9 @@ export function useUnsentChanges(deps: {
   const phase = ref<'reading' | 'read' | 'failed'>('reading')
   const reading = computed<UnsentReading>(() => {
     if (phase.value !== 'read') return phase.value
-    return entries.value.length < (deps.parkedCount?.value ?? 0) ? 'incomplete' : 'complete'
+    return entries.value.length < (deps.syncStatus?.parkedCount.value ?? 0)
+      ? 'incomplete'
+      : 'complete'
   })
   let latest = 0
 

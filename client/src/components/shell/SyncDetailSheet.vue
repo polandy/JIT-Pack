@@ -260,7 +260,7 @@ const backupAge = computed(() => {
     </SheetHead>
 
     <!-- B2: what the server refused, or this device set aside, stands first. -->
-    <section v-if="hasQueue" class="block">
+    <section v-if="hasQueue" class="block unsent-block">
       <SectionHead
         v-if="unsentCount > 0"
         :title="t('sync.detail.unsent.changes')"
@@ -537,7 +537,7 @@ const backupAge = computed(() => {
   font-size: var(--jp-text-sm);
 }
 
-.block .warn {
+.unsent-block .warn {
   margin-bottom: 8px;
 }
 

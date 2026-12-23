@@ -134,7 +134,10 @@ describe('useUnsentChanges (G-2)', () => {
       { store, now: fixedClock, owner: () => ALICE },
     )
     await outbox.restore()
-    return { outbox, unsent: useUnsentChanges({ outbox, parkedCount: ref(outbox.parkedCount()) }) }
+    return {
+      outbox,
+      unsent: useUnsentChanges({ outbox, syncStatus: { parkedCount: ref(outbox.parkedCount()) } }),
+    }
   }
 
   it('waits for the write of a change that was only just parked', async () => {
