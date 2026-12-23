@@ -157,8 +157,19 @@ func TestOpen_RefusesADatabaseFromTheFuture(t *testing.T) {
 		t.Fatalf("close: %v", err)
 	}
 
-	if _, err := Open(dsn); !errors.Is(err, ErrSchemaStale) {
-		t.Errorf("Open err = %v, want ErrSchemaStale for a level this build does not have", err)
+	_, err = Open(dsn)
+	if !errors.Is(err, ErrSchemaStale) {
+		t.Fatalf("Open err = %v, want ErrSchemaStale for a level this build does not have", err)
+	}
+	for _, want := range []string{"restore the snapshot", "newer version"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal does not say %q:\n%s", want, err)
+		}
+	}
+	// The file holds everything entered since the upgrade; the refusal must
+	// not hand the operator a command that deletes it.
+	if strings.Contains(err.Error(), "rm ") {
+		t.Errorf("the refusal prints a delete command:\n%s", err)
 	}
 }
 
