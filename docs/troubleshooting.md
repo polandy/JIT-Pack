@@ -29,21 +29,23 @@ seeing this at all means the file is one of the three it cannot place:
 - **From the pre-0.15 migration era**, whose schema level is between 1 and 23. Same message,
   naming the level.
 - **From a newer version than the one you started** — `stands at schema level N and this
-  build knows M`. Migrations only go forward; put the newer image back.
+  build knows M`. Migrations only go forward. Start the newer version again, or restore the
+  snapshot taken before the upgrade (see [Backup & Export](backup.md)).
 
 **The server changed nothing.** It refuses to start rather than touching a database it does
 not understand, so the file is exactly as it was and you can still go back.
 
-**To keep the data**, put the previous image back, start it, and export from
-**Settings → Data** (or with the API's export endpoints — see [Backup & Export](backup.md)).
+**To keep the data** of a database from before 0.15.0 or from the migration era, put the
+previous image back, start it, and export from **Settings → Data** (or with the API's export
+endpoints — see [Backup & Export](backup.md)).
 Then start the new image against an empty database and import the export. Portable YAML
 survives a schema change; a copy of the `.db` file does not.
 
-**To discard it**, stop the server, delete `jitpack.db` **and its `-wal` and `-shm`
+**To discard such a database**, stop the server, delete `jitpack.db` **and its `-wal` and `-shm`
 sidecars**, and start again. The server creates a fresh database on the next start.
 
-This goes away in a coming 0.x release, which is when the database starts being carried
-forward on start-up instead of refused — see [Upgrades](upgrades.md).
+**A database from a newer version is not one to discard.** Start the newer version again, or
+restore the snapshot taken before the upgrade (see [Backup & Export](backup.md)).
 
 ### `config: JITPACK_SESSION_SECRET is required in multi-user mode`
 

@@ -259,9 +259,8 @@ func ensureSchema(db *sql.DB, dsn string) error {
 	case level > currentSchemaLevel():
 		return fmt.Errorf("%w: %s stands at schema level %d and this build knows %d\n"+
 			"\tit was written by a newer JIT-Pack; migrations only go forward\n"+
-			"\tto use it:       run the newer version\n"+
-			"\tto discard it:   rm %s   and restart",
-			ErrSchemaStale, dsn, level, currentSchemaLevel(), dsn)
+			"\tStart the newer version again, or restore the snapshot taken before the upgrade (see the backup page of the manual)",
+			ErrSchemaStale, dsn, level, currentSchemaLevel())
 	}
 	return applyMigrations(db, migrationChain[level:])
 }
