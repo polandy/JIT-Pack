@@ -64,8 +64,9 @@ func TestMasterPush_CapsTheMark_PerMutation_FR28_9(t *testing.T) {
 	}
 	var pull struct {
 		Changes []struct {
-			ID  string         `json:"id"`
-			Row map[string]any `json:"row"`
+			ID      string         `json:"id"`
+			Deleted bool           `json:"deleted"`
+			Row     map[string]any `json:"row"`
 		} `json:"changes"`
 	}
 	if err := json.Unmarshal(raw, &pull); err != nil {
@@ -73,7 +74,10 @@ func TestMasterPush_CapsTheMark_PerMutation_FR28_9(t *testing.T) {
 	}
 	marks := map[string]any{}
 	for _, c := range pull.Changes {
-		marks[c.ID] = c.Row[store.MarkColumn]
+		// The refused insert's repair is a tombstone (ADR-031), not the row.
+		if !c.Deleted {
+			marks[c.ID] = c.Row[store.MarkColumn]
+		}
 	}
 	if _, present := marks["item-long"]; present {
 		t.Error("the refused row reached the feed")

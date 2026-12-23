@@ -65,6 +65,13 @@ func (g *Generator) Next() HLC {
 	return format(g.lastMillis, g.counter, g.deviceID)
 }
 
+// WallClock returns the clock's own now, without what the generator has
+// observed: one observed row may lie MaxClockAhead past it. It is not
+// strictly increasing, so it is for a statement nothing has to lose to.
+func (g *Generator) WallClock() HLC {
+	return format(g.clock.NowMillis(), 0, g.deviceID)
+}
+
 // Observe advances the generator past a remote HLC seen in a pull or
 // push response (Sync-API Spec §3).
 func (g *Generator) Observe(remote HLC) error {

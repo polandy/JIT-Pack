@@ -185,9 +185,9 @@ func memberAdministration(ctx context.Context, tx *sql.Tx, in guardInput) (Rejec
 }
 
 // memberRole returns userID's role on the trip, or "" for non-members.
-func memberRole(ctx context.Context, tx *sql.Tx, tripID, userID string) (string, error) {
+func memberRole(ctx context.Context, q rowQuerier, tripID, userID string) (string, error) {
 	var role string
-	err := tx.QueryRowContext(ctx,
+	err := q.QueryRowContext(ctx,
 		`SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?`,
 		tripID, userID).Scan(&role)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -444,19 +444,24 @@ func memberTrip(current map[string]any, m sync.Mutation) (string, bool) {
 	return "", false
 }
 
+// rowQuerier reads one row, from the pool or inside a transaction.
+type rowQuerier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // masterVisible is the master pull's filter (Sync-API §4): it answers
 // whether userID may see one row, table by table. The answer is the table's
 // own `visible` rule in tables.go — a table with no rule is not on this
 // feed, and denying is the safe half of that.
-func (s *Store) masterVisible(ctx context.Context, userID, table, id string) (bool, error) {
+func masterVisible(ctx context.Context, q rowQuerier, userID, table, id string) (bool, error) {
 	rule := tableSpecs[table].visible
 	switch {
 	case rule.everyone:
 		return true, nil
 	case rule.tripQuery != "":
-		return s.tripScopedVisible(ctx, userID, rule.tripQuery, id)
+		return tripScopedVisible(ctx, q, userID, rule.tripQuery, id)
 	case rule.ownerQuery != "":
-		return s.ownedBy(ctx, userID, rule.ownerQuery, id)
+		return ownedBy(ctx, q, userID, rule.ownerQuery, id)
 	}
 	return false, nil
 }
@@ -464,23 +469,24 @@ func (s *Store) masterVisible(ctx context.Context, userID, table, id string) (bo
 // tripScopedVisible resolves query's single trip_id column for id and lets
 // every member of that trip see the row (FR-27.4). A missing row denies —
 // its tombstone follows in the feed, exactly as for trip_members.
-func (s *Store) tripScopedVisible(ctx context.Context, userID, query, id string) (bool, error) {
+func tripScopedVisible(ctx context.Context, q rowQuerier, userID, query, id string) (bool, error) {
 	var tripID string
-	err := s.db.QueryRowContext(ctx, query, id).Scan(&tripID)
+	err := q.QueryRowContext(ctx, query, id).Scan(&tripID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, fmt.Errorf("trip-scoped visibility: %w", err)
 	}
-	return s.IsTripMember(ctx, tripID, userID)
+	role, err := memberRole(ctx, q, tripID, userID)
+	return role != "", err
 }
 
 // ownedBy resolves query's single owner column for id and compares it to
 // userID; a missing row denies (its tombstone follows in the feed).
-func (s *Store) ownedBy(ctx context.Context, userID, query, id string) (bool, error) {
+func ownedBy(ctx context.Context, q rowQuerier, userID, query, id string) (bool, error) {
 	var owner string
-	err := s.db.QueryRowContext(ctx, query, id).Scan(&owner)
+	err := q.QueryRowContext(ctx, query, id).Scan(&owner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}

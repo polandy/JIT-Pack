@@ -541,6 +541,8 @@ func (s *Server) handlePush(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 	out, pushed, ok := applyPushBatch(w, r, s.now(), func(m syncpkg.Mutation) (store.MutationResult, error) {
 		return s.store.ApplyMutation(r.Context(), tripID, userID, m)
+	}, func(m syncpkg.Mutation) (int64, error) {
+		return s.store.RepairRefused(r.Context(), tripID, userID, m)
 	})
 	if !ok {
 		return
@@ -611,9 +613,17 @@ func (p pushedMutation) landed() bool {
 
 // applyPushBatch decodes the push envelope and applies each mutation via
 // apply, judging clocks against now. It answers every mutation twice in
-// step: once on the wire, once as a pushedMutation for the side effects. It
-// reports ok=false after writing an error response itself.
-func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply func(syncpkg.Mutation) (store.MutationResult, error)) (PushResponse, []pushedMutation, bool) {
+// step: once on the wire, once as a pushedMutation for the side effects. A
+// mutation refused here rather than by apply goes through repair, so the
+// device gets the server's row back (ADR-031). It reports ok=false after
+// writing an error response itself.
+func applyPushBatch(
+	w http.ResponseWriter,
+	r *http.Request,
+	now time.Time,
+	apply func(syncpkg.Mutation) (store.MutationResult, error),
+	repair func(syncpkg.Mutation) (int64, error),
+) (PushResponse, []pushedMutation, bool) {
 	var req PushRequest
 	if err := decodeJSON(w, r, maxPushBodyBytes, &req); err != nil {
 		writeDecodeError(w, err, "malformed push envelope")
@@ -631,6 +641,20 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 		out.Results = append(out.Results, res)
 		pushed = append(pushed, pushedMutation{mut: mut, outcome: res.Outcome})
 	}
+	hint := func(seq int64) {
+		if seq > out.PullHint.NextCursor {
+			out.PullHint.NextCursor = seq
+		}
+	}
+	repaired := func(mut syncpkg.Mutation) bool {
+		seq, err := repair(mut)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, ErrInternal, "push failed")
+			return false
+		}
+		hint(seq)
+		return true
+	}
 	for _, m := range req.Mutations {
 		mut := syncpkg.Mutation{
 			MutationID: m.MutationID, Op: syncpkg.Op(m.Op), Table: m.Table,
@@ -645,6 +669,9 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 				MutationID: m.MutationID, Outcome: OutcomeRejected,
 				Error: string(store.ReasonMalformedHLC),
 			})
+			if !repaired(mut) {
+				return PushResponse{}, nil, false
+			}
 			continue
 		}
 		// C3: a clock from a device dated far ahead would outrank every honest write until that date arrives.
@@ -653,6 +680,9 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 				MutationID: m.MutationID, Outcome: OutcomeRejected,
 				Error: string(store.ReasonClockAhead),
 			})
+			if !repaired(mut) {
+				return PushResponse{}, nil, false
+			}
 			continue
 		}
 		// FR-28.9: refused by length before the store sees it, so the client
@@ -661,6 +691,9 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 			answer(mut, MutationResult{
 				MutationID: m.MutationID, Outcome: OutcomeRejected, Error: err.Error(),
 			})
+			if !repaired(mut) {
+				return PushResponse{}, nil, false
+			}
 			continue
 		}
 		res, err := apply(mut)
@@ -669,6 +702,9 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 			answer(mut, MutationResult{
 				MutationID: m.MutationID, Outcome: OutcomeRejected, Error: err.Error(),
 			})
+			if !repaired(mut) {
+				return PushResponse{}, nil, false
+			}
 			continue
 		case err != nil:
 			writeError(w, http.StatusInternalServerError, ErrInternal, "push failed")
@@ -682,9 +718,7 @@ func applyPushBatch(w http.ResponseWriter, r *http.Request, now time.Time, apply
 			MutationID: res.MutationID, Outcome: MutationOutcome(res.Outcome),
 			Conflicts: toWireConflicts(res.Conflicts), Error: string(res.Reason),
 		})
-		if res.Seq > out.PullHint.NextCursor {
-			out.PullHint.NextCursor = res.Seq
-		}
+		hint(res.Seq)
 	}
 	return out, pushed, true
 }

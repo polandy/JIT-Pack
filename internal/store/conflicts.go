@@ -77,7 +77,7 @@ func (s *Store) ListMasterConflicts(ctx context.Context, userID string) ([]Confl
 
 	visible := entries[:0]
 	for _, c := range entries {
-		ok, err := s.masterVisible(ctx, userID, c.EntityTable, c.EntityID)
+		ok, err := masterVisible(ctx, s.db, userID, c.EntityTable, c.EntityID)
 		if err != nil {
 			return nil, fmt.Errorf("master conflict visibility: %w", err)
 		}
@@ -227,7 +227,7 @@ func (s *Store) RevertMasterConflict(ctx context.Context, userID, conflictID str
 	// Before the transaction on purpose: the pool holds a single
 	// connection, so a read that opens its own would wait for a
 	// transaction that is waiting for it.
-	visible, err := s.masterVisible(ctx, userID, e.table, e.entityID)
+	visible, err := masterVisible(ctx, s.db, userID, e.table, e.entityID)
 	if err != nil {
 		return 0, fmt.Errorf("revert visibility: %w", err)
 	}

@@ -209,3 +209,19 @@ func TestAhead_RefusesOnlyAClockPastTheDayHorizon(t *testing.T) {
 		t.Error("a malformed clock counted as ahead — Valid owns that refusal")
 	}
 }
+
+func TestWallClock_IgnoresAnObservedClock(t *testing.T) {
+	g := newTestGenerator(t, &fakeClock{millis: 1000})
+	if err := g.Observe("0000000009000-0003-bbbbbbbb"); err != nil {
+		t.Fatal(err)
+	}
+
+	millis, counter, _, err := Parse(g.WallClock())
+
+	if err != nil || millis != 1000 || counter != 0 {
+		t.Errorf("WallClock = %d/%d (%v), want the clock's own 1000/0", millis, counter, err)
+	}
+	if next := g.Next(); next <= g.WallClock() {
+		t.Errorf("Next = %s, want it still past the observed clock", next)
+	}
+}

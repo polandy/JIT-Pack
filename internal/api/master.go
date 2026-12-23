@@ -33,6 +33,8 @@ func (s *Server) handlePushMaster(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 	out, _, ok := applyPushBatch(w, r, s.now(), func(m syncpkg.Mutation) (store.MutationResult, error) {
 		return s.store.ApplyMasterMutation(r.Context(), userID, m)
+	}, func(m syncpkg.Mutation) (int64, error) {
+		return s.store.RepairRefusedMaster(r.Context(), userID, m)
 	})
 	if !ok {
 		return

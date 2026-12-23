@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"testing"
+	"time"
 
 	"jitpack/internal/sync"
 )
@@ -273,5 +274,86 @@ func TestPullMaster_AfterARetire_OffersTheChildrenTheClientMirroredAway(t *testi
 	}
 	if position.Deleted {
 		t.Errorf("the position came back as a tombstone, want the row the server still has")
+	}
+}
+
+// A row under a clock ahead of the server's makes the store's generator run
+// ahead with it. A tombstone stamped from there would refuse honest inserts
+// for up to a day, so the repair reads the wall clock alone.
+func TestRepairRefused_TombstoneIgnoresAClockTheGeneratorObserved(t *testing.T) {
+	s := openTestStoreAt(t, storeClockInstant)
+	ahead := storeClockInstant.Add(sync.MaxClockAhead)
+	device, err := sync.NewGenerator(storeClock{now: func() time.Time { return ahead }}, "a1b2c3d4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.hlc.Observe(device.Next()); err != nil {
+		t.Fatal(err)
+	}
+
+	seq, err := s.RepairRefused(context.Background(), testTrip, testUser,
+		upsert("ti-phantom", "rp-1", map[string]any{"trip_id": testTrip, "name": "Zelt"}, "~"))
+	if err != nil {
+		t.Fatalf("RepairRefused: %v", err)
+	}
+
+	var hlc string
+	if err := s.db.QueryRow(`SELECT hlc FROM change_log WHERE seq = ? AND deleted = 1`, seq).Scan(&hlc); err != nil {
+		t.Fatalf("tombstone at seq %d: %v", seq, err)
+	}
+	if want := s.hlc.WallClock(); sync.HLC(hlc) != want {
+		t.Errorf("tombstone clock = %s, want the server's now %s", hlc, want)
+	}
+}
+
+// Whatever breaks the repair is an error and leaves no entry behind, so the
+// push answers 5xx and the device keeps the batch.
+func TestRepairRefused_AFailureWritesNothingAndIsReported(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		seed  string
+		table string
+		id    string
+	}{
+		{"the row cannot be read",
+			`UPDATE trips SET field_hlcs = 'not json' WHERE id = '` + testTrip + `'`, TableTrips, testTrip},
+		{"the visibility cannot be asked", `DROP TABLE trip_members`, TableTrips, testTrip},
+		{"the entry cannot be written", `DROP TABLE change_log`, TableItems, "item-phantom"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := openTestStore(t)
+			mustExec(t, s, tc.seed)
+
+			seq, err := s.RepairRefusedMaster(context.Background(), testUser,
+				masterMut(sync.OpUpsert, tc.table, tc.id, "rp-2", map[string]any{"name": "x"}, "~"))
+
+			if err == nil || seq != 0 {
+				t.Errorf("RepairRefusedMaster = %d, %v; want 0 and an error", seq, err)
+			}
+		})
+	}
+
+	t.Run("the store is closed", func(t *testing.T) {
+		s := openTestStore(t)
+		s.Close()
+		if _, err := s.RepairRefused(context.Background(), testTrip, testUser,
+			upsert("ti-x", "rp-3", nil, "~")); err == nil {
+			t.Error("RepairRefused on a closed store reported success")
+		}
+	})
+}
+
+func TestRepairRefused_ATableOfTheOtherPartitionRepairsNothing(t *testing.T) {
+	s := openTestStore(t)
+	before := pullMasterAfter(t, s, testUser, 0).NextCursor
+
+	seq, err := s.RepairRefused(context.Background(), testTrip, testUser,
+		masterMut(sync.OpUpsert, TableItems, "item-x", "rp-4", map[string]any{"name": "x"}, "~"))
+
+	if err != nil || seq != 0 {
+		t.Errorf("RepairRefused = %d, %v; want 0 and no error", seq, err)
+	}
+	if page := pullMasterAfter(t, s, testUser, before); len(page.Changes) != 0 {
+		t.Errorf("the refusal wrote %+v, want nothing", page.Changes)
 	}
 }

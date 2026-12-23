@@ -447,16 +447,31 @@ func TestPush_ARefusalForAnUnknownTableRepairsNothing(t *testing.T) {
 // A repair that cannot be written fails the push like any other store error:
 // a 5xx keeps the batch queued, where a bare refusal would leave the lie.
 func TestPush_ARepairThatFailsFailsThePush(t *testing.T) {
-	srv, st := repairServer(t)
-	if _, err := st.DB().Exec(`DROP TABLE change_log`); err != nil {
-		t.Fatal(err)
-	}
+	for _, tc := range []struct {
+		name string
+		url  func(*httptest.Server) string
+		mut  map[string]any
+	}{
+		{"malformed clock", pushURL, mutation("item-r", "me-1", "insert", map[string]any{"trip_id": trip}, "~")},
+		{"clock ahead", pushURL, mutation("item-r", "me-2", "insert", map[string]any{"trip_id": trip},
+			hlcAt(repairNow.Add(48*time.Hour)))},
+		{"mark over the cap", masterURL, masterMutation("items", "item-m", "me-3", "insert",
+			map[string]any{store.MarkColumn: strings.Repeat("x", store.MarkMaxBytes+1)}, hlcAt(repairNow))},
+		{"unknown column", pushURL, mutation("item-r", "me-4", "insert", map[string]any{"trip_id": trip, "nope": 1},
+			hlcAt(repairNow))},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv, st := repairServer(t)
+			if _, err := st.DB().Exec(`DROP TABLE change_log`); err != nil {
+				t.Fatal(err)
+			}
 
-	resp, raw := doJSON(t, http.MethodPost, pushURL(srv), token(t, userA, testSecret), map[string]any{"mutations": []any{
-		mutation("item-r", "me-1", "insert", map[string]any{"trip_id": trip, "name": "Zelt"},
-			hlcAt(repairNow.Add(48*time.Hour)))}})
+			resp, raw := doJSON(t, http.MethodPost, tc.url(srv), token(t, userA, testSecret),
+				map[string]any{"mutations": []any{tc.mut}})
 
-	if resp.StatusCode != http.StatusInternalServerError {
-		t.Errorf("push = %d %s, want 500", resp.StatusCode, raw)
+			if resp.StatusCode != http.StatusInternalServerError {
+				t.Errorf("push = %d %s, want 500", resp.StatusCode, raw)
+			}
+		})
 	}
 }
