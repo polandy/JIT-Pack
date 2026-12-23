@@ -14,7 +14,7 @@ import { mount } from '@vue/test-utils'
 
 import SyncDetailSheet from '../SyncDetailSheet.vue'
 import type { StorageStatus } from '@/local/storageStatus'
-import { REJECTION_REASON } from '@/sync/rejectionReasons'
+import type { UnsentEntry } from '@/composables/useUnsentChanges'
 
 const DAY = 86_400_000
 const NOW = 1_760_000_000_000
@@ -354,48 +354,114 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(has(wrapper, 'sync-detail-pending-fragile')).toBe(false)
   })
 
-  it('names the changes the server refused, and says they left the queue', () => {
-    const wrapper = mountSheet({ state: 'synced', parkedCount: 1, canOpenConflicts: true })
-
-    expect(text(wrapper, 'sync-detail-parked')).toBe('1 change was not sent')
-    expect(text(wrapper, 'sync-detail-parked-hint')).toContain('will not be tried again')
+  const unsent = (key: string): UnsentEntry => ({
+    key,
+    mutationId: key,
+    subject: 'Item',
+    what: 'Item changed',
+    where: 'Summer',
+    tripKnown: true,
+    madeAt: NOW,
+    reason: 'You are not allowed to make that change.',
+    rawReason: 'not_authorized',
   })
 
-  /**
-   * A count alone — "the server rejected 1 change" — would be the whole
-   * story a user got about a template the app had already removed from
-   * their screen. The reason is what makes the count
-   * actionable (Sync-API §5).
-   */
-  it('says why the last refusal happened', () => {
+  it('opens with the unsent changes and says so in its head', () => {
     const wrapper = mountSheet({
       state: 'synced',
-      parkedCount: 1,
-      parkedReason: REJECTION_REASON.stillReferenced,
+      pendingCount: 1,
+      unsent: [unsent('a'), unsent('b')],
     })
 
-    expect(text(wrapper, 'sync-detail-parked-reason')).toContain('still refers to it')
+    expect(text(wrapper, 'sync-detail-title')).toBe('Not everything was sent')
+    expect(text(wrapper, 'sync-detail-explain')).toBe('These changes are only on this device.')
+    expect(text(wrapper, 'sync-detail-parked')).toContain('2')
+    const html = wrapper.html()
+    expect(html.indexOf('unsent-list')).toBeGreaterThan(-1)
+    expect(html.indexOf('unsent-list')).toBeLessThan(html.indexOf('sync-detail-pending'))
   })
 
-  it('says nothing rather than showing raw server words it has no sentence for', () => {
+  it('says that nothing was left behind when nothing is parked', () => {
+    const wrapper = mountSheet({ state: 'synced' })
+
+    expect(text(wrapper, 'unsent-empty')).toBe('Nothing was left behind.')
+    expect(has(wrapper, 'unsent-list')).toBe(false)
+    expect(has(wrapper, 'sync-detail-parked')).toBe(false)
+    expect(text(wrapper, 'sync-detail-title')).toBe('Synced')
+  })
+
+  it('says after a failed read that it is unknown whether everything was sent', () => {
+    const wrapper = mountSheet({ state: 'synced', unsentReading: 'failed' })
+
+    expect(text(wrapper, 'unsent-unknown')).toBe('This device could not read its unsent changes.')
+    expect(has(wrapper, 'unsent-empty')).toBe(false)
+    expect(has(wrapper, 'unsent-list')).toBe(false)
+    expect(text(wrapper, 'sync-detail-title')).toBe('Maybe not everything was sent')
+    expect(text(wrapper, 'sync-detail-explain')).toBe(
+      'It is unknown whether every change made on this device was sent.',
+    )
+    expect(wrapper.get('[data-testid="sync-detail-glyph"]').classes()).toContain('unsent')
+  })
+
+  it.each([
+    ['offline', 'Offline'],
+    ['syncing', 'Syncing…'],
+  ] as const)('keeps the %s head after a failed read', (state, title) => {
+    const wrapper = mountSheet({ state, unsentReading: 'failed' })
+
+    expect(text(wrapper, 'sync-detail-title')).toBe(title)
+  })
+
+  it('claims nothing while it is still reading', () => {
+    const wrapper = mountSheet({ state: 'synced', unsentReading: 'reading' })
+
+    expect(text(wrapper, 'unsent-reading')).toBe('Looking for unsent changes…')
+    expect(has(wrapper, 'unsent-empty')).toBe(false)
+    expect(text(wrapper, 'sync-detail-title')).toBe('Checking…')
+  })
+
+  it('heads with what the app counted before the list is there', () => {
+    const wrapper = mountSheet({ state: 'synced', unsentReading: 'reading', parkedCount: 2 })
+
+    expect(text(wrapper, 'sync-detail-title')).toBe('Not everything was sent')
+    expect(text(wrapper, 'sync-detail-parked')).toContain('2')
+    expect(has(wrapper, 'unsent-reading')).toBe(true)
+  })
+
+  it.each([
+    ['no entry', []],
+    ['an older entry', [unsent('a')]],
+  ])('says that the list is incomplete with %s to show', (_case, entries) => {
     const wrapper = mountSheet({
       state: 'synced',
-      parkedCount: 1,
-      parkedReason: 'unknown column: trip_items.nope',
+      unsent: entries,
+      parkedCount: entries.length + 1,
+      unsentReading: 'incomplete',
     })
 
-    // The positive companion: the refusal itself is still reported, so the
-    // absence below is a missing *reason*, not a missing story.
-    expect(has(wrapper, 'sync-detail-parked')).toBe(true)
-    expect(has(wrapper, 'sync-detail-parked-reason')).toBe(false)
+    expect(text(wrapper, 'unsent-incomplete')).toBe(
+      'Some unsent changes are missing from this list.',
+    )
+    expect(text(wrapper, 'sync-detail-title')).toBe('Not everything was sent')
+    expect(text(wrapper, 'sync-detail-parked')).toContain(String(entries.length + 1))
+    expect(has(wrapper, 'unsent-empty')).toBe(false)
+  })
+
+  it('shows no unsent block in Local Mode', () => {
+    const wrapper = mountSheet({ mode: 'local', state: 'local', unsent: [unsent('a')] })
+
+    expect(has(wrapper, 'unsent-list')).toBe(false)
+    expect(has(wrapper, 'unsent-empty')).toBe(false)
+    // The positive companion: this really is the Local Mode half.
+    expect(has(wrapper, 'sync-detail-storage')).toBe(true)
   })
 
   it('stays quiet when the server has refused nothing', () => {
-    expect(has(mountSheet({ state: 'synced', parkedCount: 0 }), 'sync-detail-parked')).toBe(false)
+    expect(has(mountSheet({ state: 'synced' }), 'sync-detail-parked')).toBe(false)
   })
 
   it('never tells the Local Mode half about a queue it cannot have', () => {
-    const wrapper = mountSheet({ mode: 'local', state: 'local', pendingCount: 4, parkedCount: 2 })
+    const wrapper = mountSheet({ mode: 'local', state: 'local', pendingCount: 4 })
 
     expect(has(wrapper, 'sync-detail-pending')).toBe(false)
     expect(has(wrapper, 'sync-detail-pending-durable')).toBe(false)

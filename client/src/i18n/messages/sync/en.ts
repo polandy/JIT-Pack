@@ -70,9 +70,26 @@ export const syncEn = {
   'sync.conflictToastOpen': 'Show',
   'sync.detail.conflicted':
     '{n} field of your changes was overwritten by another device | {n} fields of your changes were overwritten by another device',
-  'sync.detail.parked': '{n} change was not sent | {n} changes were not sent',
-  'sync.detail.parkedHint':
-    'They were taken out of the queue so the rest could be sent, and are kept on this device. They will not be tried again.',
+  'sync.detail.unsent.title': 'Not everything was sent',
+  'sync.detail.unsent.explain': 'These changes are only on this device.',
+  'sync.detail.unsent.changes': 'Changes',
+  'sync.detail.unsent.none': 'Not sent',
+  'sync.detail.unsent.noneHint': 'Nothing was left behind.',
+  'sync.detail.unsent.checkingTitle': 'Checking…',
+  'sync.detail.unsent.checkingExplain': 'Looking for changes that were not sent.',
+  'sync.detail.unsent.unknownTitle': 'Maybe not everything was sent',
+  'sync.detail.unsent.unknownExplain':
+    'It is unknown whether every change made on this device was sent.',
+  'sync.detail.unsent.reading': 'Looking for unsent changes…',
+  'sync.detail.unsent.incomplete': 'Some unsent changes are missing from this list.',
+  'sync.detail.unsent.unknown': 'This device could not read its unsent changes.',
+  'sync.detail.unsent.quoted': '“{name}”',
+  'sync.detail.unsent.what.insert': '{subject} added',
+  'sync.detail.unsent.what.upsert': '{subject} changed',
+  'sync.detail.unsent.what.delete': '{subject} removed',
+  'sync.detail.unsent.master': 'Not part of one trip',
+  'sync.detail.unsent.tripGone': 'A trip this device no longer holds',
+  'sync.detail.unsent.reasonUnknown': 'The server refused it and gave no reason this app knows.',
   'sync.rejectionToast':
     'The server refused {n} change — it has been undone | The server refused {n} changes — they have been undone',
   'sync.detail.rejected.notAuthorized': 'You are not allowed to make that change.',
@@ -91,8 +108,7 @@ export const syncEn = {
     'Somebody deleted the entry after you made this change — the server did not bring it back.',
   'sync.detail.rejected.notATripMember':
     'That person is not a member of this trip — invite them before linking their account.',
-  'sync.detail.rejected.otherAccount':
-    'Made while another account was logged in on this device — set aside rather than sent under yours.',
+  'sync.detail.rejected.otherAccount': 'Made while another account was logged in.',
 
   // G-2 conflict log (NFR-4.2a).
   'conflicts.title': 'Conflict log',

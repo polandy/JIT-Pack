@@ -64,6 +64,7 @@ import SheetModal from '@/components/global/SheetModal.vue'
 import SyncDetailSheet from '@/components/shell/SyncDetailSheet.vue'
 import { useDeviceBackup } from '@/composables/useDeviceBackup'
 import { OPEN_SYNC_DETAIL } from '@/composables/syncDetail'
+import { useUnsentChanges } from '@/composables/useUnsentChanges'
 import { lastExportAt } from '@/local/exportReminder'
 import { readStorageStatus, type StorageStatus } from '@/local/storageStatus'
 import { applyUpdate, swUpdateApplying, swUpdateDismissed, swUpdateReady } from '@/pwa/register'
@@ -456,6 +457,7 @@ const online = computed(() =>
 )
 
 const syncDetailOpen = ref(false)
+const unsent = useUnsentChanges({ outbox: orchestrator?.outbox ?? null, syncStatus })
 const storage = ref<StorageStatus | null>(null)
 const lastExport = ref<number | null>(null)
 const detailNow = ref(0)
@@ -504,6 +506,7 @@ async function onSyncTap() {
   if (orchestrator && capabilitiesOf(mode.value).profile) void identity.load(orchestrator.identity)
   lastExport.value = lastExportAt()
   storage.value = capabilitiesOf(mode.value).deviceBackup ? await readStorageStatus() : null
+  void unsent.refresh() // not awaited: the sheet opens whatever the storage does
   syncDetailOpen.value = true
 }
 
@@ -658,7 +661,8 @@ async function saveDeviceCopy() {
           :pending-count="syncStatus.pendingCount.value"
           :queue-durable="syncStatus.queueDurable.value"
           :parked-count="syncStatus.parkedCount.value"
-          :parked-reason="syncStatus.parkedReason.value"
+          :unsent="unsent.entries.value"
+          :unsent-reading="unsent.reading.value"
           :conflict-count="syncStatus.conflictCount.value"
           :live="syncStatus.live.value"
           :last-failure="syncStatus.lastFailure.value"

@@ -30,22 +30,32 @@ These patterns apply to every screen and are specified once.
   while it had not. **The count rides the glyph's upper corner** and takes no room in the bar: the glyph keeps one
   footprint in every state, so a queue that appears or drains never moves the glyphs beside it; the waiting-update dot
   (NFR-4.13) takes the lower corner.
-  The detail sheet adds two lines beneath the count: that the changes are **saved on this device**, or — when the
-  browser refused to keep them — that closing the app now would lose them; and, when a change was not sent — refused by
-  the server outright, or set aside by this device because another account made it (Sync-API §5.1) — that it was taken
-  out of the queue so the rest could go, is kept on the device and will not be retried. Both are Server-Mode-only: Local
-  Mode has no queue and no server to refuse anything. There is no screen listing the refused changes individually
-  (revisit trigger in Sync-API §5.1). **The refusal says why:** a third line names the reason of the most recent one —
-  not allowed, sent for another trip, other data still refers to it, the two-level template rule, something it refers to
-  is gone, or made while another account was logged in — because a count on its own describes a divergence nobody can
-  act on: the app has usually already removed the row the server kept. Only the closed vocabulary Sync-API §5 lists is
-  rendered; anything else the server says is a diagnostic, and the general line above is what the user gets. **And the
-  refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server holds — it
-  arrives through the ordinary pull, because the refusal re-logs it — so the change disappears from the screen by
-  itself. That is why it is also **said**: one toast per push, naming how many changes were refused and, where the
-  vocabulary above has a sentence for it, why. One per push for the same reason the merge toast below is, and without an
-  *Ansehen* action, because there is no screen listing refused changes to lead to; the detail sheet's reason line is the
-  record. Server Mode only: Local Mode has no server to refuse anything. **A merge is announced, not only logged
+  The detail sheet adds one line beneath the count: that the changes are **saved on this device**, or — when the
+  browser refused to keep them — that closing the app now would lose them. This line and the list below are
+  Server-Mode-only: Local Mode has no queue and no server to refuse anything. **What was not sent is listed**, in a
+  block at the top of the sheet: every change taken out of the queue so the rest could go — refused by the server
+  outright, or set aside by this device because another account made it (Sync-API §5.1). **The tap opens the sheet at
+  once** and never waits for storage: the parked changes are read beside it, after the writes still pending, and the
+  list stands as that reading found it. While it runs the block says *Looking for unsent changes*; a reading that
+  never ends keeps that line. **The head counts what the app knows in memory**, so it is right at once: while anything
+  is parked it says that not everything was sent and that these changes are only on this device, under the warning
+  glyph, and the block's head carries that count. Below it stands one card per change with **what** was done to which
+  row, **where** (the trip, or that it belongs to no single trip), **when**, and **why** — because a count on its own
+  describes a divergence nobody can act on: the app has usually already removed the row the server kept. A list
+  shorter than the count (a write the browser refused, or a change parked while the sheet is open) is **incomplete**
+  and says that some are missing, also above the cards it has. A reading that failed says that the device could not
+  read its unsent changes. **Nothing is claimed that was not read:** *Synced*, *every change has reached the server*
+  and *Nothing was left behind* appear only where the reading is complete and the count is 0. Where the sheet would
+  otherwise say *Synced*, it says *Checking* while reading, and after a failed reading, under the warning glyph, that
+  it is unknown whether everything was sent; the offline, syncing and not-saved heads claim no such thing and stay.
+  Only the closed vocabulary Sync-API §5 lists is rendered as a reason; raw server text is never shown, and a card
+  without a known reason says so. The list offers no act yet.
+  **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
+  holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
+  from the screen by itself. That is why it is also **said**: one toast per push, naming how many changes were refused
+  and, where the vocabulary above has a sentence for it, why. One per push for the same reason the merge toast below
+  is, and without an *Ansehen* action; the detail sheet's list is the record. Server Mode only: Local Mode has no
+  server to refuse anything. **A merge is announced, not only logged
   (NFR-4.2a):** when a push comes back `merged` — the server kept another device's value and dropped a field of this
   one's — the app raises **one toast per push** naming how many fields were overwritten, with *Ansehen* leading to that
   partition's conflict log; the detail sheet carries the same count as a standing line for the rest of the session. One
