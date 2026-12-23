@@ -122,8 +122,8 @@ keys up by itself — no restart is needed.
 
 **Symptom:** the login screen ends in *The server rejected the login*, and any device that
 was already signed in shows an empty app with the sync indicator on *offline*. JIT-Pack
-itself is healthy — `/health` answers `200`, which also proves that the database answers (`503`
-means it does not), and the API answers `401 unauthorized` to a request without a token, which
+itself is healthy — `/health` answers `200`, so a read from the database succeeds (`503` means
+it does not; this is not an integrity check), and the API answers `401 unauthorized` to a request without a token, which
 is correct.
 
 **Cause:** the IdP is rate-limiting its token endpoint, and that endpoint serves two

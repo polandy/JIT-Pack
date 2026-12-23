@@ -334,7 +334,10 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
 	defer cancel()
 	if err := s.store.Ping(ctx); err != nil {
-		logger(r.Context()).Warn("health: database did not answer", "error", err)
+		// A client that hung up says nothing about the database.
+		if r.Context().Err() == nil {
+			logger(r.Context()).Warn("health: database did not answer", "error", err)
+		}
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
