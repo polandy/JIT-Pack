@@ -98,15 +98,16 @@ export async function backToInventory(page: Page): Promise<void> {
  * The title lives in the frame, outside the outlet, and follows the route;
  * the edit head is on the incoming page from its first frame, and
  * `ion-page-invisible` is `opacity: 0`, which Playwright counts as visible.
- * The title proves the item was created; `pageSettled` proves its page is
- * the one on screen, and only then does the edit head say which page that is.
+ * The title proves the item was created and the edit head that its page has
+ * entered the outlet; only then does `pageSettled` prove the form has left —
+ * asked first, it would hold on the form alone.
  */
 export async function commitNewItem(page: Page, name: string) {
   await visiblePage(page).getByTestId('m10-create').click()
   // Creating ends where editing continues — the saved item, by name.
   await expect(page.getByTestId('header-title')).toHaveText(name)
-  await pageSettled(page)
   await expect(visiblePage(page).getByTestId('m10-edit-head')).toBeVisible()
+  await pageSettled(page)
 }
 
 /**
