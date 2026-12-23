@@ -1,7 +1,7 @@
 /**
  * G-2 — the changes this device parked, in the words the sync sheet shows.
  */
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 
 import { TABLE } from '@/api/tables'
 import type { MutationOp } from '@/api/types'
@@ -37,17 +37,31 @@ const WHAT_KEYS: Record<MutationOp, MessageKey> = {
   delete: 'sync.detail.unsent.what.delete',
 }
 
+/**
+ * How far the reading of the parked changes got. `incomplete` is a reading
+ * that returned fewer entries than the outbox has counted.
+ */
+export type UnsentReading = 'reading' | 'complete' | 'incomplete' | 'failed'
+
 /** The list behind the sync sheet, read on demand from the outbox. */
-export function useUnsentChanges(deps: { outbox: SyncOutbox | null }): {
+export function useUnsentChanges(deps: {
+  outbox: SyncOutbox | null
+  /** The outbox's own count, which includes what it could not write. */
+  parkedCount?: Readonly<Ref<number>>
+}): {
   entries: Ref<UnsentEntry[]>
-  /** True while the last read failed: nobody knows then whether anything is unsent. */
-  failed: Ref<boolean>
+  reading: Readonly<Ref<UnsentReading>>
   refresh(): Promise<void>
 } {
   const trips = useTripStore()
   const master = useMasterStore()
   const entries = ref<UnsentEntry[]>([])
-  const failed = ref(false)
+  const phase = ref<'reading' | 'read' | 'failed'>('reading')
+  const reading = computed<UnsentReading>(() => {
+    if (phase.value !== 'read') return phase.value
+    return entries.value.length < (deps.parkedCount?.value ?? 0) ? 'incomplete' : 'complete'
+  })
+  let latest = 0
 
   function storedName(table: string, id: string, tripId: string | null): string | undefined {
     switch (table) {
@@ -112,19 +126,27 @@ export function useUnsentChanges(deps: { outbox: SyncOutbox | null }): {
     }
   }
 
-  /** Never rejects: the sheet opens on this, and matters most where storage is broken. */
+  /**
+   * Never rejects, and may never settle where the storage does not answer:
+   * nothing waits for it, and `reading` says how far it got.
+   */
   async function refresh(): Promise<void> {
-    let parked: ParkedMutation[] = []
+    const mine = ++latest
+    phase.value = 'reading'
+    entries.value = []
+    let parked: ParkedMutation[]
     try {
       // A change is counted as parked before it is written.
       await deps.outbox?.whenPersisted()
       parked = (await deps.outbox?.loadParked()) ?? []
-      failed.value = false
     } catch {
-      failed.value = true
+      if (mine === latest) phase.value = 'failed'
+      return
     }
+    if (mine !== latest) return
     entries.value = parked.map(describe)
+    phase.value = 'read'
   }
 
-  return { entries, failed, refresh }
+  return { entries, reading, refresh }
 }

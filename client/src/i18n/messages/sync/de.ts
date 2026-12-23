@@ -77,6 +77,13 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.unsent.changes': 'Änderungen',
   'sync.detail.unsent.none': 'Nicht gesendet',
   'sync.detail.unsent.noneHint': 'Nichts liegen geblieben.',
+  'sync.detail.unsent.checkingTitle': 'Wird geprüft …',
+  'sync.detail.unsent.checkingExplain': 'Nicht gesendete Änderungen werden gesucht.',
+  'sync.detail.unsent.unknownTitle': 'Vielleicht nicht alles gesendet',
+  'sync.detail.unsent.unknownExplain':
+    'Ob jede Änderung von diesem Gerät gesendet wurde, ist unbekannt.',
+  'sync.detail.unsent.reading': 'Wird gelesen …',
+  'sync.detail.unsent.incomplete': 'In dieser Liste fehlen nicht gesendete Änderungen.',
   'sync.detail.unsent.unknown': 'Dieses Gerät konnte die nicht gesendeten Änderungen nicht lesen.',
   'sync.detail.unsent.quoted': '„{name}“',
   'sync.detail.unsent.what.insert': '{subject} hinzugefügt',

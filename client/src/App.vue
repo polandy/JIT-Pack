@@ -457,7 +457,10 @@ const online = computed(() =>
 )
 
 const syncDetailOpen = ref(false)
-const unsent = useUnsentChanges({ outbox: orchestrator?.outbox ?? null })
+const unsent = useUnsentChanges({
+  outbox: orchestrator?.outbox ?? null,
+  parkedCount: syncStatus?.parkedCount,
+})
 const storage = ref<StorageStatus | null>(null)
 const lastExport = ref<number | null>(null)
 const detailNow = ref(0)
@@ -506,7 +509,8 @@ async function onSyncTap() {
   if (orchestrator && capabilitiesOf(mode.value).profile) void identity.load(orchestrator.identity)
   lastExport.value = lastExportAt()
   storage.value = capabilitiesOf(mode.value).deviceBackup ? await readStorageStatus() : null
-  await unsent.refresh()
+  // Not awaited: the sheet must open whatever the storage does.
+  void unsent.refresh()
   syncDetailOpen.value = true
 }
 
@@ -660,8 +664,9 @@ async function saveDeviceCopy() {
           :state="syncStatus.state.value"
           :pending-count="syncStatus.pendingCount.value"
           :queue-durable="syncStatus.queueDurable.value"
+          :parked-count="syncStatus.parkedCount.value"
           :unsent="unsent.entries.value"
-          :unsent-failed="unsent.failed.value"
+          :unsent-reading="unsent.reading.value"
           :conflict-count="syncStatus.conflictCount.value"
           :live="syncStatus.live.value"
           :last-failure="syncStatus.lastFailure.value"

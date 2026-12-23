@@ -41,7 +41,7 @@ import { SYNC_EXPLAIN_KEYS, SYNC_LABEL_KEYS, type SyncState } from '@/composable
 import SectionHead from '@/components/global/SectionHead.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import UnsentChanges from './UnsentChanges.vue'
-import type { UnsentEntry } from '@/composables/useUnsentChanges'
+import type { UnsentEntry, UnsentReading } from '@/composables/useUnsentChanges'
 import type { OnlineRow } from '@/lib/onlineRows'
 
 const props = withDefaults(
@@ -57,13 +57,14 @@ const props = withDefaults(
      */
     queueDurable?: boolean
     /**
-     * The changes parked out of the queue, as they stood when the sheet
-     * opened: head and list follow this one reading, so neither moves under
-     * the reader.
+     * Changes parked out of the queue, as the app counts them in memory: known
+     * before the list is read, and higher than it where a write was lost.
      */
+    parkedCount?: number
+    /** The parked changes as far as they were read. */
     unsent?: UnsentEntry[]
-    /** The parked changes could not be read, so an empty list says nothing. */
-    unsentFailed?: boolean
+    /** Only a complete reading says anything about what is not listed. */
+    unsentReading?: UnsentReading
     /**
      * Fields of this device's changes the server merged away this session
      * (NFR-4.2a). The durable record is the conflict log; this is the
@@ -119,8 +120,9 @@ const props = withDefaults(
   // never had a queue to keep has not failed to keep one.
   {
     queueDurable: true,
+    parkedCount: 0,
     unsent: () => [],
-    unsentFailed: false,
+    unsentReading: 'complete',
     conflictCount: 0,
     live: false,
     updateApplying: false,
@@ -146,14 +148,46 @@ const emit = defineEmits<{
 const hasQueue = computed(() => capabilitiesOf(props.mode).syncQueue)
 
 /** Local Mode has no server, so nothing there can be unsent. */
-const hasUnsent = computed(() => hasQueue.value && props.unsent.length > 0)
+const unsentCount = computed(() =>
+  hasQueue.value ? Math.max(props.parkedCount, props.unsent.length) : 0,
+)
 
-const title = computed(() =>
-  hasUnsent.value ? t('sync.detail.unsent.title') : t(SYNC_LABEL_KEYS[props.state]),
-)
-const explanation = computed(() =>
-  hasUnsent.value ? t('sync.detail.unsent.explain') : t(SYNC_EXPLAIN_KEYS[props.state]),
-)
+/**
+ * What heads the sheet. *Synced* is a claim about every change, so it stands
+ * only where the reading is complete and found nothing; the offline, syncing
+ * and unsaved heads claim no such thing and stay.
+ */
+const head = computed(() => {
+  if (unsentCount.value > 0) {
+    return {
+      title: t('sync.detail.unsent.title'),
+      explanation: t('sync.detail.unsent.explain'),
+      icon: warningOutline,
+      tone: 'unsent',
+    }
+  }
+  if (hasQueue.value && props.state === 'synced' && props.unsentReading !== 'complete') {
+    return props.unsentReading === 'reading'
+      ? {
+          title: t('sync.detail.unsent.checkingTitle'),
+          explanation: t('sync.detail.unsent.checkingExplain'),
+          icon: SYNC_GLYPHS.syncing,
+          tone: 'checking',
+        }
+      : {
+          title: t('sync.detail.unsent.unknownTitle'),
+          explanation: t('sync.detail.unsent.unknownExplain'),
+          icon: warningOutline,
+          tone: 'unsent',
+        }
+  }
+  return {
+    title: t(SYNC_LABEL_KEYS[props.state]),
+    explanation: t(SYNC_EXPLAIN_KEYS[props.state]),
+    icon: SYNC_GLYPHS[props.state],
+    tone: props.state,
+  }
+})
 
 /** The queue is only a story while something is in it. */
 const showPending = computed(() => hasQueue.value && props.pendingCount > 0)
@@ -209,40 +243,46 @@ const backupAge = computed(() => {
 <template>
   <section class="sheet-body" data-testid="sync-detail-sheet">
     <SheetHead
-      :title="title"
-      :meta="explanation"
+      :title="head.title"
+      :meta="head.explanation"
       title-testid="sync-detail-title"
       close-testid="sync-detail-close"
       @close="emit('close')"
     >
       <template #lead>
-        <span class="glyph" :class="hasUnsent ? 'unsent' : state" data-testid="sync-detail-glyph"
-          ><IonIcon :icon="hasUnsent ? warningOutline : SYNC_GLYPHS[state]"
+        <span class="glyph" :class="head.tone" data-testid="sync-detail-glyph"
+          ><IonIcon :icon="head.icon"
         /></span>
       </template>
       <template #meta>
-        <span data-testid="sync-detail-explain">{{ explanation }}</span>
+        <span data-testid="sync-detail-explain">{{ head.explanation }}</span>
       </template>
     </SheetHead>
 
     <!-- B2: what the server refused, or this device set aside, stands first. -->
     <section v-if="hasQueue" class="block">
-      <template v-if="hasUnsent">
-        <SectionHead
-          :title="t('sync.detail.unsent.changes')"
-          :count="unsent.length"
-          data-testid="sync-detail-parked"
-        />
-        <UnsentChanges :entries="unsent" :now="now" />
-      </template>
-      <template v-else>
-        <SectionHead :title="t('sync.detail.unsent.none')" />
-        <p v-if="unsentFailed" class="warn" data-testid="unsent-unknown">
-          <IonIcon :icon="warningOutline" />
-          <span>{{ t('sync.detail.unsent.unknown') }}</span>
-        </p>
-        <p v-else class="note" data-testid="unsent-empty">{{ t('sync.detail.unsent.noneHint') }}</p>
-      </template>
+      <SectionHead
+        v-if="unsentCount > 0"
+        :title="t('sync.detail.unsent.changes')"
+        :count="unsentCount"
+        data-testid="sync-detail-parked"
+      />
+      <SectionHead v-else :title="t('sync.detail.unsent.none')" />
+      <p v-if="unsentReading === 'reading'" class="note" data-testid="unsent-reading">
+        {{ t('sync.detail.unsent.reading') }}
+      </p>
+      <p v-else-if="unsentReading === 'failed'" class="warn" data-testid="unsent-unknown">
+        <IonIcon :icon="warningOutline" />
+        <span>{{ t('sync.detail.unsent.unknown') }}</span>
+      </p>
+      <p v-else-if="unsentReading === 'incomplete'" class="warn" data-testid="unsent-incomplete">
+        <IonIcon :icon="warningOutline" />
+        <span>{{ t('sync.detail.unsent.incomplete') }}</span>
+      </p>
+      <p v-else-if="unsentCount === 0" class="note" data-testid="unsent-empty">
+        {{ t('sync.detail.unsent.noneHint') }}
+      </p>
+      <UnsentChanges v-if="unsent.length > 0" :entries="unsent" :now="now" />
     </section>
 
     <template v-if="showPending">
@@ -495,6 +535,10 @@ const backupAge = computed(() => {
   margin: 6px 0 0;
   color: var(--ion-color-warning);
   font-size: var(--jp-text-sm);
+}
+
+.block .warn {
+  margin-bottom: 8px;
 }
 
 .who {

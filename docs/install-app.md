@@ -68,7 +68,8 @@ a short message says how many changes were refused and, where it can, why. The
 sync indicator's detail view lists the changes that were not sent, so you can
 read them again after the message is gone: what was changed, in which trip,
 when, and why. These changes exist only on that device. If the app cannot read
-them from the device's storage, the view says so.
+all of them from the device's storage, the view says so instead of telling you
+that everything was sent.
 
 The refused change is not tried again — trying forever would hold up everything
 behind it. If you still want it, make it again once the reason no longer

@@ -34,17 +34,24 @@ These patterns apply to every screen and are specified once.
   browser refused to keep them — that closing the app now would lose them. This line and the list below are
   Server-Mode-only: Local Mode has no queue and no server to refuse anything. **What was not sent is listed**, in a
   block at the top of the sheet: every change taken out of the queue so the rest could go — refused by the server
-  outright, or set aside by this device because another account made it (Sync-API §5.1). While there is one, the
-  sheet's head says that not everything was sent and that these changes are only on this device, under the warning
-  glyph. The block's head carries the count; below it stands one card per change with **what** was done to which row,
-  **where** (the trip, or that it belongs to no single trip), **when**, and **why** — because a count on its own
-  describes a divergence nobody can act on: the app has usually already removed the row the server kept. With nothing
-  parked the block says *Nothing was left behind*, so it has its place in both states. Where the device cannot read
-  what it parked, the sheet still opens and the block says exactly that, never that nothing was left behind. Head and
-  list are read when the sheet opens, after the writes still pending. Only the closed vocabulary Sync-API §5 lists is
-  rendered as a reason; raw server text is never shown, and a card without a known reason says so. The list offers no
-  act yet. **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what
-  the server holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
+  outright, or set aside by this device because another account made it (Sync-API §5.1). **The tap opens the sheet at
+  once** and never waits for storage: the parked changes are read beside it, after the writes still pending, and the
+  list stands as that reading found it. While it runs the block says *Looking for unsent changes*; a reading that
+  never ends keeps that line. **The head counts what the app knows in memory**, so it is right at once: while anything
+  is parked it says that not everything was sent and that these changes are only on this device, under the warning
+  glyph, and the block's head carries that count. Below it stands one card per change with **what** was done to which
+  row, **where** (the trip, or that it belongs to no single trip), **when**, and **why** — because a count on its own
+  describes a divergence nobody can act on: the app has usually already removed the row the server kept. A list
+  shorter than the count (a write the browser refused, or a change parked while the sheet is open) is **incomplete**
+  and says that some are missing, also above the cards it has. A reading that failed says that the device could not
+  read its unsent changes. **Nothing is claimed that was not read:** *Synced*, *every change has reached the server*
+  and *Nothing was left behind* appear only where the reading is complete and the count is 0. Where the sheet would
+  otherwise say *Synced*, it says *Checking* while reading, and after a failed reading, under the warning glyph, that
+  it is unknown whether everything was sent; the offline, syncing and not-saved heads claim no such thing and stay.
+  Only the closed vocabulary Sync-API §5 lists is rendered as a reason; raw server text is never shown, and a card
+  without a known reason says so. The list offers no act yet.
+  **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
+  holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
   from the screen by itself. That is why it is also **said**: one toast per push, naming how many changes were refused
   and, where the vocabulary above has a sentence for it, why. One per push for the same reason the merge toast below
   is, and without an *Ansehen* action; the detail sheet's list is the record. Server Mode only: Local Mode has no
