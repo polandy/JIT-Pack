@@ -389,6 +389,20 @@ describe('useUnsentChanges (G-2)', () => {
       expect(result).toEqual({ sent: 0, left: 1 })
     })
 
+    it('leaves a change refused again where it stood', async () => {
+      const { unsent, keys, client } = await sending([
+        mine(),
+        mine({ mutation_id: 'm2', id: 'i2' }),
+      ])
+      client.post.mockRejectedValue(
+        new APIRequestError(422, { code: 'validation', message: 'refused' }),
+      )
+
+      await unsent.resend([keys[0]!])
+
+      expect(unsent.entries.value.map((e) => e.key)).toEqual(keys)
+    })
+
     it('counts a change that is still queued as neither sent nor left', async () => {
       const { unsent, keys, client } = await sending([mine()])
       client.post.mockRejectedValue(new Error('offline'))

@@ -209,11 +209,18 @@ export function useUnsentChanges(deps: {
       }
       // Overtaken: whoever waits for this one gets the newer answer.
       if (mine !== latest) return current
-      listed.value = parked
+      listed.value = inListedOrder(parked)
       phase.value = 'read'
       rereading.value = false
     })()
     return current
+  }
+
+  /** A change refused again is parked anew, at the store's end; on screen it stays where it stood. */
+  function inListedOrder(parked: ParkedMutation[]): ParkedMutation[] {
+    const places = new Map(listed.value.map((entry, place) => [keyOf(entry), place]))
+    const placeOf = (entry: ParkedMutation) => places.get(keyOf(entry)) ?? places.size
+    return [...parked].sort((a, b) => placeOf(a) - placeOf(b))
   }
 
   function recount(outbox: SyncOutbox): void {
