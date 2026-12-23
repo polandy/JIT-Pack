@@ -40,12 +40,12 @@ func newTestServerWithAPI(t *testing.T) (*httptest.Server, *store.Store, *api.Se
 	return newSeededServer(t, api.Options{})
 }
 
-// newSeededServer is newTestServerWithAPI with the options a test sets, such as its own clock.
+// newSeededServer is newTestServerWithAPI with the options a test sets; the clock among them is the store's too.
 func newSeededServer(t *testing.T, opts api.Options) (*httptest.Server, *store.Store, *api.Server) {
 	t.Helper()
-	st, err := store.OpenForTest(t.TempDir())
+	st, err := store.OpenForTestWith(t.TempDir(), store.Options{Now: opts.Now})
 	if err != nil {
-		t.Fatalf("store.OpenForTest: %v", err)
+		t.Fatalf("store.OpenForTestWith: %v", err)
 	}
 	t.Cleanup(func() { st.Close() })
 
