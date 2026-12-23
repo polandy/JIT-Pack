@@ -390,6 +390,14 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(text(wrapper, 'sync-detail-title')).toBe('Synced')
   })
 
+  it('says that the list could not be read, never that nothing was left behind', () => {
+    const wrapper = mountSheet({ state: 'synced', unsentFailed: true })
+
+    expect(text(wrapper, 'unsent-unknown')).toBe('This device could not read its unsent changes.')
+    expect(has(wrapper, 'unsent-empty')).toBe(false)
+    expect(has(wrapper, 'unsent-list')).toBe(false)
+  })
+
   it('shows no unsent block in Local Mode', () => {
     const wrapper = mountSheet({ mode: 'local', state: 'local', unsent: [unsent('a')] })
 

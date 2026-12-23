@@ -116,6 +116,67 @@ describe('useUnsentChanges (G-2)', () => {
     expect(unknown).toMatchObject({ rawReason: 'e2e: push refused', mutationId: 'm2' })
   })
 
+  it('waits for the write of a change that was only just parked', async () => {
+    let release = () => {}
+    const written = new Promise<void>((resolve) => (release = resolve))
+    class SlowStore extends MemoryOutboxStore {
+      override async park(...args: Parameters<MemoryOutboxStore['park']>) {
+        await written
+        return super.park(...args)
+      }
+    }
+    const account = { origin: 'https://jitpack.example.com', subject: 'alice' }
+    const { mutation, partition } = parked()
+    // Restoring another account's queued change parks it: counted at once, written afterwards.
+    const outbox = new SyncOutbox(
+      fakeApiClient(),
+      new HLCGenerator(fixedClock, 'abcd1234'),
+      () => {},
+      {
+        store: new SlowStore([{ partition, mutation, owner: { ...account, subject: 'bob' } }]),
+        now: fixedClock,
+        owner: () => account,
+      },
+    )
+    await outbox.restore()
+    const unsent = useUnsentChanges({ outbox })
+
+    const refreshed = unsent.refresh()
+    release()
+    await refreshed
+
+    expect(unsent.entries.value).toHaveLength(1)
+  })
+
+  it('resolves and says so where the store cannot be read, until a later read succeeds', async () => {
+    class UnreadableStore extends MemoryOutboxStore {
+      broken = true
+      override loadParked() {
+        return this.broken ? Promise.reject(new Error('unreadable')) : super.loadParked()
+      }
+    }
+    const store = new UnreadableStore([], [parked()])
+    const outbox = new SyncOutbox(
+      fakeApiClient(),
+      new HLCGenerator(fixedClock, 'abcd1234'),
+      () => {},
+      {
+        store,
+        now: fixedClock,
+      },
+    )
+    const unsent = useUnsentChanges({ outbox })
+
+    await expect(unsent.refresh()).resolves.toBeUndefined()
+    expect(unsent.failed.value).toBe(true)
+    expect(unsent.entries.value).toEqual([])
+
+    store.broken = false
+    await unsent.refresh()
+    expect(unsent.failed.value).toBe(false)
+    expect(unsent.entries.value).toHaveLength(1)
+  })
+
   it('is empty where there is no outbox', async () => {
     const unsent = useUnsentChanges({ outbox: null })
     await unsent.refresh()

@@ -1,5 +1,5 @@
 import { test, expect, createTripViaWizard } from '../fixtures'
-import { bootPage, quickAddItem, uniq } from '../serverMode'
+import { bootPage, quickAddItem, serverModePage, uniq } from '../serverMode'
 
 /** G-2: the sync sheet lists the changes that were not sent. */
 test.describe('unsent changes (G-2)', () => {
@@ -54,6 +54,34 @@ test.describe('unsent changes (G-2)', () => {
     await expect(entry.getByTestId('unsent-reason')).not.toBeEmpty()
     await expect(sheet.getByTestId('sync-detail-parked')).toContainText(/[1-9]/)
     expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+
+    await ctx.close()
+  })
+
+  test('E2E-G2-22: the sheet opens and says so when the parked changes cannot be read', async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext()
+    const page = await serverModePage(ctx)
+    await page.addInitScript(() => {
+      const getAll = IDBIndex.prototype.getAll
+      IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+        if (sessionStorage.getItem('e2e-refuse-parked') && this.objectStore.name === 'parked') {
+          throw new DOMException('refused by the test', 'UnknownError')
+        }
+        return getAll.apply(this, args)
+      }
+    })
+    await page.goto('/')
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+    await page.evaluate(() => sessionStorage.setItem('e2e-refuse-parked', '1'))
+
+    await indicator.click()
+
+    const sheet = page.getByTestId('sync-detail-sheet')
+    await expect(sheet.getByTestId('unsent-unknown')).toBeVisible()
+    await expect(sheet.getByTestId('unsent-empty')).toHaveCount(0)
 
     await ctx.close()
   })
