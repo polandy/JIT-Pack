@@ -71,21 +71,28 @@ export function useUnsentChanges(deps: {
   now: () => number
   drainMaster: () => Promise<void>
   drainTrip: (tripId: string) => Promise<void>
+  /** Offers the undo: true to go on, false where the discard was taken back. */
+  confirmDiscard: () => Promise<boolean>
 }): {
   entries: Readonly<Ref<UnsentEntry[]>>
   reading: Readonly<Ref<UnsentReading>>
   refresh(): Promise<void>
   resend(keys: string[]): Promise<ResendResult>
+  discard(key: string): Promise<void>
 } {
   const trips = useTripStore()
   const master = useMasterStore()
   const listed = shallowRef<ParkedMutation[]>([])
   const sending = ref(new Set<string>())
+  /** Discarded on screen, while the undo is still on offer or the outbox is at it. */
+  const hidden = ref(new Set<string>())
   const refused = ref(new Map<string, number>())
   const phase = ref<'reading' | 'read' | 'failed'>('reading')
   /** A list already read is being read again; until then its count is not judged. */
   const rereading = ref(false)
-  const entries = computed(() => listed.value.map(describe))
+  const entries = computed(() =>
+    listed.value.filter((entry) => !hidden.value.has(keyOf(entry))).map(describe),
+  )
   const reading = computed<UnsentReading>(() => {
     if (phase.value !== 'read') return phase.value
     if (deps.syncStatus.queueUnread.value) return 'failed'
@@ -284,5 +291,33 @@ export function useUnsentChanges(deps: {
     return { sent: went.length, left: parkedAgain.size }
   }
 
-  return { entries, reading, refresh, resend }
+  async function discard(key: string): Promise<void> {
+    const { outbox } = deps
+    const entry = listed.value.find((candidate) => keyOf(candidate) === key)
+    if (!outbox || !entry || hidden.value.has(key) || sending.value.has(key)) return
+    const tripKnown = describe(entry).tripKnown
+    hidden.value.add(key)
+    try {
+      if (!(await deps.confirmDiscard())) return
+      const parts = await outbox.discard([entry.mutation.mutation_id])
+      if (parts.length === 0) {
+        await reread()
+        return
+      }
+      listed.value = listed.value.filter((other) => keyOf(other) !== key)
+      recount(outbox)
+      // The pull brings the server's rows back. A trip this device does not hold has
+      // nothing on screen to repair, and its pull would be refused.
+      for (const { id } of parts) {
+        if (id === null) await deps.drainMaster()
+        // In the foreground: a pull that fails must show, the discarded row still stands.
+        else if (tripKnown) await deps.drainTrip(id)
+      }
+      await reread()
+    } finally {
+      hidden.value.delete(key)
+    }
+  }
+
+  return { entries, reading, refresh, resend, discard }
 }

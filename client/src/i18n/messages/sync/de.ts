@@ -90,6 +90,9 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.unsent.what.upsert': '{subject} geändert',
   'sync.detail.unsent.what.delete': '{subject} entfernt',
   'sync.detail.unsent.resend': 'Erneut senden',
+  'sync.detail.unsent.discard': 'Verwerfen',
+  'sync.detail.unsent.discarded': 'Änderung verworfen',
+  'sync.detail.unsent.undo': 'Rückgängig',
   'sync.detail.unsent.blocked.otherAccount': 'Senden geht nur mit jenem Konto.',
   'sync.detail.unsent.blocked.never':
     'Erneut senden geht nicht: Der Zeitstempel ist unbrauchbar, der Server würde sie jedes Mal ablehnen.',

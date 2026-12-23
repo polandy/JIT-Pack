@@ -48,6 +48,7 @@ function deps(outbox: SyncOutbox | null, overrides: Partial<Deps> = {}): Deps {
     now: fixedClock,
     drainMaster: () => Promise.resolve(),
     drainTrip: () => Promise.resolve(),
+    confirmDiscard: () => Promise.resolve(true),
     ...overrides,
   }
 }
@@ -332,6 +333,120 @@ describe('useUnsentChanges (G-2)', () => {
 
     const mine = (mutation: Partial<Mutation> = {}, over: Partial<ParkedMutation> = {}) =>
       parked(mutation, { owner: ALICE, ...over })
+
+    describe('discard', () => {
+      /** The toast, as a promise the case resolves. */
+      async function toasting(entries = [mine()], overrides: Partial<Deps> = {}) {
+        let answer: (goOn: boolean) => void = () => {}
+        const confirmDiscard = () => new Promise<boolean>((resolve) => (answer = resolve))
+        const made = await sending(entries, { confirmDiscard, ...overrides })
+        const discard = vi.spyOn(made.outbox, 'discard')
+        return { ...made, discard, answer: (goOn: boolean) => answer(goOn) }
+      }
+
+      const holdTrip = () =>
+        useTripStore().applyChange({
+          seq: 1,
+          table: TABLE.trips,
+          id: 't1',
+          deleted: false,
+          row: { name: 'Sommer', status: 'planning' },
+        })
+
+      it('hides a discarded change at once and calls the outbox only after the toast went', async () => {
+        const { unsent, keys, discard, answer } = await toasting()
+
+        const done = unsent.discard(keys[0]!)
+        await flushPromises()
+
+        expect(unsent.entries.value).toEqual([])
+        expect(discard).not.toHaveBeenCalled()
+        answer(true)
+        await done
+        expect(discard).toHaveBeenCalledWith(['m1'])
+        expect(unsent.entries.value).toEqual([])
+        expect(unsent.reading.value).toBe('complete')
+      })
+
+      it('puts the change back on undo and discards nothing', async () => {
+        const { unsent, keys, discard, answer } = await toasting()
+
+        const done = unsent.discard(keys[0]!)
+        answer(false)
+        await done
+
+        expect(unsent.entries.value.map((e) => e.key)).toEqual(keys)
+        expect(discard).not.toHaveBeenCalled()
+      })
+
+      it('keeps the change listed when the outbox could not save the reset', async () => {
+        const { unsent, keys, discard, answer, drainTrip } = await toasting()
+        discard.mockResolvedValue([])
+
+        const done = unsent.discard(keys[0]!)
+        answer(true)
+        await done
+
+        expect(unsent.entries.value.map((e) => e.key)).toEqual(keys)
+        expect(drainTrip).not.toHaveBeenCalled()
+      })
+
+      it('lists the change again when the outbox fails', async () => {
+        const { unsent, keys, discard, answer } = await toasting()
+        discard.mockRejectedValue(new Error('unreadable'))
+
+        const done = unsent.discard(keys[0]!)
+        answer(true)
+
+        await expect(done).rejects.toThrow('unreadable')
+        expect(unsent.entries.value.map((e) => e.key)).toEqual(keys)
+      })
+
+      it('pulls the partition again after a discard', async () => {
+        holdTrip()
+        const { unsent, keys, answer, drainTrip, drainMaster } = await toasting([
+          mine(),
+          mine({ mutation_id: 'm2', id: 'i2' }, { partition: 'master' }),
+        ])
+
+        const trip = unsent.discard(keys[0]!)
+        answer(true)
+        await trip
+        expect(drainTrip).toHaveBeenCalledWith('t1')
+        expect(drainMaster).not.toHaveBeenCalled()
+
+        const master = unsent.discard(keys[1]!)
+        answer(true)
+        await master
+        expect(drainMaster).toHaveBeenCalledOnce()
+      })
+
+      it('does not pull a trip this device does not hold', async () => {
+        const { unsent, keys, answer, drainTrip } = await toasting()
+
+        const done = unsent.discard(keys[0]!)
+        answer(true)
+        await done
+
+        expect(drainTrip).not.toHaveBeenCalled()
+        expect(unsent.entries.value).toEqual([])
+      })
+
+      it('updates the parked count', async () => {
+        const { unsent, keys, answer, setParked, outbox } = await toasting([
+          mine(),
+          mine({ mutation_id: 'm2', id: 'i2' }),
+        ])
+
+        const done = unsent.discard(keys[0]!)
+        answer(true)
+        await done
+
+        expect(outbox.parkedCount()).toBe(1)
+        expect(setParked).toHaveBeenLastCalledWith(1, outbox.lastParkedReason())
+        expect(unsent.entries.value.map((e) => e.key)).toEqual([keys[1]])
+      })
+    })
 
     it('sends a change again and drains its partition', async () => {
       const { unsent, keys, requeue, drainTrip, setParked } = await sending([mine()])

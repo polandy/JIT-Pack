@@ -86,7 +86,13 @@ greyed out and the card says why.
 Sometimes a card says that the server already knows the change but does not say
 whether it took it. That happens when the connection broke before the answer
 arrived. Check whether the change is there, and send it again only if it is
-missing.
+missing. If it is there, **Discard** clears the card.
+
+Press **Discard** on a card to give a change up. It is dropped for good, and
+the app shows the server's state of that row again, as soon as the server can be
+reached. It does not ask first; **Undo** in the message that appears takes it
+back for a few seconds. Discarding another change ends that chance for the one
+before.
 
 ## The start animation
 

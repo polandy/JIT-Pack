@@ -68,6 +68,15 @@ These patterns apply to every screen and are specified once.
   one toast naming it. One that could not reach the server waits in the queue, counts as pending and gets no toast. One
   the device cannot read stays listed, and a toast says it was not sent. The device judges a date by its own clock, so
   while that is still wrong the button is enabled and the server refuses again.
+  **Each card also offers *Discard***, a plain button after *Send again*: on every card, whatever that one says, and
+  disabled only while the card is sending. It asks nothing. The card leaves at once and a toast, *Change discarded*
+  with *Undo*, stands for six seconds; the change is dropped when the toast goes without an undo, so an app closed
+  meanwhile still has it. The block's count follows then, not at the press, and the other cards keep their places.
+  The row then shows what the server holds: the device reads the feed again, which also removes a row only the
+  discarded change had made (Sync-API §5.1). That needs the server: where it cannot be reached the app shows as
+  offline, and the row follows once it can. A trip this device no longer holds is not read. Where the device cannot
+  save that reset, the change stays listed. There is at most one such toast: the next discard dismisses the standing
+  one, which drops the earlier change.
   **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
   holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
   from the screen by itself. That is why it is also **said**: one toast per push, naming how many changes were refused

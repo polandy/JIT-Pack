@@ -425,6 +425,14 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(wrapper.emitted('resendUnsent')).toEqual([['a']])
   })
 
+  it('passes a discard on', async () => {
+    const wrapper = mountSheet({ unsent: [unsent('a')] })
+
+    await wrapper.get('[data-testid="unsent-discard"]').trigger('click')
+
+    expect(wrapper.emitted('discardUnsent')).toEqual([['a']])
+  })
+
   it('says that nothing was left behind when nothing is parked', () => {
     const wrapper = mountSheet({ state: 'synced' })
 
