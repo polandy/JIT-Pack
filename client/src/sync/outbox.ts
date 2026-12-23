@@ -321,11 +321,13 @@ export class SyncOutbox {
 
   /** Whether this account may send a parked change: never another one's (C2). */
   canRequeue(entry: ParkedMutation): boolean {
-    if (entry.reason === PARK_REASON.otherAccount) return false
     const current = this.owner?.()
     if (!current) return true
-    // Unstamped, so it may be anyone's: only where there is no account to get wrong.
-    if (!entry.owner) return current.subject === null
+    // Unstamped, so it may be anyone's: only where there is no account to get wrong,
+    // and never one that was set aside as somebody else's.
+    if (!entry.owner) {
+      return entry.reason !== PARK_REASON.otherAccount && current.subject === null
+    }
     return ownership(entry.owner, current) === 'mine'
   }
 

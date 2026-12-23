@@ -189,7 +189,7 @@ describe('SyncOutbox parked changes', () => {
 
     it("never sends one account's change under another (C2)", async () => {
       const outbox = await restored(
-        parked('m1', PARK_REASON.otherAccount),
+        parked('m1', PARK_REASON.otherAccount, { owner: BOB }),
         parked('m2', 'refused', { owner: BOB }),
       )
       const entries = await outbox.loadParked()
@@ -198,6 +198,61 @@ describe('SyncOutbox parked changes', () => {
       expect(await outbox.requeue(['m1', 'm2'])).toEqual([])
       expect(outbox.totalPending()).toBe(0)
       expect(outbox.parkedCount()).toBe(2)
+    })
+
+    it('lets the account that made a set-aside change send it again (C2)', async () => {
+      const outbox = await restored(parked('m1', PARK_REASON.otherAccount))
+      const [entry] = await outbox.loadParked()
+
+      expect(outbox.canRequeue(entry!)).toBe(true)
+      expect(await outbox.requeue(['m1'])).toEqual([{ type: 'trip', id: 't1' }])
+      await outbox.drain('trip', 't1')
+
+      expect(client.post).toHaveBeenCalledTimes(1)
+      expect(sentIds()).toEqual(['m1'])
+      expect(outbox.parkedCount()).toBe(0)
+    })
+
+    // The server may have applied the first push; only its id is recognised (P-5).
+    it('keeps the id of a set-aside change whose first answer was lost (P-5)', async () => {
+      const first = makeOutbox()
+      client.post.mockRejectedValueOnce(new Error('answer lost'))
+      first.enqueue('trip', 't1', mutation('m1'))
+      await expect(first.drain('trip', 't1')).rejects.toThrow('answer lost')
+      await first.whenPersisted()
+
+      account = BOB
+      const asBob = makeOutbox()
+      await asBob.restore()
+      await asBob.whenPersisted()
+      expect(asBob.lastParkedReason()).toBe(PARK_REASON.otherAccount)
+
+      account = ALICE
+      const again = makeOutbox()
+      await again.restore()
+      await again.requeue(['m1'])
+      await again.drain('trip', 't1')
+
+      expect(sentIds()).toEqual(['m1', 'm1'])
+    })
+
+    it('never sends a set-aside change that carries no owner stamp', async () => {
+      const outbox = await restored(parked('m1', PARK_REASON.otherAccount, { owner: undefined }))
+      const [entry] = await outbox.loadParked()
+
+      expect(outbox.canRequeue(entry!)).toBe(false)
+      account = { ...ALICE, subject: null }
+      expect(outbox.canRequeue(entry!)).toBe(false)
+      expect(await outbox.requeue(['m1'])).toEqual([])
+    })
+
+    it('keeps a set-aside change parked while nobody is logged in', async () => {
+      account = { ...ALICE, subject: null }
+      const outbox = await restored(parked('m1', PARK_REASON.otherAccount))
+      const [entry] = await outbox.loadParked()
+
+      expect(outbox.canRequeue(entry!)).toBe(false)
+      expect(outbox.parkedCount()).toBe(1)
     })
 
     // Parked before records carried their owner: nobody can say whose it is.
@@ -251,6 +306,16 @@ describe('SyncOutbox parked changes', () => {
       expect(store.parked.map((p) => p.mutation.mutation_id)).toEqual(['m1'])
       expect(outbox.parkedCount()).toBe(1)
       expect(outbox.lastParkedReason()).toBe(REJECTION_REASON.rowDeleted)
+      expect(client.post).not.toHaveBeenCalled()
+    })
+
+    it('lets another account discard a change it may not send', async () => {
+      const outbox = await restored(parked('m1', PARK_REASON.otherAccount, { owner: BOB }))
+
+      expect(await outbox.discard(['m1'])).toEqual([{ type: 'trip', id: 't1' }])
+      await outbox.whenPersisted()
+
+      expect(store.parked).toEqual([])
       expect(client.post).not.toHaveBeenCalled()
     })
 
