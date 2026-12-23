@@ -349,6 +349,61 @@ func TestPush_ARefusedInsertLeavesATombstoneAtTheServerClock(t *testing.T) {
 	}
 }
 
+// pushOutcomes sends one batch and returns the outcome of each mutation.
+func pushOutcomes(t *testing.T, url, bearer string, muts ...any) []string {
+	t.Helper()
+	resp, raw := doJSON(t, http.MethodPost, url, bearer, map[string]any{"mutations": muts})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("push = %d %s", resp.StatusCode, raw)
+	}
+	var outcomes []string
+	for _, r := range decodeResults(t, raw) {
+		outcomes = append(outcomes, r.Outcome)
+	}
+	return outcomes
+}
+
+// A repair states no new delete, so it must not raise the delete's clock: the
+// undo is newer than the only real delete, whenever it is pushed.
+func TestPush_ARepairAfterADeleteStillLetsAnOfflineUndoThrough_ADR031(t *testing.T) {
+	srv, _ := repairServer(t)
+	deviceA, deviceB := token(t, userA, testSecret), token(t, userB, testSecret)
+	fields := map[string]any{"trip_id": trip, "name": "Zelt", "quantity": 1}
+	if got := pushOutcomes(t, pushURL(srv), deviceA,
+		mutation("item-u", "mo-1", "insert", fields, hlcAt(repairNow.Add(-3*time.Hour))),
+		mutation("item-u", "mo-2", "delete", nil, hlcAt(repairNow.Add(-2*time.Hour))),
+	); len(got) != 2 || got[0] != "applied" || got[1] != "applied" {
+		t.Fatalf("seed = %v, want both applied", got)
+	}
+	if _, hint := pushRefused(t, pushURL(srv), deviceB,
+		mutation("item-u", "mo-3", "upsert", fields, hlcAt(repairNow.Add(48*time.Hour)))); hint == 0 {
+		t.Fatal("the refused edit was not repaired, so this test proves nothing")
+	}
+
+	got := pushOutcomes(t, pushURL(srv), deviceA,
+		mutation("item-u", "mo-4", "insert", fields, hlcAt(repairNow.Add(-time.Hour))))
+
+	if len(got) != 1 || got[0] != "applied" {
+		t.Errorf("offline undo = %v, want applied", got)
+	}
+}
+
+// The refused clock was honest here, so the correction made after it wins.
+func TestMasterPush_ACorrectionInTheSameBatchAsItsRefusedInsertApplies_ADR031(t *testing.T) {
+	srv, _ := repairServer(t)
+
+	got := pushOutcomes(t, masterURL(srv), token(t, userA, testSecret),
+		masterMutation("items", "item-c", "mc-1", "insert",
+			map[string]any{"name": "Zelt", store.MarkColumn: strings.Repeat("x", store.MarkMaxBytes+1)},
+			hlcAt(repairNow.Add(-2*time.Hour))),
+		masterMutation("items", "item-c", "mc-2", "upsert",
+			map[string]any{"name": "Zelt", store.MarkColumn: "⛺"}, hlcAt(repairNow.Add(-time.Hour))))
+
+	if len(got) != 2 || got[0] != "rejected" || got[1] != "applied" {
+		t.Errorf("outcomes = %v, want the insert rejected and its correction applied", got)
+	}
+}
+
 // The client mirrors a delete's cascade, so the children come back too — and
 // under the server's clock, not the one that was just refused.
 func TestMasterPush_ARefusedDeleteBringsTheChildrenBackAtTheServerClock_ADR031(t *testing.T) {
