@@ -19,6 +19,10 @@
   gives a joiner a line of every *für alle* set; the one toast's undo takes the people and the lines back.
 * **E2E-M27-06** `local` (FR-31.11/31.1) — **implemented** (`excursions.spec.ts`): the ⋮'s *Als Gruppe speichern*
   writes a group the template list shows; the ⋮'s delete returns to M27 and leaves the packing list as it was.
+* **E2E-M27-23** `local` (FR-31.11) — **implemented** (`excursions.spec.ts`): the name field of *Als Gruppe speichern*
+  is focused at the moment the prompt has arrived, and the name typed then is in the field, which keeps the focus, and is
+  the name of the saved group. The event orders the two, not the machine's speed; which prompts share the rule is
+  `promptText` (`confirm.spec.ts`).
 * **E2E-M27-08** `local` (FR-31.5/31.6) — **implemented** (`excursions.spec.ts`): a tap on a line opens M5's sheet
   for it — the name, the amount, the large packing control packs it; the sheet's *Alle* turns the shared thing into
   a line per person without closing the sheet, the packed shared line stays; a hold (context menu) opens the line's
