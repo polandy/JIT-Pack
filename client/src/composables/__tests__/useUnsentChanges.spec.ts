@@ -1,19 +1,19 @@
 /**
  * G-2 — what the sync sheet says about each change that was not sent.
  */
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
-import { ref } from 'vue'
-
 import { useUnsentChanges } from '../useUnsentChanges'
+import { useSyncStatus } from '@/composables/useSyncStatus'
+import { APIRequestError } from '@/sync/apiClient'
 import { TABLE } from '@/api/tables'
 import type { Mutation } from '@/api/types'
 import { useTripStore } from '@/stores/tripStore'
 import { SyncOutbox } from '@/sync/outbox'
 import type { ParkedMutation } from '@/sync/outboxStore'
 import { HLCGenerator } from '@/sync/hlc'
-import { REJECTION_REASON } from '@/sync/rejectionReasons'
+import { PARK_REASON, REJECTION_REASON } from '@/sync/rejectionReasons'
 import { fakeApiClient, MemoryOutboxStore } from '@/__tests__/fakes'
 import { fixedClock } from '@/__tests__/fixedClock'
 
@@ -38,6 +38,19 @@ function parked(
   }
 }
 
+type Deps = Parameters<typeof useUnsentChanges>[0]
+
+function deps(outbox: SyncOutbox | null, overrides: Partial<Deps> = {}): Deps {
+  return {
+    outbox,
+    syncStatus: useSyncStatus(fixedClock),
+    now: fixedClock,
+    drainMaster: () => Promise.resolve(),
+    drainTrip: () => Promise.resolve(),
+    ...overrides,
+  }
+}
+
 async function entriesOf(...entries: ParkedMutation[]) {
   const outbox = new SyncOutbox(
     fakeApiClient(),
@@ -48,7 +61,7 @@ async function entriesOf(...entries: ParkedMutation[]) {
       now: fixedClock,
     },
   )
-  const unsent = useUnsentChanges({ outbox })
+  const unsent = useUnsentChanges(deps(outbox))
   await unsent.refresh()
   return unsent.entries.value
 }
@@ -134,10 +147,9 @@ describe('useUnsentChanges (G-2)', () => {
       { store, now: fixedClock, owner: () => ALICE },
     )
     await outbox.restore()
-    return {
-      outbox,
-      unsent: useUnsentChanges({ outbox, syncStatus: { parkedCount: ref(outbox.parkedCount()) } }),
-    }
+    const syncStatus = useSyncStatus(fixedClock)
+    syncStatus.setParked(outbox.parkedCount(), null)
+    return { outbox, syncStatus, unsent: useUnsentChanges(deps(outbox, { syncStatus })) }
   }
 
   it('waits for the write of a change that was only just parked', async () => {
@@ -260,7 +272,7 @@ describe('useUnsentChanges (G-2)', () => {
       () => {},
       { store, now: fixedClock },
     )
-    const unsent = useUnsentChanges({ outbox })
+    const unsent = useUnsentChanges(deps(outbox))
 
     await expect(unsent.refresh()).resolves.toBeUndefined()
     expect(unsent.reading.value).toBe('failed')
@@ -273,9 +285,142 @@ describe('useUnsentChanges (G-2)', () => {
   })
 
   it('is empty where there is no outbox', async () => {
-    const unsent = useUnsentChanges({ outbox: null })
+    const unsent = useUnsentChanges(deps(null))
     await unsent.refresh()
 
     expect(unsent.entries.value).toEqual([])
+  })
+  describe('a change the server took again, or not', () => {
+    const PAGE = { changes: [], next_cursor: 0, has_more: false }
+
+    async function sending(entries: ParkedMutation[], overrides: Partial<Deps> = {}) {
+      const client = fakeApiClient()
+      client.get.mockResolvedValue(PAGE)
+      client.post.mockResolvedValue({ results: [] })
+      const store = new MemoryOutboxStore([], entries)
+      const outbox = new SyncOutbox(client, new HLCGenerator(fixedClock, 'abcd1234'), () => {}, {
+        store,
+        now: fixedClock,
+        owner: () => ALICE,
+      })
+      await outbox.restore()
+      const syncStatus = useSyncStatus(fixedClock)
+      syncStatus.setParked(outbox.parkedCount(), outbox.lastParkedReason())
+      const requeue = vi.spyOn(outbox, 'requeue')
+      const setParked = vi.spyOn(syncStatus, 'setParked')
+      const drainMaster = vi.fn(() => outbox.drain('master', null).catch(() => {}))
+      const drainTrip = vi.fn((id: string) => outbox.drain('trip', id).catch(() => {}))
+      const unsent = useUnsentChanges(
+        deps(outbox, { syncStatus, drainMaster, drainTrip, ...overrides }),
+      )
+      await unsent.refresh()
+      const keys = unsent.entries.value.map((e) => e.key)
+      return {
+        client,
+        outbox,
+        syncStatus,
+        requeue,
+        setParked,
+        drainMaster,
+        drainTrip,
+        unsent,
+        keys,
+      }
+    }
+
+    const mine = (mutation: Partial<Mutation> = {}, over: Partial<ParkedMutation> = {}) =>
+      parked(mutation, { owner: ALICE, ...over })
+
+    it('sends a change again and drains its partition', async () => {
+      const { unsent, keys, requeue, drainTrip, setParked } = await sending([mine()])
+
+      const result = await unsent.resend(keys)
+
+      expect(requeue).toHaveBeenCalledWith(['m1'])
+      expect(drainTrip).toHaveBeenCalledWith('t1')
+      expect(unsent.entries.value).toEqual([])
+      expect(setParked).toHaveBeenLastCalledWith(0, null)
+      expect(result).toEqual({ sent: 1, left: 0 })
+    })
+
+    it('marks the entry as sending until the answer', async () => {
+      let release = () => {}
+      const answer = new Promise<void>((resolve) => (release = resolve))
+      const { unsent, keys } = await sending([mine()], { drainTrip: () => answer })
+
+      const result = unsent.resend(keys)
+
+      expect(unsent.entries.value[0]!.sending).toBe(true)
+      release()
+      await result
+      expect(unsent.entries.value).toEqual([])
+    })
+
+    it('drains the master feed before a trip', async () => {
+      const calls: string[] = []
+      const { unsent, keys } = await sending(
+        [mine(), mine({ mutation_id: 'm2', id: 'i2' }, { partition: 'master' })],
+        {
+          drainMaster: async () => void calls.push('master'),
+          drainTrip: async (id) => void calls.push(id),
+        },
+      )
+
+      await unsent.resend(keys)
+
+      expect(calls).toEqual(['master', 't1'])
+    })
+
+    it('keeps a change the server refused again and stamps the time', async () => {
+      const { unsent, keys, client, syncStatus } = await sending([mine()])
+      client.post.mockRejectedValue(
+        new APIRequestError(422, { code: 'validation', message: 'refused' }),
+      )
+
+      const result = await unsent.resend(keys)
+
+      expect(unsent.entries.value).toHaveLength(1)
+      expect(unsent.entries.value[0]).toMatchObject({
+        sending: false,
+        refusedAgainAt: fixedClock(),
+      })
+      expect(syncStatus.parkedCount.value).toBe(1)
+      expect(result).toEqual({ sent: 0, left: 1 })
+    })
+
+    it('counts a change that is still queued as neither sent nor left', async () => {
+      const { unsent, keys, client } = await sending([mine()])
+      client.post.mockRejectedValue(new Error('offline'))
+
+      const result = await unsent.resend(keys)
+
+      expect(unsent.entries.value).toEqual([])
+      expect(result).toEqual({ sent: 0, left: 0 })
+    })
+
+    it('does not requeue an entry it may not send', async () => {
+      const { unsent, keys, requeue } = await sending([
+        mine({}, { owner: { ...ALICE, subject: 'bob' }, reason: PARK_REASON.otherAccount }),
+      ])
+      expect(unsent.entries.value[0]!.outlook).toEqual({ kind: 'otherAccount' })
+
+      const result = await unsent.resend(keys)
+
+      expect(requeue).not.toHaveBeenCalled()
+      expect(result).toEqual({ sent: 0, left: 0 })
+    })
+
+    it('reads again when a change is parked while the list is open', async () => {
+      const { unsent, outbox, syncStatus } = await sending([mine()])
+      const later = mine({ mutation_id: 'm2', id: 'i2' })
+      vi.spyOn(outbox, 'loadParked').mockResolvedValue([mine(), later])
+
+      syncStatus.setParked(2, null)
+      expect(unsent.reading.value).toBe('complete')
+      await flushPromises()
+
+      expect(unsent.entries.value.map((e) => e.mutationId)).toEqual(['m1', 'm2'])
+      expect(unsent.reading.value).toBe('complete')
+    })
   })
 })

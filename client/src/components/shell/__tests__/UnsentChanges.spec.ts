@@ -23,6 +23,9 @@ function entry(overrides: Partial<UnsentEntry> = {}): UnsentEntry {
     madeAt: at(23, 9, 5),
     reason: 'You are not allowed to make that change.',
     rawReason: 'not_authorized',
+    outlook: { kind: 'ok' },
+    sending: false,
+    refusedAgainAt: null,
     ...overrides,
   }
 }
@@ -71,5 +74,56 @@ describe('UnsentChanges (G-2)', () => {
     expect(today).toMatch(/^\d{1,2}:05(\s[AP]M)?$/)
     expect(yesterday).toMatch(/^yesterday, .*:40/)
     expect(earlier).toMatch(/^Sun.*20.*:05/)
+  })
+  const cards = (entries: UnsentEntry[]) => mount(UnsentChanges, { props: { entries, now: NOW } })
+
+  it('has send again on every entry and disables it where it cannot work', () => {
+    const wrapper = cards([
+      entry(),
+      entry({ key: 'k2', outlook: { kind: 'otherAccount' } }),
+      entry({ key: 'k3', outlook: { kind: 'never' } }),
+      entry({ key: 'k4', outlook: { kind: 'notBefore', at: at(24, 8, 15) } }),
+    ])
+
+    const buttons = wrapper.findAll('[data-testid="unsent-resend"]')
+    expect(buttons.map((b) => b.attributes('disabled') !== undefined)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ])
+    const blocked = wrapper.findAll('[data-testid="unsent-blocked"]').map((n) => n.text())
+    expect(blocked).toHaveLength(3)
+    expect(blocked[0]).toBe('Only that account can send it.')
+    expect(blocked[1]).toMatch(/timestamp is unusable/)
+    expect(blocked[2]).toMatch(/before .*24.*8:15.*more than a day ahead/)
+  })
+
+  it('shows the dots and blocks a second press while sending', () => {
+    const idle = cards([entry()]).get('[data-testid="unsent-resend"]')
+    const busy = cards([entry({ sending: true })]).get('[data-testid="unsent-resend"]')
+
+    expect(idle.attributes('aria-busy')).toBe('false')
+    expect(idle.get('.dots').classes()).not.toContain('on')
+    expect(busy.attributes('aria-busy')).toBe('true')
+    expect(busy.attributes('disabled')).toBeDefined()
+    expect(busy.get('.dots').classes()).toContain('on')
+  })
+
+  it('emits resend with the entry key', async () => {
+    const wrapper = cards([entry(), entry({ key: 'k2' })])
+
+    await wrapper.findAll('[data-testid="unsent-resend"]')[1]!.trigger('click')
+
+    expect(wrapper.emitted('resend')).toEqual([['k2']])
+  })
+
+  it('says when a resend was refused again', () => {
+    const wrapper = cards([entry(), entry({ key: 'k2', refusedAgainAt: at(23, 11, 45) })])
+
+    const lines = wrapper.findAll('[data-testid="unsent-refused-again"]')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]!.attributes('role')).toBe('alert')
+    expect(lines[0]!.text()).toMatch(/^Refused again at 11:45/)
   })
 })

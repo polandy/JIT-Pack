@@ -364,6 +364,9 @@ describe('SyncDetailSheet — the durable queue', () => {
     madeAt: NOW,
     reason: 'You are not allowed to make that change.',
     rawReason: 'not_authorized',
+    outlook: { kind: 'ok' },
+    sending: false,
+    refusedAgainAt: null,
   })
 
   it('opens with the unsent changes and says so in its head', () => {
@@ -379,6 +382,14 @@ describe('SyncDetailSheet — the durable queue', () => {
     const html = wrapper.html()
     expect(html.indexOf('unsent-list')).toBeGreaterThan(-1)
     expect(html.indexOf('unsent-list')).toBeLessThan(html.indexOf('sync-detail-pending'))
+  })
+
+  it('passes a resend on', async () => {
+    const wrapper = mountSheet({ unsent: [unsent('a')] })
+
+    await wrapper.get('[data-testid="unsent-resend"]').trigger('click')
+
+    expect(wrapper.emitted('resendUnsent')).toEqual([['a']])
   })
 
   it('says that nothing was left behind when nothing is parked', () => {
