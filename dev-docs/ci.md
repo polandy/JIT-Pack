@@ -68,7 +68,8 @@ including an API error or a `gh` call over 30 seconds, is a full run.
 (`scripts/release-gate.mjs`): from main's current tip it walks back over at most 20 commits, passes on the first whose
 push run is green and executed the e2e legs, and refuses if it first meets a commit whose run is red, unfinished or
 missing. A reused run may pass it: it is green only if every WebKit leg passed on main, and it exists only if every
-other suite passed on the identical tree, which together is every case of a full run. **The verdict is a snapshot**, since nothing re-runs the job when main moves: **re-run it right before merging
+other suite passed on the identical tree, which together is every case of a full run.
+**The verdict is a snapshot**, since nothing re-runs the job when main moves: **re-run it right before merging
 the release PR.** The two refusals without a verdict differ:
 
 - `CI run not finished`: release-please updates its PR while main's run for the new commit is still going. Re-run the
