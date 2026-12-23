@@ -103,6 +103,41 @@ function quietStart(): void {
   }
 }
 
+/**
+ * A sheet takes no press before it has arrived — for every case, so no case
+ * has to remember it.
+ *
+ * An Ionic sheet is visible from the first frame of its enter animation and
+ * rests there for a moment, which Playwright's two-frame stability check reads
+ * as done. Its hit check covers only the press's first event, so a click begun
+ * there comes up on whatever slid under the pointer, the browser sends no
+ * `click` to either, and the act is silently lost.
+ * While Ionic says the overlay is presenting, nothing inside it can be hit:
+ * Playwright sees the press refused and tries again until the sheet stands.
+ *
+ * Read from Ionic's own events rather than `data-presented`, which only
+ * `SheetModal` and the action sheets write: a full-screen `ion-modal` slides
+ * the same way. A constructed style sheet, because at this point the document
+ * has no element to hang a `<style>` on.
+ */
+function sheetsArriveFirst(): void {
+  const ARRIVING = 'data-e2e-arriving'
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(`[${ARRIVING}] * { pointer-events: none !important; }`)
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+  for (const overlay of ['ionModal', 'ionActionSheet']) {
+    document.addEventListener(`${overlay}WillPresent`, ({ target }) => {
+      if (target instanceof Element) target.setAttribute(ARRIVING, '')
+    })
+    // Dismissed before it stood, an overlay never reports `DidPresent`.
+    for (const over of ['DidPresent', 'DidDismiss']) {
+      document.addEventListener(`${overlay}${over}`, ({ target }) => {
+        if (target instanceof Element) target.removeAttribute(ARRIVING)
+      })
+    }
+  }
+}
+
 interface Fixtures {
   /** Seed run-mode localStorage for the current test's page. */
   seedMode: (opts: SeedOptions) => Promise<void>
@@ -125,9 +160,9 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   /**
-   * Every context the suite opens starts quiet — the default `context` as
-   * well as each `browser.newContext()` a multi-user case opens for its
-   * second person.
+   * Every context the suite opens starts quiet and holds presses off an
+   * arriving sheet — the default `context` as well as each
+   * `browser.newContext()` a multi-user case opens for its second person.
    */
   browser: [
     async ({ browser }, use) => {
@@ -135,6 +170,7 @@ export const test = base.extend<Fixtures>({
       browser.newContext = async (options) => {
         const context = await newContext(options)
         await context.addInitScript(quietStart)
+        await context.addInitScript(sheetsArriveFirst)
         return context
       }
       await use(browser)
@@ -143,6 +179,7 @@ export const test = base.extend<Fixtures>({
   ],
   context: async ({ context }, use) => {
     await context.addInitScript(quietStart)
+    await context.addInitScript(sheetsArriveFirst)
     await use(context)
   },
   /**
