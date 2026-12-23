@@ -151,9 +151,35 @@ describe('SyncOutbox parked changes', () => {
       },
     )
 
+    // Records of 0.32.2 do not say whether the change or its whole batch was refused. Under the
+    // old id nothing is applied twice, and a recorded refusal shows as a `duplicate`.
+    it('sends a change with its old id where the record does not say what was refused', async () => {
+      const outbox = await restored(parked('m1', 'batch refused'))
+      client.post.mockResolvedValue({ results: [{ mutation_id: 'm1', outcome: 'duplicate' }] })
+
+      await outbox.requeue(['m1'])
+      await outbox.drain('trip', 't1')
+      await outbox.whenPersisted()
+
+      expect(sentIds()).toEqual(['m1'])
+      expect(store.parked.map((p) => p.reason)).toEqual([PARK_REASON.unconfirmed])
+    })
+
+    it('records that the change itself was refused, and not its batch', async () => {
+      const outbox = makeOutbox()
+      client.post.mockResolvedValueOnce({
+        results: [{ mutation_id: 'm1', outcome: 'rejected', error: 'quota_exceeded' }],
+      })
+      outbox.enqueue('trip', 't1', mutation('m1'))
+      await outbox.drain('trip', 't1')
+      await outbox.whenPersisted()
+
+      expect(store.parked).toMatchObject([{ reason: 'quota_exceeded', wholeBatch: false }])
+    })
+
     // A server newer than this build may have recorded it, and would answer `duplicate`.
     it('gives a change refused for a reason this build does not know a new id', async () => {
-      const outbox = await restored(parked('m1', 'quota_exceeded'))
+      const outbox = await restored(parked('m1', 'quota_exceeded', { wholeBatch: false }))
 
       await outbox.requeue(['m1'])
       await outbox.drain('trip', 't1')

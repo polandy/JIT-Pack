@@ -395,6 +395,28 @@ describe('SyncDetailSheet — the durable queue', () => {
     ).toContain('2')
   })
 
+  it('does not let the pending line come and go with a send that runs', async () => {
+    const wrapper = mountSheet({ pendingCount: 0 })
+
+    await wrapper.setProps({ pendingCount: 1, state: 'syncing' })
+    expect(has(wrapper, 'sync-detail-pending')).toBe(false)
+
+    await wrapper.setProps({ pendingCount: 1, state: 'offline' })
+    expect(text(wrapper, 'sync-detail-pending')).toContain('1')
+
+    await wrapper.setProps({ pendingCount: 0, state: 'syncing' })
+    expect(text(wrapper, 'sync-detail-pending')).toContain('1')
+
+    await wrapper.setProps({ state: 'synced' })
+    expect(has(wrapper, 'sync-detail-pending')).toBe(false)
+  })
+
+  it('names what waits when it is opened during a send', () => {
+    expect(
+      text(mountSheet({ pendingCount: 2, state: 'syncing' }), 'sync-detail-pending'),
+    ).toContain('2')
+  })
+
   it('passes a resend on', async () => {
     const wrapper = mountSheet({ unsent: [unsent('a')] })
 

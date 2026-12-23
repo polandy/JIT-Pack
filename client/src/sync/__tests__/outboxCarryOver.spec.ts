@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SyncOutbox } from '../outbox'
-import { APIClient, APIRequestError } from '@/sync/apiClient'
+import { APIClient, APIRequestError, SendWithheldError } from '@/sync/apiClient'
 import { HLCGenerator } from '@/sync/hlc'
 import type { OutboxOwner } from '@/sync/outboxStore'
 import { PARK_REASON } from '@/sync/parkReasons'
@@ -181,6 +181,23 @@ describe('SyncOutbox carrying a queue over', () => {
 
         expect(posts()).toEqual([])
         expect(parkedAs()).toEqual([['m1', PARK_REASON.otherAccount, ALICE]])
+      })
+
+      it("keeps a change queued rather than send it with another account's token", async () => {
+        const token = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`
+        let handedOut = token('bob')
+        const api = new APIClient(ALICE.origin, () => handedOut, { now: fixedClock })
+        const outbox = makeOutbox(api)
+        outbox.enqueue('trip', 't1', mutation('m1'))
+
+        await expect(outbox.drain('trip', 't1')).rejects.toBeInstanceOf(SendWithheldError)
+        expect(posts()).toEqual([])
+        expect(outbox.pendingCount('trip', 't1')).toBe(1)
+        expect(outbox.parkedCount()).toBe(0)
+
+        handedOut = token('alice')
+        await outbox.drain('trip', 't1')
+        expect(posts()).toHaveLength(1)
       })
 
       it("does not repeat a 401 push with another account's token", async () => {

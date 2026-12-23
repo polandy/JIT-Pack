@@ -368,6 +368,42 @@ describe('createAuthRefresher', () => {
     })
   })
 
+  describe('a login that changes while the refresh is out (C2)', () => {
+    const next = { access_token: 'bob-access', refresh_token: 'bob-refresh' }
+
+    it.each([
+      ['cannot be delivered', () => Promise.reject(new TypeError('offline'))],
+      ['is answered by a failing proxy', () => Promise.resolve(tokenResponse({}, 502))],
+      ['is answered without a token', () => Promise.resolve(tokenResponse({}))],
+      [
+        'succeeds for the account that left',
+        () => Promise.resolve(tokenResponse({ access_token: 'late', refresh_token: 'late' })),
+      ],
+    ])('hands out the new login, never the old token, when it %s', async (_case, answer) => {
+      storeTokens({ expires_at: now + 1000 })
+      fetchSpy.mockImplementationOnce(() => {
+        storeTokens(next)
+        return answer()
+      })
+
+      const refresher = createAuthRefresher('http://server', clock)
+
+      expect(await refresher.freshToken()).toBe('bob-access')
+      expect(loadTokens()).toMatchObject(next)
+    })
+
+    it('hands out nothing, and logs nobody back in, when the session was left meanwhile', async () => {
+      storeTokens({ expires_at: now + 1000 })
+      fetchSpy.mockImplementationOnce(() => {
+        localStorage.clear()
+        return Promise.resolve(tokenResponse({ access_token: 'late', refresh_token: 'late' }))
+      })
+
+      expect(await createAuthRefresher('http://server', clock).freshToken()).toBeNull()
+      expect(loadTokens()).toBeNull()
+    })
+  })
+
   it('forces a refresh via refresh() even when the token looks fresh (401 path)', async () => {
     storeTokens() // fresh by expiry, but the server said 401
     fetchSpy.mockResolvedValueOnce(
