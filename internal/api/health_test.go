@@ -53,3 +53,29 @@ func TestHealth_RefusesAMethodItDoesNotServe(t *testing.T) {
 		t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusMethodNotAllowed)
 	}
 }
+
+// A process that still listens but cannot read its database serves nobody,
+// and the probe is what gets the container marked unhealthy.
+func TestHealth_Answers503WhenTheDatabaseIsClosed(t *testing.T) {
+	srv, st := newTestServerWithStore(t)
+	if err := st.Close(); err != nil {
+		t.Fatalf("close store: %v", err)
+	}
+
+	resp, err := http.Get(srv.URL + api.RouteHealth)
+	if err != nil {
+		t.Fatalf("GET %s: %v", api.RouteHealth, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusServiceUnavailable)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read body: %v", err)
+	}
+	if len(body) != 0 {
+		t.Errorf("body = %q, want empty", body)
+	}
+}
