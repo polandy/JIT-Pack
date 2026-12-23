@@ -353,3 +353,42 @@ type failingIdentity struct {
 }
 
 func (f failingIdentity) authenticate(*http.Request) (context.Context, error) { return nil, f.err }
+
+// A phone that loses its network mid-request is an ordinary day for an
+// offline-first client, not a failure of this server.
+func TestWriteFailure_AClientThatHungUpIsNotLogged(t *testing.T) {
+	var buf bytes.Buffer
+	ctx, cancel := context.WithCancel(withLogger(context.Background(), slog.New(slog.NewJSONHandler(&buf, nil))))
+	cancel()
+
+	writeStoreError(ctx, httptest.NewRecorder(), fmt.Errorf("feed horizon: %w", ctx.Err()), "pull failed")
+
+	if buf.Len() != 0 {
+		t.Errorf("a hung-up client was logged: %s", buf.String())
+	}
+}
+
+// A time limit of the server's own, with the client still waiting, is a failure.
+func TestWriteFailure_ATimeoutWithTheClientWaitingIsLogged(t *testing.T) {
+	var buf bytes.Buffer
+	ctx := withLogger(context.Background(), slog.New(slog.NewJSONHandler(&buf, nil)))
+
+	writeStoreError(ctx, httptest.NewRecorder(), context.DeadlineExceeded, "pull failed")
+
+	if lines := logLines(t, &buf); len(lines) != 1 {
+		t.Errorf("want one line, got: %v", lines)
+	}
+}
+
+// table and op are client strings: unchecked they are free text of any length.
+func TestPush_TheRefusalLineNamesOnlyKnownTablesAndOps(t *testing.T) {
+	junk := strings.Repeat("Geheimzelt-7731 ", 1000)
+	m := namedMutation("a", "Tent", hlcAt(48*time.Hour))
+	m.Table, m.Op = junk, MutationOp(junk)
+
+	_, lines, _ := pushThrough(t, []Mutation{m}, nil)
+
+	if len(lines) != 1 || lines[0]["table"] != "unknown" || lines[0]["op"] != "unknown" {
+		t.Errorf("want table and op \"unknown\", got: %v", lines)
+	}
+}

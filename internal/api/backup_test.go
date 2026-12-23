@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"jitpack/internal/api"
 )
 
 // M17 profile: the client learns its own identity (needed for avatar and
@@ -199,5 +201,36 @@ func TestExportTripCSV_DefusesFormulaCells(t *testing.T) {
 		if !strings.Contains(string(raw), "\n'"+name+",Kleidung,") {
 			t.Errorf("no row with %q exported as text ('%s) in:\n%s", name, name, raw)
 		}
+	}
+}
+
+// SQLite takes a text in an integer column, and database/sql's scan error then
+// quotes it. The log line keeps the error and drops the stored value.
+func TestExportTripCSV_TheFailureLineHoldsNoStoredValue(t *testing.T) {
+	logs := &syncBuffer{}
+	srv, _, _ := newSeededServer(t, api.Options{Logger: bufferLogger(logs)})
+	push := map[string]any{
+		"client_hlc": "0000000001000-0000-aaaaaaaa",
+		"mutations": []map[string]any{
+			mutation("item-q", "q-1", "insert", map[string]any{
+				"trip_id": trip, "name": "Socken", "category_name": "Kleidung",
+				"quantity": "Geheimzelt-7731", "packed_count": 0, "state": "open", "mode": "pack",
+			}, "0000000001000-0000-aaaaaaaa"),
+		},
+	}
+	if resp, raw := doJSON(t, http.MethodPost, pushURL(srv), token(t, userA, testSecret), push); resp.StatusCode != http.StatusOK {
+		t.Fatalf("push status = %d, body: %s", resp.StatusCode, raw)
+	}
+
+	resp, raw := doJSON(t, http.MethodGet, srv.URL+"/api/v1/trips/"+trip+"/export.csv", token(t, userA, testSecret), nil)
+
+	if resp.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500 (body %s)", resp.StatusCode, raw)
+	}
+	if logs.count("Scan error") != 1 {
+		t.Errorf("the cause is not in the log once: %d", logs.count("Scan error"))
+	}
+	if logs.count("Geheimzelt-7731") != 0 {
+		t.Error("the stored value reached the log")
 	}
 }
