@@ -662,8 +662,11 @@ untouched:
   reason is free text. A refused change applied nothing, so a new id applies
   nothing twice. The HLC stays the original one, so a `clock_ahead`
   change is refused again until the server's clock has caught up with it. A
-  change made under another account is not sent (C2), and neither is one parked
-  before records carried their owner while an account is known: it stays parked.
+  change made under another account is not sent (C2): only the account stamped on
+  it can send it again, also when it was set aside as `other_account`; every
+  other account can only discard it. One parked before records carried their
+  owner is not sent while an account is known, and one set aside as
+  `other_account` without a stamp is never sent.
   Discarding drops it and sets the partition's cursor to 0: the next pull
   replays the feed (ADR-110), which restores the server's rows and removes one
   only the discarded change had created. The reset is saved before the parked
