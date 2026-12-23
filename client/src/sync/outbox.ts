@@ -62,6 +62,11 @@ export interface PartitionState {
   held: string[]
 }
 
+/** What one drain has to remember across the chunks it pushes. */
+interface DrainState {
+  clockReset: boolean
+}
+
 /** Optional wiring: without a store the outbox behaves exactly as before. */
 export interface SyncOutboxOptions {
   /** Where the queue is kept across sessions. Omitted → memory only. */
@@ -487,8 +492,9 @@ export class SyncOutbox {
       // whole queue rejected. `queue` is the snapshot this drain works
       // through; the live queue is what gets shortened, so a mutation
       // enqueued mid-drain is neither pushed twice nor dropped.
+      const drain: DrainState = { clockReset: false }
       for (let offset = 0; offset < queue.length; offset += MAX_PUSH_BATCH) {
-        await this.pushChunk(key, partition, queue.slice(offset, offset + MAX_PUSH_BATCH))
+        await this.pushChunk(key, partition, queue.slice(offset, offset + MAX_PUSH_BATCH), drain)
       }
     }
 
@@ -559,6 +565,7 @@ export class SyncOutbox {
     key: PartitionKey,
     partition: PartitionRef,
     candidates: Mutation[],
+    drain: DrainState,
   ): Promise<void> {
     const chunk = this.setAsideForeign(key, candidates)
     if (chunk.length === 0) return
@@ -577,7 +584,7 @@ export class SyncOutbox {
         const mine = this.setAsideForeign(key, chunk)
         // None is foreign to the login now stored, so only the token was: they wait for the next drain.
         if (mine.length === chunk.length) throw err
-        return this.pushChunk(key, partition, mine)
+        return this.pushChunk(key, partition, mine, drain)
       }
       if (!isPermanentRefusal(err)) throw err
       // The server has seen this envelope and will refuse it again.
@@ -590,6 +597,7 @@ export class SyncOutbox {
     // writes, and a device that died between them would have dropped a
     // refused mutation without leaving the evidence behind.
     const parked = this.parkRejected(key, chunk, resp)
+    this.resetClockIfAhead(resp, drain)
     this.repairRejected(partition.type, partition.id, chunk, resp)
     this.reportConflicts(partition.type, partition.id, resp)
     // Drop what was pushed by id rather than by count: the chunk and
@@ -666,6 +674,18 @@ export class SyncOutbox {
       if (result.outcome === OUTCOME_MERGED) count += result.conflicts?.length ?? 0
     }
     if (count > 0) this.onConflicts({ count, type, id })
+  }
+
+  /**
+   * A `clock_ahead` refusal means this device's date was ahead, and the generator
+   * would keep stamping from it after the date is corrected. Once per drain, so
+   * a later chunk cannot rewind over stamps handed out since the first.
+   */
+  private resetClockIfAhead(resp: PushResponse, drain: DrainState): void {
+    if (drain.clockReset) return
+    if (!resp.results.some((r) => r.error === REJECTION_REASON.clockAhead)) return
+    drain.clockReset = true
+    this.hlc.resetToWallClock()
   }
 
   /**

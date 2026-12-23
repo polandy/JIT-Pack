@@ -21,6 +21,7 @@ function mockHLC(): HLCGenerator {
   return {
     next: vi.fn(() => `0000000001000-${String(counter++).padStart(4, '0')}-abcd1234`),
     observe: vi.fn(),
+    resetToWallClock: vi.fn(),
     deviceId: 'abcd1234',
   } as unknown as HLCGenerator
 }
