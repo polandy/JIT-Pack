@@ -105,7 +105,10 @@ test.describe('unsent changes (G-2)', () => {
     })
     const resend = entries.first().getByTestId('unsent-resend')
     // Measured only once the sheet has stopped sliding in.
-    await expect(page.locator('ion-modal', { has: sheet })).toHaveAttribute('data-presented', 'true')
+    await expect(page.locator('ion-modal', { has: sheet })).toHaveAttribute(
+      'data-presented',
+      'true',
+    )
     await expect(resend).toBeInViewport({ ratio: 1 })
     const boxes = async () => ({
       button: await resend.boundingBox(),
@@ -138,7 +141,8 @@ test.describe('unsent changes (G-2)', () => {
     await page.addInitScript(() => {
       const put = IDBObjectStore.prototype.put
       IDBObjectStore.prototype.put = function (...args: Parameters<IDBObjectStore['put']>) {
-        if (this.name === 'parked') throw new DOMException('refused by the test', 'QuotaExceededError')
+        if (this.name === 'parked')
+          throw new DOMException('refused by the test', 'QuotaExceededError')
         return put.apply(this, args)
       }
     })
