@@ -402,7 +402,7 @@ installOriginStamp(router)
 // Browser-back with an overlay open closes the overlay, like the chevron.
 installOverlayBackGuard(router)
 
-// A page change waits for the one still running, or the screen ends up empty.
+// The way back to a page being unmounted waits, or the screen ends up empty.
 installOutletRest(router)
 
 export default router

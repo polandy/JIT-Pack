@@ -27,23 +27,38 @@ function onePageLeft(outlet: Element): Promise<void> {
   })
 }
 
-/** installOutletRest makes a page change wait for the running one, whose end hides its leaving page even if asked back (G-9). */
+/** installOutletRest makes a way back to a page wait while the running page change is about to unmount it (G-9). */
 export function installOutletRest(router: Router): () => void {
-  let running: Promise<void> = Promise.resolve()
+  const { history } = router.options
+  let running: Promise<unknown> = Promise.resolve()
+  let position = Number(history.state.position ?? 0)
+  // Paths whose page Ionic unmounts when the change that left them ends.
+  const goingForGood = new Set<string>()
 
   const onChanging = ({ target }: Event) => {
-    if (target instanceof Element) running = onePageLeft(target)
+    if (target instanceof Element) running = Promise.all([running, onePageLeft(target)])
   }
   // Captured, because the event does not bubble up from the outlet.
   document.addEventListener(OUTLET_CHANGING, onChanging, true)
 
-  // `beforeResolve`, so the page's chunk loads during the wait.
+  const removeHook = router.afterEach((to, from, failure) => {
+    if (failure) return
+    const before = position
+    position = Number(history.state.position ?? 0)
+    if (to.path === from.path) return
+    goingForGood.delete(to.path)
+    // Only a step forward in the history keeps the page it leaves mounted.
+    if (position <= before) goingForGood.add(from.path)
+  })
+
+  // Every other change goes through at once: the frame reads the next tap's meaning off the route.
   const removeGuard = router.beforeResolve(async (to, from) => {
-    if (to.path !== from.path) await running
+    if (to.path !== from.path && goingForGood.has(to.path)) await running
   })
 
   return () => {
     document.removeEventListener(OUTLET_CHANGING, onChanging, true)
+    removeHook()
     removeGuard()
   }
 }

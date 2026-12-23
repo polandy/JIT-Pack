@@ -1,19 +1,22 @@
 // @vitest-environment jsdom
-/** A page change asked for while another is still running waits for it (G-9). */
+/** A way back to a page the running page change is about to unmount waits for that change (G-9). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 
 import { installOutletRest } from '../outletRest'
 
 const Noop = { template: '<div />' }
 let uninstall: () => void
 
-function makeRouter() {
+/** A router standing on `/tasks`, reached from `/list`. */
+async function routerOnTasks() {
   const router = createRouter({
-    history: createMemoryHistory(),
+    history: createWebHistory(),
     routes: ['/list', '/tasks', '/notes'].map((path) => ({ path, component: Noop })),
   })
   uninstall = installOutletRest(router)
+  await router.push('/list')
+  await router.push('/tasks')
   return router
 }
 
@@ -43,16 +46,9 @@ describe('outletRest', () => {
   })
   afterEach(() => uninstall())
 
-  it('lets a page change through while the outlet rests', async () => {
-    const router = makeRouter()
-    outletWith('list')
-    await router.push('/tasks')
-    expect(router.currentRoute.value.path).toBe('/tasks')
-  })
-
-  it('holds a page change until the leaving page of the running one is hidden', async () => {
-    const router = makeRouter()
-    await router.push('/list')
+  it('holds the way back to a replaced page until that page is hidden', async () => {
+    const router = await routerOnTasks()
+    await router.replace('/list')
     const { outlet, pages } = outletWith('tasks', 'list')
     changing(outlet)
 
@@ -65,9 +61,9 @@ describe('outletRest', () => {
     expect(router.currentRoute.value.path).toBe('/tasks')
   })
 
-  it('goes on when the leaving page is taken out rather than hidden', async () => {
-    const router = makeRouter()
-    await router.push('/list')
+  it('goes on when the replaced page is taken out rather than hidden', async () => {
+    const router = await routerOnTasks()
+    await router.replace('/list')
     const { outlet, pages } = outletWith('tasks', 'list')
     changing(outlet)
 
@@ -77,38 +73,44 @@ describe('outletRest', () => {
     expect(router.currentRoute.value.path).toBe('/tasks')
   })
 
-  it('the last of several held page changes is the one that lands', async () => {
-    const router = makeRouter()
-    await router.push('/list')
-    const { outlet, pages } = outletWith('tasks', 'list')
-    changing(outlet)
-
-    const first = router.push('/tasks')
-    const second = router.push('/notes')
-    pages[0]!.classList.add('ion-page-hidden')
-    await Promise.all([first, second])
-    expect(router.currentRoute.value.path).toBe('/notes')
-  })
-
-  it('does not hold a change of the query, which moves no page', async () => {
-    const router = makeRouter()
-    await router.push('/list')
-    const { outlet } = outletWith('tasks', 'list')
-    changing(outlet)
-
-    await router.push('/list?item=i1')
-    expect(router.currentRoute.value.query.item).toBe('i1')
-  })
-
   it('is not held by a page an earlier change left standing', async () => {
-    const router = makeRouter()
-    await router.push('/list')
+    const router = await routerOnTasks()
+    await router.replace('/list')
     const { outlet, pages } = outletWith('leaked', 'tasks', 'list')
     changing(outlet)
 
     const asked = router.push('/tasks')
     pages[1]!.classList.add('ion-page-hidden')
     await asked
+    expect(router.currentRoute.value.path).toBe('/tasks')
+  })
+
+  it('lets a change to any other page through at once', async () => {
+    const router = await routerOnTasks()
+    await router.replace('/list')
+    changing(outletWith('tasks', 'list').outlet)
+
+    await router.push('/notes')
+    expect(router.currentRoute.value.path).toBe('/notes')
+  })
+
+  it('does not hold the way back to a page that stays mounted under a pushed one', async () => {
+    const router = await routerOnTasks()
+    await router.push('/notes')
+    changing(outletWith('tasks', 'notes').outlet)
+
+    await router.replace('/tasks')
+    expect(router.currentRoute.value.path).toBe('/tasks')
+  })
+
+  it('does not hold the way back once the running change has ended', async () => {
+    const router = await routerOnTasks()
+    await router.replace('/list')
+    const { outlet, pages } = outletWith('tasks', 'list')
+    changing(outlet)
+    pages[0]!.classList.add('ion-page-hidden')
+
+    await router.push('/tasks')
     expect(router.currentRoute.value.path).toBe('/tasks')
   })
 })

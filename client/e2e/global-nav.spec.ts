@@ -1371,4 +1371,25 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(visiblePage(page)).toHaveCount(1)
     await expect(visiblePage(page).getByTestId('m25-during')).toBeVisible()
   })
+
+  // E2E-G9-26 (G-9): each tap on back starts from where the one before it led, not from the page still in sight.
+  test('E2E-G9-26: back tapped twice while a page change still runs goes back twice', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await addTripNote(page, 'Code 4711', 'Schlüsselbox')
+    await expect(visiblePage(page)).toHaveCount(1)
+
+    await holdAnimations(page, SLIDING.page)
+    await openThread(page, 'Schlüsselbox')
+    await expect(page.getByTestId('header-title')).toHaveText('Schlüsselbox')
+    await expect(visiblePage(page)).toHaveCount(2)
+    await page.getByTestId('header-back').click()
+    await page.getByTestId('header-back').click()
+    await releaseAnimations(page)
+
+    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
+    await expect(visiblePage(page)).toHaveCount(1)
+    await expect(visiblePage(page).getByTestId('m4-header')).toBeVisible()
+  })
 })
