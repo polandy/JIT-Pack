@@ -106,7 +106,8 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.unsent.copyAll': 'Alle kopieren',
   'sync.detail.unsent.resendAll': 'Alle erneut senden',
   'sync.detail.unsent.copied': '{n} Eintrag kopiert | {n} Einträge kopiert',
-  'sync.detail.unsent.copyFailed': 'Kopieren ging nicht — die Liste zeigt denselben Text.',
+  'sync.detail.unsent.copyFailed':
+    'Kopieren ging nicht — die Liste zeigt alles ausser den Worten des Servers',
   'sync.detail.unsent.sentAll': '{sent} gesendet, {left} nicht gesendet',
   'sync.detail.unsent.resendAllFailed':
     'Nichts wurde gesendet: Dieses Gerät konnte die Änderungen nicht lesen. Versuch es noch einmal.',

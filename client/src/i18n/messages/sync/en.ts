@@ -104,7 +104,8 @@ export const syncEn = {
   'sync.detail.unsent.copyAll': 'Copy all',
   'sync.detail.unsent.resendAll': 'Send all again',
   'sync.detail.unsent.copied': '{n} entry copied | {n} entries copied',
-  'sync.detail.unsent.copyFailed': 'Could not copy — the list shows the same text.',
+  'sync.detail.unsent.copyFailed':
+    'Could not copy — the list shows everything but the server’s own words',
   'sync.detail.unsent.sentAll': '{sent} sent, {left} not sent',
   'sync.detail.unsent.resendAllFailed':
     'Nothing was sent: this device could not read the changes. Try again.',

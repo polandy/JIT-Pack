@@ -26,21 +26,36 @@ export async function copyText(text: string): Promise<boolean> {
 /**
  * The pre-Clipboard-API path, for a page served over plain http — a
  * self-hosted instance on a LAN address is exactly that case.
+ *
+ * `execCommand` answers true even where nothing was selected, so the text is
+ * handed over in the copy event itself and only that counts as copied.
  */
 function legacyCopy(text: string): boolean {
   const area = document.createElement('textarea')
   area.value = text
   // Off-screen rather than hidden: an element with `display: none` cannot be
-  // selected, and the selection is what execCommand copies.
+  // selected, and some browsers copy only where something is.
   area.style.position = 'fixed'
   area.style.left = '-9999px'
-  document.body.appendChild(area)
+  // An open sheet traps the focus, and a selection outside it is lost.
+  const sheets = document.querySelectorAll('ion-modal.show-modal')
+  const host = sheets[sheets.length - 1] ?? document.body
+  let written = false
+  const hand = (event: ClipboardEvent) => {
+    if (!event.clipboardData) return
+    event.clipboardData.setData('text/plain', text)
+    event.preventDefault()
+    written = true
+  }
+  document.addEventListener('copy', hand, true)
+  host.appendChild(area)
   try {
     area.select()
-    return document.execCommand('copy')
+    return document.execCommand('copy') && written
   } catch {
     return false
   } finally {
+    document.removeEventListener('copy', hand, true)
     area.remove()
   }
 }

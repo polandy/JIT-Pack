@@ -198,6 +198,26 @@ than 30 seconds, and the backend closes a connection that stays silent for five 
 device that vanished without closing its socket drops out of the trip's presence list on its
 own.
 
+## The sync glyph shows a warning and a number
+
+**Symptom:** the sync glyph in the app bar is a warning sign with a number on its corner.
+
+**Meaning:** that many changes made on this device were **not sent**: the server refused them,
+or the device set them aside. They exist only on this device. Changes that are merely waiting
+for the network are not counted here.
+
+**What to do:** tap the glyph. The detail sheet lists each change with what it was, its trip,
+when it was made and why it was not sent. Each card has **Send again** and **Discard**, and
+two buttons act on the whole list:
+
+* **Send all again** sends every change that can be sent this way. It is there when at least
+  two can. A change the server may already have is left out: check whether it is there first,
+  then use that card's own **Send again**.
+* **Copy all** puts the list on the clipboard as text. The copy also holds the **server's own
+  words** for each refusal, which the screen does not show, so paste it into a bug report or
+  send it to whoever runs the instance. Read it before posting it anywhere public: it names
+  your trips and items.
+
 ## One device shows no data and a permanent "offline" glyph
 
 **Symptom:** the app on one phone, tablet or browser has no trips in it and the sync glyph
