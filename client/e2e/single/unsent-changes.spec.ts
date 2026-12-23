@@ -126,6 +126,54 @@ test.describe('unsent changes (G-2)', () => {
     await ctx.close()
   })
 
+  test('E2E-G2-30: copies the list without the Clipboard API, and says when it cannot', async ({
+    browser,
+  }) => {
+    const item = `Regenjacke ${uniq()}`
+
+    const ctx = await browser.newContext()
+    // A page served over plain http has no Clipboard API.
+    await ctx.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined })
+      window.addEventListener('copy', (event) => {
+        document.documentElement.dataset.copied = event.clipboardData?.getData('text/plain')
+      })
+    })
+    const page = await bootPage(ctx)
+    await createTripViaWizard(page, { name: `Copy ${uniq()}` })
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+    await page.route('**/api/v1/trips/*/sync', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 422,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: { code: 'validation', message: 'e2e: push refused' } }),
+          })
+        : route.continue(),
+    )
+    await quickAddItem(page, item)
+    await expect(indicator.getByTestId('sync-unsent-count')).toBeVisible()
+
+    await indicator.click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    await sheet.getByTestId('unsent-copy-all').click()
+
+    await expect(page.locator('ion-toast')).toContainText(/copied|kopiert/)
+    const copied = page.locator('html')
+    await expect(copied).toHaveAttribute('data-copied', new RegExp(item))
+    await expect(copied).toHaveAttribute('data-copied', /Server: e2e: push refused/)
+
+    await page.evaluate(() => {
+      document.execCommand = () => false
+    })
+    await sheet.getByTestId('unsent-copy-all').click()
+
+    await expect(page.locator('ion-toast')).toContainText(/Could not copy|Kopieren ging nicht/)
+
+    await ctx.close()
+  })
+
   test('E2E-G2-28: discards a refused change and takes the row back', async ({ browser }) => {
     const item = `Regenjacke ${uniq()}`
 

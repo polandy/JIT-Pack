@@ -14,6 +14,19 @@ function stubClipboard(writeText: (s: string) => Promise<void>) {
   vi.stubGlobal('navigator', { clipboard: { writeText } })
 }
 
+/** A browser's `execCommand('copy')`: it raises the copy event, then answers. */
+function stubCopyCommand(written: string[] = []) {
+  const exec = vi.fn(() => {
+    const clipboardData = { setData: (_type: string, text: string) => void written.push(text) }
+    document.dispatchEvent(
+      Object.assign(new Event('copy', { cancelable: true }), { clipboardData }),
+    )
+    return true
+  })
+  Object.defineProperty(document, 'execCommand', { value: exec, configurable: true })
+  return exec
+}
+
 describe('copyText', () => {
   it('uses the clipboard API when the browser offers one', async () => {
     const written: string[] = []
@@ -29,8 +42,7 @@ describe('copyText', () => {
     stubClipboard(async () => {
       throw new Error('permission denied')
     })
-    const exec = vi.fn().mockReturnValue(true)
-    Object.defineProperty(document, 'execCommand', { value: exec, configurable: true })
+    const exec = stubCopyCommand()
 
     expect(await copyText('token')).toBe(true)
     expect(exec).toHaveBeenCalledWith('copy')
@@ -38,10 +50,39 @@ describe('copyText', () => {
 
   it('falls back when there is no clipboard API at all', async () => {
     vi.stubGlobal('navigator', {})
-    const exec = vi.fn().mockReturnValue(true)
-    Object.defineProperty(document, 'execCommand', { value: exec, configurable: true })
+    const written: string[] = []
+    stubCopyCommand(written)
 
     expect(await copyText('token')).toBe(true)
+    expect(written).toEqual(['token'])
+  })
+
+  // A sheet's focus trap can leave nothing selected while the command still answers true.
+  it('reports false where the command answers true and no copy happened', async () => {
+    vi.stubGlobal('navigator', {})
+    Object.defineProperty(document, 'execCommand', { value: () => true, configurable: true })
+
+    expect(await copyText('token')).toBe(false)
+  })
+
+  it('selects inside the open sheet, which keeps the focus to itself', async () => {
+    vi.stubGlobal('navigator', {})
+    const sheet = document.createElement('ion-modal')
+    sheet.classList.add('show-modal')
+    document.body.appendChild(sheet)
+    let host: Element | null | undefined
+    Object.defineProperty(document, 'execCommand', {
+      value: () => {
+        host = document.querySelector('textarea')?.parentElement
+        return false
+      },
+      configurable: true,
+    })
+
+    await copyText('token')
+
+    expect(host).toBe(sheet)
+    sheet.remove()
   })
 
   it('reports false when nothing worked, and leaves no element behind', async () => {

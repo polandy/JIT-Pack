@@ -175,7 +175,10 @@ describe('SyncDetailPanel, all at once (G-2)', () => {
   it.each([
     [{ ok: true, count: 1 }, '1 entry copied'],
     [{ ok: true, count: 2 }, '2 entries copied'],
-    [{ ok: false, count: 2 }, 'Could not copy — the list shows the same text.'],
+    [
+      { ok: false, count: 2 },
+      'Could not copy — the list shows everything but the server’s own words',
+    ],
   ])('says what became of the copy %o', async (result, message) => {
     copyAll.mockResolvedValue(result)
 
