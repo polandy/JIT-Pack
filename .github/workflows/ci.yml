@@ -41,7 +41,10 @@ jobs:
   #   feature module, so e2e runs that module's cases and the `@smoke` set on
   #   one leg instead of the matrix. Empty for anything else — and always on
   #   a push to main — and then everything runs.
-  # - `e2e_matrix`: the e2e legs that follow from those two and the event
+  # - `reuse`: `true` on a push to main whose tree its pull request already
+  #   proved (scripts/ci-tree-reuse.mjs). Then only `go`, `docker-build` and
+  #   the WebKit legs run beside this job; dev-docs/ci.md says why.
+  # - `e2e_matrix`: the e2e legs that follow from those three and the event
   #   (scripts/e2e-matrix.mjs, ADR-091).
   #
   # A script rather than a third-party paths-filter action (NFR-4.3), run on
@@ -55,7 +58,13 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The reuse verdict reads the pull request behind a commit and its run.
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
+      reuse: ${{ steps.check.outputs.reuse }}
       app_untouched: ${{ steps.check.outputs.app_untouched }}
       module: ${{ steps.check.outputs.module }}
       e2e_matrix: ${{ steps.check.outputs.e2e_matrix }}
@@ -77,6 +86,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           HEAD: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           case "$EVENT_NAME" in
             pull_request) base="$PR_BASE_SHA"; git fetch -q --depth=1 origin "$base" ;;
@@ -84,15 +94,22 @@ jobs:
             *) base="$(git merge-base origin/main HEAD)" ;;
           esac
           scope="$(git diff --name-only "$base" "$HEAD" | node scripts/diff-scope.mjs)"
-          # Only a pull request may narrow to a module: a push to main is the
-          # full run that catches what the smoke set cannot (ADR-079).
+          # Only a pull request may narrow to a module: what the smoke set
+          # cannot catch is left to the push to main (ADR-079).
           if [ "$EVENT_NAME" != pull_request ]; then
             scope="$(echo "$scope" | sed 's/^module=.*/module=/')"
           fi
           echo "$scope" | tee -a "$GITHUB_OUTPUT"
-          # The e2e legs follow from the event and the module (ADR-091).
+          # Anything but a proven reuse runs everything. The script's line is
+          # for the job log, never for $GITHUB_OUTPUT.
+          reuse=false
+          if [ "$EVENT_NAME" = push ] && node scripts/ci-tree-reuse.mjs "$GITHUB_REPOSITORY" "$HEAD"; then
+            reuse=true
+          fi
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
+          # The e2e legs follow from the event, the module and reuse (ADR-091).
           module="$(echo "$scope" | sed -n 's/^module=//p')"
-          node scripts/e2e-matrix.mjs "$EVENT_NAME" "$module" | tee -a "$GITHUB_OUTPUT"
+          node scripts/e2e-matrix.mjs "$EVENT_NAME" "$module" "$reuse" | tee -a "$GITHUB_OUTPUT"
 
   go:
     runs-on: ubuntu-latest
@@ -123,7 +140,13 @@ jobs:
           go mod tidy
           git diff --exit-code go.mod go.sum
 
+  # This job, `format` and the client jobs prove nothing on a reused push that
+  # the pull request did not. `!cancelled()` because they are or feed required
+  # checks: a skipped one counts as passed, so a failed `changes` must not
+  # skip them.
   go-lint:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -141,6 +164,8 @@ jobs:
   # are the merge gate's longest job (`go` is ~150 s); apart, the gate's
   # length is `go`'s. `visual` waits on this job alone, not on the suite.
   client-build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -228,6 +253,8 @@ jobs:
   # decision and lives here alone (`strategy.job-total`, never a literal).
   client-test:
     name: client-test (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -246,15 +273,16 @@ jobs:
   # over the two jobs above so the rule needs no edit per shard count and
   # `dependabot-merge` needs one name. `!cancelled()` runs it whatever the
   # two did; the step turns their results into this job's, so a red,
-  # cancelled or skipped shard is a red `client`, never a green one.
+  # cancelled or skipped shard is a red `client`, never a green one. The two
+  # are named: `changes` is needed only for the reuse condition.
   client:
-    needs: [client-build, client-test]
-    if: ${{ !cancelled() }}
+    needs: [changes, client-build, client-test]
+    if: ${{ !cancelled() && needs.changes.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ needs.client-build.result }} ${{ needs.client-test.result }}
         run: |
           echo "client-build client-test: $RESULTS"
           case "$RESULTS" in
@@ -281,7 +309,7 @@ jobs:
   # inside the module's own e2e leg, so narrowing it would save no time.
   visual:
     needs: [changes, client-build]
-    if: needs.changes.outputs.app_untouched != 'true'
+    if: needs.changes.outputs.app_untouched != 'true' && needs.changes.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -310,7 +338,8 @@ jobs:
   #
   # The legs are `scripts/e2e-matrix.mjs`'s to decide (ADR-091): each browser
   # sharded on its own axis, and on a pull request WebKit runs only its
-  # `@smoke|@webkit` subset — a push to main runs every case in both. The leg
+  # `@smoke|@webkit` subset — a push to main runs every case in both, or, when
+  # it reuses the pull request's run, every case in WebKit alone. The leg
   # counts there are a *measurement*, not a constant: **re-read them when the
   # suite grows**, because a stale count only ever shows as a slower green
   # run. The cheap check is the per-leg times of any recent run; the history
@@ -328,7 +357,8 @@ jobs:
   # main, so it stays a pre-merge signal — just not one you pay for before a
   # PR exists. visual and docker-build are unaffected: ci-remote still checks
   # those, since they are cheap (docker-build) or not sharded (visual).
-  # Also skipped when no app input changed (see `changes` above).
+  # Also skipped when no app input changed (see `changes` above). On a reused
+  # push the matrix carries the WebKit legs alone.
   e2e:
     name: e2e (${{ matrix.id }})
     needs: [changes]
@@ -385,7 +415,7 @@ jobs:
   # Skipped on workflow_dispatch and when no app input changed — see `e2e` above.
   e2e-single:
     needs: [changes]
-    if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.app_untouched != 'true'
+    if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.app_untouched != 'true' && needs.changes.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -422,7 +452,7 @@ jobs:
   # Skipped on workflow_dispatch and when no app input changed — see `e2e` above.
   e2e-server:
     needs: [changes]
-    if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.app_untouched != 'true'
+    if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.app_untouched != 'true' && needs.changes.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
