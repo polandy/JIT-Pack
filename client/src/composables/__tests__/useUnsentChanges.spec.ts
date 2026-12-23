@@ -390,6 +390,18 @@ describe('useUnsentChanges (G-2)', () => {
       expect(result).toEqual({ sent: 0, left: 1 })
     })
 
+    it('calls a change the server only knows already neither sent nor refused again', async () => {
+      const { unsent, keys, client } = await sending([mine({}, { wholeBatch: true })])
+      client.post.mockResolvedValue({ results: [{ mutation_id: 'm1', outcome: 'duplicate' }] })
+
+      const result = await unsent.resend(keys)
+
+      expect(result).toEqual({ sent: 0, left: 1 })
+      expect(unsent.entries.value).toMatchObject([
+        { refusedAgainAt: null, reason: expect.stringContaining('does not say whether') },
+      ])
+    })
+
     it('leaves a change refused again where it stood', async () => {
       const { unsent, keys, client } = await sending([
         mine(),

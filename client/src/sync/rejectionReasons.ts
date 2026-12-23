@@ -12,6 +12,7 @@
  */
 
 import { t, type MessageKey } from '@/i18n'
+import type { ParkedMutation } from '@/sync/outboxStore'
 import { PARK_REASON, type ParkReason } from '@/sync/parkReasons'
 
 /** The vocabulary, named once (CODING_PRINCIPLES §4a). */
@@ -42,12 +43,23 @@ const UNRECORDED: readonly string[] = [
   PARK_REASON.otherAccount,
 ]
 
+/** The reasons that say by themselves that the server has recorded the mutation. */
+const RECORDED: readonly string[] = [
+  ...Object.values(REJECTION_REASON).filter((reason) => !UNRECORDED.includes(reason)),
+  PARK_REASON.unconfirmed,
+]
+
 /**
- * Whether the server may have memoized the refusal under the mutation's id, so that a
- * second push of that id is answered `duplicate` and applies nothing.
+ * Whether the server has recorded a parked change under its id, so that only a new id
+ * is looked at. A record that does not say whether its batch was refused keeps the old
+ * one unless the reason tells: at worst that is answered `duplicate`, applied twice never.
  */
-export function isRecordedRefusal(reason: string): boolean {
-  return !UNRECORDED.includes(reason)
+export function isRecordedRefusal({
+  reason,
+  wholeBatch,
+}: Pick<ParkedMutation, 'reason' | 'wholeBatch'>): boolean {
+  if (wholeBatch || UNRECORDED.includes(reason)) return false
+  return wholeBatch === false || RECORDED.includes(reason)
 }
 
 const REASON_KEYS: Record<RejectionReason | ParkReason, MessageKey> = {
@@ -61,6 +73,7 @@ const REASON_KEYS: Record<RejectionReason | ParkReason, MessageKey> = {
   [REJECTION_REASON.rowDeleted]: 'sync.detail.rejected.rowDeleted',
   [REJECTION_REASON.notATripMember]: 'sync.detail.rejected.notATripMember',
   [PARK_REASON.otherAccount]: 'sync.detail.rejected.otherAccount',
+  [PARK_REASON.unconfirmed]: 'sync.detail.rejected.unconfirmed',
 }
 
 /**

@@ -11,7 +11,7 @@
  */
 
 import { API } from '@/api/routes'
-import type { APIClient } from '@/sync/apiClient'
+import type { APIClient, MaySend } from '@/sync/apiClient'
 import type { Mutation, PullChange, PullResponse, PushResponse } from '@/api/types'
 import type { HLCGenerator } from '@/sync/hlc'
 import { hasFurtherPage, observePulledClocks } from '@/sync/pullProtocol'
@@ -125,7 +125,7 @@ export async function pushPartition(
   hlc: HLCGenerator,
   partition: PartitionRef,
   mutations: Mutation[],
-  maySend?: () => boolean,
+  maySend?: MaySend,
 ): Promise<PushResponse> {
   return client.post<PushResponse>(
     syncPath(partition),

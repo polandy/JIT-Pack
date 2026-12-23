@@ -18,6 +18,7 @@
  * the memo is the guarantee the client relies on.
  */
 
+import { subjectOf } from '@/auth/tokens'
 import { SendWithheldError, type APIClient } from '@/sync/apiClient'
 import type { Mutation, PullChange, PushResponse } from '@/api/types'
 import type { HLCGenerator } from '@/sync/hlc'
@@ -43,6 +44,8 @@ import {
 import { PARK_REASON } from '@/sync/parkReasons'
 import { isRecordedRefusal, REJECTION_REASON } from '@/sync/rejectionReasons'
 import { isCursorExpired, isPermanentRefusal } from '@/sync/syncErrors'
+import type { ConflictReport, RejectionReport } from '@/sync/pushReports'
+import { UnconfirmedChanges, type Verdict } from '@/sync/unconfirmedChanges'
 import { UnmovedRecords } from '@/sync/unmovedRecords'
 import { newId } from '@/lib/ids'
 
@@ -52,30 +55,6 @@ const OUTCOME_MERGED = 'merged'
 
 /** The reason recorded when the server refused the envelope without words. */
 const UNSPECIFIED_REJECTION = 'the server refused the change'
-
-/**
- * What one push had refused, and why (Sync-API §5, ADR-031).
- *
- * Reported per *push* rather than per mutation, for the same reason the
- * conflict report is: a reconnect drains a whole queue, and a refusal that
- * repeats across it would stack a wall of identical signals.
- */
-export interface RejectionReport {
-  /** How many mutations of this push the server refused. */
-  count: number
-  /** The reason of the last of them — the closed vocabulary of §5. */
-  reason: string
-  type: PartitionType
-  id: string | null
-}
-
-/** What one push lost, and where to go and look at it (NFR-4.2a). */
-export interface ConflictReport {
-  /** Fields the server dropped across every mutation of this push. */
-  count: number
-  type: PartitionType
-  id: string | null
-}
 
 /** How far a partition's feed was read, and the rows that reading left live (ADR-112). */
 export interface PartitionState {
@@ -152,6 +131,7 @@ export class SyncOutbox {
   private readonly onPulled?: SyncOutboxOptions['onPulled']
   private readonly now: NowMs
   private readonly unmoved = new UnmovedRecords()
+  private readonly unconfirmed = new UnconfirmedChanges()
   /** Told of every park while an act watches for its own, beside `onParked`. */
   readonly parkWatchers = new Set<(entry: ParkedMutation) => void>()
 
@@ -312,19 +292,18 @@ export class SyncOutbox {
   /**
    * Moves parked changes back to their queues and returns the partitions to
    * drain, the master feed first because a trip's rows refer to it. A change
-   * keeps its mutation id wherever the server cannot have recorded the refusal
-   * under it: an earlier push may have been applied with the answer lost, and
-   * only the old id is recognised (P-5, see `isRecordedRefusal`).
+   * keeps its mutation id unless the server is known to have recorded it: an
+   * earlier push may have been applied with the answer lost, and only the old
+   * id is recognised (P-5, see `isRecordedRefusal`).
    */
   requeue(mutationIds: string[]): Promise<PartitionRef[]> {
     return this.actOnParked(mutationIds, (entry) => {
       if (!this.canRequeue(entry)) return false
-      const { partition, reason, wholeBatch } = entry
+      const { partition } = entry
       const parkedId = entry.mutation.mutation_id
-      const mutation =
-        !wholeBatch && isRecordedRefusal(reason)
-          ? { ...entry.mutation, mutation_id: newId() }
-          : entry.mutation
+      const mutation = isRecordedRefusal(entry)
+        ? { ...entry.mutation, mutation_id: newId() }
+        : entry.mutation
       this.queues.set(partition, [...(this.queues.get(partition) ?? []), mutation])
       const owner = this.stamp(mutation)
       this.persist(() => this.unmoved.move(this.store, parkedId, partition, mutation, owner))
@@ -500,6 +479,7 @@ export class SyncOutbox {
     const key = partitionKey(type, id)
     const partition: PartitionRef = { type, id }
     const queue = this.queues.get(key) ?? []
+    this.unconfirmed.clear(key)
 
     if (queue.length > 0) {
       // The server caps a push at 200 mutations (Sync-API §9) — chunk
@@ -549,6 +529,7 @@ export class SyncOutbox {
       const replay = this.replays.get(key)
       if (replay) for (const c of pullResp.changes) if (!c.deleted) replay.add(rowKey(c))
       this.deliver(key, pullResp.changes)
+      this.settleUnconfirmed(key, this.unconfirmed.judge(key, pullResp.changes))
 
       this.cursors.set(key, pullResp.next_cursor)
       // A replay is reported only once its missed deletes are dropped: a session cut off inside it
@@ -564,6 +545,13 @@ export class SyncOutbox {
       this.dropMissedDeletes(key, replay)
       this.reportPulled(key)
     }
+    this.settleUnconfirmed(key, this.unconfirmed.judgeRest(key, this.held.get(key)))
+  }
+
+  /** Never takes a change as applied that may not be: what the rows do not show is set aside (P-5). */
+  private settleUnconfirmed(key: PartitionKey, { taken, open }: Verdict): void {
+    if (taken.length > 0) this.forget(key, taken)
+    for (const m of open) this.park(key, m, PARK_REASON.unconfirmed)
   }
 
   /** Pushes one chunk and settles every mutation of it that got an answer. */
@@ -581,11 +569,16 @@ export class SyncOutbox {
         this.hlc,
         partition,
         chunk,
-        () => !chunk.some(this.foreignNow()),
+        (token) => !chunk.some(this.foreignNow(token)),
       )
     } catch (err) {
       // The login changed after the check above, and the server took nothing: check again.
-      if (err instanceof SendWithheldError) return this.pushChunk(key, partition, chunk)
+      if (err instanceof SendWithheldError) {
+        const mine = this.setAsideForeign(key, chunk)
+        // None is foreign to the login now stored, so only the token was: they wait for the next drain.
+        if (mine.length === chunk.length) throw err
+        return this.pushChunk(key, partition, mine)
+      }
       if (!isPermanentRefusal(err)) throw err
       // The server has seen this envelope and will refuse it again.
       // Keeping it would take the whole partition hostage, so it is
@@ -601,18 +594,18 @@ export class SyncOutbox {
     this.reportConflicts(partition.type, partition.id, resp)
     // Drop what was pushed by id rather than by count: the chunk and
     // the live queue can have drifted apart while the request was open.
-    this.forget(
-      key,
-      chunk.filter((m) => !parked.has(m.mutation_id)),
-    )
+    const accepted = chunk.filter((m) => !parked.has(m.mutation_id))
+    const live = this.queues.get(key) ?? []
+    this.forget(key, this.unconfirmed.note(key, accepted, resp, live))
   }
 
-  /** Tells another account's mutations from the ones whoever is logged in now may send (C2). */
-  private foreignNow(): (mutation: Mutation) => boolean {
+  /** Tells another account's mutations from those the stored login, and the `token` going out, may send (C2). */
+  private foreignNow(token: string | null = null): (mutation: Mutation) => boolean {
     const current = this.owner?.()
+    const sender = current && { ...current, subject: subjectOf(token) }
     return (mutation) => {
       const stamp = this.owners.get(mutation)
-      return !!current && !!stamp && ownership(stamp, current) === 'foreign'
+      return [current, sender].some((who) => who && stamp && ownership(stamp, who) === 'foreign')
     }
   }
 
@@ -725,7 +718,7 @@ export class SyncOutbox {
     for (const mutation of chunk) {
       const result = rejected.get(mutation.mutation_id)
       if (!result) continue
-      this.park(key, mutation, result.error ?? UNSPECIFIED_REJECTION)
+      this.park(key, mutation, result.error ?? UNSPECIFIED_REJECTION, { wholeBatch: false })
       parked.add(mutation.mutation_id)
     }
     return parked

@@ -123,6 +123,8 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.rejected.notATripMember':
     'Diese Person ist kein Mitglied dieser Reise — laden Sie sie ein, bevor Sie den Account verknüpfen.',
   'sync.detail.rejected.otherAccount': 'Entstanden, als ein anderes Konto angemeldet war.',
+  'sync.detail.rejected.unconfirmed':
+    'Der Server kennt diese Änderung schon, sagt aber nicht, ob er sie übernommen hat. Vor dem erneuten Senden prüfen, ob sie da ist.',
 
   // G-2 Konfliktprotokoll (NFR-4.2a).
   'conflicts.title': 'Konfliktprotokoll',

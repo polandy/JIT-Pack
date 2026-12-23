@@ -595,8 +595,18 @@ client's half of this protocol rather than a server change — the envelope is
 untouched:
 
 * **A mutation is written before it is pushed and removed when it is
-  acknowledged.** Any per-mutation outcome counts as an acknowledgement,
-  `duplicate` included.
+  acknowledged.** `applied` and `merged` are acknowledgements. `duplicate` is
+  one only together with the pulled row, see the next point.
+* **`duplicate` does not say what the first push did.** The memo also holds
+  refusals, and the answer does not tell them from an applied change. One with
+  `conflicts` was merged. Any other stays queued until the pull of the same
+  drain and counts as applied where the server's rows show it: the row carries
+  the change's HLC, or every value the change set that no later change of this
+  device replaced; for a delete, the row is gone or retired (FR-24.3). A change this
+  device later undid, by a delete or by making the row again, needs no such proof.
+  Otherwise the change may have been refused, and it is parked with the
+  client's own reason `unconfirmed`. That includes a change that was applied
+  and then overwritten by another device, which the client cannot tell apart.
 * **A boot replays what is left, before the first pull.** Replaying is safe
   because of the `mutation_id` memo in P-5 — the second push returns
   `duplicate` and appends nothing to the change log — and because a mutation
@@ -620,6 +630,9 @@ untouched:
   another tab), so the stamp is compared again before every push, and once more
   when the request's token is known, the retry after a 401 included: a change of
   the account that left is parked in the same way, and the request is not sent.
+  The `sub` of that token is compared too: where only it is another account's, the
+  request is not sent and the changes stay queued for the next drain. A token refresh whose
+  login changed while it was out hands out the new login's token and stores nothing.
   While nobody is logged in the queue is left
   as it is, so the boot on the login screen parks nothing. An unstamped record
   (written before the stamp existed) is replayed as before. A record written
@@ -670,12 +683,16 @@ untouched:
   refused before any mutation of it is looked at, so nothing is memoized;
   `other_account` is no refusal at all. An earlier push of such a change may have
   been applied with the answer lost, and only the old id keeps it from being
-  applied a second time (P-5). Every other one goes out under a new id, since the
-  server may have recorded the refusal under the old one and would answer
+  applied a second time (P-5). One answered `rejected` by itself goes out under a
+  new id, since the server recorded the refusal under the old one and would answer
   `duplicate` and apply nothing. That is safe: a mutation applied earlier is
-  answered `duplicate`, so one answered `rejected` was never applied. An unknown
-  reason counts as recorded. A batch refusal is stored as such with the parked
-  change; one parked before that was stored gets a new id. The HLC stays the original one, so a `clock_ahead`
+  answered `duplicate`, so one answered `rejected` was never applied. The parked
+  record says which of the two it was (`wholeBatch`). A record without that mark
+  keeps its id unless its reason is one of §5's vocabulary, which only a mutation's
+  own refusal carries; if the server had recorded it, the answer is `duplicate` and
+  the change is parked as `unconfirmed`. An `unconfirmed` change goes out under a new
+  id, because the old one can only be answered `duplicate`: the person is told to check
+  first, and with the original HLC the merge lets every newer value and delete win. The HLC stays the original one, so a `clock_ahead`
   change is refused again until the server's clock has caught up with it. A
   change made under another account is not sent (C2): only the account stamped on
   it can send it again, also when it was set aside as `other_account`; every

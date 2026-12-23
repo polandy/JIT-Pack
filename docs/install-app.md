@@ -78,9 +78,15 @@ The app tries again, and sends them, when you come back to it or when the
 connection returns. Do not clear the browser's data meanwhile: the changes may
 still be there.
 
-The refused change is not tried again — trying forever would hold up everything
-behind it. If you still want it, make it again once the reason no longer
-applies.
+The app does not try a refused change again by itself — trying forever would hold
+up everything behind it. If you still want it, press **Send again** on its card
+once the reason no longer applies. Where sending cannot work, the button is
+greyed out and the card says why.
+
+Sometimes a card says that the server already knows the change but does not say
+whether it took it. That happens when the connection broke before the answer
+arrived. Check whether the change is there, and send it again only if it is
+missing.
 
 ## The start animation
 

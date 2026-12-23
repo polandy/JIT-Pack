@@ -93,6 +93,8 @@ describe('IndexedDBOutboxStore', () => {
     const store = new IndexedDBOutboxStore()
     await store.park({ ...refused('m1'), owner, wholeBatch: true })
     expect(await store.loadParked()).toEqual([{ ...refused('m1'), owner, wholeBatch: true }])
+    await store.park({ ...refused('m1'), owner, wholeBatch: false })
+    expect(await store.loadParked()).toEqual([{ ...refused('m1'), owner, wholeBatch: false }])
 
     await store.requeue('m1', 'master', mutation('m9'), owner)
 

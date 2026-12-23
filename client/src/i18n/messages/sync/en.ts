@@ -119,6 +119,8 @@ export const syncEn = {
   'sync.detail.rejected.notATripMember':
     'That person is not a member of this trip — invite them before linking their account.',
   'sync.detail.rejected.otherAccount': 'Made while another account was logged in.',
+  'sync.detail.rejected.unconfirmed':
+    'The server already knows this change but does not say whether it took it. Check whether it is there before you send it again.',
 
   // G-2 conflict log (NFR-4.2a).
   'conflicts.title': 'Conflict log',

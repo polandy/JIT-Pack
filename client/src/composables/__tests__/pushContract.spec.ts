@@ -82,6 +82,7 @@ describe('the push response contract', () => {
         mutation: expect.objectContaining({ mutation_id: 'uuid-rejected' }),
         reason: 'column not syncable: trip_items.nope',
         at: 1234,
+        wholeBatch: false,
       },
     ])
     expect(outbox.parkedCount()).toBe(1)

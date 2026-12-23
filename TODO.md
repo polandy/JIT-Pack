@@ -9,5 +9,4 @@ One line per item, newest at the end. A finished item is deleted.
 - G-2: the sync detail sheet lists the changes that were not sent, with send again, discard, copy all and send all again, each with its Playwright case and the G-2 text in dev-docs/ui-spec/global-patterns.md; Sync-API 5.1 still says no screen lists them.
 - After a login change in another tab, the open page still shows the first account's rows, pulls with the new account's token, and its row cache stays active, so it can write into the cache the new login has claimed.
 - G-2: the indicator says *Synced* at start until the first drain, for as long as a hanging storage open takes (8 s deadline).
-- Sync push: the server answers `duplicate` for a replay whose recorded outcome was a refusal, so the client forgets the change silently; the answer should say that the recorded outcome was a refusal.
-- The outbox's owner check reads the stored login instead of the `sub` of the token being sent; the two can differ when a failed refresh hands back the old account's token.
+- Sync push: the server answers `duplicate` for a replay whose recorded outcome was a refusal; the answer should carry the recorded outcome and reason. Until then the client judges by the pulled row and sets aside what that does not show (Sync-API §5.1).

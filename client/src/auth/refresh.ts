@@ -171,52 +171,56 @@ export function createAuthRefresher(baseUrl: string, now: NowMs): AuthRefresher 
     })
   }
 
-  async function doRefresh(): Promise<string | null> {
-    const tokens = loadTokens()
-    if (!tokens) return null
-
+  /** One request to the broker: the session it renewed, or why there is none. */
+  async function ask(refreshToken: string): Promise<Partial<SessionTokens> | 'refused' | 'failed'> {
     let resp: Response
     try {
       resp = await fetch(`${base}${API.authRefresh}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: tokens.refresh_token }),
+        body: JSON.stringify({ refresh_token: refreshToken }),
       })
     } catch {
-      // The request never arrived: nothing has been said about this session,
-      // so the token stays — unless it has already expired.
-      return backOff(tokens)
+      // The request never arrived: nothing has been said about this session.
+      return 'failed'
     }
+    if (await isFinalRefusal(resp)) return 'refused'
+    // Anything else is the instance, or what sits in front of it, failing —
+    // not a verdict on the session, so the next attempt can still succeed.
+    if (!resp.ok) return 'failed'
+    // Partial rather than SessionTokens: the server always sends all three,
+    // but a body can be an interposed proxy's or a truncated response's.
+    return (await resp.json()) as Partial<SessionTokens>
+  }
 
-    if (await isFinalRefusal(resp)) {
-      // Without a lock another tab can have rotated the token while this request was out; its tokens stand.
-      const current = loadTokens()
-      if (current && current.refresh_token !== tokens.refresh_token) return unexpired(current)
+  async function doRefresh(): Promise<string | null> {
+    const tokens = loadTokens()
+    if (!tokens) return null
+    const answer = await ask(tokens.refresh_token)
+
+    // The login changed, or another tab rotated the token, while this request was out. The answer
+    // is about a session that is no longer the device's: its token must not go out again (C2).
+    const current = loadTokens()
+    if (current?.refresh_token !== tokens.refresh_token) return current ? unexpired(current) : null
+
+    if (answer === 'refused') {
       endSession()
       return null
     }
-    // Anything else is the instance, or what sits in front of it, failing —
-    // not a verdict on the session, so the next attempt can still succeed.
-    if (!resp.ok) return backOff(tokens)
-
-    // Partial rather than SessionTokens: the server always sends all three,
-    // but the guard below is about a body that is not one — an interposed
-    // proxy, a truncated response — and a non-optional type would make it
-    // read as dead code.
-    const set = (await resp.json()) as Partial<SessionTokens>
-    if (!set.access_token) return backOff(tokens)
+    // The token stays, unless it has already expired.
+    if (answer === 'failed' || !answer.access_token) return backOff(tokens)
     saveTokens(
       {
-        access_token: set.access_token,
+        access_token: answer.access_token,
         // Some IdPs don't rotate refresh tokens on use — keep the old one then.
-        refresh_token: set.refresh_token || tokens.refresh_token,
-        expires_in: set.expires_in ?? 300,
+        refresh_token: answer.refresh_token || tokens.refresh_token,
+        expires_in: answer.expires_in ?? 300,
       },
       now,
     )
     failures = 0
     nextAttemptAt = 0
-    return set.access_token
+    return answer.access_token
   }
 
   return { freshToken, refresh }
