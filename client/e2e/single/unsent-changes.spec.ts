@@ -72,7 +72,10 @@ test.describe('unsent changes (G-2)', () => {
         return getAll.apply(this, args)
       }
     })
+    // The first pull follows the start's own reading, which is to succeed here.
+    const pulled = page.waitForResponse('**/api/v1/master/sync?*')
     await page.goto('/')
+    await pulled
     const indicator = page.getByTestId('sync-indicator')
     await expect(indicator).toHaveAttribute('data-state', 'synced')
     await page.evaluate(() => sessionStorage.setItem('e2e-refuse-parked', '1'))
@@ -151,10 +154,9 @@ test.describe('unsent changes (G-2)', () => {
       route.request().method() === 'POST' ? route.abort() : route.continue(),
     )
     await quickAddItem(page, item)
-    await expect(indicator).toHaveAttribute('data-state', 'offline')
     await expect(indicator.getByTestId('sync-queue-count')).toHaveText(/[1-9]/)
 
-    // The next start cannot read the queue, while the server answers again.
+    // The next start cannot read the queue; every pull is answered.
     await page.addInitScript(() => {
       const getAll = IDBIndex.prototype.getAll
       IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
@@ -165,7 +167,6 @@ test.describe('unsent changes (G-2)', () => {
       }
     })
     await page.evaluate(() => sessionStorage.setItem('e2e-refuse-pending', '1'))
-    await page.unroute(TRIP_SYNC)
     await page.reload()
 
     await expect(indicator).toHaveAttribute('data-state', 'unread')
@@ -177,6 +178,7 @@ test.describe('unsent changes (G-2)', () => {
     await page.getByTestId('sync-detail-close').click()
     await expect(sheet).toBeHidden()
 
+    await page.unroute(TRIP_SYNC)
     const sent = page.waitForRequest(
       (r) => r.method() === 'POST' && /\/trips\/[^/]+\/sync$/.test(r.url()),
     )

@@ -133,7 +133,7 @@ describe('SyncOutbox carrying a queue over', () => {
       client.post.mockRejectedValueOnce(new APIRequestError(401, null))
 
       account = { ...ALICE, subject: null }
-      await expect(outbox.drain('trip', 't1')).rejects.toThrow()
+      await expect(outbox.drain('trip', 't1')).rejects.toBeInstanceOf(APIRequestError)
 
       expect(outbox.pendingCount('trip', 't1')).toBe(1)
       expect(outbox.parkedCount()).toBe(0)

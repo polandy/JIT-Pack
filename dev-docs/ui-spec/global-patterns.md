@@ -48,6 +48,10 @@ These patterns apply to every screen and are specified once.
   and *Nothing was left behind* appear only where the reading is complete and the count is 0. Where the sheet would
   otherwise say *Synced*, it says *Checking* while reading, and after a failed reading, under the warning glyph, that
   it is unknown whether everything was sent; the offline, syncing and not-saved heads claim no such thing and stay.
+  **A queue the device could not read at start** makes the same head outlast the sheet: the glyph itself takes the
+  *unread* state instead of *synced* (warning glyph and colour, *Maybe not everything was sent* as its name), and the
+  block says that the device could not read its unsent changes. It ends when a later reading succeeds, which is tried
+  whenever the app catches up (Sync-API §5.1).
   Only the closed vocabulary Sync-API §5 lists is rendered as a reason; raw server text is never shown, and a card
   without a known reason says so. The list offers no act yet.
   **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server

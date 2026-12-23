@@ -22,4 +22,5 @@ export const SYNC_GLYPHS: Record<SyncState, string> = {
   offline: cloudOfflineOutline,
   local: phonePortraitOutline,
   unsaved: warningOutline,
+  unread: warningOutline,
 }

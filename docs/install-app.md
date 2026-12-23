@@ -71,6 +71,12 @@ when, and why. These changes exist only on that device. If the app cannot read
 all of them from the device's storage, the view says so instead of telling you
 that everything was sent.
 
+If the device could not read its waiting changes when the app started, the sync
+indicator itself turns into a yellow warning, **Maybe not everything was sent**.
+The app tries again, and sends them, when you come back to it or when the
+connection returns. Do not clear the browser's data meanwhile: the changes may
+still be there.
+
 The refused change is not tried again — trying forever would hold up everything
 behind it. If you still want it, make it again once the reason no longer
 applies.

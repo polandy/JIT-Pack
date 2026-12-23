@@ -605,12 +605,22 @@ untouched:
   re-minted it would be a second write, not a retry. Replaying *before* the
   pull is what keeps a local change that never left the device from being
   silently overwritten by the server's older copy of the same row.
+* **A queue that could not be read is not an empty one.** Where the boot's
+  reading fails, the device remembers it: G-2 says that it is unknown whether
+  everything was sent, and never *synced*. The queue is read again, and sent
+  before anything is pulled, whenever the app catches up — it comes back into
+  view or online, or its socket reconnects — and on no timer. What this session
+  queued meanwhile goes after the older changes and is not taken twice.
 * **A queued mutation belongs to the account that made it (C2).** Each record
   is stamped with the instance origin and the access token's `sub` it was
   written under. A boot replays only its own account's records; one stamped
   for another account or another instance is parked with the client's own
   reason `other_account`, never pushed, because the server stamps the actor
-  from the token that pushes it. While nobody is logged in the queue is left
+  from the token that pushes it. **A login can change under an open page** (in
+  another tab), so the stamp is compared again before every push, and once more
+  when the request's token is known, the retry after a 401 included: a change of
+  the account that left is parked in the same way, and the request is not sent.
+  While nobody is logged in the queue is left
   as it is, so the boot on the login screen parks nothing. An unstamped record
   (written before the stamp existed) is replayed as before. A record written
   with no session (`sub` null) is another account's once one logs in — the
@@ -655,15 +665,17 @@ untouched:
   G-2 states how many are parked and lists them.
 * **The device can send a parked change again, or discard it** — only when the
   person asks. A change parked as `malformed_hlc`, `clock_ahead` or
-  `other_account` keeps its `mutation_id`. The first two are answered before the
-  store, so nothing is memoized. `other_account` is no refusal: the change was
-  still queued, and a push of it may have been applied with the answer lost, so
-  only the old id keeps it from being applied a second time (P-5). Every other one
-  goes out under a new id, since the server may have recorded the refusal under
-  the old one and would answer `duplicate` and apply nothing. An unknown reason
-  counts as recorded, and so does a whole-batch refusal, whose reason is free
-  text. A change the server refused applied nothing, so a new id applies nothing
-  twice. The HLC stays the original one, so a `clock_ahead`
+  `other_account`, or by the refusal of its whole batch, keeps its
+  `mutation_id`. The first two are answered before the store, and a whole batch is
+  refused before any mutation of it is looked at, so nothing is memoized;
+  `other_account` is no refusal at all. An earlier push of such a change may have
+  been applied with the answer lost, and only the old id keeps it from being
+  applied a second time (P-5). Every other one goes out under a new id, since the
+  server may have recorded the refusal under the old one and would answer
+  `duplicate` and apply nothing. That is safe: a mutation applied earlier is
+  answered `duplicate`, so one answered `rejected` was never applied. An unknown
+  reason counts as recorded. A batch refusal is stored as such with the parked
+  change; one parked before that was stored gets a new id. The HLC stays the original one, so a `clock_ahead`
   change is refused again until the server's clock has caught up with it. A
   change made under another account is not sent (C2): only the account stamped on
   it can send it again, also when it was set aside as `other_account`; every

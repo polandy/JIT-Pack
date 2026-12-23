@@ -8,7 +8,7 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, it, expect, beforeEach } from 'vitest'
 
-import { IndexedDBOutboxStore } from '../outboxStore'
+import { IndexedDBOutboxStore, type ParkedMutation } from '../outboxStore'
 import { DatabaseUnavailableError } from '../idbOpen'
 import type { Mutation } from '@/api/types'
 
@@ -26,6 +26,10 @@ function mutation(id: string, fields: Record<string, unknown> = { quantity: 1 })
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
+
+function refused(id: string): ParkedMutation {
+  return { partition: 'master', mutation: mutation(id), reason: 'refused', at: 1 }
+}
 
 describe('IndexedDBOutboxStore', () => {
   it('replays a queue written by an earlier session, in append order', async () => {
@@ -87,8 +91,8 @@ describe('IndexedDBOutboxStore', () => {
   it('moves a parked mutation back to the queue, under the id and owner it is given', async () => {
     const owner = { origin: 'https://jitpack.example.com', subject: 'user-alice' }
     const store = new IndexedDBOutboxStore()
-    await store.park('master', mutation('m1'), 'refused', 1, owner)
-    expect((await store.loadParked())[0]!.owner).toEqual(owner)
+    await store.park({ ...refused('m1'), owner, wholeBatch: true })
+    expect(await store.loadParked()).toEqual([{ ...refused('m1'), owner, wholeBatch: true }])
 
     await store.requeue('m1', 'master', mutation('m9'), owner)
 
@@ -101,8 +105,8 @@ describe('IndexedDBOutboxStore', () => {
 
   it('discards a parked mutation for good and keeps the others', async () => {
     const store = new IndexedDBOutboxStore()
-    await store.park('master', mutation('m1'), 'refused', 1)
-    await store.park('master', mutation('m2'), 'refused', 2)
+    await store.park(refused('m1'))
+    await store.park(refused('m2'))
 
     await store.discard(['m1'])
 
@@ -113,7 +117,12 @@ describe('IndexedDBOutboxStore', () => {
   it('parks a rejected mutation: out of the queue, still on the device', async () => {
     const store = new IndexedDBOutboxStore()
     await store.append('trip:t1', mutation('m1'))
-    await store.park('trip:t1', mutation('m1'), 'unknown column', 1_700_000_000_000)
+    await store.park({
+      partition: 'trip:t1',
+      mutation: mutation('m1'),
+      reason: 'unknown column',
+      at: 1_700_000_000_000,
+    })
 
     const next = new IndexedDBOutboxStore()
     expect(await next.loadPending()).toEqual([])

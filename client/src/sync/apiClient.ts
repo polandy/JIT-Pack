@@ -78,6 +78,14 @@ export interface APIClientOptions {
   now: NowMs
 }
 
+/** The caller took a request back before it left: the login had changed under it (C2). */
+export class SendWithheldError extends Error {
+  constructor() {
+    super('request withheld by its caller')
+    this.name = 'SendWithheldError'
+  }
+}
+
 /** How long one request may stay unanswered before it counts as a dead radio. */
 export const REQUEST_TIMEOUT_MS = 30_000
 
@@ -105,8 +113,9 @@ export class APIClient {
     return this.request<T>('GET', `${path}${query}`, undefined, signal)
   }
 
-  async post<T = unknown>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('POST', path, body)
+  /** `maySend` is asked once the token is known, before each attempt; false throws {@link SendWithheldError}. */
+  async post<T = unknown>(path: string, body?: unknown, maySend?: () => boolean): Promise<T> {
+    return this.request<T>('POST', path, body, undefined, maySend)
   }
 
   async put<T = unknown>(path: string, body?: unknown): Promise<T> {
@@ -145,10 +154,12 @@ export class APIClient {
     path: string,
     init: Omit<RequestInit, 'headers'>,
     headers: Record<string, string>,
+    maySend: () => boolean = () => true,
   ): Promise<Response> {
     const url = `${this.baseUrl}${path}`
     const method = init.method ?? 'GET'
     const token = await this.getToken()
+    if (!maySend()) throw new SendWithheldError()
     if (token) headers = { ...headers, Authorization: `Bearer ${token}` }
 
     const resp = await this.send(method, path, url, { ...init, headers })
@@ -156,6 +167,7 @@ export class APIClient {
 
     const fresh = await this.onUnauthorized()
     if (!fresh) return this.reported(method, path, resp)
+    if (!maySend()) throw new SendWithheldError()
     return this.reported(
       method,
       path,
@@ -206,6 +218,7 @@ export class APIClient {
     path: string,
     body?: unknown,
     signal?: AbortSignal,
+    maySend?: () => boolean,
   ): Promise<T> {
     const headers: Record<string, string> = {}
     if (body !== undefined) {
@@ -220,6 +233,7 @@ export class APIClient {
         signal,
       },
       headers,
+      maySend,
     )
 
     if (!resp.ok) {

@@ -11,7 +11,7 @@ import type { RequestFailure } from '@/sync/apiClient'
 import { t, type MessageKey } from '@/i18n'
 import type { NowMs } from '@/lib/clock'
 
-export type SyncState = 'synced' | 'syncing' | 'offline' | 'local' | 'unsaved'
+export type SyncState = 'synced' | 'syncing' | 'offline' | 'local' | 'unsaved' | 'unread'
 
 /**
  * The short label each state carries — the app-bar tooltip and the title of
@@ -24,6 +24,7 @@ export const SYNC_LABEL_KEYS: Record<SyncState, MessageKey> = {
   offline: 'sync.offline',
   local: 'sync.local',
   unsaved: 'sync.unsaved',
+  unread: 'sync.detail.unsent.unknownTitle',
 }
 
 /** The sentence the detail sheet explains each state with (G-2, FR-19.6). */
@@ -33,6 +34,7 @@ export const SYNC_EXPLAIN_KEYS: Record<SyncState, MessageKey> = {
   offline: 'sync.detail.explain.offline',
   local: 'sync.detail.explain.local',
   unsaved: 'sync.detail.explain.unsaved',
+  unread: 'sync.detail.unsent.unknownExplain',
 }
 
 export interface SyncStatus {
@@ -65,6 +67,8 @@ export interface SyncStatus {
    * safe.
    */
   queueDurable: Ref<boolean>
+  /** Whether an earlier session's queue may be on the device, unread: *synced* would then claim too much. */
+  queueUnread: Ref<boolean>
   /**
    * Whether the WebSocket is open right now (Sync-API §7/§9). Independent
    * of `state`: the HTTP path can be healthy while the socket is dead, and a
@@ -118,6 +122,8 @@ export interface SyncStatus {
   addConflicts(n: number): void
   /** Report whether the queue is still being written to the device. */
   setQueueDurable(durable: boolean): void
+  /** Report whether the queue on the device could not be read. */
+  setQueueUnread(unread: boolean): void
   /** Report whether the WebSocket is open. */
   setLive(live: boolean): void
   /** Record the request that just failed — the transport's report (FR-19.6). */
@@ -136,6 +142,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
   // Optimistic on purpose: the outbox announces the *loss* of durability,
   // and a device that never had a queue to keep has lost nothing.
   const queueDurable = ref(true)
+  const queueUnread = ref(false)
   const live = ref(false)
   const lastFailure = ref<RequestFailure | null>(null)
   const lastSyncedAt = ref<number | null>(null)
@@ -150,6 +157,8 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     if (connectionState.value === 'offline') return 'offline'
     if (isSyncing.value) return 'syncing'
     if (isLocal.value) return 'local'
+    // Only here: the states above claim nothing about what was sent.
+    if (queueUnread.value) return 'unread'
     return 'synced'
   })
 
@@ -209,6 +218,10 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     queueDurable.value = durable
   }
 
+  function setQueueUnread(unread: boolean) {
+    queueUnread.value = unread
+  }
+
   function setLive(isLive: boolean) {
     live.value = isLive
   }
@@ -224,6 +237,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     parkedReason,
     conflictCount,
     queueDurable,
+    queueUnread,
     live,
     lastFailure,
     lastSyncedAt,
@@ -237,6 +251,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     setParked,
     addConflicts,
     setQueueDurable,
+    setQueueUnread,
     setLive,
     setLastFailure,
   }

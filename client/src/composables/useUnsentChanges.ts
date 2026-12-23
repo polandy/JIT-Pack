@@ -10,7 +10,8 @@ import { ENTITY_LABELS } from '@/lib/fieldLabels'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
 import { parseHLC } from '@/sync/hlc'
-import { partitionRef, type SyncOutbox } from '@/sync/outbox'
+import type { SyncOutbox } from '@/sync/outbox'
+import { partitionRef } from '@/sync/outboxKeys'
 import type { ParkedMutation } from '@/sync/outboxStore'
 import { rejectionReasonKey } from '@/sync/rejectionReasons'
 
@@ -47,7 +48,11 @@ export type UnsentReading = 'reading' | 'complete' | 'incomplete' | 'failed'
 export function useUnsentChanges(deps: {
   outbox: SyncOutbox | null
   /** For the outbox's own count, which includes what it could not write. */
-  syncStatus?: { parkedCount: Readonly<Ref<number>> } | null
+  syncStatus?: {
+    parkedCount: Readonly<Ref<number>>
+    /** The queue itself was not read, so no list of its parked changes is the whole answer. */
+    queueUnread?: Readonly<Ref<boolean>>
+  } | null
 }): {
   entries: Ref<UnsentEntry[]>
   reading: Readonly<Ref<UnsentReading>>
@@ -59,6 +64,7 @@ export function useUnsentChanges(deps: {
   const phase = ref<'reading' | 'read' | 'failed'>('reading')
   const reading = computed<UnsentReading>(() => {
     if (phase.value !== 'read') return phase.value
+    if (deps.syncStatus?.queueUnread?.value) return 'failed'
     return entries.value.length < (deps.syncStatus?.parkedCount.value ?? 0)
       ? 'incomplete'
       : 'complete'

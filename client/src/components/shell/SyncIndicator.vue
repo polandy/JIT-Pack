@@ -77,7 +77,8 @@ const icon = computed(() => SYNC_GLYPHS[props.state])
   color: var(--ion-color-primary);
 }
 
-.sync-indicator.offline {
+.sync-indicator.offline,
+.sync-indicator.unread {
   color: var(--ion-color-warning);
 }
 

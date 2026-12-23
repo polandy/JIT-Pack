@@ -480,6 +480,7 @@ const backupAge = computed(() => {
 }
 
 .glyph.offline,
+.glyph.unread,
 .glyph.unsent {
   color: var(--ion-color-warning);
 }
