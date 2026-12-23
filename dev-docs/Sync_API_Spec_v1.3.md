@@ -533,10 +533,11 @@ copy until it discards it (lazy, same semantics as trip deletes).
   delivers a tombstone that drops the phantom. A refused **delete** re-logs the rows its cascade would have taken as
   well, because a client mirrors that cascade optimistically and would otherwise get the parent back with none of its
   children. The same holds for a mutation refused **before the store**: `malformed_hlc`, `clock_ahead`, a mark over its
-  cap, an unknown column. The clock on such a repair's tombstone is the server's own now, never the refused one, which
-  would outrank every honest write of that id. An unknown table repairs nothing. The entries land in the shared
-  feed, so devices that did nothing pull rows that did not change; that is the accepted cost of not opening a second
-  read path. Two limits are deliberate:
+  cap, an unknown column. Such a repair states no new delete, so its tombstone does not raise the delete's clock: it
+  repeats the newest tombstone the feed has for that id; without one it carries the refused clock, if that is valid and
+  not past the server's now; otherwise the server's now, because a refused clock ahead of it would outrank every honest
+  write of the id. An unknown table repairs nothing. The entries land in the shared feed, so devices that did nothing
+  pull rows that did not change; that is the accepted cost of not opening a second read path. Two limits are deliberate:
   * **`out_of_scope` re-logs nothing**, and neither does a refusal before the store of a row the pusher may not see.
     The row belongs to another trip, and an entry for it under this one would hand the pusher the foreign snapshot on
     the next pull — the exact leak P-3 exists to prevent. The client repairs an `out_of_scope` itself, by dropping the

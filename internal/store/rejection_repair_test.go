@@ -318,7 +318,9 @@ func TestRepairRefused_AFailureWritesNothingAndIsReported(t *testing.T) {
 		{"the row cannot be read",
 			`UPDATE trips SET field_hlcs = 'not json' WHERE id = '` + testTrip + `'`, TableTrips, testTrip},
 		{"the visibility cannot be asked", `DROP TABLE trip_members`, TableTrips, testTrip},
-		{"the entry cannot be written", `DROP TABLE change_log`, TableItems, "item-phantom"},
+		{"the last delete cannot be read", `DROP TABLE change_log`, TableItems, "item-phantom"},
+		{"the entry cannot be written",
+			`INSERT INTO items (id, name) VALUES ('item-held', 'Zelt'); DROP TABLE change_log`, TableItems, "item-held"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := openTestStore(t)
@@ -355,5 +357,26 @@ func TestRepairRefused_ATableOfTheOtherPartitionRepairsNothing(t *testing.T) {
 	}
 	if page := pullMasterAfter(t, s, testUser, before); len(page.Changes) != 0 {
 		t.Errorf("the refusal wrote %+v, want nothing", page.Changes)
+	}
+}
+
+// A clock that was refused for something else is honest, and later writes are
+// judged against it as they are after a store refusal.
+func TestRepairRefused_AnHonestRefusedClockIsTheTombstones(t *testing.T) {
+	s := openTestStoreAt(t, storeClockInstant)
+	const honest = "0000000001000-0000-aaaaaaaa"
+
+	seq, err := s.RepairRefusedMaster(context.Background(), testUser,
+		masterMut(sync.OpInsert, TableItems, "item-phantom", "rp-5", map[string]any{"name": "Zelt"}, honest))
+	if err != nil {
+		t.Fatalf("RepairRefusedMaster: %v", err)
+	}
+
+	var hlc string
+	if err := s.db.QueryRow(`SELECT hlc FROM change_log WHERE seq = ? AND deleted = 1`, seq).Scan(&hlc); err != nil {
+		t.Fatalf("tombstone at seq %d: %v", seq, err)
+	}
+	if hlc != honest {
+		t.Errorf("tombstone clock = %s, want the refused mutation's own %s", hlc, honest)
 	}
 }

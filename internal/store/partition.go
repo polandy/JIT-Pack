@@ -319,12 +319,33 @@ func (s *Store) repairRefused(ctx context.Context, m sync.Mutation, p partition)
 	if ok, err := p.mayRepair(ctx, tx, m, row); err != nil || !ok {
 		return 0, err
 	}
-	// The refused clock may be the very thing that was refused: on a
-	// tombstone it would outrank every honest write of the id.
-	m.HLC = s.hlc.WallClock()
+	if m.HLC, err = s.repairClock(ctx, tx, p.feed, m, row); err != nil {
+		return 0, err
+	}
 	seq, err := relogRefused(ctx, tx, p.feed, m, row)
 	if err != nil {
 		return 0, err
 	}
 	return seq, tx.Commit()
+}
+
+// repairClock is the clock a repair's entries carry. A repair states no new
+// delete, so a missing row's tombstone must not refuse a write the row's real
+// history would let through: it repeats the delete the feed already has, or
+// else takes the refused clock where that one is honest. Only a clock that is
+// malformed or past the server's now is replaced by now, because on a
+// tombstone it would outrank every honest write of the id.
+func (s *Store) repairClock(ctx context.Context, tx *sql.Tx, f feed, m sync.Mutation, row sync.Row) (sync.HLC, error) {
+	now := s.hlc.WallClock()
+	if row.Exists {
+		return now, nil
+	}
+	tomb, err := tombstoneHLC(ctx, tx, f, m.Table, m.ID)
+	if err != nil || tomb != "" {
+		return tomb, err
+	}
+	if sync.Valid(m.HLC) && m.HLC < now {
+		return m.HLC, nil
+	}
+	return now, nil
 }
