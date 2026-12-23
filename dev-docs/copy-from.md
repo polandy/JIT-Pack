@@ -6,8 +6,8 @@ The paths are under the table. `-` means nothing beyond `make ci`.
 | Kind of change | Copy this | Its test | Then run |
 |---|---|---|---|
 | an entry in a screen's overflow menu | [`setHeaderActions`][menu], `overflow: true` | the screen's spec | - |
-| a create action, a head button from 1200 px | [`m4-add`][add], `primary: true` ([API][api]) | [wide][wide] | - |
-| an action on a trip | [`tripRowActions`][acts], [`TRIP_ACTION_VIEW`][view] (`exportTrip`) | [e2e][list] | - |
+| a create action (head, FAB) | [`m4-add`][add] `primary: true` ([API][api]) and [`m4-fab`][fab] | [wide][wide] | - |
+| an action on a trip | [`tripRowActions`][acts], [`TRIP_ACTION_VIEW`][view] | [rule][actst], [e2e][list] | - |
 | a route inside a trip | [flat table][router], [`tripSubPath`][paths]; `meta.parent` required | [back][back] | - |
 | a pure rule | a file in [`domain/`][domain] | a spec in [`__tests__/`][dtest] | `make client-purity` |
 | a file download | [`saveText`][save] | [export spec][saved] | - |
@@ -18,10 +18,11 @@ The paths are under the table. `-` means nothing beyond `make ci`.
 | a touch target measured in e2e | [`reach()`][reach], as [E2E-G6-04][g604] uses it | same | - |
 | a Playwright case for one screen | [README][e2e], that screen's spec (a module: `client/e2e/<module>/`) | - | [1] |
 | UI copy | `client/src/i18n/messages/<area>/`; a module: `client/src/<module>/i18n/` | [surface][surface] | - |
-| a check script | [`e2e-matrix.mjs`][matrix] | [`e2e-matrix.test.mjs`][matrixt] | - |
+| a check script | [`bundle-size-gate.mjs`][bundle] | [`bundle-size-gate.test.mjs`][bundlet] | [2] |
 
 [1] `make e2e-module M=<module>` for a module's cases.
-UI copy is always a pair, `en.ts` and `de.ts`.
+[2] Name the new script test in the `Makefile` and in `.github/workflows/ci.yml`, or it never runs.
+UI copy is always a pair, `en.ts` and `de.ts`. A trip action to copy is `exportTrip`.
 
 ## A synced column
 
@@ -35,7 +36,7 @@ Use `make new-column` once it exists. Until then, follow commit `74988abb`, whic
 ## Three rules to know first
 
 1. [`scripts/file-size-budget.txt`][size]: never raise a number or add a line. When a listed file gets shorter,
-   lower its number to the exact length. Growth goes to a new file.
+   lower its number to the exact length; at 800 or fewer, delete its line. Growth goes to a new file.
 2. A new e2e case id needs its line in [`ui-test-spec/`](ui-test-spec/README.md) and in
    [`e2e-ledger/status.md`](e2e-ledger/status.md).
 3. Bundle size: the budget in [`scripts/bundle-size-gate.mjs`][bundle] is raised only by the owner, by hand in
@@ -44,8 +45,10 @@ Use `make new-column` once it exists. Until then, follow commit `74988abb`, whic
 [menu]: ../client/src/views/trips/PackingListPage.vue#L359-L435
 [add]: ../client/src/views/trips/PackingListPage.vue#L385-L391
 [api]: ../client/src/composables/shared/useHeaderActions.ts
+[fab]: ../client/src/views/trips/PackingListPage.vue#L764-L775
 [wide]: ../client/e2e/desktop-wide.spec.ts
 [acts]: ../client/src/domain/trips.ts#L129
+[actst]: ../client/src/domain/__tests__/trips.spec.ts#L126
 [view]: ../client/src/views/trips/TripListPage.vue#L567
 [list]: ../client/e2e/trip-list.spec.ts
 [router]: ../client/src/router/index.ts
@@ -65,8 +68,7 @@ Use `make new-column` once it exists. Until then, follow commit `74988abb`, whic
 [g604]: ../client/e2e/packing-list.spec.ts#L214
 [e2e]: ../client/e2e/README.md
 [surface]: ../client/src/__tests__/surface.spec.ts
-[matrix]: ../scripts/e2e-matrix.mjs
-[matrixt]: ../scripts/e2e-matrix.test.mjs
+[bundlet]: ../scripts/bundle-size-gate.test.mjs
 [m033]: ../internal/store/migrations/033_task_day_entry_anchor.sql
 [schema]: ../internal/store/schema.sql
 [reg]: ../internal/store/tables_registry.go
