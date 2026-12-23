@@ -58,9 +58,7 @@ test.describe('unsent changes (G-2)', () => {
     await ctx.close()
   })
 
-  test('E2E-G2-29: sends all refused changes again and clears the warning', async ({
-    browser,
-  }) => {
+  test('E2E-G2-29: sends all refused changes again and clears the warning', async ({ browser }) => {
     const first = `Regenjacke ${uniq()}`
     const second = `Zelt ${uniq()}`
     const TRIP_SYNC = '**/api/v1/trips/*/sync'
@@ -103,6 +101,9 @@ test.describe('unsent changes (G-2)', () => {
     await expect(entries.filter({ hasText: second }).first()).toBeVisible()
     await expect(unsentCount).toHaveText(String(await entries.count()))
     expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+
+    const copy = sheet.getByRole('button', { name: /copy all|alle kopieren/i })
+    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
     await page.unroute(TRIP_SYNC)
     await sheet.getByTestId('unsent-resend-all').click()

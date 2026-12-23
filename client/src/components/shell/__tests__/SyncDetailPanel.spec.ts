@@ -78,10 +78,13 @@ describe('SyncDetailPanel, send again (G-2)', () => {
     sheet().vm.$emit('resendUnsent', 'k1')
     await flushPromises()
 
-    expect(presentToast).toHaveBeenCalledExactlyOnceWith({
-      message: '“Tent” was not sent: this device could not read it. Try again.',
-      duration: ERROR_TOAST_DURATION_MS,
-    })
+    expect(presentToast).toHaveBeenCalledExactlyOnceWith(
+      {
+        message: '“Tent” was not sent: this device could not read it. Try again.',
+        duration: ERROR_TOAST_DURATION_MS,
+      },
+      undefined,
+    )
   })
 })
 

@@ -176,7 +176,7 @@ describe('UnsentChanges (G-2)', () => {
   it('keeps send all while they are sending, disabled', () => {
     const wrapper = cards([entry({ sending: true }), entry({ key: 'k2', sending: true })])
 
-    expect(wrapper.get(resendAll).attributes('disabled')).toBe('true')
+    expect((wrapper.get(resendAll).element as HTMLIonButtonElement).disabled).toBe(true)
   })
 
   it('emits resendAll', async () => {

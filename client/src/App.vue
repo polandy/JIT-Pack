@@ -49,6 +49,7 @@ import {
 } from '@/notifications/format'
 import { startNotificationMirror } from '@/notifications/mirror'
 import { useSyncOrchestrator } from '@/composables/useSyncOrchestrator'
+import { useHeaderSync } from '@/composables/useHeaderSync'
 import { useTopToasts } from '@/composables/useTopToasts'
 import { BOOT_REQUEST_TIMEOUT_MS, useServerReach } from '@/composables/useServerReach'
 import { confirmForgetConnection } from '@/composables/forgetConnection'
@@ -302,6 +303,7 @@ if (orchestrator && composition) {
 const shellComponents = composition?.shell ?? []
 
 const syncStatus = orchestrator?.syncStatus ?? null
+const headerSync = useHeaderSync(syncStatus, mode)
 
 // NFR-4.12: leave the notification vocabulary where the service worker can
 // read it — it can reach neither `localStorage` nor the catalogue (ADR-037).
@@ -483,11 +485,7 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
     <template v-else-if="syncStatus">
       <AppHeader
         v-if="!wide"
-        :sync-state="syncStatus.state.value"
-        :sync-pending-count="syncStatus.pendingCount.value"
-        :sync-label="syncStatus.label.value"
-        :sync-update-ready="swUpdateReady"
-        :sync-local="!capabilitiesOf(mode).serverConnection"
+        v-bind="headerSync!"
         :page-gone="tripMissing"
         @sync-tap="openSyncDetail"
       />
@@ -507,6 +505,7 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
             <SyncIndicator
               :state="syncStatus.state.value"
               :pending-count="syncStatus.pendingCount.value"
+              :parked-count="syncStatus.parkedCount.value"
               :label="syncStatus.label.value"
               :update-ready="swUpdateReady"
               @tap="openSyncDetail"
@@ -519,11 +518,7 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
             <AppHeader
               v-if="wide"
               inline
-              :sync-state="syncStatus.state.value"
-              :sync-pending-count="syncStatus.pendingCount.value"
-              :sync-label="syncStatus.label.value"
-              :sync-update-ready="swUpdateReady"
-              :sync-local="!capabilitiesOf(mode).serverConnection"
+              v-bind="headerSync!"
               :page-gone="tripMissing"
               @sync-tap="openSyncDetail"
             />

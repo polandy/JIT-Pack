@@ -18,13 +18,14 @@
  * Every fact is passed in, `now` included, so the sheet is a pure rendering
  * of a moment its test can state exactly.
  */
-import { IonIcon } from '@ionic/vue'
+import { IonButton, IonIcon } from '@ionic/vue'
 import {
   downloadOutline,
   flashOutline,
   gitMergeOutline,
   listOutline,
   peopleOutline,
+  copyOutline,
   refreshOutline,
   sparklesOutline,
   warningOutline,
@@ -146,6 +147,8 @@ const emit = defineEmits<{
   /** G-2: send this change, which was not sent, again. */
   resendUnsent: [key: string]
   discardUnsent: [key: string]
+  resendAllUnsent: []
+  copyUnsent: []
 }>()
 
 const hasQueue = computed(() => capabilitiesOf(props.mode).syncQueue)
@@ -274,12 +277,25 @@ const backupAge = computed(() => {
 
     <!-- B2: what the server refused, or this device set aside, stands first. -->
     <section v-if="hasQueue" class="block unsent-block">
-      <SectionHead
-        v-if="unsentCount > 0"
-        :title="t('sync.detail.unsent.changes')"
-        :count="unsentCount"
-        data-testid="sync-detail-parked"
-      />
+      <div v-if="unsentCount > 0" class="changes-head">
+        <SectionHead
+          :title="t('sync.detail.unsent.changes')"
+          :count="unsentCount"
+          data-testid="sync-detail-parked"
+        />
+        <!-- Hidden, not absent, while no card is listed: the head keeps its box. -->
+        <IonButton
+          fill="clear"
+          class="copy-all"
+          :class="{ idle: unsent.length === 0 }"
+          :disabled="unsent.length === 0"
+          data-testid="unsent-copy-all"
+          @click="emit('copyUnsent')"
+        >
+          <IonIcon slot="start" :icon="copyOutline" />
+          {{ t('sync.detail.unsent.copyAll') }}
+        </IonButton>
+      </div>
       <SectionHead v-else :title="t('sync.detail.unsent.none')" />
       <p v-if="unsentReading === 'reading'" class="note" data-testid="unsent-reading">
         {{ t('sync.detail.unsent.reading') }}
@@ -301,6 +317,7 @@ const backupAge = computed(() => {
         :now="now"
         @resend="emit('resendUnsent', $event)"
         @discard="emit('discardUnsent', $event)"
+        @resend-all="emit('resendAllUnsent')"
       />
     </section>
 
@@ -555,6 +572,30 @@ const backupAge = computed(() => {
   margin: 6px 0 0;
   color: var(--ion-color-warning);
   font-size: var(--jp-text-sm);
+}
+
+.changes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* The row takes the head's margins over: with its 44 px button it is as tall as the head alone. */
+.changes-head .section-head {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.copy-all {
+  flex: none;
+  min-height: var(--jp-hit);
+  margin: 0;
+}
+
+.copy-all.idle {
+  visibility: hidden;
 }
 
 .unsent-block .warn {
