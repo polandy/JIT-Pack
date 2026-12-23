@@ -70,7 +70,13 @@ describe('a queue that could not be read at start (G-2)', () => {
     expect(syncStatus.lastSyncedAt.value).not.toBeNull()
     expect(syncStatus.state.value).toBe('unread')
     expect(syncStatus.label.value).toBe('Maybe not everything was sent')
-    const unsent = useUnsentChanges({ outbox: backend.outbox, syncStatus })
+    const unsent = useUnsentChanges({
+      outbox: backend.outbox,
+      syncStatus,
+      now: fixedClock,
+      drainMaster: () => backend.drainMaster(),
+      drainTrip: (tripId) => backend.drainTrip(tripId),
+    })
     await unsent.refresh()
     expect(unsent.reading.value).toBe('failed')
   })

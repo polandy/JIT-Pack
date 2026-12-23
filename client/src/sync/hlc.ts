@@ -11,7 +11,7 @@ const HLC_LEN = 27 // 13 + 1 + 4 + 1 + 8
 const DEVICE_ID_LEN = 8
 const COUNTER_LIMIT = 0xffff
 /** C3: how far past this device's now a remote clock may lie and still be adopted (the server's horizon too). */
-const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60 * 1000
+export const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60 * 1000
 
 const LOWER_HEX = /^[0-9a-f]+$/
 

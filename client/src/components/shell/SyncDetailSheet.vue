@@ -143,6 +143,8 @@ const emit = defineEmits<{
   applyUpdate: []
   /** FR-4.9: go to the trip somebody else is packing. */
   openTrip: [tripId: string]
+  /** G-2: send this change, which was not sent, again. */
+  resendUnsent: [key: string]
 }>()
 
 const hasQueue = computed(() => capabilitiesOf(props.mode).syncQueue)
@@ -189,8 +191,13 @@ const head = computed(() => {
   }
 })
 
+/**
+ * What waits besides the changes whose busy cards already stand above: a line
+ * that came and went with a resend would push those cards around.
+ */
+const waiting = computed(() => props.pendingCount - props.unsent.filter((e) => e.sending).length)
 /** The queue is only a story while something is in it. */
-const showPending = computed(() => hasQueue.value && props.pendingCount > 0)
+const showPending = computed(() => hasQueue.value && waiting.value > 0)
 
 const showConflicted = computed(() => hasQueue.value && (props.conflictCount ?? 0) > 0)
 
@@ -282,12 +289,17 @@ const backupAge = computed(() => {
       <p v-else-if="unsentCount === 0" class="note" data-testid="unsent-empty">
         {{ t('sync.detail.unsent.noneHint') }}
       </p>
-      <UnsentChanges v-if="unsent.length > 0" :entries="unsent" :now="now" />
+      <UnsentChanges
+        v-if="unsent.length > 0"
+        :entries="unsent"
+        :now="now"
+        @resend="emit('resendUnsent', $event)"
+      />
     </section>
 
     <template v-if="showPending">
       <p class="line" data-testid="sync-detail-pending">
-        {{ t('sync.detail.pending', { n: pendingCount }) }}
+        {{ t('sync.detail.pending', { n: waiting }) }}
       </p>
       <p v-if="queueDurable" class="note" data-testid="sync-detail-pending-durable">
         {{ t('sync.detail.pendingDurable') }}

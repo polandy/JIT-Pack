@@ -3,10 +3,35 @@
  * G-2 — one card per change that was not sent: what, where, when and why.
  * The day is judged against the injected `now`, never the clock.
  */
-import { intlLocale } from '@/i18n'
+import { IonButton } from '@ionic/vue'
+
+import { intlLocale, t } from '@/i18n'
 import type { UnsentEntry } from '@/composables/useUnsentChanges'
 
 const props = defineProps<{ entries: UnsentEntry[]; now: number }>()
+const emit = defineEmits<{
+  /** Send this change again. */
+  resend: [key: string]
+}>()
+
+/** Why "send again" cannot work, or null where it can. */
+function blocked({ outlook }: UnsentEntry): string | null {
+  switch (outlook.kind) {
+    case 'ok':
+      return null
+    case 'notBefore':
+      return t('sync.detail.unsent.blocked.notBefore', {
+        when: new Date(outlook.at).toLocaleString(intlLocale(), {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+      })
+    case 'never':
+      return t('sync.detail.unsent.blocked.never')
+    case 'otherAccount':
+      return t('sync.detail.unsent.blocked.otherAccount')
+  }
+}
 
 function when(at: number): string {
   const date = new Date(at)
@@ -28,13 +53,47 @@ function when(at: number): string {
 
 <template>
   <ul class="unsent" data-testid="unsent-list">
-    <li v-for="entry in entries" :key="entry.key" class="card" data-testid="unsent-entry">
+    <li
+      v-for="entry in entries"
+      :key="entry.key"
+      class="card"
+      :class="{ failed: entry.refusedAgainAt !== null }"
+      data-testid="unsent-entry"
+    >
       <strong data-testid="unsent-what">{{ entry.what }}</strong>
       <span class="meta">
         <span data-testid="unsent-where">{{ entry.where }}</span> ·
         <span class="jp-num" data-testid="unsent-when">{{ when(entry.madeAt) }}</span>
       </span>
       <span class="reason" data-testid="unsent-reason">{{ entry.reason }}</span>
+      <span v-if="blocked(entry)" class="blocked" data-testid="unsent-blocked">{{
+        blocked(entry)
+      }}</span>
+      <span
+        v-if="entry.refusedAgainAt !== null"
+        class="refused"
+        role="alert"
+        data-testid="unsent-refused-again"
+        >{{ t('sync.detail.unsent.refusedAgain', { when: when(entry.refusedAgainAt) }) }}</span
+      >
+      <span class="acts">
+        <!-- By text, not by id: the button inside the shadow root cannot refer out of it. -->
+        <IonButton
+          fill="outline"
+          class="act"
+          data-testid="unsent-resend"
+          :disabled="entry.sending || entry.outlook.kind !== 'ok'"
+          :aria-busy="entry.sending"
+          :aria-description="blocked(entry) ?? ''"
+          @click="emit('resend', entry.key)"
+        >
+          <!-- The dots stand in the padding, so busy and idle are one size. -->
+          <span class="label">
+            <span class="dots" :class="{ on: entry.sending }" aria-hidden="true">•••</span>
+            {{ t('sync.detail.unsent.resend') }}
+          </span>
+        </IonButton>
+      </span>
     </li>
   </ul>
 </template>
@@ -66,5 +125,53 @@ function when(at: number): string {
 .reason {
   color: var(--ion-color-warning);
   font-size: var(--jp-text-sm);
+}
+
+.card.failed {
+  box-shadow: 0 0 0 1px var(--ion-color-danger);
+}
+
+.blocked {
+  color: var(--ct-subtext0);
+  font-size: var(--jp-text-sm);
+}
+
+.refused {
+  color: var(--ion-color-danger);
+  font-size: var(--jp-text-sm);
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.act {
+  min-height: var(--jp-hit);
+  margin: 0;
+  --padding-start: 32px;
+  --padding-end: 32px;
+}
+
+.act.button-disabled {
+  opacity: 0.4;
+}
+
+.label {
+  position: relative;
+}
+
+.dots {
+  position: absolute;
+  inset-inline-end: 100%;
+  white-space: nowrap;
+  margin-inline-end: 6px;
+  visibility: hidden;
+}
+
+.dots.on {
+  visibility: visible;
 }
 </style>

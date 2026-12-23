@@ -23,6 +23,7 @@ import PageHead from '@/components/shell/PageHead.vue'
 import TripViewNav from '@/components/trips/TripViewNav.vue'
 import NavRail from '@/components/shell/NavRail.vue'
 import SyncIndicator from '@/components/shell/SyncIndicator.vue'
+import SyncDetailPanel from '@/components/shell/SyncDetailPanel.vue'
 import { useWideLayout } from '@/composables/shared/useDesktopLayout'
 import TabBar from '@/components/shell/TabBar.vue'
 import MigrationBanner from '@/components/shell/MigrationBanner.vue'
@@ -38,7 +39,6 @@ import ModeSelectionPage from '@/views/ModeSelectionPage.vue'
 import { createAuthRefresher } from '@/auth/refresh'
 import { clearOnSessionEnd } from '@/auth/sessionEnd'
 import { useIdentityStore } from '@/stores/identityStore'
-import { onlineRows } from '@/lib/onlineRows'
 import { rosterOrder } from '@/lib/avatarRoster'
 import { loadTokens } from '@/auth/tokens'
 import {
@@ -60,13 +60,7 @@ import type { APIClient } from '@/sync/apiClient'
 import { serverBaseUrl } from '@/config'
 import { IndexedDBPersistence } from '@/local/persistence'
 import { createRowCache, SERVER_CACHE_DB } from '@/local/rowCache'
-import SheetModal from '@/components/global/SheetModal.vue'
-import SyncDetailSheet from '@/components/shell/SyncDetailSheet.vue'
-import { useDeviceBackup } from '@/composables/useDeviceBackup'
 import { OPEN_SYNC_DETAIL } from '@/composables/syncDetail'
-import { useUnsentChanges } from '@/composables/useUnsentChanges'
-import { lastExportAt } from '@/local/exportReminder'
-import { readStorageStatus, type StorageStatus } from '@/local/storageStatus'
 import { applyUpdate, swUpdateApplying, swUpdateDismissed, swUpdateReady } from '@/pwa/register'
 import {
   chooseMode as persistMode,
@@ -81,9 +75,9 @@ import {
 } from '@/mode'
 import { t } from '@/i18n'
 import { rejectionToastMessage } from '@/sync/rejectionReasons'
-import { provide, computed, onMounted, onUnmounted, ref } from 'vue'
+import { provide, computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PATH, tripOpenPath, tripSubPath } from '@/router/paths'
+import { PATH, tripSubPath } from '@/router/paths'
 import { installTripOpening } from '@/router/tripOpening'
 import { takeUnknownRouteNotice } from '@/router/unknownRoute'
 import { confirmAction } from '@/composables/shared/confirm'
@@ -410,9 +404,6 @@ function onResume(ev: Event) {
   orchestrator?.resume()
 }
 
-// G-2: tapping the sync indicator opens the detail behind it (FR-19.6),
-// on every screen — the glyph needs explaining everywhere, and Local Mode
-// needs the storage detail NFR-4.11 requires.
 const route = useRoute()
 const router = useRouter()
 
@@ -445,22 +436,10 @@ const stopSessionEnd = clearOnSessionEnd({
 
 const tripStore = useTripStore()
 
-/**
- * FR-4.9: who else is packing, for the G-2 sheet. `null` where the session has
- * no accounts to name — Local Mode, and Single-User Mode, whose one implicit
- * user has nobody to share a trip with (G-8).
- */
-const online = computed(() =>
-  capabilitiesOf(mode.value).presence && identity.myUserId !== null && orchestrator
-    ? onlineRows(orchestrator.presence.getRoster(), identity.directory, tripStore.getTrip)
-    : null,
-)
-
-const syncDetailOpen = ref(false)
-const unsent = useUnsentChanges({ outbox: orchestrator?.outbox ?? null, syncStatus })
-const storage = ref<StorageStatus | null>(null)
-const lastExport = ref<number | null>(null)
-const detailNow = ref(0)
+/** The G-2 sheet, mounted with the frame it belongs to. */
+const syncDetail = useTemplateRef('syncDetail')
+const openSyncDetail = () => void syncDetail.value?.open()
+provide(OPEN_SYNC_DETAIL, openSyncDetail)
 
 const tripId = computed(() => {
   const id = route.params['tripId']
@@ -491,57 +470,6 @@ function noticeUnknownRoute() {
 }
 // After each navigation, since a redirect onto the overview from the overview changes no path.
 const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
-
-async function onSyncTap() {
-  // Read the facts when the sheet opens, not on a timer: they change rarely
-  // and a stale storage figure is worse than a fresh one nobody looked at.
-  //
-  // Before it opens, not after: an auto-height sheet is measured once at
-  // presentation, so a storage section that arrived a tick later would grow
-  // the content past the box Ionic had already sized — the last line renders
-  // under the tab bar. Visible on a rendered pixel, invisible in the markup.
-  detailNow.value = clock()
-  // The names in the roster come from the directory; a device that has not
-  // opened a screen needing it yet has none.
-  if (orchestrator && capabilitiesOf(mode.value).profile) void identity.load(orchestrator.identity)
-  lastExport.value = lastExportAt()
-  storage.value = capabilitiesOf(mode.value).deviceBackup ? await readStorageStatus() : null
-  void unsent.refresh() // not awaited: the sheet opens whatever the storage does
-  syncDetailOpen.value = true
-}
-
-provide(OPEN_SYNC_DETAIL, () => void onSyncTap())
-
-function openConflicts() {
-  const id = tripId.value
-  syncDetailOpen.value = false
-  if (id) router.push(tripSubPath(id, 'conflicts'))
-}
-
-function openOnlineTrip(id: string) {
-  syncDetailOpen.value = false
-  router.push(tripOpenPath(id))
-}
-
-function openMasterConflicts() {
-  syncDetailOpen.value = false
-  router.push(PATH.masterConflicts)
-}
-
-const { hasBackupContent, saveBackup: writeDeviceBackup, saveFullCopy } = useDeviceBackup()
-
-/** FR-19.6's one-tap backup from the G-2 sheet; the file is the composable's. */
-async function saveBackup() {
-  const now = await writeDeviceBackup(clock())
-  lastExport.value = now
-  // The sheet's clock advances with the write it is describing.
-  detailNow.value = now
-}
-
-/** A4's full copy from the G-2 sheet; only Local Mode renders the button. */
-async function saveDeviceCopy() {
-  if (orchestrator?.local) await saveFullCopy(orchestrator.local, orchestrator.now())
-}
 </script>
 
 <template>
@@ -561,7 +489,7 @@ async function saveDeviceCopy() {
         :sync-update-ready="swUpdateReady"
         :sync-local="!capabilitiesOf(mode).serverConnection"
         :page-gone="tripMissing"
-        @sync-tap="onSyncTap"
+        @sync-tap="openSyncDetail"
       />
       <!-- FR-19.8: step three of the move, until the restore commits or is
            declined. In the column, not over it: `switchToServer` reloads, and
@@ -581,7 +509,7 @@ async function saveDeviceCopy() {
               :pending-count="syncStatus.pendingCount.value"
               :label="syncStatus.label.value"
               :update-ready="swUpdateReady"
-              @tap="onSyncTap"
+              @tap="openSyncDetail"
             />
           </template>
         </NavRail>
@@ -597,7 +525,7 @@ async function saveDeviceCopy() {
               :sync-update-ready="swUpdateReady"
               :sync-local="!capabilitiesOf(mode).serverConnection"
               :page-gone="tripMissing"
-              @sync-tap="onSyncTap"
+              @sync-tap="openSyncDetail"
             />
             <!-- G-9: the screen's name, once, for every screen that registers
                  one — including the tab roots, which never write their own
@@ -655,36 +583,13 @@ async function saveDeviceCopy() {
       <TabBar />
 
       <!-- G-2 detail (FR-19.6): what the glyph means, and what to do about it. -->
-      <SheetModal :is-open="syncDetailOpen" @dismiss="syncDetailOpen = false">
-        <SyncDetailSheet
-          :state="syncStatus.state.value"
-          :pending-count="syncStatus.pendingCount.value"
-          :queue-durable="syncStatus.queueDurable.value"
-          :parked-count="syncStatus.parkedCount.value"
-          :unsent="unsent.entries.value"
-          :unsent-reading="unsent.reading.value"
-          :conflict-count="syncStatus.conflictCount.value"
-          :live="syncStatus.live.value"
-          :last-failure="syncStatus.lastFailure.value"
-          :last-synced-at="syncStatus.lastSyncedAt.value"
-          :online="online"
-          :mode="mode"
-          :can-open-conflicts="capabilitiesOf(mode).conflictInbox && tripId !== null"
-          :storage="storage"
-          :last-export-at="lastExport"
-          :has-backup-content="hasBackupContent"
-          :update-ready="swUpdateReady"
-          :update-applying="swUpdateApplying"
-          :now="detailNow"
-          @close="syncDetailOpen = false"
-          @conflicts="openConflicts"
-          @master-conflicts="openMasterConflicts"
-          @backup="saveBackup"
-          @full-copy="saveDeviceCopy"
-          @apply-update="applyUpdate()"
-          @open-trip="openOnlineTrip"
-        />
-      </SheetModal>
+      <SyncDetailPanel
+        ref="syncDetail"
+        :orchestrator="orchestrator!"
+        :mode="mode"
+        :trip-id="tripId"
+        :clock="clock"
+      />
       <component :is="component" v-for="(component, i) in shellComponents" :key="i" />
     </template>
 

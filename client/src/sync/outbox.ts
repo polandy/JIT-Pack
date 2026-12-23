@@ -32,10 +32,18 @@ import {
 } from '@/sync/partition'
 import type { OutboxOwner, OutboxStore, ParkedMutation, PartitionKey } from '@/sync/outboxStore'
 import { ownership } from '@/sync/ownership'
-import { MASTER_KEY, partitionKey, partitionRef, rowKey, splitRowKey } from '@/sync/outboxKeys'
+import {
+  changeKey,
+  MASTER_KEY,
+  partitionKey,
+  partitionRef,
+  rowKey,
+  splitRowKey,
+} from '@/sync/outboxKeys'
 import { PARK_REASON } from '@/sync/parkReasons'
 import { isRecordedRefusal, REJECTION_REASON } from '@/sync/rejectionReasons'
 import { isCursorExpired, isPermanentRefusal } from '@/sync/syncErrors'
+import { UnmovedRecords } from '@/sync/unmovedRecords'
 import { newId } from '@/lib/ids'
 
 /** The outcome the push endpoint reports for a mutation it will never apply. */
@@ -143,6 +151,9 @@ export class SyncOutbox {
   private readonly owner?: () => OutboxOwner
   private readonly onPulled?: SyncOutboxOptions['onPulled']
   private readonly now: NowMs
+  private readonly unmoved = new UnmovedRecords()
+  /** Told of every park while an act watches for its own, beside `onParked`. */
+  readonly parkWatchers = new Set<(entry: ParkedMutation) => void>()
 
   /** Whether the last attempt to write the queue to the device succeeded. */
   private durable = true
@@ -276,8 +287,14 @@ export class SyncOutbox {
   }
 
   /** The parked mutations themselves, for the G-2 detail and the conflict log. */
-  loadParked(): Promise<ParkedMutation[]> {
-    return this.store?.loadParked() ?? Promise.resolve([])
+  async loadParked(): Promise<ParkedMutation[]> {
+    return this.unmoved.current((await this.store?.loadParked()) ?? [])
+  }
+
+  /** Whether this change still waits in its queue, under whatever mutation id. */
+  isQueued({ partition, mutation }: ParkedMutation): boolean {
+    const key = changeKey(mutation)
+    return this.queues.get(partition)?.some((queued) => changeKey(queued) === key) ?? false
   }
 
   /** Whether this account may send a parked change: never another one's (C2). */
@@ -310,7 +327,7 @@ export class SyncOutbox {
           : entry.mutation
       this.queues.set(partition, [...(this.queues.get(partition) ?? []), mutation])
       const owner = this.stamp(mutation)
-      this.persist(() => this.store?.requeue(parkedId, partition, mutation, owner))
+      this.persist(() => this.unmoved.move(this.store, parkedId, partition, mutation, owner))
       return true
     })
   }
@@ -640,7 +657,7 @@ export class SyncOutbox {
       key,
       live.filter((m) => !pushed.has(m.mutation_id)),
     )
-    this.persist(() => this.store?.remove([...pushed]))
+    this.persist(() => this.unmoved.forget(this.store, [...pushed]))
   }
 
   /**
@@ -743,8 +760,9 @@ export class SyncOutbox {
     this.parked++
     this.parkEvents++
     this.lastReason = reason
-    this.persist(() => this.store?.park(entry))
+    this.persist(() => this.unmoved.park(this.store, entry))
     this.onParked?.(entry)
+    this.parkWatchers.forEach((told) => told(entry))
   }
 
   /**

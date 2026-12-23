@@ -1,5 +1,5 @@
 /** The outbox's own keys: one per partition, and one per row within it. */
-import type { PullChange } from '@/api/types'
+import type { Mutation, PullChange } from '@/api/types'
 import type { PartitionKey } from '@/sync/outboxStore'
 import type { PartitionRef, PartitionType } from '@/sync/partition'
 
@@ -22,6 +22,11 @@ export function partitionRef(key: PartitionKey): PartitionRef {
 /** A row's identity within its partition, as the held set keeps it. */
 export function rowKey(change: Pick<PullChange, 'table' | 'id'>): string {
   return `${change.table}/${change.id}`
+}
+
+/** A change's identity: the row and the clock stay when a resend takes a new mutation id. */
+export function changeKey({ table, id, hlc }: Mutation): string {
+  return `${table}:${id}:${hlc}`
 }
 
 /** rowKey read backwards; a table name never contains the slash. */

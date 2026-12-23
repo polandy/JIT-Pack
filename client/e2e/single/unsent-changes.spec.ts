@@ -1,4 +1,4 @@
-import { test, expect, createTripViaWizard } from '../fixtures'
+import { test, expect, createTripViaWizard, visiblePage } from '../fixtures'
 import { bootPage, quickAddItem, serverModePage, uniq } from '../serverMode'
 
 /** G-2: the sync sheet lists the changes that were not sent. */
@@ -54,6 +54,123 @@ test.describe('unsent changes (G-2)', () => {
     await expect(entry.getByTestId('unsent-reason')).not.toBeEmpty()
     await expect(sheet.getByTestId('sync-detail-parked')).toContainText(/[1-9]/)
     expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+
+    await ctx.close()
+  })
+
+  test('E2E-G2-25: sends a refused change again once the server takes it', async ({ browser }) => {
+    const trip = `Resend ${uniq()}`
+    const first = `Regenjacke ${uniq()}`
+    const second = `Zelt ${uniq()}`
+    const TRIP_SYNC = '**/api/v1/trips/*/sync'
+
+    const ctx = await browser.newContext()
+    const page = await bootPage(ctx)
+    await page.setViewportSize({ width: 744, height: 1133 })
+    await createTripViaWizard(page, { name: trip })
+    const tripPath = new URL(page.url()).pathname
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+
+    await page.route(TRIP_SYNC, (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 422,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: { code: 'validation', message: 'e2e: push refused' } }),
+          })
+        : route.continue(),
+    )
+    for (const item of [first, second]) {
+      const refused = page.waitForResponse((r) => r.status() === 422)
+      await quickAddItem(page, item)
+      await refused
+      await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+    }
+
+    await indicator.click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    const entries = sheet.getByTestId('unsent-entry')
+    await expect(entries.first()).toContainText(first)
+    const count = await entries.count()
+    await expect(sheet.getByTestId('sync-detail-parked')).toContainText(String(count))
+
+    // The push is held until the case has looked at the busy sheet.
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.unroute(TRIP_SYNC)
+    await page.route(TRIP_SYNC, async (route) => {
+      if (route.request().method() === 'POST') await released
+      await route.continue()
+    })
+    const resend = entries.first().getByTestId('unsent-resend')
+    // Measured only once the sheet has stopped sliding in.
+    await expect(page.locator('ion-modal', { has: sheet })).toHaveAttribute(
+      'data-presented',
+      'true',
+    )
+    await expect(resend).toBeInViewport({ ratio: 1 })
+    const boxes = async () => ({
+      button: await resend.boundingBox(),
+      second: await entries.nth(1).boundingBox(),
+    })
+    const idle = await boxes()
+    expect(idle.button!.height).toBe(44)
+
+    await resend.click()
+    await expect(resend).toHaveAttribute('aria-busy', 'true')
+    expect(await boxes()).toEqual(idle)
+
+    release()
+    await expect(entries.filter({ hasText: first })).toHaveCount(0)
+    await expect(sheet.getByTestId('sync-detail-parked')).toContainText(String(count - 1))
+    await expect(page.locator('ion-toast')).toContainText(first)
+
+    const ctxB = await browser.newContext()
+    const pageB = await bootPage(ctxB, tripPath)
+    await expect(visiblePage(pageB).getByTestId(`m4-row-${first}`)).toBeVisible()
+
+    await ctxB.close()
+    await ctx.close()
+  })
+
+  test('E2E-G2-26: a change whose evidence could not be written is still counted', async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext()
+    const page = await serverModePage(ctx)
+    await page.addInitScript(() => {
+      const put = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (...args: Parameters<IDBObjectStore['put']>) {
+        if (this.name === 'parked')
+          throw new DOMException('refused by the test', 'QuotaExceededError')
+        return put.apply(this, args)
+      }
+    })
+    await page.goto('/')
+    await createTripViaWizard(page, { name: `Unwritten ${uniq()}` })
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+    await page.route('**/api/v1/trips/*/sync', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 422,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: { code: 'validation', message: 'e2e: push refused' } }),
+          })
+        : route.continue(),
+    )
+    const refused = page.waitForResponse((r) => r.status() === 422)
+    await quickAddItem(page, `Regenjacke ${uniq()}`)
+    await refused
+    await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+
+    await indicator.click()
+
+    const sheet = page.getByTestId('sync-detail-sheet')
+    await expect(sheet.getByTestId('unsent-incomplete')).toBeVisible()
+    await expect(sheet.getByTestId('sync-detail-title')).toHaveText('Not everything was sent')
+    await expect(sheet.getByTestId('unsent-empty')).toHaveCount(0)
 
     await ctx.close()
   })
