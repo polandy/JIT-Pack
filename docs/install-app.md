@@ -48,9 +48,10 @@ the server.
 
 Two things worth knowing:
 
-- The changes go out when the app **does something** with a network again:
-  when it starts, when you open the trip, or when you make the next change.
-  It does not send them the instant the wifi returns while the app sits idle.
+- The changes go out by themselves when the network returns while the app is
+  open, or when you come back to the app. Changes to a trip you have not opened
+  since the app started go out when you open that trip, or at the next start
+  with a network.
 - Very rarely the browser refuses to store anything more (no space left). The
   detail view then says so instead of promising your changes are safe — back
   out of the packing screen and reconnect before you close the app.

@@ -236,11 +236,27 @@ describe('SyncOutbox carrying a queue over', () => {
       outbox.enqueue('trip', 't1', mutation('sent'))
       await outbox.drain('trip', 't1')
       outbox.enqueue('trip', 't1', mutation('new'))
+      await outbox.whenPersisted()
 
       await outbox.restore()
       await outbox.drain('trip', 't1')
 
       expect(sentIds()).toEqual(['sent', 'old', 'new'])
+    })
+
+    it('keeps counting a change it parked meanwhile, though the device refused to store that', async () => {
+      const outbox = await unread()
+      vi.spyOn(store, 'park').mockRejectedValueOnce(new Error('quota'))
+      client.post.mockRejectedValueOnce(batchRefusal())
+      outbox.enqueue('trip', 't1', mutation('new'))
+      await outbox.drain('trip', 't1')
+      await outbox.whenPersisted()
+      expect(store.parked).toEqual([])
+
+      await outbox.restore()
+
+      expect(outbox.isQueueUnread()).toBe(false)
+      expect(outbox.parkedCount()).toBe(1)
     })
 
     it('reads once for two callers at the same time', async () => {
