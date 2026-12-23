@@ -1001,7 +1001,8 @@ minimal and the footprint goal (NFR-4.3) intact.
   column set measures around 200 KB — because §5 has the outbox park a 4xx permanently: a limit a real client could
   reach would cost the user the whole chunk. The two binary uploads keep their own, tighter limits (ADR-002).
 
-* `GET /health` unauthenticated for container health checks.
+* `GET /health` unauthenticated for container health checks: `200` when the database answers a query within 3 s,
+  `503` when it does not, with an empty body either way.
 
 ## 10. Versioning & Compatibility
 
