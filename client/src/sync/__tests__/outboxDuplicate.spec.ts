@@ -130,6 +130,21 @@ describe('SyncOutbox answered `duplicate`', () => {
     expect(setAside()).toEqual([])
   })
 
+  it.each<[string, Partial<Mutation>, Partial<Mutation>, PullChange]>([
+    ['an edit before a delete', {}, { op: 'delete', fields: undefined }, gone()],
+    [
+      'a delete before the row was made again',
+      { op: 'delete', fields: undefined },
+      { op: 'insert' },
+      row({ quantity: 3, updated_hlc: at(3) }),
+    ],
+  ])('does not list %s', async (_case, first, second, pulled) => {
+    await sendTwice([change('m1', first), change('m2', { ...second, hlc: at(3) })], [pulled])
+
+    expect(setAside()).toEqual([])
+    expect(outbox.totalPending()).toBe(0)
+  })
+
   it('keeps the change queued until the pull has answered', async () => {
     outbox.enqueue('trip', 't1', change('m1'))
     client.post.mockResolvedValue({ results: [{ mutation_id: 'm1', outcome: 'duplicate' }] })

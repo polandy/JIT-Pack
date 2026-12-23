@@ -78,6 +78,9 @@ export interface APIClientOptions {
   now: NowMs
 }
 
+/** Whether a request may leave with this token (null: without one). */
+export type MaySend = (token: string | null) => boolean
+
 /** The caller took a request back before it left: the login had changed under it (C2). */
 export class SendWithheldError extends Error {
   constructor() {
@@ -113,8 +116,8 @@ export class APIClient {
     return this.request<T>('GET', `${path}${query}`, undefined, signal)
   }
 
-  /** `maySend` is asked once the token is known, before each attempt; false throws {@link SendWithheldError}. */
-  async post<T = unknown>(path: string, body?: unknown, maySend?: () => boolean): Promise<T> {
+  /** `maySend` is asked with the token before each attempt; false throws {@link SendWithheldError}. */
+  async post<T = unknown>(path: string, body?: unknown, maySend?: MaySend): Promise<T> {
     return this.request<T>('POST', path, body, undefined, maySend)
   }
 
@@ -154,12 +157,12 @@ export class APIClient {
     path: string,
     init: Omit<RequestInit, 'headers'>,
     headers: Record<string, string>,
-    maySend: () => boolean = () => true,
+    maySend: MaySend = () => true,
   ): Promise<Response> {
     const url = `${this.baseUrl}${path}`
     const method = init.method ?? 'GET'
     const token = await this.getToken()
-    if (!maySend()) throw new SendWithheldError()
+    if (!maySend(token)) throw new SendWithheldError()
     if (token) headers = { ...headers, Authorization: `Bearer ${token}` }
 
     const resp = await this.send(method, path, url, { ...init, headers })
@@ -167,7 +170,7 @@ export class APIClient {
 
     const fresh = await this.onUnauthorized()
     if (!fresh) return this.reported(method, path, resp)
-    if (!maySend()) throw new SendWithheldError()
+    if (!maySend(fresh)) throw new SendWithheldError()
     return this.reported(
       method,
       path,
@@ -218,7 +221,7 @@ export class APIClient {
     path: string,
     body?: unknown,
     signal?: AbortSignal,
-    maySend?: () => boolean,
+    maySend?: MaySend,
   ): Promise<T> {
     const headers: Record<string, string> = {}
     if (body !== undefined) {

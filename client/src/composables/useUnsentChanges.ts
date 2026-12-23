@@ -13,6 +13,7 @@ import { parseHLC } from '@/sync/hlc'
 import type { SyncOutbox } from '@/sync/outbox'
 import { changeKey, partitionRef } from '@/sync/outboxKeys'
 import type { ParkedMutation } from '@/sync/outboxStore'
+import { PARK_REASON } from '@/sync/parkReasons'
 import { resendOutlook, type ResendOutlook } from '@/sync/parkedOutlook'
 import { rejectionReasonKey } from '@/sync/rejectionReasons'
 
@@ -263,7 +264,10 @@ export function useUnsentChanges(deps: {
         else await deps.drainTrip(id)
       }
       recount(outbox)
-      parkedAgain.forEach((entry, key) => refused.value.set(key, entry.at))
+      // An unconfirmed one was answered, but not refused.
+      parkedAgain.forEach((entry, key) => {
+        if (entry.reason !== PARK_REASON.unconfirmed) refused.value.set(key, entry.at)
+      })
       listed.value = listed.value.flatMap((entry) =>
         taken.has(keyOf(entry)) ? (parkedAgain.get(keyOf(entry)) ?? []) : [entry],
       )

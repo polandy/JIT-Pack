@@ -73,8 +73,11 @@ export interface ParkedMutation {
   at: number
   /** Whose it is; absent on a record written before parked mutations were stamped. */
   owner?: OutboxOwner
-  /** Set where the server refused the whole batch, which it does before it memoizes any id (P-5). */
-  wholeBatch?: true
+  /**
+   * Whether the server refused the whole batch, which it does before it memoizes any id (P-5), or this
+   * change alone. Absent where neither is known: on an older record, and where the device parked it itself.
+   */
+  wholeBatch?: boolean
 }
 
 /**
@@ -291,7 +294,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
       reason: r.reason,
       at: r.at,
       ...(r.owner && { owner: r.owner }),
-      ...(r.wholeBatch && { wholeBatch: r.wholeBatch }),
+      ...(r.wholeBatch !== undefined && { wholeBatch: r.wholeBatch }),
     }))
   }
 

@@ -29,7 +29,7 @@ import {
   sparklesOutline,
   warningOutline,
 } from 'ionicons/icons'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { SYNC_GLYPHS } from './syncGlyphs'
 import type { RequestFailure } from '@/sync/apiClient'
@@ -196,8 +196,13 @@ const head = computed(() => {
  * that came and went with a resend would push those cards around.
  */
 const waiting = computed(() => props.pendingCount - props.unsent.filter((e) => e.sending).length)
+/** That count as the last send left it: while one runs the number is on its way to another. */
+const settledWaiting = ref(waiting.value)
+watch([waiting, () => props.state], ([count, state]) => {
+  if (state !== 'syncing') settledWaiting.value = count
+})
 /** The queue is only a story while something is in it. */
-const showPending = computed(() => hasQueue.value && waiting.value > 0)
+const showPending = computed(() => hasQueue.value && settledWaiting.value > 0)
 
 const showConflicted = computed(() => hasQueue.value && (props.conflictCount ?? 0) > 0)
 
@@ -299,7 +304,7 @@ const backupAge = computed(() => {
 
     <template v-if="showPending">
       <p class="line" data-testid="sync-detail-pending">
-        {{ t('sync.detail.pending', { n: waiting }) }}
+        {{ t('sync.detail.pending', { n: settledWaiting }) }}
       </p>
       <p v-if="queueDurable" class="note" data-testid="sync-detail-pending-durable">
         {{ t('sync.detail.pendingDurable') }}

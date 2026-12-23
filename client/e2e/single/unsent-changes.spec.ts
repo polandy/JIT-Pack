@@ -175,6 +175,52 @@ test.describe('unsent changes (G-2)', () => {
     await ctx.close()
   })
 
+  test('E2E-G2-27: a change the server only knows already is listed, not taken as applied', async ({
+    browser,
+  }) => {
+    const item = `Regenjacke ${uniq()}`
+    const TRIP_SYNC = '**/api/v1/trips/*/sync'
+
+    const ctx = await browser.newContext()
+    const page = await bootPage(ctx)
+    await createTripViaWizard(page, { name: `Unconfirmed ${uniq()}` })
+    const tripPath = new URL(page.url()).pathname
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+
+    // The answer to a replay of a change whose recorded outcome was a refusal.
+    await page.route(TRIP_SYNC, (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      const { mutations } = route.request().postDataJSON() as {
+        mutations: { mutation_id: string }[]
+      }
+      return route.fulfill({
+        json: {
+          results: mutations.map(({ mutation_id }) => ({ mutation_id, outcome: 'duplicate' })),
+          pull_hint: { next_cursor: 0 },
+        },
+      })
+    })
+    await quickAddItem(page, item)
+
+    await indicator.click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    const entry = sheet.getByTestId('unsent-entry').filter({ hasText: item })
+    await expect(entry.getByTestId('unsent-reason')).toContainText('does not say whether')
+    await expect(entry.getByTestId('unsent-refused-again')).toHaveCount(0)
+
+    await page.unroute(TRIP_SYNC)
+    await entry.getByTestId('unsent-resend').click()
+    await expect(entry).toHaveCount(0)
+
+    const ctxB = await browser.newContext()
+    const pageB = await bootPage(ctxB, tripPath)
+    await expect(visiblePage(pageB).getByTestId(`m4-row-${item}`)).toBeVisible()
+
+    await ctxB.close()
+    await ctx.close()
+  })
+
   test('E2E-G2-22: the sheet opens and says so when the parked changes cannot be read', async ({
     browser,
   }) => {

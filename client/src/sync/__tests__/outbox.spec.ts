@@ -520,6 +520,7 @@ describe('SyncOutbox durability', () => {
         mutation: expect.objectContaining({ mutation_id: 'bad' }),
         reason: 'unknown column: trip_items.nope',
         at: 1234,
+        wholeBatch: false,
       },
     ])
     expect(parked).toHaveLength(1)
