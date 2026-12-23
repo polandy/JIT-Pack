@@ -30,8 +30,17 @@ export const REJECTION_REASON = Object.freeze({
 /** One of the reasons above. */
 export type RejectionReason = (typeof REJECTION_REASON)[keyof typeof REJECTION_REASON]
 
-/** The reasons given before the store is reached, so no memo records them (P-5). */
-const UNRECORDED: readonly string[] = [REJECTION_REASON.malformedHlc, REJECTION_REASON.clockAhead]
+/**
+ * The reasons under which a change keeps its mutation id (P-5). Two refusals are given
+ * before the store is reached, so no memo records them. `other_account` is no refusal:
+ * the device set the change aside while it was still queued, and the server may have
+ * applied it with the answer lost, which only the old id is recognised for.
+ */
+const UNRECORDED: readonly string[] = [
+  REJECTION_REASON.malformedHlc,
+  REJECTION_REASON.clockAhead,
+  PARK_REASON.otherAccount,
+]
 
 /**
  * Whether the server may have memoized the refusal under the mutation's id, so that a
