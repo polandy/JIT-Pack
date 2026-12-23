@@ -14,7 +14,8 @@ anchors** (`--jp-brand`, `--jp-action`, `--jp-done`, G-11/FR-21.7): a component 
 `font-family`, `font-size`, `font-weight` or `letter-spacing`. **A screen's name is a role too** — `.jp-page-title`,
 rendered once by the frame's `PageHead` from the head each screen registers (G-9, ADR-050); the app bar names no page.
 **Icons have their own scale** (`--jp-icon-*`): `font-size` on an `ion-icon` is a glyph box, not a text size (G-13,
-FR-21.5/21.6).
+FR-21.5/21.6). How a screen is laid out and behaves is decided in `dev-docs/design-concept.md`; read the section of the
+component you change.
 
 ## Invariant 9b — shape comes from a third table, enforced by a gate
 

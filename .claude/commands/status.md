@@ -12,5 +12,7 @@ Run a quick project health check and report the results concisely:
 5. `git status -s` for uncommitted changes, and `gh pr list` for what is already open
 
 Format the output as a short status dashboard. Flag anything that needs attention (failing tests,
-low coverage, uncommitted work, an open PR waiting on a merge go-ahead). `make ci` is the real
-gate before any push; this command is the cheaper look.
+low coverage, uncommitted work, an open PR not yet merged (the orchestrating session, never its author's,
+squash-merges on green CI plus a fresh agent's `/pr-review` "ready" newer than the head; a release PR, a
+loosened quality guard, a workflow, secrets, a deploy or a deletion still need the owner's explicit go).
+`make ci` is the real gate before any push; this command is the cheaper look.

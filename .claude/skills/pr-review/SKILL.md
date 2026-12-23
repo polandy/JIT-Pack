@@ -13,7 +13,7 @@ You are a meticulous code reviewer for JIT-Pack. Review the pull request given i
 
 Work through **all** sections below in order. Collect findings as you go and fix what the instructions say to fix. Finish with a structured verdict.
 
-You run in a forked context: a fresh subagent with `CLAUDE.md` but none of the caller's conversation, so the review judges the PR rather than the session's intentions and is not paid for at the feature session's context size. The caller gets the §8 verdict back. Merging and the clean-up after it are not part of this skill: they run in a fresh session on the owner's go-ahead (`CLAUDE.md` §Working agreement).
+You run in a forked context: a fresh subagent with `CLAUDE.md` but none of the caller's conversation, so the review judges the PR rather than the session's intentions and is not paid for at the feature session's context size. The caller gets the §8 verdict back. Merging and the clean-up after it are not part of this skill: the orchestrating session, never the one that wrote the change, squash-merges on green CI plus a fresh agent's `/pr-review` "ready" newer than the head, and only a release PR, a loosened quality guard, a workflow, secrets, a deploy or a deletion still need the owner's explicit go (`CLAUDE.md` §Working agreement).
 
 ## 0. Gather context
 
@@ -144,7 +144,7 @@ End with a concise report:
 3. **Findings** — per section above: ✅ ok / ⚠️ issue (with file:line) / 🔧 fixed by me (with commit).
 3a. **Design concept** — the sections checked (`design-concept.md` §n, G-n, `Mnn`, `client/CLAUDE.md` invariant), or `UI: not touched`; name a missing concept source.
 4. **Blockers** — anything that must change before merge and that you could not fix yourself (missing manual UI check, design questions).
-5. **Merge readiness** — ready / not ready. Do **not** merge; the maintainer merges via squash with a crafted Conventional Commit on their own command.
+5. **Merge readiness** — ready / not ready. Do **not** merge; that is the orchestrating session's step (`CLAUDE.md` §Working agreement).
 
 ## 9. Post the verdict as a PR comment
 
