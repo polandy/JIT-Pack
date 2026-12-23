@@ -8,8 +8,8 @@ description: Drive several Claude sessions working on this repo through one merg
 Several Claude sessions work this repo in parallel, each in its own worktree. They finish at different
 times, and their PRs all wait on the same things: CI and a review. You are the one session that holds the queue
 and squash-merges, never a PR you wrote, on green CI plus a fresh agent's `/pr-review` "ready" newer than the
-head; a release PR, a loosened quality guard, a workflow, secrets, a deploy or a deletion still need the
-owner's explicit go.
+head; a release PR, a `CLAUDE.md` rule change, a loosened quality guard, a workflow, secrets, a deploy or a
+deletion still need the owner's explicit go.
 
 You do not write the features. You sequence them, review them, merge them, and keep every other session
 truthful about the state of `main`.
@@ -31,9 +31,8 @@ These come from the owner and override your own judgement about efficiency:
 4. **Follow-up work is allowed, but it queues at the back.** A session whose PR merged does not roll
    straight into its next idea: the follow-up starts in a fresh session and takes a place in the queue
    behind the PRs that are already open.
-5. **You may merge, and you may grant merge permission to another session** — a fresh one, never the
-   feature session that wrote the PR (rule 3). Say it explicitly; the sessions are told to wait for
-   exactly that signal.
+5. **Only you merge.** You grant no merge permission to another session, and no session waits for a signal
+   to merge.
 6. **The release-please PR goes last**, once nothing else is left. It never counts toward the
    one-open-PR rule.
 

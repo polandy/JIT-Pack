@@ -57,6 +57,6 @@ The one hook that exists is `.claude/hooks/format-file.sh`, a `PostToolUse` hook
 Prefer the shared file. When something genuinely has no cross-tool home:
 
 - **Claude-only** → `.claude/settings.json` (committed).
-- **Copilot-only** → the repository holds none today.
+- **Copilot-only** → a hook file in Copilot's own folder under `.github`; the repository holds none today.
 - **Either way, add a row to the table above.** A tool-specific setting that nobody records becomes
   a behaviour difference somebody debugs twice.

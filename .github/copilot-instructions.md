@@ -25,8 +25,8 @@ anything.
   end at the same database; the old speed bump that refused such a write is gone with the rule.
 - **Never commit to `main`** — a worktree under `.claude/worktrees/` and a PR, which the orchestrating
   session squash-merges, never its author's, on green CI plus a fresh agent's `/pr-review` "ready" newer
-  than the head (a release PR, a loosened quality guard, a workflow, secrets, a deploy or a deletion
-  still need the owner's explicit go).
+  than the head (a release PR, a `CLAUDE.md` rule change, a loosened quality guard, a workflow, secrets,
+  a deploy or a deletion still need the owner's explicit go).
 
 Agent tooling shared by both CLIs — hooks, skills, commands, and which of it each tool reads — is
 described in [`dev-docs/agent-tooling.md`](../dev-docs/agent-tooling.md).
