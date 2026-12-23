@@ -118,6 +118,33 @@ describe('SyncDetailPanel, discard (G-2)', () => {
     })
   })
 
+  it('dismisses the standing toast before the next one, carrying its discard out', async () => {
+    const shown: string[] = []
+    presentToast.mockImplementation(
+      (_options, beforePresent: (toast: { onDidDismiss(): Promise<unknown> }) => void) => {
+        const n = shown.filter((e) => e.startsWith('present')).length + 1
+        let dismissed: (detail: { role?: string }) => void = () => {}
+        beforePresent({ onDidDismiss: () => new Promise((resolve) => (dismissed = resolve)) })
+        shown.push(`present ${n}`)
+        return Promise.resolve({
+          dismiss: () => {
+            shown.push(`dismiss ${n}`)
+            dismissed({})
+            return Promise.resolve(true)
+          },
+        })
+      },
+    )
+    sheet()
+
+    const first = deps.confirmDiscard!()
+    void deps.confirmDiscard!()
+
+    await expect(first).resolves.toBe(true)
+    await flushPromises()
+    expect(shown).toEqual(['present 1', 'dismiss 1', 'present 2'])
+  })
+
   it('takes a discard back on undo', async () => {
     await expect(toastEndedBy('undo')).resolves.toBe(false)
   })

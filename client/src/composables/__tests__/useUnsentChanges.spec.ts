@@ -412,7 +412,7 @@ describe('useUnsentChanges (G-2)', () => {
         const trip = unsent.discard(keys[0]!)
         answer(true)
         await trip
-        expect(drainTrip).toHaveBeenCalledWith('t1', { background: true })
+        expect(drainTrip).toHaveBeenCalledWith('t1')
         expect(drainMaster).not.toHaveBeenCalled()
 
         const master = unsent.discard(keys[1]!)
