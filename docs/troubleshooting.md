@@ -45,7 +45,8 @@ survives a schema change; a copy of the `.db` file does not.
 sidecars**, and start again. The server creates a fresh database on the next start.
 
 **A database from a newer version is not one to discard.** Start the newer version again, or
-restore the snapshot taken before the upgrade (see [Backup & Export](backup.md)).
+restore the snapshot taken before the upgrade (see [Restoring](backup.md#restoring)). The
+snapshot does not hold what was entered since it was taken, so keep a copy of the refused file.
 
 ### `config: JITPACK_SESSION_SECRET is required in multi-user mode`
 
