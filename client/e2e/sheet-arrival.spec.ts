@@ -39,16 +39,19 @@ async function holdSheetArrival(page: Page, sliding: string) {
 
 const releaseSheet = (page: Page) => page.evaluate(() => (window as HeldWindow).releaseSheet?.())
 
-/** Asserts that a press on `target` is tried and refused, while its sheet is held. */
+/**
+ * Asserts that a press on `target` would not reach it while its sheet is held:
+ * the document names what lies under its centre, so no time budget is involved.
+ */
 async function expectPressRefused(target: Locator) {
   await expect(target).toBeVisible()
-  await expect(target.click({ trial: true, timeout: REFUSED_PRESS_MS })).rejects.toThrow(
-    /intercepts pointer events/,
-  )
+  const hit = await target.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return top !== null && el.contains(top)
+  })
+  expect(hit).toBe(false)
 }
-
-/** How long the refused press is tried for: the sheet is held, so no wait changes the answer. */
-const REFUSED_PRESS_MS = 1000
 
 test.describe('a sheet takes no press before it has arrived @local', () => {
   test.beforeEach(async ({ seedMode }) => {
