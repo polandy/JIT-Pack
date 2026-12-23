@@ -488,6 +488,8 @@ jobs:
   # failure this job can produce is one the author has already been shown
   # locally, with `make fmt` as its fix.
   format:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
