@@ -118,7 +118,16 @@ other's changes.
 ### Moving to a server
 
 The same file is how you move to a server instance, and the app walks you through it on
-the **Settings** screen, in the card *Move to a server* at the end of the data section:
+the **Settings** screen, in the card *Move to a server* at the end of the data section.
+
+Only what the file holds arrives there: trips, templates and the items they use. These stay
+behind, and the card says so before you switch:
+
+- inventory items that no trip or template uses;
+- item photos, weights, values and companion items;
+- trip series;
+- everything listed as not in the file above, such as a trip's tasks, notes, your own
+  shopping entries, excursions, ideas and meals.
 
 1. **Download a backup.** The same whole-device file as the status glyph's.
 2. **Connect to a server.** The field is pre-filled with the address the app is running

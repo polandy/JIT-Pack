@@ -35,7 +35,10 @@ is replaced, then replaces and reloads. Absent in every other mode (G-8).
 
 **Leaving Local Mode (FR-19.8, ADR-045).** A card *„Auf einen Server umziehen"* at the end of the
 **Local Mode** data section, absent in every other mode (G-8). It carries three numbered steps and states, above them,
-the one sentence that matters: the data stays on this device until step 3 has been done. **Step 1 — *„Sicherung
+the one sentence that matters: the data stays on this device until step 3 has been done. Under it, still above the
+steps, a second paragraph names what the move takes (trips, templates, the items they use) and what stays behind: items
+no trip or template uses; photos, weights, values and companion items; trip series; a trip's tasks, notes, own shopping
+entries, excursions, ideas and meals. It is always there, so nothing on the card moves. **Step 1 — *„Sicherung
 herunterladen"*:** the whole-device backup, the same export the G-2 sheet offers (FR-19.6), one function behind both.
 The step shows when the last backup was taken, or that none was. **Step 2 — *„Server verbinden"*:** a URL field
 pre-filled with the page's own origin, M19's own field (`ServerUrlField`, UX-21), validated for syntax exactly like

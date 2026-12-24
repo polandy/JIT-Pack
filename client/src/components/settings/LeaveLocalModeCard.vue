@@ -59,6 +59,9 @@ const lastBackupText = computed(() =>
       <span>{{ t('settings.move.title') }}</span>
     </h3>
     <p class="intro">{{ t('settings.move.intro') }}</p>
+    <p class="intro" data-testid="settings-move-left-behind">
+      {{ t('settings.move.leftBehind') }}
+    </p>
 
     <ol class="steps">
       <li>
