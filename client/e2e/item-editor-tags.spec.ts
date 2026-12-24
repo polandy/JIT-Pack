@@ -1,4 +1,4 @@
-import { test, expect, visiblePage } from './fixtures'
+import { test, expect, visiblePage, SUBPIXEL_NOISE_PX } from './fixtures'
 import { fillIonic } from './helpers/ionic'
 import { backToInventory, commitNewItem, createItem, groupHeadings } from './helpers/m9'
 import { pageSettled } from './helpers/page'
@@ -63,7 +63,7 @@ test.describe('M10 — where an item is filed (FR-24.9)', () => {
         ),
       ])
     expect(roundControl).toBeGreaterThan(0)
-    expect(headHeight).toBeGreaterThanOrEqual(roundControl)
+    expect(headHeight).toBeGreaterThanOrEqual(roundControl - SUBPIXEL_NOISE_PX)
 
     // Tapping the *name* files the item; the ✕ beside it removes the tag.
     await editor.getByTestId('m10-tag-primary-Sommer').click()

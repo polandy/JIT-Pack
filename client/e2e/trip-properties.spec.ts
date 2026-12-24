@@ -9,6 +9,7 @@ import {
   createTripViaWizard,
   chooseInSelect,
   setClock,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import {
   addPosition,
@@ -253,7 +254,7 @@ test.describe('FR-2.7 — a trip can be edited after it is created', () => {
     // Both boxes have to be real, or the comparison below means nothing.
     expect(boxes!.navHeight).toBeGreaterThan(0)
     expect(boxes!.toastHeight).toBeGreaterThan(0)
-    expect(boxes!.toastBottom).toBeLessThanOrEqual(boxes!.navTop)
+    expect(boxes!.toastBottom).toBeLessThanOrEqual(boxes!.navTop + SUBPIXEL_NOISE_PX)
   })
 
   test('E2E-M22-03: a traveller removed takes their row and never a sibling’s', async ({

@@ -1,5 +1,5 @@
 // G-24: the states a screen cannot reach by itself — a trip that is gone, an unknown address, an uncaught error.
-import { test, expect, seed, visiblePage } from './fixtures'
+import { test, expect, seed, visiblePage, SUBPIXEL_NOISE_PX } from './fixtures'
 import { PATH, tripPath, tripSubPath } from './routes'
 
 /** An id no device ever issued, so the trip is absent wherever the case runs. */
@@ -70,7 +70,7 @@ test.describe('Boot and error states @local @g24', () => {
     })
     expect(boxes).not.toBeNull()
     expect(boxes!.navHeight).toBeGreaterThan(0)
-    expect(boxes!.toastBottom).toBeLessThanOrEqual(boxes!.navTop)
+    expect(boxes!.toastBottom).toBeLessThanOrEqual(boxes!.navTop + SUBPIXEL_NOISE_PX)
   })
 
   test('E2E-G24-05: an uncaught error is announced and can be copied from Settings', async ({

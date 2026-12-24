@@ -1,4 +1,4 @@
-import { test, expect, expectTripOpen, setClock } from './fixtures'
+import { test, expect, expectTripOpen, setClock, SUBPIXEL_NOISE_PX } from './fixtures'
 import { createTripViaWizard, setDateRange, visiblePage, writesLanded } from './fixtures'
 import type { Locator } from '@playwright/test'
 import { PATH } from './routes'
@@ -342,7 +342,7 @@ test('E2E-M3-25: dates from step 1, and a footer that stays put on every step @l
   expect(pinned.y + pinned.height).toBeCloseTo(915, 0)
   const next = await box(page.getByTestId('wizard-next'))
   expect(next.width).toBeGreaterThan(412 / 2)
-  expect(next.y).toBeGreaterThanOrEqual(pinned.y)
+  expect(next.y).toBeGreaterThanOrEqual(pinned.y - SUBPIXEL_NOISE_PX)
 
   // Opening the fold grows the step; the footer does not move with it.
   await page.getByTestId('wizard-more').click()
@@ -367,7 +367,7 @@ test('E2E-M3-25: dates from step 1, and a footer that stays put on every step @l
   expect((await box(footer)).y).toBe(pinned.y)
   const create = page.getByTestId('wizard-create')
   await expect(create).toBeInViewport({ ratio: 1 })
-  expect((await box(create)).y).toBeGreaterThanOrEqual(pinned.y)
+  expect((await box(create)).y).toBeGreaterThanOrEqual(pinned.y - SUBPIXEL_NOISE_PX)
   await create.click()
 
   await expectTripOpen(page, TRIP.name)

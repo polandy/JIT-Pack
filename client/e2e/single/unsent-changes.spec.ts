@@ -1,4 +1,4 @@
-import { test, expect, createTripViaWizard, visiblePage } from '../fixtures'
+import { test, expect, createTripViaWizard, visiblePage, SUBPIXEL_NOISE_PX } from '../fixtures'
 import { bootPage, quickAddItem, serverModePage, uniq } from '../serverMode'
 
 /** G-2: the sync sheet lists the changes that were not sent. */
@@ -303,7 +303,7 @@ test.describe('unsent changes (G-2)', () => {
       second: await entries.nth(1).boundingBox(),
     })
     const idle = await boxes()
-    expect(idle.button!.height).toBe(44)
+    expect(Math.abs(idle.button!.height - 44)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
 
     await resend.click()
     await expect(resend).toHaveAttribute('aria-busy', 'true')

@@ -11,6 +11,7 @@ import {
   openTripView,
   tripAction,
   visiblePage as visible,
+  SUBPIXEL_NOISE_PX,
 } from '../fixtures'
 import { PATH } from '../routes'
 import { createItem } from '../helpers/m9'
@@ -786,7 +787,7 @@ test.describe('M6 shopping — the list’s own entries @local @m6 @shopping', (
     await expect(list(page, 'local').getByTestId('m6-group-own').locator('h3')).toHaveText(['Brot'])
     // On top: the block stands above the list it came from.
     const [block, local] = [(await due.boundingBox())!, (await list(page, 'local').boundingBox())!]
-    expect(block.y + block.height).toBeLessThanOrEqual(local.y)
+    expect(block.y + block.height).toBeLessThanOrEqual(local.y + SUBPIXEL_NOISE_PX)
     await writesLanded(page)
 
     await page.reload()
@@ -1198,8 +1199,8 @@ test.describe('M6 shopping — the two lists and their counts @local @m6 @shoppi
       await box(list(page, 'before')),
       await box(list(page, 'local')),
     ]
-    expect(block.y + block.height).toBeLessThanOrEqual(before.y)
-    expect(before.y + before.height).toBeLessThanOrEqual(local.y)
+    expect(block.y + block.height).toBeLessThanOrEqual(before.y + SUBPIXEL_NOISE_PX)
+    expect(before.y + before.height).toBeLessThanOrEqual(local.y + SUBPIXEL_NOISE_PX)
 
     // Removed from its sheet; the row has no ✕ of its own.
     const brot = list(page, 'before').getByTestId('m6-row').filter({ hasText: 'Brot' })
@@ -1258,7 +1259,10 @@ test.describe('M6 shopping — the ＋ bottom right, the one door to the compose
     const fab = m6(page).getByTestId('m6-fab')
     await expect(fab).toBeVisible()
     const [row, button] = [(await last.boundingBox())!, (await fab.boundingBox())!]
-    expect(row.y + row.height <= button.y || row.y >= button.y + button.height).toBe(true)
+    expect(
+      row.y + row.height <= button.y + SUBPIXEL_NOISE_PX ||
+        row.y >= button.y + button.height - SUBPIXEL_NOISE_PX,
+    ).toBe(true)
 
     // Scrolled down the list, the ＋ opens the composer at its top, the cursor in the field.
     await fab.click()

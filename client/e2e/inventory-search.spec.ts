@@ -1,4 +1,4 @@
-import { test, expect, visiblePage } from './fixtures'
+import { test, expect, visiblePage, SUBPIXEL_NOISE_PX } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 import { backToInventory, createItem, groupHeadings } from './helpers/m9'
 import { writesLanded } from './helpers/page'
@@ -233,7 +233,7 @@ test.describe('M9 — the search creates what it did not find (FR-24.11)', () =>
     await expect(toast).toHaveCount(1)
     const toastBox = await toast.locator('.toast-wrapper').boundingBox()
     const fabBox = await list.getByTestId('m9-fab').boundingBox()
-    expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(fabBox!.y)
+    expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(fabBox!.y + SUBPIXEL_NOISE_PX)
 
     // Filed where the sheet said: under Camping, beside the pegs.
     await list.getByTestId('search-clear').click()

@@ -1,4 +1,11 @@
-import { test, expect, createTripViaWizard, visiblePage, writesLanded } from '../fixtures'
+import {
+  test,
+  expect,
+  createTripViaWizard,
+  visiblePage,
+  writesLanded,
+  SUBPIXEL_NOISE_PX,
+} from '../fixtures'
 import { fillIonic } from '../helpers/ionic'
 import { openListComposer } from '../helpers/composer'
 import { openTasks } from '../helpers/m4'
@@ -175,8 +182,11 @@ test.describe('M29 day plan @local @planner @meals', () => {
         async (l) => (await l.boundingBox())!,
       ),
     )
-    expect(poolBox!.y).toBeGreaterThanOrEqual(card!.y + card!.height)
-    expect(poolBox!.y + poolBox!.height <= fab!.y || poolBox!.y >= fab!.y + fab!.height).toBe(true)
+    expect(poolBox!.y).toBeGreaterThanOrEqual(card!.y + card!.height - SUBPIXEL_NOISE_PX)
+    expect(
+      poolBox!.y + poolBox!.height <= fab!.y + SUBPIXEL_NOISE_PX ||
+        poolBox!.y >= fab!.y + fab!.height - SUBPIXEL_NOISE_PX,
+    ).toBe(true)
     await bar.click()
     const pool = page.getByTestId('m29-pool-sheet')
     await expect(pool.getByTestId('m29-pool-title')).toBeVisible()
