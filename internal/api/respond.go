@@ -74,3 +74,10 @@ func writeError(w http.ResponseWriter, status int, code ErrorCode, message strin
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(APIError{Error: APIErrorBody{Code: code, Message: message}})
 }
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		http.Error(w, "encoding failure", http.StatusInternalServerError)
+	}
+}

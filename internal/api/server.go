@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -793,11 +792,4 @@ func queryInt(r *http.Request, key string, fallback int64) (int64, error) {
 		return fallback, nil
 	}
 	return strconv.ParseInt(raw, 10, 64)
-}
-
-func writeJSON(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		http.Error(w, "encoding failure", http.StatusInternalServerError)
-	}
 }
