@@ -15,7 +15,8 @@ import {
   radarReference,
   type RadarEntry,
 } from '@/domain/forgottenRadar'
-import { buildReviewProposals } from '@/domain/review'
+import { buildReviewProposals, reviewEmptyReason } from '@/domain/review'
+import { isDismissed } from '@/local/reviewDismissals'
 import { formatDay, t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
 import { hideRadar, isRadarHidden } from '@/local/radarHidden'
@@ -33,7 +34,7 @@ const CLOSING_TEASER_COUNT = 2
 
 /** Builds the head cards' bindings over the page's core. */
 export function usePackingHead(core: PackingCore) {
-  const { tripId, tripStore, masterStore, orchestrator, trip, allItems } = core
+  const { tripId, tripStore, masterStore, orchestrator, trip, allItems, rowsLoaded } = core
 
   /**
    * The first proposals the review would offer, for the closing card. It
@@ -42,14 +43,24 @@ export function usePackingHead(core: PackingCore) {
    * summary. Read only inside the card's own `v-if`, so on an active trip it
    * never runs.
    */
-  const closingProposals = computed(() =>
-    buildReviewProposals({
-      items: allItems.value,
-      templates: masterStore.templateList,
-      templateItems: (id) => masterStore.getTemplateItems(id),
-      masterItems: masterStore.itemList,
-    }).slice(0, CLOSING_TEASER_COUNT),
-  )
+  const closingCard = computed(() => {
+    // G-7: rows or groups still on their way are not a trip with nothing in them.
+    if (!rowsLoaded.value || !orchestrator.masterDataLoaded()) {
+      return { proposalNames: [], emptyReason: null }
+    }
+    return {
+      proposalNames: buildReviewProposals({
+        items: allItems.value,
+        templates: masterStore.templateList,
+        templateItems: (id) => masterStore.getTemplateItems(id),
+        masterItems: masterStore.itemList,
+        isDismissed,
+      })
+        .slice(0, CLOSING_TEASER_COUNT)
+        .map((proposal) => proposal.itemName),
+      emptyReason: reviewEmptyReason(allItems.value, masterStore.templateList),
+    }
+  })
 
   // --- FR-9.5: the forgotten radar ----------------------------------------
   const { directory } = useIdentity(orchestrator.identity)
@@ -185,5 +196,5 @@ export function usePackingHead(core: PackingCore) {
     radarHidden.value = true
   }
 
-  return { closingProposals, radar, onRadarAdd, onRadarHide }
+  return { closingCard, radar, onRadarAdd, onRadarHide }
 }

@@ -25,7 +25,8 @@ import { plannerModule, usePlannerStore } from '@/planner'
 import { IDEA_STATES } from '@/planner/types'
 
 import { SEED_IDEAS } from '../sampleIdeas'
-import { SEED_MEALS, SEED_SHOPPING_ENTRIES, seedSampleTrip } from '../sampleTrip'
+import { buildReviewProposals } from '@/domain/review'
+import { SEED_MEALS, SEED_SHOPPING_ENTRIES, SEED_TRIP_GROUP, seedSampleTrip } from '../sampleTrip'
 import { mealsModule, useMealStore } from '@/meals'
 import { SAMPLE_ROUTES, sampleGpx } from '../sampleTracks'
 import { decodeLine, defaultSource, readTrack } from '@/domain/shared/track'
@@ -78,6 +79,29 @@ async function seedConnected() {
 }
 
 describe('seedSampleTrip (dev)', () => {
+  /*
+   * FR-9.2: the review proposes only against groups, so a seed whose rows come
+   * from none cannot show the loop at all.
+   */
+  it('brings rows from a group, unflagged, so a verdict yields a proposal (FR-9.2)', async () => {
+    // Connected: adding a group waits for the trip's rows to be on the device.
+    const { tripId, trip } = await seedConnected()
+    const master = useMasterStore()
+    const rows = trip.getItems(tripId)
+    const group = master.templateList.find((t) => t.name === SEED_TRIP_GROUP)!
+    const fromGroup = rows.filter((row) => row.source_template_id === group.id)
+
+    expect(fromGroup.length).toBeGreaterThan(0)
+    expect(rows.some((row) => row.flag_missing)).toBe(false)
+    const proposals = buildReviewProposals({
+      items: [{ ...fromGroup[0]!, flag_unused: true }],
+      templates: master.templateList,
+      templateItems: (id) => master.getTemplateItems(id),
+      masterItems: master.itemList,
+    })
+    expect(proposals.map((p) => p.groupId)).toEqual([group.id])
+  })
+
   /*
    * §3.29: M28 has chips to show and segments to switch between only if the
    * seed spreads its ideas — a board of five alike ideas exercises none of it.

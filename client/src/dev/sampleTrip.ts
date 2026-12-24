@@ -96,8 +96,8 @@ function sampleDocument(now: number): PortableDocument {
     status: null,
     // A trip is the result of a composition, never one (FR-27.1).
     includes: [],
-    // The sample trip is typed, not generated: it follows no group, so it
-    // carries no FR-27.4 refresh state.
+    // The sample trip is typed, not generated, so it carries no FR-27.4
+    // refresh state; its group rows are added afterwards (`seedGroupRows`).
     follows: [],
     generated: [],
     applied_changes: [],
@@ -164,6 +164,7 @@ export function seedSampleTrip(
     merges,
   )
   orchestrator.tripLifecycle.activateTrip(id)
+  seedGroupRows(id, orchestrator)
   buyOneShoppingRow(id, orchestrator)
   notePackedRows(id, orchestrator)
   seedShoppingEntries(id, orchestrator)
@@ -175,6 +176,18 @@ export function seedSampleTrip(
   seedIdeas(id, orchestrator)
   seedMeals(id, orchestrator)
   return id
+}
+
+/**
+ * FR-9.2: the review proposes only against groups, so without rows that come
+ * from one the loop cannot be shown. Added through FR-27.10's own action,
+ * which flags nothing as *Missing*.
+ */
+export const SEED_TRIP_GROUP = 'Erste Hilfe'
+
+function seedGroupRows(tripId: string, orchestrator: Orchestrator): void {
+  const group = useMasterStore().activeTemplateList.find((t) => t.name === SEED_TRIP_GROUP)
+  if (group) orchestrator.tripLifecycle.addGroupToTrip(tripId, group.id)
 }
 
 /** One meal of the seed: its day from today, its slot, its dish and its ingredients. */

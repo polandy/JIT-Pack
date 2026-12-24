@@ -9,6 +9,8 @@ import { computed, ref } from 'vue'
 
 import { installHarness } from '@/__tests__/harness'
 import { isRadarHidden } from '@/local/radarHidden'
+import { dismissProposal } from '@/local/reviewDismissals'
+import { dismissalKey } from '@/domain/review'
 import { useIdentityStore } from '@/stores/identityStore'
 import type { Trip, TripItem } from '@/types/domain'
 
@@ -168,5 +170,65 @@ describe('usePackingHead — the forgotten radar (FR-9.5)', () => {
     head.onRadarHide()
     expect(head.radar.value).toBeNull()
     expect(isRadarHidden('new')).toBe(true)
+  })
+})
+
+describe('usePackingHead — the closing card (FR-9.4)', () => {
+  beforeEach(() => {
+    installHarness()
+    localStorage.clear()
+  })
+
+  /** An archived trip with one row judged unused, from a group that holds it. */
+  function closing(known: { rows?: boolean; master?: boolean } = {}) {
+    const rows = ref(known.rows ?? true)
+    const master = ref(known.master ?? true)
+    const row = {
+      id: 'r-stativ',
+      trip_id: 'new',
+      source_item_id: 'i-stativ',
+      source_template_id: 'g1',
+      name: 'Stativ',
+      flag_unused: true,
+      flag_missing: false,
+      state: 'open',
+      packed_count: 1,
+    } as TripItem
+    const core = {
+      tripId: 'new',
+      trip: computed(() => trip('new')),
+      allItems: computed(() => [row]),
+      rowsLoaded: computed(() => rows.value),
+      tripStore: { tripList: [], getTemplateSources: () => [] },
+      masterStore: {
+        templateList: [{ id: 'g1', name: 'Foto', kind: 'group' }],
+        itemList: [],
+        getTemplateItems: () => [{ item_id: 'i-stativ', quantity: 1 }],
+      },
+      orchestrator: { identity: {}, masterDataLoaded: () => master.value },
+    } as unknown as PackingCore
+    return { head: usePackingHead(core), rows, master }
+  }
+
+  it.each([{ rows: false }, { master: false }])(
+    'is held back until the rows and the groups are on the device (G-7): %o',
+    (known) => {
+      const { head, rows, master } = closing(known)
+      expect(head.closingCard.value).toEqual({ proposalNames: [], emptyReason: null })
+
+      rows.value = true
+      master.value = true
+
+      expect(head.closingCard.value.proposalNames).toEqual(['Stativ'])
+    },
+  )
+
+  it('stops naming a proposal once it is dismissed, without a reload', () => {
+    const { head } = closing()
+    expect(head.closingCard.value.proposalNames).toEqual(['Stativ'])
+
+    dismissProposal(dismissalKey('i-stativ', 'g1', 'unused'))
+
+    expect(head.closingCard.value).toEqual({ proposalNames: [], emptyReason: 'no_change' })
   })
 })

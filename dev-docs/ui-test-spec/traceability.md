@@ -70,7 +70,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-8.1 | E2E | M4-01, M12-01 (packed and planned as two different numbers), M12-07 (the value tile) |
 | FR-8.2 | E2E+UNIT | M12-01 (all three dimensions, Gepäck over a real bag), M12-02/04/05, M12-06 (grouping handoff); analytics.ts (slice keys, bar order) |
 | FR-9.1 | E2E | M5-17, M4-04, FLOW-04 (~~M5-03~~ retired as its duplicate) |
-| FR-9.2 | E2E+UNIT | M14-01/02/03, M14-06 (the archive that *skips* the assistant), **FLOW-04** (the harvest read back where it is supposed to arrive — the next trip generated from the group); review.ts (resumability — an applied proposal is not recomputed), ReviewPage.spec.ts (the series-history why line, both directions) |
+| FR-9.2 | E2E+UNIT | M14-01/02/03, M14-06 (the archive that *skips* the assistant), M14-10 (why there is nothing to propose), **FLOW-04** (the harvest read back where it is supposed to arrive — the next trip generated from the group); review.ts (resumability — an applied proposal is not recomputed), ReviewPage.spec.ts (the series-history why line, both directions) |
 | FR-9.3 | E2E | M4-51…55 (the closing pass and its *unused* marks, `closing-pass.spec.ts`), M14-08; M2-34 (its one door, M2's *Reise abschliessen*) |
 | FR-9.4 | E2E | M14-05, M14-07, M14-08 (M14 with real proposals), M22-09 (a bottom toast above the tab bar, measured as geometry) |
 | FR-9.5 | E2E | M4-158, M4-159 (the Forgotten Radar on a planning trip), M22-15 (an archived trip joins a series, the next trip shows what it recorded as *Missing*) |

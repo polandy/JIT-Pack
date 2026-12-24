@@ -944,6 +944,7 @@ Mode: `local` · File: [`review.spec.ts`](../../client/e2e/review.spec.ts)
 - E2E-M14-04 — +04b, and the FR-27.12 peek since 2026-08-30
 - E2E-M14-05
 - E2E-M14-06 — both the archive that skips and the empty state, since 2026-08-30
+- E2E-M14-10 — flags but no group row: the reason and the way to the inventory
 - **E2E-FLOW-04** (the loop closing, since 2026-08-31) + a G-9 back case
 
 ## M16 series & destination profile

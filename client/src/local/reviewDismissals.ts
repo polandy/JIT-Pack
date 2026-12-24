@@ -7,7 +7,12 @@
  * data — worst case another device asks once more.
  */
 
+import { ref } from 'vue'
+
 const STORAGE_KEY = 'jitpack_review_dismissed'
+
+/** localStorage is not reactive: M4's closing card stays mounted under M14. */
+const writes = ref(0)
 
 function load(): Set<string> {
   try {
@@ -19,6 +24,7 @@ function load(): Set<string> {
 }
 
 export function isDismissed(key: string): boolean {
+  void writes.value
   return load().has(key)
 }
 
@@ -26,4 +32,5 @@ export function dismissProposal(key: string): void {
   const dismissed = load()
   dismissed.add(key)
   localStorage.setItem(STORAGE_KEY, JSON.stringify([...dismissed]))
+  writes.value++
 }

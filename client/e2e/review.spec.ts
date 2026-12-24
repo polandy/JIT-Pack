@@ -88,6 +88,35 @@ test.describe('M14 review assistant @local @m14', () => {
   })
 })
 
+test.describe('M14 review assistant — nothing to propose @local @m14', () => {
+  test('E2E-M14-10: verdicts without a group row are named as such, and lead to the inventory', async ({
+    page,
+    seedMode,
+  }) => {
+    await seedMode({ mode: 'local' })
+    const tripPath = await createTripViaWizard(page, TRIP)
+    await startTrip(page)
+    await quickAddMissing(page, MISSING_ITEM)
+    // Something was flagged, so archiving does open the assistant.
+    await archiveThroughPass(page)
+
+    const empty = visible(page).getByTestId('m14-empty')
+    await expect(empty).toContainText('no row of this trip comes from a group')
+    await expect(empty).not.toContainText('no flags were set')
+
+    // The closing card gives the same reason as the screen.
+    await page.goto(tripPath)
+    await expect(visible(page).getByTestId('m4-closing-teaser')).toContainText(
+      'no row of this trip comes from a group',
+    )
+
+    await page.goto(`${tripPath}/review`)
+    await visible(page).getByTestId('m14-open-inventory').click()
+    await expect(page.getByTestId('header-title')).toHaveText('Inventory')
+    await expect(visible(page).getByTestId('m14-empty')).toHaveCount(0)
+  })
+})
+
 /**
  * The world every positive case needs, built through the app (spec §2.4):
  * a group with two positions, a second group that shares neither, a trip
