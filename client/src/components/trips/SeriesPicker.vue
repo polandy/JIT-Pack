@@ -14,6 +14,7 @@ export const NEW_SERIES = 'new'
  * the caller, which is why every act is an event.
  */
 import { IonInput, IonItem, IonList, IonNote, IonSelect, IonSelectOption } from '@ionic/vue'
+import { computed, shallowRef } from 'vue'
 
 import { t } from '@/i18n'
 import { useMasterStore } from '@/stores/masterStore'
@@ -38,6 +39,21 @@ const emit = defineEmits<{
 }>()
 
 const masterStore = useMasterStore()
+
+/**
+ * The series on show when the list was opened; null while it is closed.
+ *
+ * Ionic mirrors the options into the open popover by position: one inserted
+ * above another gives the row under the finger a different value. A pull can
+ * land at any time, so while the list is open its rows keep their places and
+ * what arrives is added below them.
+ */
+const shownAtOpen = shallowRef<typeof masterStore.seriesList | null>(null)
+const placed = computed(() => shownAtOpen.value ?? masterStore.seriesList)
+const arrived = computed(() => {
+  const shown = new Set(placed.value.map((s) => s.id))
+  return masterStore.seriesList.filter((s) => !shown.has(s.id))
+})
 </script>
 
 <template>
@@ -48,13 +64,18 @@ const masterStore = useMasterStore()
         interface="popover"
         :value="props.choice"
         :data-testid="props.testid"
+        @click="shownAtOpen ??= masterStore.seriesList"
+        @ionDismiss="shownAtOpen = null"
         @ionChange="(e: CustomEvent) => emit('pick', e.detail.value)"
       >
         <IonSelectOption value="">{{ t('wizard.seriesNone') }}</IonSelectOption>
-        <IonSelectOption v-for="s in masterStore.seriesList" :key="s.id" :value="s.id">
+        <IonSelectOption v-for="s in placed" :key="s.id" :value="s.id">
           {{ s.name }}
         </IonSelectOption>
         <IonSelectOption :value="NEW_SERIES">{{ t('wizard.seriesNew') }}</IonSelectOption>
+        <IonSelectOption v-for="s in arrived" :key="s.id" :value="s.id">
+          {{ s.name }}
+        </IonSelectOption>
       </IonSelect>
     </IonItem>
     <IonItem v-if="props.choice === NEW_SERIES">

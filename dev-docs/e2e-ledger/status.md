@@ -1429,6 +1429,12 @@ Mode: `single` · File: [`single/instance-currency.spec.ts`](../../client/e2e/si
 
 - E2E-M9-09
 
+## M3 series list during a pull (FR-13.1)
+
+Mode: `single` · File: [`single/series-picker.spec.ts`](../../client/e2e/single/series-picker.spec.ts)
+
+- **E2E-M3-28** — a series arriving under M3's open series list moves no option, since 2026-12-24
+
 ## Single-User backend sync
 
 Mode: `single` · File: [`single/server-sync.spec.ts`](../../client/e2e/single/server-sync.spec.ts)

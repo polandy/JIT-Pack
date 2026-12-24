@@ -34,6 +34,9 @@
   `trip_series.name` is UNIQUE instance-wide, so the field carries a note naming the existing series and *Weiter* stays
   disabled. The step deliberately does **not** attach the trip to that series by itself — the picker right above the
   field already offers it, and quietly choosing whose series a trip joins is not the wizard's decision to make.
+  **The open series list stands still:** a series that a pull brings while the list is open is added below the options
+  on show, one that is removed keeps its row until the list closes, so no option changes under the finger. The next
+  opening lists every series above *New series* again. M22 uses the same picker.
 * **Step 2 — Travelers:** Add travelers (name only — no Adult/Child type, FR-25.9, FR-2.5),
   optionally link to a registered user account — **an *account* picker beside *Add traveller* adds an existing account
   as a traveller and, in the same act, as a member of the trip with a role picker (FR-2.5)**; share the
