@@ -207,23 +207,18 @@ test.describe('FR-2.7 — a trip can be edited after it is created', () => {
   })
 
   /*
-   * FR-9.4's open defect, asserted where a bottom toast and the navigation bar
-   * are both on screen. Geometry rather than pixels: the toast is a live
-   * overlay, so „is it readable?" is exactly „do these two boxes overlap?" —
-   * and a screenshot could not tell a covered toast from a translucent one.
-   * Settled first (the toast animates in), then measured, so no clock is
-   * involved.
-   *
-   * The viewport is set explicitly, and the bar's height is asserted before
-   * the overlap is: above 900 px the tab bar is `display: none` (G-9 hands the
-   * job to the rail), and a hidden element measures as a zero-height box at
-   * the origin — against which *every* overlap assertion resolves, in both
-   * directions, while testing nothing. That is how this case first failed.
+   * FR-9.4 on a screen inside a trip, which has no tab bar (ADR-116): the toast
+   * stands on screen and clear of the device's edge. Above the bar, where there
+   * is one, is E2E-G24-04's. Geometry rather than pixels, settled first (the
+   * toast animates in), so no clock is involved.
    */
-  test('E2E-M22-09: the confirmation does not land on the navigation bar', async ({ page }) => {
+  test('E2E-M22-09: the confirmation stands on screen, above the safe area', async ({ page }) => {
     await page.setViewportSize({ width: 430, height: 932 })
     await tripWithTwoTravellers(page, 'Herbstferien')
     await openTripEdit(page)
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('--ion-safe-area-bottom', '34px'),
+    )
     await visible(page).getByTestId('traveler-add-input').locator('input').fill('Mia')
     await visible(page).getByTestId('traveler-add').click()
 
@@ -239,22 +234,13 @@ test.describe('FR-2.7 — a trip can be edited after it is created', () => {
     // 1 fail over three repeats, against 6 / 6 for the clause below.
     await expect(toast).toHaveAttribute('data-presented', 'true')
 
-    const boxes = await page.evaluate(() => {
-      const wrapper = document
-        .querySelector('ion-toast')
-        ?.shadowRoot?.querySelector('.toast-wrapper')
-      const nav = document.querySelector('nav.tab-bar')
-      if (!wrapper || !nav) return null
-      const t = wrapper.getBoundingClientRect()
-      const n = nav.getBoundingClientRect()
-      return { toastBottom: t.bottom, toastHeight: t.height, navTop: n.top, navHeight: n.height }
+    await expect(page.locator('nav.tab-bar')).toHaveCount(0)
+    const box = await toast.evaluate((el) => {
+      const rect = el.shadowRoot!.querySelector('.toast-wrapper')!.getBoundingClientRect()
+      return { bottom: rect.bottom, height: rect.height, screen: innerHeight }
     })
-
-    expect(boxes).not.toBeNull()
-    // Both boxes have to be real, or the comparison below means nothing.
-    expect(boxes!.navHeight).toBeGreaterThan(0)
-    expect(boxes!.toastHeight).toBeGreaterThan(0)
-    expect(boxes!.toastBottom).toBeLessThanOrEqual(boxes!.navTop + SUBPIXEL_NOISE_PX)
+    expect(box.height).toBeGreaterThan(0)
+    expect(box.bottom).toBeLessThanOrEqual(box.screen - 34 + SUBPIXEL_NOISE_PX)
   })
 
   test('E2E-M22-03: a traveller removed takes their row and never a sibling’s', async ({
