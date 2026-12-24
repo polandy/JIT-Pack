@@ -13,7 +13,7 @@ import { ERROR_TOAST_DURATION_MS } from '@/composables/globalErrors'
 import { presentToast } from '@/composables/shared/toast'
 import { useDeviceBackup } from '@/composables/useDeviceBackup'
 import type { useSyncOrchestrator } from '@/composables/useSyncOrchestrator'
-import { useUnsentChanges } from '@/composables/useUnsentChanges'
+import { sendableInBulk, useUnsentChanges } from '@/composables/useUnsentChanges'
 import { t } from '@/i18n'
 import { lastExportAt } from '@/local/exportReminder'
 import { readStorageStatus, type StorageStatus } from '@/local/storageStatus'
@@ -82,30 +82,32 @@ async function open() {
 
 defineExpose({ open })
 
-/** The last undo toast asked for: there is at most one, the next replaces it. */
-let undoToast: Promise<HTMLIonToastElement | null> = Promise.resolve(null)
+/** The sheet's last toast: there is at most one, so none lies over a standing Undo. */
+let standingToast: Promise<HTMLIonToastElement | null> = Promise.resolve(null)
+
+function showToast(...[options, beforePresent]: Parameters<typeof presentToast>): Promise<unknown> {
+  const shown = standingToast.then(async (standing) => {
+    // Dismissing an Undo toast carries its discard out: the button can no longer be reached.
+    await standing?.dismiss()
+    return presentToast(options, beforePresent)
+  })
+  standingToast = shown.catch(() => null)
+  return shown
+}
 
 /** The undo is the toast's button, and its own dismissal is the only clock. */
 function confirmDiscard(): Promise<boolean> {
   return new Promise((resolve, reject) => {
-    const present = async (standing: HTMLIonToastElement | null) => {
-      // Dismissing it carries the earlier discard out: its undo can no longer be reached.
-      await standing?.dismiss()
-      return presentToast(
-        {
-          message: t('sync.detail.unsent.discarded'),
-          duration: DISCARD_UNDO_MS,
-          buttons: [{ text: t('sync.detail.unsent.undo'), role: 'undo' }],
-          htmlAttributes: { 'data-testid': 'unsent-discard-toast' },
-          cssClass: 'pack-toast',
-        },
-        (toast) => void toast.onDidDismiss().then(({ role }) => resolve(role !== 'undo')),
-      )
-    }
-    undoToast = undoToast.then(present).catch((error: unknown) => {
-      reject(error)
-      return null
-    })
+    showToast(
+      {
+        message: t('sync.detail.unsent.discarded'),
+        duration: DISCARD_UNDO_MS,
+        buttons: [{ text: t('sync.detail.unsent.undo'), role: 'undo' }],
+        htmlAttributes: { 'data-testid': 'unsent-discard-toast' },
+        cssClass: 'pack-toast',
+      },
+      (toast) => void toast.onDidDismiss().then(({ role }) => resolve(role !== 'undo')),
+    ).catch(reject)
   })
 }
 
@@ -117,15 +119,41 @@ async function resend(key: string) {
   } catch {
     if (entry) {
       const message = t('sync.detail.unsent.resendFailed', { subject: entry.subject })
-      void presentToast({ message, duration: ERROR_TOAST_DURATION_MS })
+      void showToast({ message, duration: ERROR_TOAST_DURATION_MS })
     }
     return
   }
   // The refusal's time is judged against the sheet's own clock.
   detailNow.value = props.clock()
   if (entry && sent === 1) {
-    void presentToast({ message: t('sync.detail.unsent.sent', { subject: entry.subject }) })
+    void showToast({ message: t('sync.detail.unsent.sent', { subject: entry.subject }) })
   }
+}
+
+async function resendAll() {
+  const keys = unsent.entries.value.filter(sendableInBulk).map((entry) => entry.key)
+  let result: { sent: number; left: number }
+  try {
+    result = await unsent.resend(keys)
+  } catch {
+    const message = t('sync.detail.unsent.resendAllFailed')
+    void showToast({ message, duration: ERROR_TOAST_DURATION_MS })
+    return
+  }
+  detailNow.value = props.clock()
+  // Changes that only wait in the queue are neither: they count as pending.
+  if (result.sent + result.left > 0) {
+    void showToast({ message: t('sync.detail.unsent.sentAll', { ...result }) })
+  }
+}
+
+async function copyAll() {
+  const { ok, count } = await unsent.copyAll()
+  void showToast(
+    ok
+      ? { message: t('sync.detail.unsent.copied', { n: count }) }
+      : { message: t('sync.detail.unsent.copyFailed'), duration: ERROR_TOAST_DURATION_MS },
+  )
 }
 
 function leaveFor(path: string) {
@@ -186,6 +214,8 @@ async function saveDeviceCopy() {
       @open-trip="(id: string) => leaveFor(tripOpenPath(id))"
       @resend-unsent="resend"
       @discard-unsent="(key: string) => unsent.discard(key)"
+      @resend-all-unsent="resendAll"
+      @copy-unsent="copyAll"
     />
   </SheetModal>
 </template>

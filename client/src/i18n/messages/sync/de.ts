@@ -6,6 +6,7 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.syncing': 'Synchronisiert…',
   'sync.offline': 'Offline',
   'sync.local': 'Auf diesem Gerät',
+  'sync.unsentLabel': 'Synchronisation: {n} nicht gesendet',
   'sync.unsaved': 'Nicht gespeichert',
   'sync.offlineQueued': 'Offline ({n} in der Warteschlange)',
 
@@ -102,6 +103,18 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.unsent.resendFailed':
     '{subject} wurde nicht gesendet: Dieses Gerät konnte die Änderung nicht lesen. Versuch es noch einmal.',
   'sync.detail.unsent.sent': '{subject} gesendet',
+  'sync.detail.unsent.copyAll': 'Alle kopieren',
+  'sync.detail.unsent.resendAll': 'Alle erneut senden',
+  'sync.detail.unsent.copied': '{n} Eintrag kopiert | {n} Einträge kopiert',
+  'sync.detail.unsent.copyFailed':
+    'Kopieren ging nicht — die Liste zeigt alles ausser den Worten des Servers',
+  'sync.detail.unsent.sentAll': '{sent} gesendet, {left} nicht gesendet',
+  'sync.detail.unsent.resendAllFailed':
+    'Nichts wurde gesendet: Dieses Gerät konnte die Änderungen nicht lesen. Versuch es noch einmal.',
+  'sync.detail.unsent.copy.trip': 'Reise',
+  'sync.detail.unsent.copy.when': 'Wann',
+  'sync.detail.unsent.copy.why': 'Grund',
+  'sync.detail.unsent.copy.server': 'Server',
   'sync.detail.unsent.master': 'Gehört zu keiner einzelnen Reise',
   'sync.detail.unsent.tripGone': 'Eine Reise, die dieses Gerät nicht mehr hat',
   'sync.detail.unsent.reasonUnknown':

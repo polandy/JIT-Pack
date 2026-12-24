@@ -45,6 +45,8 @@ const props = withDefaults(
   defineProps<{
     syncState: SyncState
     syncPendingCount: number
+    /** G-2: changes that were not sent. */
+    syncParkedCount?: number
     syncLabel: string
     /** NFR-4.13: a newer build waits — shown as a dot on the G-2 glyph. */
     syncUpdateReady?: boolean
@@ -55,7 +57,7 @@ const props = withDefaults(
     /** G-9, ADR-114: the wide frame, where the bar's parts join the page head and the sidebar takes the rest. */
     inline?: boolean
   }>(),
-  { syncUpdateReady: false, syncLocal: false, pageGone: false, inline: false },
+  { syncParkedCount: 0, syncUpdateReady: false, syncLocal: false, pageGone: false, inline: false },
 )
 
 const emit = defineEmits<{
@@ -350,6 +352,7 @@ function goBack() {
           v-show="showSync"
           :state="syncState"
           :pending-count="syncPendingCount"
+          :parked-count="syncParkedCount"
           :label="syncLabel"
           :update-ready="syncUpdateReady"
           @tap="emit('syncTap')"
@@ -414,6 +417,7 @@ function goBack() {
           v-show="showSync"
           :state="syncState"
           :pending-count="syncPendingCount"
+          :parked-count="syncParkedCount"
           :label="syncLabel"
           :update-ready="syncUpdateReady"
           @tap="emit('syncTap')"

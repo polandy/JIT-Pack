@@ -13,22 +13,26 @@ import { fixedClock } from '@/__tests__/fixedClock'
 import { ERROR_TOAST_DURATION_MS } from '@/composables/globalErrors'
 import { useSyncStatus } from '@/composables/useSyncStatus'
 
-const { presentToast, resend, discard, deps } = vi.hoisted(() => ({
+const { presentToast, resend, discard, copyAll, deps } = vi.hoisted(() => ({
   presentToast: vi.fn(),
+  copyAll: vi.fn(),
   resend: vi.fn(),
   discard: vi.fn(),
   deps: { confirmDiscard: undefined as undefined | (() => Promise<boolean>) },
 }))
 vi.mock('@/composables/shared/toast', async (original) => ({ ...(await original()), presentToast }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('@/composables/useUnsentChanges', () => ({
+vi.mock('@/composables/useUnsentChanges', async (original) => ({
+  ...(await original()),
   useUnsentChanges: (given: { confirmDiscard: () => Promise<boolean> }) => ({
     ...((deps.confirmDiscard = given.confirmDiscard), {}),
     discard,
     entries: ref([
-      { key: 'k1', subject: '“Tent”' },
-      { key: 'k2', subject: '“Map”' },
+      { key: 'k1', subject: '“Tent”', rawReason: 'x', outlook: { kind: 'ok' } },
+      { key: 'k2', subject: '“Map”', rawReason: 'x', outlook: { kind: 'ok' } },
+      { key: 'k3', subject: '“Cup”', rawReason: 'x', outlook: { kind: 'never' } },
     ]),
+    copyAll,
     reading: ref('complete'),
     refresh: vi.fn(),
     resend,
@@ -74,10 +78,13 @@ describe('SyncDetailPanel, send again (G-2)', () => {
     sheet().vm.$emit('resendUnsent', 'k1')
     await flushPromises()
 
-    expect(presentToast).toHaveBeenCalledExactlyOnceWith({
-      message: '“Tent” was not sent: this device could not read it. Try again.',
-      duration: ERROR_TOAST_DURATION_MS,
-    })
+    expect(presentToast).toHaveBeenCalledExactlyOnceWith(
+      {
+        message: '“Tent” was not sent: this device could not read it. Try again.',
+        duration: ERROR_TOAST_DURATION_MS,
+      },
+      undefined,
+    )
   })
 })
 
@@ -147,5 +154,99 @@ describe('SyncDetailPanel, discard (G-2)', () => {
 
   it('takes a discard back on undo', async () => {
     await expect(toastEndedBy('undo')).resolves.toBe(false)
+  })
+})
+
+describe('SyncDetailPanel, all at once (G-2)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    presentToast.mockReset()
+    resend.mockReset()
+    copyAll.mockReset()
+  })
+
+  const messages = () => presentToast.mock.calls.map(([toast]) => toast.message)
+
+  async function after(event: 'copyUnsent' | 'resendAllUnsent') {
+    sheet().vm.$emit(event)
+    await flushPromises()
+  }
+
+  it.each([
+    [{ ok: true, count: 1 }, '1 entry copied'],
+    [{ ok: true, count: 2 }, '2 entries copied'],
+    [
+      { ok: false, count: 2 },
+      'Could not copy — the list shows everything but the server’s own words',
+    ],
+  ])('says what became of the copy %o', async (result, message) => {
+    copyAll.mockResolvedValue(result)
+
+    await after('copyUnsent')
+
+    expect(messages()).toEqual([message])
+  })
+
+  it('sends every sendable change at once and says how many went', async () => {
+    resend.mockResolvedValue({ sent: 1, left: 1 })
+
+    await after('resendAllUnsent')
+
+    expect(resend).toHaveBeenCalledExactlyOnceWith(['k1', 'k2'])
+    expect(messages()).toEqual(['1 sent, 1 not sent'])
+  })
+
+  it('says nothing where the changes only wait in the queue', async () => {
+    resend.mockResolvedValue({ sent: 0, left: 0 })
+
+    await after('resendAllUnsent')
+
+    expect(resend).toHaveBeenCalledOnce()
+    expect(presentToast).not.toHaveBeenCalled()
+  })
+
+  it('says so when the device cannot read the changes it should send', async () => {
+    resend.mockRejectedValue(new Error('unreadable'))
+
+    await after('resendAllUnsent')
+
+    expect(messages()).toEqual([
+      'Nothing was sent: this device could not read the changes. Try again.',
+    ])
+  })
+
+  // A toast over a standing Undo would hide the button while its time runs.
+  it('dismisses a standing Undo toast, carrying its discard out, before the next toast', async () => {
+    const shown: string[] = []
+    presentToast.mockImplementation(
+      (
+        options: { message: string },
+        beforePresent?: (toast: { onDidDismiss(): Promise<unknown> }) => void,
+      ) => {
+        let dismissed: (detail: { role?: string }) => void = () => {}
+        beforePresent?.({ onDidDismiss: () => new Promise((r) => (dismissed = r)) })
+        shown.push(`present ${options.message}`)
+        return Promise.resolve({
+          dismiss: () => {
+            shown.push(`dismiss ${options.message}`)
+            dismissed({})
+            return Promise.resolve(true)
+          },
+        })
+      },
+    )
+    resend.mockResolvedValue({ sent: 1, left: 0 })
+    const panel = sheet()
+    const discarded = deps.confirmDiscard!()
+
+    panel.vm.$emit('resendUnsent', 'k1')
+
+    await expect(discarded).resolves.toBe(true)
+    await flushPromises()
+    expect(shown).toEqual([
+      'present Change discarded',
+      'dismiss Change discarded',
+      'present “Tent” sent',
+    ])
   })
 })

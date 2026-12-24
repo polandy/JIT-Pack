@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { IonIcon, IonBadge } from '@ionic/vue'
+import { warningOutline } from 'ionicons/icons'
 import { computed } from 'vue'
 
+import { t } from '@/i18n'
 import { SYNC_GLYPHS } from './syncGlyphs'
 import type { SyncState } from '@/composables/useSyncStatus'
 
@@ -12,28 +14,34 @@ const props = withDefaults(
     label: string
     /** NFR-4.13: a newer build waits for the next launch — a quiet dot, no urgency. */
     updateReady?: boolean
+    /** G-2: changes that were not sent; above 0 the glyph warns with their number. */
+    parkedCount?: number
   }>(),
-  { updateReady: false },
+  { updateReady: false, parkedCount: 0 },
 )
 
 const emit = defineEmits<{
   tap: []
 }>()
 
-const icon = computed(() => SYNC_GLYPHS[props.state])
+const parked = computed(() => props.parkedCount > 0)
+const icon = computed(() => (parked.value ? warningOutline : SYNC_GLYPHS[props.state]))
+const name = computed(() =>
+  parked.value ? t('sync.unsentLabel', { n: props.parkedCount }) : props.label,
+)
 </script>
 
 <template>
   <button
     class="sync-indicator"
-    :class="state"
-    :title="label"
-    :aria-label="label"
+    :class="[state, { parked }]"
+    :title="name"
+    :aria-label="name"
     data-testid="sync-indicator"
     :data-state="state"
     @click="emit('tap')"
   >
-    <IonIcon :icon="icon" :class="{ spinning: state === 'syncing' }" />
+    <IonIcon :icon="icon" :class="{ spinning: state === 'syncing' && !parked }" />
     <span v-if="updateReady" class="update-dot" data-testid="sync-indicator-update" />
     <!--
       The queue, not the connection: the outbox is durable (B2), so a queue
@@ -41,7 +49,11 @@ const icon = computed(() => SYNC_GLYPHS[props.state])
       partition still waiting for its trip to be opened. Gated on `offline`,
       this would claim everything was sent while it was not.
     -->
-    <IonBadge v-if="pendingCount > 0" color="warning" data-testid="sync-queue-count">
+    <!-- One corner, one number: what was not sent outranks what still waits. -->
+    <IonBadge v-if="parked" class="unsent-count" data-testid="sync-unsent-count">
+      {{ parkedCount }}
+    </IonBadge>
+    <IonBadge v-else-if="pendingCount > 0" color="warning" data-testid="sync-queue-count">
       {{ pendingCount }}
     </IonBadge>
   </button>
@@ -79,6 +91,11 @@ const icon = computed(() => SYNC_GLYPHS[props.state])
 
 .sync-indicator.offline,
 .sync-indicator.unread {
+  color: var(--ion-color-warning);
+}
+
+/* Over every state's colour but the refused write's, which follows. */
+.sync-indicator.parked {
   color: var(--ion-color-warning);
 }
 
@@ -125,5 +142,10 @@ ion-badge {
   right: 0;
   font-size: var(--jp-text-3xs);
   padding: 2px 4px;
+}
+
+ion-badge.unsent-count {
+  --background: var(--ct-ember);
+  --color: var(--ct-on-accent);
 }
 </style>

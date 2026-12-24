@@ -5,7 +5,8 @@ import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 
 import { TABLE } from '@/api/tables'
 import type { MutationOp } from '@/api/types'
-import { t, type MessageKey } from '@/i18n'
+import { intlLocale, t, type MessageKey } from '@/i18n'
+import { copyText } from '@/lib/clipboard'
 import { ENTITY_LABELS } from '@/lib/fieldLabels'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
@@ -45,6 +46,32 @@ export interface ResendResult {
   left: number
 }
 
+/** A change's time as the sheet shows it: the day only where it is not `now`'s. */
+export function unsentWhen(at: number, now: number): string {
+  const date = new Date(at)
+  const time = date.toLocaleTimeString(intlLocale(), { timeStyle: 'short' })
+  const today = new Date(now)
+  if (date.toDateString() === today.toDateString()) return time
+  today.setDate(today.getDate() - 1)
+  const day =
+    date.toDateString() === today.toDateString()
+      ? new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' }).format(-1, 'day')
+      : date.toLocaleDateString(intlLocale(), {
+          weekday: 'short',
+          day: '2-digit',
+          month: '2-digit',
+        })
+  return `${day}, ${time}`
+}
+
+/**
+ * Whether "send all again" takes this change. An unconfirmed one asks to be
+ * checked first, so only its own card sends it.
+ */
+export function sendableInBulk({ outlook, rawReason }: UnsentEntry): boolean {
+  return outlook.kind === 'ok' && rawReason !== PARK_REASON.unconfirmed
+}
+
 const WHAT_KEYS: Record<MutationOp, MessageKey> = {
   insert: 'sync.detail.unsent.what.insert',
   upsert: 'sync.detail.unsent.what.upsert',
@@ -79,6 +106,8 @@ export function useUnsentChanges(deps: {
   refresh(): Promise<void>
   resend(keys: string[]): Promise<ResendResult>
   discard(key: string): Promise<void>
+  /** Puts every listed change on the clipboard as text. */
+  copyAll(): Promise<{ ok: boolean; count: number }>
 } {
   const trips = useTripStore()
   const master = useMasterStore()
@@ -319,5 +348,22 @@ export function useUnsentChanges(deps: {
     }
   }
 
-  return { entries, reading, refresh, resend, discard }
+  async function copyAll(): Promise<{ ok: boolean; count: number }> {
+    const listedNow = entries.value
+    const line = (label: MessageKey, value: string) => `${t(label)}: ${value}`
+    const text = listedNow
+      .map((entry) =>
+        [
+          entry.what,
+          line('sync.detail.unsent.copy.trip', entry.where),
+          line('sync.detail.unsent.copy.when', unsentWhen(entry.madeAt, deps.now())),
+          line('sync.detail.unsent.copy.why', entry.reason),
+          line('sync.detail.unsent.copy.server', entry.rawReason),
+        ].join('\n'),
+      )
+      .join('\n\n')
+    return { ok: await copyText(text), count: listedNow.length }
+  }
+
+  return { entries, reading, refresh, resend, discard, copyAll }
 }

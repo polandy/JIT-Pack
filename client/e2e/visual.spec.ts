@@ -198,6 +198,9 @@ test('E2E-VIS-04: visual: M4 filter sheet @local @visual', async ({ page, seedMo
   // the observable seam; the pointer is parked as well so no hover remains.
   await page.mouse.move(0, 0)
   await expect(page.getByTestId('m4-filter')).not.toHaveClass(/ion-activated/)
+  // `md` mode also leaves a ripple disc in the button, removed on Ionic's own
+  // timers after the class has gone: the same seam as E2E-VIS-13's.
+  await expect(page.getByTestId('m4-filter').locator('.ripple-effect')).toHaveCount(0)
   await settled(page)
   await expect(page).toHaveScreenshot('m4-filter-sheet.png')
 })

@@ -200,7 +200,7 @@ A and X by the rules of section 5; the table lists what is specific.
 | `confirmDestructive`, `confirmAction`, `chooseAction`, `promptText` | every question | title names the thing; body says what goes with it; ember button repeats the verb; cancel is the default focus |
 | `BulkBar` + the selection app bar | act on several rows | started by a hold on batch lists; the bar reads „N ausgewählt"; starting moves nothing (G-20) |
 | Banners (`UpdateBanner`, `UnreachableBanner`, …) | a condition that lasts | in the banner layer over the content, never pushing it (G-19); one sentence, at most two actions |
-| `SyncIndicator` | the state of your data | synced / syncing / offline / local / **not saved** (ember, outranks all); one footprint in every state |
+| `SyncIndicator` | the state of your data | synced / syncing / offline / local / **not saved** (ember, outranks all); while changes are **not sent**, a straw warning glyph with their number in ember on its corner; one footprint in every state |
 | `UserAvatar`, `PresenceFacepile`, `AssigneeSeat` | people | initials or photo; 2 faces + „+N" on a phone, 4 from 900 px |
 | `ProgressRing`, `ProgressFigure` | progress | moss → pine, never the brand |
 | `ItemMark` | an item's emoji | fixed leading slot that keeps its width when empty; presentational |

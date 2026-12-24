@@ -4,7 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
-import { useUnsentChanges } from '../useUnsentChanges'
+import { sendableInBulk, unsentWhen, useUnsentChanges } from '../useUnsentChanges'
+import { copyText } from '@/lib/clipboard'
 import { useSyncStatus } from '@/composables/useSyncStatus'
 import { APIRequestError } from '@/sync/apiClient'
 import { TABLE } from '@/api/tables'
@@ -12,11 +13,13 @@ import type { Mutation } from '@/api/types'
 import { useTripStore } from '@/stores/tripStore'
 import { SyncOutbox } from '@/sync/outbox'
 import type { ParkedMutation } from '@/sync/outboxStore'
-import { HLCGenerator } from '@/sync/hlc'
+import { HLCGenerator, MAX_CLOCK_AHEAD_MS, parseHLC } from '@/sync/hlc'
 import { PARK_REASON } from '@/sync/parkReasons'
 import { REJECTION_REASON } from '@/sync/rejectionReasons'
 import { fakeApiClient, MemoryOutboxStore } from '@/__tests__/fakes'
 import { fixedClock } from '@/__tests__/fixedClock'
+
+vi.mock('@/lib/clipboard', () => ({ copyText: vi.fn() }))
 
 function parked(
   mutation: Partial<Mutation> = {},
@@ -300,11 +303,9 @@ describe('useUnsentChanges (G-2)', () => {
       client.get.mockResolvedValue(PAGE)
       client.post.mockResolvedValue({ results: [] })
       const store = new MemoryOutboxStore([], entries)
-      const outbox = new SyncOutbox(client, new HLCGenerator(fixedClock, 'abcd1234'), () => {}, {
-        store,
-        now: fixedClock,
-        owner: () => ALICE,
-      })
+      const now = overrides.now ?? fixedClock
+      const hlc = new HLCGenerator(now, 'abcd1234')
+      const outbox = new SyncOutbox(client, hlc, () => {}, { store, now, owner: () => ALICE })
       await outbox.restore()
       const syncStatus = useSyncStatus(fixedClock)
       syncStatus.setParked(outbox.parkedCount(), outbox.lastParkedReason())
@@ -320,6 +321,7 @@ describe('useUnsentChanges (G-2)', () => {
       return {
         client,
         store,
+        hlc,
         outbox,
         syncStatus,
         requeue,
@@ -445,6 +447,139 @@ describe('useUnsentChanges (G-2)', () => {
         expect(outbox.parkedCount()).toBe(1)
         expect(setParked).toHaveBeenLastCalledWith(1, outbox.lastParkedReason())
         expect(unsent.entries.value.map((e) => e.key)).toEqual([keys[1]])
+      })
+    })
+
+    describe('all at once', () => {
+      it("copies one block per entry, the server's own words last", async () => {
+        vi.mocked(copyText).mockResolvedValue(true)
+        const { unsent } = await sending([
+          mine({ op: 'insert', fields: { name: 'Tent' } }),
+          mine(
+            { mutation_id: 'm2', id: 'i2', fields: { name: 'Map' } },
+            { reason: 'e2e: refused' },
+          ),
+        ])
+        const block = (what: string, at: number, reason: string, raw: string) =>
+          [
+            what,
+            'Trip: A trip this device no longer holds',
+            `When: ${unsentWhen(at, fixedClock())}`,
+            `Reason: ${reason}`,
+            `Server: ${raw}`,
+          ].join('\n')
+        const [first, second] = unsent.entries.value
+
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: true, count: 2 })
+
+        expect(copyText).toHaveBeenLastCalledWith(
+          [
+            block('“Tent” added', first!.madeAt, first!.reason, REJECTION_REASON.stillReferenced),
+            block('“Map” changed', second!.madeAt, second!.reason, 'e2e: refused'),
+          ].join('\n\n'),
+        )
+      })
+
+      it('answers not ok where the browser refuses the copy', async () => {
+        vi.mocked(copyText).mockResolvedValue(false)
+        const { unsent } = await sending([mine()])
+
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: false, count: 1 })
+      })
+
+      it('sends every sendable change in one requeue call', async () => {
+        const { unsent, requeue } = await sending([
+          mine(),
+          mine({ mutation_id: 'm2', id: 'i2' }),
+          mine({ mutation_id: 'm3', id: 'i3' }, { reason: REJECTION_REASON.malformedHlc }),
+        ])
+
+        await unsent.resend(unsent.entries.value.filter(sendableInBulk).map((e) => e.key))
+
+        expect(requeue).toHaveBeenCalledExactlyOnceWith(['m1', 'm2'])
+      })
+
+      // The card asks to check first; an act on all of them would skip that.
+      it('leaves an unconfirmed change out of send all, and copies it', async () => {
+        vi.mocked(copyText).mockResolvedValue(true)
+        const { unsent } = await sending([mine({}, { reason: PARK_REASON.unconfirmed })])
+
+        expect(unsent.entries.value.filter(sendableInBulk)).toEqual([])
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: true, count: 1 })
+      })
+
+      it('leaves a change whose Undo stands out of copy and send all, and still counts it', async () => {
+        vi.mocked(copyText).mockResolvedValue(true)
+        const { unsent, keys, syncStatus } = await sending(
+          [mine(), mine({ mutation_id: 'm2', id: 'i2' })],
+          { confirmDiscard: () => new Promise<boolean>(() => {}) },
+        )
+
+        void unsent.discard(keys[0]!)
+
+        expect(unsent.entries.value.filter(sendableInBulk).map((e) => e.key)).toEqual([keys[1]])
+        await expect(unsent.copyAll()).resolves.toEqual({ ok: true, count: 1 })
+        expect(syncStatus.parkedCount.value).toBe(2)
+      })
+
+      // C3, ADR-031: the refusal resets this device's clock and takes the refused rows back.
+      it('counts and later sends changes dated ahead, though each refusal reset the clock and repaired the row', async () => {
+        const today = fixedClock()
+        const ahead = today + 2 * MAX_CLOCK_AHEAD_MS
+        let now = ahead
+        const madeAhead = new HLCGenerator(() => ahead, 'abcd1234').next()
+        const { unsent, client, hlc, outbox, syncStatus } = await sending(
+          [
+            mine({ hlc: madeAhead }, { reason: REJECTION_REASON.clockAhead }),
+            mine(
+              { mutation_id: 'm2', table: TABLE.items, id: 'i2', hlc: madeAhead },
+              { partition: 'master', reason: REJECTION_REASON.clockAhead },
+            ),
+            mine({ mutation_id: 'm3', id: 'i3' }),
+          ],
+          { now: () => now },
+        )
+        const sendAll = () =>
+          unsent.resend(unsent.entries.value.filter(sendableInBulk).map((e) => e.key))
+        const answer = (outcomeOf: (m: Mutation) => object) =>
+          client.post.mockImplementation(async (_path, body) => ({
+            results: (body as { mutations: Mutation[] }).mutations.map((m) => ({
+              mutation_id: m.mutation_id,
+              ...outcomeOf(m),
+            })),
+            pull_hint: { next_cursor: 0 },
+          }))
+        hlc.next()
+
+        // The device's date is still wrong, so nothing on it says that these are too early.
+        answer((m) =>
+          m.hlc === madeAhead
+            ? { outcome: 'rejected', error: REJECTION_REASON.clockAhead }
+            : { outcome: 'applied' },
+        )
+        client.get.mockImplementation(async (path) => ({
+          ...PAGE,
+          changes: path.includes('master')
+            ? [{ seq: 1, table: TABLE.items, id: 'i2', deleted: true, row: null }]
+            : [{ seq: 1, table: TABLE.tripItems, id: 'i1', deleted: true, row: null }],
+          next_cursor: 1,
+        }))
+        await expect(sendAll()).resolves.toEqual({ sent: 1, left: 2 })
+        expect(syncStatus.parkedCount.value).toBe(2)
+
+        // Corrected without a reload: new changes are dated today, the old ones wait for their day.
+        now = today
+        expect(parseHLC(hlc.next()).millis).toBe(today)
+        await unsent.refresh()
+        expect(unsent.entries.value.map((e) => e.outlook.kind)).toEqual(['notBefore', 'notBefore'])
+        await expect(sendAll()).resolves.toEqual({ sent: 0, left: 0 })
+
+        now = ahead - MAX_CLOCK_AHEAD_MS
+        answer(() => ({ outcome: 'applied' }))
+        await unsent.refresh()
+        await expect(sendAll()).resolves.toEqual({ sent: 2, left: 0 })
+        expect(syncStatus.parkedCount.value).toBe(0)
+        expect(outbox.totalPending()).toBe(0)
       })
     })
 

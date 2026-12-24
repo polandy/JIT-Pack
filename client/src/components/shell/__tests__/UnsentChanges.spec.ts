@@ -163,6 +163,30 @@ describe('UnsentChanges (G-2)', () => {
     expect(wrapper.emitted('discard')).toEqual([['k2']])
   })
 
+  const resendAll = '[data-testid="unsent-resend-all"]'
+
+  it('offers send all again only with two or more sendable entries', () => {
+    const one = cards([entry(), entry({ key: 'k2', outlook: { kind: 'never' } })])
+    const two = cards([entry(), entry({ key: 'k2' })])
+
+    expect(one.find(resendAll).exists()).toBe(false)
+    expect(two.find(resendAll).exists()).toBe(true)
+  })
+
+  it('keeps send all while they are sending, disabled', () => {
+    const wrapper = cards([entry({ sending: true }), entry({ key: 'k2', sending: true })])
+
+    expect((wrapper.get(resendAll).element as HTMLIonButtonElement).disabled).toBe(true)
+  })
+
+  it('emits resendAll', async () => {
+    const wrapper = cards([entry(), entry({ key: 'k2' })])
+
+    await wrapper.get(resendAll).trigger('click')
+
+    expect(wrapper.emitted('resendAll')).toHaveLength(1)
+  })
+
   it('ties a disabled button to its reason', () => {
     const wrapper = cards([entry(), entry({ key: 'k2', outlook: { kind: 'otherAccount' } })])
 

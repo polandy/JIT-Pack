@@ -43,7 +43,7 @@ test.describe('unsent changes (G-2)', () => {
     const refused = page.waitForResponse((r) => r.status() === 422)
     await quickAddItem(page, item)
     await refused
-    await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+    await expect(indicator.getByTestId('sync-unsent-count')).toBeVisible()
 
     expect(await bar()).toEqual(before)
 
@@ -54,6 +54,122 @@ test.describe('unsent changes (G-2)', () => {
     await expect(entry.getByTestId('unsent-reason')).not.toBeEmpty()
     await expect(sheet.getByTestId('sync-detail-parked')).toContainText(/[1-9]/)
     expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+
+    await ctx.close()
+  })
+
+  test('E2E-G2-29: sends all refused changes again and clears the warning', async ({ browser }) => {
+    const first = `Regenjacke ${uniq()}`
+    const second = `Zelt ${uniq()}`
+    const TRIP_SYNC = '**/api/v1/trips/*/sync'
+
+    const ctx = await browser.newContext()
+    const page = await bootPage(ctx)
+    await page.setViewportSize({ width: 744, height: 1133 })
+    await createTripViaWizard(page, { name: `All again ${uniq()}` })
+    const tripPath = new URL(page.url()).pathname
+    const indicator = page.getByTestId('sync-indicator')
+    const unsentCount = indicator.getByTestId('sync-unsent-count')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+
+    const bar = async () => ({
+      search: (await page.getByTestId('m4-search').boundingBox())?.x,
+      indicator: await indicator.boundingBox(),
+      settings: (await page.getByTestId('header-overflow').boundingBox())?.x,
+    })
+    const before = await bar()
+
+    await page.route(TRIP_SYNC, (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 422,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: { code: 'validation', message: 'e2e: push refused' } }),
+          })
+        : route.continue(),
+    )
+    for (const item of [first, second]) {
+      const counted = (await unsentCount.count()) ? await unsentCount.innerText() : ''
+      await quickAddItem(page, item)
+      await expect(unsentCount).not.toHaveText(counted)
+    }
+    expect(await bar()).toEqual(before)
+
+    await indicator.click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    const entries = sheet.getByTestId('unsent-entry')
+    await expect(entries.filter({ hasText: second }).first()).toBeVisible()
+    await expect(unsentCount).toHaveText(String(await entries.count()))
+    expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+
+    const copy = sheet.getByRole('button', { name: /copy all|alle kopieren/i })
+    // The layout height, not a box: the sheet may still be sliding in, and a box
+    // measured through its transform comes out a rounding error short.
+    await expect(copy).toHaveCSS('height', '44px')
+
+    await page.unroute(TRIP_SYNC)
+    await sheet.getByTestId('unsent-resend-all').click()
+    await expect(sheet.getByTestId('unsent-list')).toHaveCount(0)
+    await expect(sheet.getByTestId('unsent-empty')).toBeVisible()
+    await expect(unsentCount).toHaveCount(0)
+    await expect(page.locator('ion-toast')).toContainText(/[1-9]\d* (sent|gesendet)/)
+    await page.getByTestId('sync-detail-close').click()
+    await expect(sheet).toBeHidden()
+    expect(await bar()).toEqual(before)
+
+    const ctxB = await browser.newContext()
+    const pageB = await bootPage(ctxB, tripPath)
+    await expect(visiblePage(pageB).getByTestId(`m4-row-${first}`)).toBeVisible()
+    await expect(visiblePage(pageB).getByTestId(`m4-row-${second}`)).toBeVisible()
+
+    await ctxB.close()
+    await ctx.close()
+  })
+
+  test('E2E-G2-30: copies the list without the Clipboard API, and says when it cannot', async ({
+    browser,
+  }) => {
+    const item = `Regenjacke ${uniq()}`
+
+    const ctx = await browser.newContext()
+    // A page served over plain http has no Clipboard API.
+    await ctx.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined })
+      window.addEventListener('copy', (event) => {
+        document.documentElement.dataset.copied = event.clipboardData?.getData('text/plain')
+      })
+    })
+    const page = await bootPage(ctx)
+    await createTripViaWizard(page, { name: `Copy ${uniq()}` })
+    const indicator = page.getByTestId('sync-indicator')
+    await expect(indicator).toHaveAttribute('data-state', 'synced')
+    await page.route('**/api/v1/trips/*/sync', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 422,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: { code: 'validation', message: 'e2e: push refused' } }),
+          })
+        : route.continue(),
+    )
+    await quickAddItem(page, item)
+    await expect(indicator.getByTestId('sync-unsent-count')).toBeVisible()
+
+    await indicator.click()
+    const sheet = page.getByTestId('sync-detail-sheet')
+    await sheet.getByTestId('unsent-copy-all').click()
+
+    await expect(page.locator('ion-toast')).toContainText(/copied|kopiert/)
+    const copied = page.locator('html')
+    await expect(copied).toHaveAttribute('data-copied', new RegExp(item))
+    await expect(copied).toHaveAttribute('data-copied', /Server: e2e: push refused/)
+
+    await page.evaluate(() => {
+      document.execCommand = () => false
+    })
+    await sheet.getByTestId('unsent-copy-all').click()
+
+    await expect(page.locator('ion-toast')).toContainText(/Could not copy|Kopieren ging nicht/)
 
     await ctx.close()
   })
@@ -80,7 +196,7 @@ test.describe('unsent changes (G-2)', () => {
     const refused = page.waitForResponse((r) => r.status() === 422)
     await quickAddItem(page, item)
     await refused
-    await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+    await expect(indicator.getByTestId('sync-unsent-count')).toBeVisible()
     const row = visiblePage(page).getByTestId(`m4-row-${item}`)
     await expect(row).toBeVisible()
 
@@ -153,11 +269,11 @@ test.describe('unsent changes (G-2)', () => {
           })
         : route.continue(),
     )
+    const unsentCount = indicator.getByTestId('sync-unsent-count')
     for (const item of [first, second]) {
-      const refused = page.waitForResponse((r) => r.status() === 422)
+      const counted = (await unsentCount.count()) ? await unsentCount.innerText() : ''
       await quickAddItem(page, item)
-      await refused
-      await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+      await expect(unsentCount).not.toHaveText(counted)
     }
 
     await indicator.click()
@@ -235,7 +351,7 @@ test.describe('unsent changes (G-2)', () => {
     const refused = page.waitForResponse((r) => r.status() === 422)
     await quickAddItem(page, `Regenjacke ${uniq()}`)
     await refused
-    await expect(indicator.getByTestId('sync-queue-count')).toHaveCount(0)
+    await expect(indicator.getByTestId('sync-unsent-count')).toBeVisible()
 
     await indicator.click()
 

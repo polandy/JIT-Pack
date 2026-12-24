@@ -5,6 +5,7 @@ export const syncEn = {
   'sync.syncing': 'Syncing…',
   'sync.offline': 'Offline',
   'sync.local': 'On this device',
+  'sync.unsentLabel': 'Sync: {n} not sent',
   'sync.unsaved': 'Not saved',
   'sync.offlineQueued': 'Offline ({n} queued)',
 
@@ -100,6 +101,18 @@ export const syncEn = {
   'sync.detail.unsent.resendFailed':
     '{subject} was not sent: this device could not read it. Try again.',
   'sync.detail.unsent.sent': '{subject} sent',
+  'sync.detail.unsent.copyAll': 'Copy all',
+  'sync.detail.unsent.resendAll': 'Send all again',
+  'sync.detail.unsent.copied': '{n} entry copied | {n} entries copied',
+  'sync.detail.unsent.copyFailed':
+    'Could not copy — the list shows everything but the server’s own words',
+  'sync.detail.unsent.sentAll': '{sent} sent, {left} not sent',
+  'sync.detail.unsent.resendAllFailed':
+    'Nothing was sent: this device could not read the changes. Try again.',
+  'sync.detail.unsent.copy.trip': 'Trip',
+  'sync.detail.unsent.copy.when': 'When',
+  'sync.detail.unsent.copy.why': 'Reason',
+  'sync.detail.unsent.copy.server': 'Server',
   'sync.detail.unsent.master': 'Not part of one trip',
   'sync.detail.unsent.tripGone': 'A trip this device no longer holds',
   'sync.detail.unsent.reasonUnknown': 'The server refused it and gave no reason this app knows.',

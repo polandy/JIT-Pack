@@ -30,6 +30,11 @@ These patterns apply to every screen and are specified once.
   while it had not. **The count rides the glyph's upper corner** and takes no room in the bar: the glyph keeps one
   footprint in every state, so a queue that appears or drains never moves the glyphs beside it; the waiting-update dot
   (NFR-4.13) takes the lower corner.
+  **While anything is parked the indicator warns with its number:** the warning glyph in the warning colour (the
+  not-saved state keeps its danger colour), the parked count on the upper corner in place of the queue count, and
+  *Sync: n not sent* as its name. The count is the block's: an unconfirmed change is in it, and so is one whose
+  discard can still be undone, until the toast goes. The queued number stays in the sheet and returns to the corner
+  once nothing is parked. The state behind the glyph (`data-state`) does not change.
   The detail sheet adds one line beneath the count: that the changes are **saved on this device**, or — when the
   browser refused to keep them — that closing the app now would lose them. This line and the list below are
   Server-Mode-only: Local Mode has no queue and no server to refuse anything. **What was not sent is listed**, in a
@@ -77,6 +82,17 @@ These patterns apply to every screen and are specified once.
   offline, and the row follows once it can. A trip this device no longer holds is not read. Where the device cannot
   save that reset, the change stays listed. There is at most one such toast: the next discard dismisses the standing
   one, which drops the earlier change.
+  **Two acts take the whole list.** *Copy all*, at the right end of the block's head, stands whenever a card does and
+  puts one block of text per change on the clipboard, the blocks an empty line apart: what; *Trip:* where; *When:*
+  the time as the card shows it; *Reason:* the card's sentence; *Server:* the server's own words, the one place they
+  appear, because they are what whoever runs the instance can act on. A toast says how many were copied, or that the
+  browser refused. *Send all again*, between the head and the cards, stands only where at least two changes can be
+  sent this way (with one it would repeat that card's button), is disabled while all of those are sending, and hands
+  them over in one go; one toast says how many went and how many did not, and none where they only wait in the queue.
+  **It leaves out a change the server may already have** (the unconfirmed one below), which only its own card sends,
+  after the check the card asks for. A change whose *Undo* still stands is in neither act. **The sheet shows one toast
+  at a time:** the next one first dismisses the standing one, so a standing discard is carried out rather than
+  covered.
   **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
   holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
   from the screen by itself. That is why it is also **said**: one toast per push, naming how many changes were refused

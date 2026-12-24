@@ -86,6 +86,7 @@ function mountHeader(
     syncLocal?: boolean
     pageGone?: boolean
     syncState?: 'local' | 'syncing' | 'unsaved'
+    syncParkedCount?: number
   } = {},
 ) {
   return mount(AppHeader, {
@@ -455,6 +456,14 @@ describe('AppHeader — the sync glyph in Local Mode (G-2)', () => {
   it('shows it while a new version waits, or while a change could not be kept', () => {
     expect(display({ syncLocal: true, syncState: 'local', syncUpdateReady: true })).toBe('')
     expect(display({ syncLocal: true, syncState: 'unsaved' })).toBe('')
+  })
+})
+
+describe('AppHeader — the G-2 unsent warning', () => {
+  it('hands the parked count to the indicator', () => {
+    const wrapper = mountHeader({ syncParkedCount: 3 })
+
+    expect(wrapper.get('[data-testid="sync-unsent-count"]').text()).toBe('3')
   })
 })
 

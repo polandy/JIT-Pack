@@ -433,6 +433,25 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(wrapper.emitted('discardUnsent')).toEqual([['a']])
   })
 
+  const copyAll = '[data-testid="unsent-copy-all"]'
+
+  it('offers copy all whenever something is listed', async () => {
+    expect(mountSheet().find(copyAll).exists()).toBe(false)
+
+    const wrapper = mountSheet({ unsent: [unsent('a')] })
+    await wrapper.get(copyAll).trigger('click')
+
+    expect(wrapper.emitted('copyUnsent')).toHaveLength(1)
+  })
+
+  it('passes send all on', async () => {
+    const wrapper = mountSheet({ unsent: [unsent('a'), unsent('b')] })
+
+    await wrapper.get('[data-testid="unsent-resend-all"]').trigger('click')
+
+    expect(wrapper.emitted('resendAllUnsent')).toHaveLength(1)
+  })
+
   it('says that nothing was left behind when nothing is parked', () => {
     const wrapper = mountSheet({ state: 'synced' })
 
