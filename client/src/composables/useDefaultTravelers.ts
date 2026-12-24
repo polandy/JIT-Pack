@@ -1,5 +1,7 @@
 import { computed, ref } from 'vue'
 
+import { dayNumber } from '@/domain/shared/calendar'
+
 /**
  * The people who come along by default (FR-2.5a).
  *
@@ -21,6 +23,13 @@ const STORAGE_KEY = 'jitpack_default_travelers'
 export interface DefaultTraveler {
   name: string
   userId: string | null
+  /** FR-2.5c: the day their document expires, `YYYY-MM-DD`; absent when none is set. */
+  documentValidUntil?: string
+}
+
+/** A bare calendar day, not a timestamp: the only shape the entry stores. */
+function isDay(value: unknown): value is string {
+  return typeof value === 'string' && value.length === 10 && dayNumber(value) !== null
 }
 
 /**
@@ -37,7 +46,12 @@ export function normalizeEntries(raw: DefaultTraveler[]): DefaultTraveler[] {
     if (entry.userId !== null && seenUsers.has(entry.userId)) continue
     seenNames.add(name.toLowerCase())
     if (entry.userId !== null) seenUsers.add(entry.userId)
-    entries.push({ name, userId: entry.userId })
+    const { documentValidUntil } = entry
+    entries.push({
+      name,
+      userId: entry.userId,
+      ...(isDay(documentValidUntil) && { documentValidUntil }),
+    })
   }
   return entries
 }
@@ -52,8 +66,13 @@ function read(): DefaultTraveler[] {
     return normalizeEntries(
       parsed.map((item): DefaultTraveler => {
         if (item !== null && typeof item === 'object') {
-          const { name, userId } = item as { name?: unknown; userId?: unknown }
-          return { name: String(name ?? ''), userId: typeof userId === 'string' ? userId : null }
+          const { name, userId, documentValidUntil } = item as Record<string, unknown>
+          return {
+            name: String(name ?? ''),
+            userId: typeof userId === 'string' ? userId : null,
+            // Checked by normalizeEntries, which every write passes too.
+            documentValidUntil: documentValidUntil as string | undefined,
+          }
         }
         return { name: String(item), userId: null }
       }),
@@ -90,5 +109,14 @@ export function defaultTravelers() {
     setEntries(entries.value.filter((_, i) => i !== index))
   }
 
-  return { names, entries, set, add, remove }
+  /** FR-2.5c: `null` or an empty string takes the date away. */
+  function setDocumentDate(index: number, day: string | null): void {
+    setEntries(
+      entries.value.map((e, i) =>
+        i === index ? { ...e, documentValidUntil: day ?? undefined } : e,
+      ),
+    )
+  }
+
+  return { names, entries, set, add, remove, setDocumentDate }
 }

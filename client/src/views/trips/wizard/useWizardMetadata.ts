@@ -57,6 +57,13 @@ export function useWizardMetadata(preselect: unknown) {
   const seriesChoice = ref<string>('')
   const newSeriesName = ref('')
 
+  /**
+   * The existing series the trip will be filed under, null for none. A picked
+   * one can be gone by the last step (the server refused it), and the server
+   * refuses a trip that names a series it does not have.
+   */
+  const chosenSeriesId = computed(() => masterStore.getSeries(seriesChoice.value)?.id ?? null)
+
   /** Picking a series prefills empty attribute chips from its defaults. */
   function pickSeries(choice: string) {
     seriesChoice.value = choice
@@ -135,6 +142,7 @@ export function useWizardMetadata(preselect: unknown) {
     accommodation,
     tagsInput,
     seriesChoice,
+    chosenSeriesId,
     newSeriesName,
     pickSeries,
     duration,

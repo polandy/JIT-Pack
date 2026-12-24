@@ -1143,6 +1143,31 @@ describe('M3 step 4 — the destination checklist the series offers (FR-13.3)', 
   })
 })
 
+describe('M3 — a picked series that is gone before the trip is made (FR-13.1)', () => {
+  it('creates the trip without the series, which the server would refuse the trip for', async () => {
+    const seriesRow = { seq: 0, table: TABLE.tripSeries, id: 'ser-1', row: { name: 'Samedan' } }
+    useMasterStore().applyChange({ ...seriesRow, deleted: false })
+    const wrapper = mount(TripWizardPage, {
+      global: { provide: { [ORCHESTRATOR]: orchestratorFake } },
+    })
+    await wrapper.get('[data-testid="wizard-name"]').trigger('ionInput', {
+      detail: { value: 'Sommer 2026' },
+    })
+    await wrapper.get('[data-testid="wizard-more"]').trigger('click')
+    await wrapper.get('[data-testid="wizard-series"]').trigger('ionChange', {
+      detail: { value: 'ser-1' },
+    })
+    for (let i = 0; i < 3; i++) await wrapper.get('[data-testid="wizard-next"]').trigger('click')
+
+    useMasterStore().applyChange({ ...seriesRow, deleted: true })
+    await wrapper.get('[data-testid="wizard-create"]').trigger('click')
+
+    expect(orchestratorFake.tripCreation.createTripFromWizard).toHaveBeenCalledWith(
+      expect.objectContaining({ seriesId: null, newSeriesName: null }),
+    )
+  })
+})
+
 describe('M3 step 2 — a share’s role and its removal (FR-4.7)', () => {
   const fetchUsers = vi.fn(async () => [
     { user_id: 'me', display_name: 'Andy' },

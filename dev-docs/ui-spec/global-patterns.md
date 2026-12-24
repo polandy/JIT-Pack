@@ -729,8 +729,10 @@ These patterns apply to every screen and are specified once.
   in the app's locale with Monday first; clearing it is a picker action, and under G-3's lock the field opens nothing. A
   visible **file trigger** is a catalogue-labelled button in front of a hidden input (`FilePickButton`), as M10's photo
   and M17's avatar use it. A view never writes `<input type="date">` or a visible `<input type="file">`. Sites today:
-  a task's and a shopping entry's due day, M15's and M18's file pickers. Accepted cost (ADR-035): a date cannot be
-  typed — revisit at the first field whose value is far from today.
+  a task's and a shopping entry's due day, the expiry of a default traveller's document on M17 (FR-2.5c), M15's and
+  M18's file pickers. Accepted cost (ADR-035): a date cannot be typed. A day years ahead is a few taps away on the
+  calendar's month and year wheel, so a document's expiry stays on it; revisit at the first field whose value lies
+  decades back, such as a birth date.
   * **A first and a last day are one `DateRangeField`** (ADR-080) — M3's and M22's dates, the clone form's and an
     excursion's on M27. The field shows the range through `formatDayRange` with its length as a pill (*„10 Tage"*), one
     day alone through `formatDay`, and *„Zeitraum wählen"* when empty. It opens one sheet: the two sides in its head

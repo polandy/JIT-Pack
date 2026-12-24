@@ -54,6 +54,55 @@ describe('defaultTravelers (FR-2.5a)', () => {
   })
 })
 
+describe('document expiry date (FR-2.5c)', () => {
+  const stored = () => JSON.parse(localStorage.getItem('jitpack_default_travelers') ?? '[]')
+  const freshRead = async () => {
+    vi.resetModules()
+    return (await import('../useDefaultTravelers')).defaultTravelers().entries.value
+  }
+
+  it('is stored in the entry and read back', async () => {
+    defaultTravelers().add('Mia')
+    defaultTravelers().setDocumentDate(0, '2027-07-18')
+
+    expect(stored()).toEqual([{ name: 'Mia', userId: null, documentValidUntil: '2027-07-18' }])
+    expect(await freshRead()).toEqual(stored())
+  })
+
+  it('survives every other edit of the list', () => {
+    const store = defaultTravelers()
+    store.add('Lena')
+    store.add('Mia')
+    store.setDocumentDate(1, '2027-07-18')
+
+    store.add('Jonas')
+    store.remove(0)
+
+    expect(store.entries.value[0]?.documentValidUntil).toBe('2027-07-18')
+  })
+
+  it('is removed again, leaving the entry as it was before', () => {
+    const store = defaultTravelers()
+    store.add('Mia')
+    store.setDocumentDate(0, '2027-07-18')
+
+    store.setDocumentDate(0, null)
+
+    expect(stored()).toEqual([{ name: 'Mia', userId: null }])
+  })
+
+  it('keeps an entry whose stored date is not a day, without the date', async () => {
+    for (const bad of ['2027-02-30', 'soon', '2027-07-18T10:00:00', 7, null]) {
+      localStorage.setItem(
+        'jitpack_default_travelers',
+        JSON.stringify([{ name: 'Mia', userId: null, documentValidUntil: bad }]),
+      )
+
+      expect(await freshRead()).toStrictEqual([{ name: 'Mia', userId: null }])
+    }
+  })
+})
+
 describe('linked accounts (FR-2.5a, FR-1.9)', () => {
   it('keeps the account a default traveller was picked from', () => {
     defaultTravelers().add('Sia', 'u-sia')

@@ -95,3 +95,9 @@
   with two tasks — one also a Vorlage trip task by text — reports *„1 Aufgaben aus der Serie …"* beside FR-7.4's line,
   and M25 holds each text once; the series task with a lead shows its day on M25, and in Server Mode its default
   assignee, who is a member, sits in its seat.
+* **E2E-M3-28** `single` (FR-13.1) — **implemented** (`single/series-picker.spec.ts`): with the master pull held until
+  the series list is open, a series that then arrives is listed below *New series*, which keeps its place; tapping that
+  place opens the name field.
+* **E2E-M3-29** `single` (FR-13.1) — **implemented** (`single/series-picker.spec.ts`): a series made on a device whose
+  pushes fail is refused, because another device took its name, while the series list is open. Its row stays and is
+  disabled, a forced tap on it does nothing, and the trip made with its namesake is on the server.

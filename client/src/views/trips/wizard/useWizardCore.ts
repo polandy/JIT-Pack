@@ -73,7 +73,7 @@ export function useWizardCore() {
   const creation = useSubmitOnce()
 
   function createTrip() {
-    const { seriesChoice, newSeriesName } = metadata
+    const { seriesChoice, chosenSeriesId, newSeriesName } = metadata
     creation.submit(() => {
       const tripId = orchestrator.tripCreation.createTripFromWizard({
         name: metadata.name.value.trim(),
@@ -92,8 +92,7 @@ export function useWizardCore() {
         // time is what lets a group added to the Vorlage later reach the trip.
         sourceTemplateIds: [...composition.selectedTemplateIds.value],
         tripTasks: composition.generation.value.tripTasks,
-        seriesId:
-          seriesChoice.value && seriesChoice.value !== NEW_SERIES ? seriesChoice.value : null,
+        seriesId: chosenSeriesId.value,
         newSeriesName: seriesChoice.value === NEW_SERIES ? newSeriesName.value.trim() : null,
         checklistItems: review.includeChecklist.value
           ? review.offeredChecklist.value.map((c) => ({ label: c.label, mode: c.mode }))

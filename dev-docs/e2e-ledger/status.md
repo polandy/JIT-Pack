@@ -1432,6 +1432,13 @@ Mode: `single` · File: [`single/instance-currency.spec.ts`](../../client/e2e/si
 
 - E2E-M9-09
 
+## M3 series list during a pull (FR-13.1)
+
+Mode: `single` · File: [`single/series-picker.spec.ts`](../../client/e2e/single/series-picker.spec.ts)
+
+- **E2E-M3-28** — a series arriving under M3's open series list moves no option, since 2026-12-24
+- **E2E-M3-29** — a series the server refused under the open list cannot be picked, its namesake can, since 2026-12-24
+
 ## Single-User backend sync
 
 Mode: `single` · File: [`single/server-sync.spec.ts`](../../client/e2e/single/server-sync.spec.ts)
@@ -1477,6 +1484,8 @@ Mode: `local` · File: [`settings.spec.ts`](../../client/e2e/settings.spec.ts)
 - E2E-M17-08
 - **E2E-M17-14b** — FR-19.8's guard, both directions, since 2026-09-02
 - **E2E-M17-21** — the move card names what stays behind, since 2026-12-24
+- **E2E-M17-22** — FR-2.5c: a traveller's document expiry date survives a reload and can be removed — since
+  2026-12-24
 
 ## M17 leaving Local Mode (FR-19.8, ADR-045)
 

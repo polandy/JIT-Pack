@@ -91,6 +91,11 @@ token would prove nothing there is anything to prove.
   device. Its hint says both things that matter: this device only, and changeable per trip. In a session an *Add an
   existing user* select beside the free-text field offers the accounts not yet listed; a picked one is named like the
   account and marked *Linked account*. Absent without a session (G-8).
+  **Document expiry date (FR-2.5c):** each row carries a control under the name, *„Ablaufdatum des Ausweises"* while
+  there is none and *„Ausweis gültig bis {date}"* once set, both a finger's height so setting a date moves nothing
+  around it; the words wrap inside the row. It opens the app's calendar sheet (ADR-035) headed by the traveller's name
+  and avatar and *„Ausweis gültig bis"*, with the sentence that only the date is stored, *„Datum entfernen"* and
+  *„Fertig"*. The calendar reaches twenty years ahead. Shown in every mode.
 
 * **Purpose:** Personal preferences within the declarative-infrastructure constraint (Section 2: no administrative
   *infrastructure* changes via the UI; application-level user administration lives in M20, proposed per Addendum 3.23).

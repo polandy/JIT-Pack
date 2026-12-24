@@ -27,6 +27,11 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   'settings.addTraveler': 'Reisende:n hinzufügen',
   'settings.addTravelerAccount': 'Bestehenden User hinzufügen',
   'settings.travelerLinked': 'Verknüpfter Account',
+  'settings.documentAdd': 'Ablaufdatum des Ausweises',
+  'settings.documentValidUntil': 'Ausweis gültig bis {date}',
+  'settings.documentTitle': 'Ausweis gültig bis',
+  'settings.documentClear': 'Datum entfernen',
+  'settings.documentHint': 'Nur das Datum. Nummer und Foto des Ausweises speichert JIT-Pack nicht.',
   // M17's remaining sections (NFR-4.12) — see the English file.
   'settings.profile': 'Profil',
   'settings.profileLocalNote': 'Der lokale Modus kennt kein Konto — alles bleibt auf diesem Gerät.',

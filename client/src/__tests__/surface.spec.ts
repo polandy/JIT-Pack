@@ -128,6 +128,8 @@ const exportsWithNoProductionReader: Record<string, string> = {
   // closing pass groups rows through `passSection` (singular) row by row,
   // so the batch helper has no caller yet.
   'domain/verdict.ts#passSections': VERDICT_UI_PENDING,
+  'domain/travelDocument.ts#documentStandings':
+    'the FR-2.5c rule; the warning on a trip that reads it is a later task',
 }
 
 /** Matches a top-level `export const|let|function|async function|class|type|interface|enum NAME`. */

@@ -80,3 +80,7 @@ Keep `type="date"` and `type="file"`, declare the browser's rendering intentiona
 - Typing a date is not possible. **Revisit trigger:** a date field whose value is far from today (a birth date, a
   passport expiry) — the calendar-only path is the wrong entry for those, and the component would need a typed
   alternative.
+- **2026-12-24 — the trigger was met and the decision stands.** The expiry of a default traveller's document (FR-2.5c)
+  is a `DateField`. A tap on the calendar's month opens a month and year wheel; measured in that change's review, seven
+  years ahead took four taps and a single scroll reached nine. A day years *ahead* is therefore no longer a trigger; a
+  day decades *back* (a birth date) still is, because nobody has measured that.

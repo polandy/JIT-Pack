@@ -19,6 +19,7 @@ import { identityStub } from '@/composables/shared/__tests__/identityStub'
 import SettingsPage from '../SettingsPage.vue'
 import { LOCALE_STORAGE_KEY, setLocale } from '@/i18n'
 import { ORCHESTRATOR } from '@/composables/shared/useOrchestrator'
+import DateField from '@/components/global/DateField.vue'
 import { defaultTravelers } from '@/composables/useDefaultTravelers'
 
 vi.mock('@/composables/shared/useHeaderTitle', () => ({ setHeaderTitle: vi.fn() }))
@@ -76,6 +77,7 @@ const orchestratorFake = {
     saveNotificationPrefs: vi.fn(),
   },
   drainAll: vi.fn(() => Promise.resolve()),
+  today: () => '2026-12-24',
 }
 
 function mountSettings() {
@@ -302,6 +304,50 @@ describe('M17 leaving Local Mode (FR-19.8)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="settings-move-card"]').exists()).toBe(false)
+  })
+})
+
+describe('M17 document expiry date of a default traveller (FR-2.5c)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.setItem('jitpack_mode', 'local')
+    defaultTravelers().set(['Mia', 'Jonas'])
+  })
+
+  afterEach(() => {
+    localStorage.removeItem('jitpack_mode')
+    defaultTravelers().set([])
+  })
+
+  const field = '[data-testid="traveler-document-Jonas"]'
+
+  it('offers to add a date where there is none, and shows it once picked', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+    expect(wrapper.get(field).text()).toBe('Add document expiry date')
+
+    await wrapper.get(field).trigger('click')
+    wrapper.findComponent(DateField).vm.$emit('update', '2027-07-18')
+    await flushPromises()
+
+    expect(wrapper.get(field).text()).toBe('Document valid until 18 Jul 2027')
+    expect(wrapper.get(field).attributes('aria-label')).toBe(
+      'Jonas: Document valid until 18 Jul 2027',
+    )
+    expect(defaultTravelers().entries.value[1]?.documentValidUntil).toBe('2027-07-18')
+    expect(defaultTravelers().entries.value[0]?.documentValidUntil).toBeUndefined()
+  })
+
+  it('takes the date away again when the field answers with none', async () => {
+    defaultTravelers().setDocumentDate(1, '2027-07-18')
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.get(field).trigger('click')
+    wrapper.findComponent(DateField).vm.$emit('update', '')
+    await flushPromises()
+
+    expect(wrapper.get(field).text()).toBe('Add document expiry date')
   })
 })
 

@@ -47,6 +47,7 @@ const orchestratorFake = {
     saveNotificationPrefs: vi.fn(),
   },
   drainAll: vi.fn(() => Promise.resolve()),
+  today: () => '2026-12-24',
 }
 
 /** The shape the server sends, with only the state's own fields filled in. */
