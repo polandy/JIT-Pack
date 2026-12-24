@@ -14,7 +14,7 @@ export const NEW_SERIES = 'new'
  * the caller, which is why every act is an event.
  */
 import { IonInput, IonItem, IonList, IonNote, IonSelect, IonSelectOption } from '@ionic/vue'
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 
 import { t } from '@/i18n'
 import { useMasterStore } from '@/stores/masterStore'
@@ -40,20 +40,60 @@ const emit = defineEmits<{
 
 const masterStore = useMasterStore()
 
+type Series = (typeof masterStore.seriesList)[number]
+
 /**
- * The series on show when the list was opened; null while it is closed.
+ * The rows of the open list: `placed` stood there when it was opened,
+ * `arrived` came since; null while it is closed.
  *
- * Ionic mirrors the options into the open popover by position: one inserted
- * above another gives the row under the finger a different value. A pull can
- * land at any time, so while the list is open its rows keep their places and
- * what arrives is added below them.
+ * Ionic mirrors the options into the open popover by position: one that comes
+ * or goes above another gives the row under the finger a different value. A
+ * pull can land at any time, so no row leaves its place until the list closes.
  */
-const shownAtOpen = shallowRef<typeof masterStore.seriesList | null>(null)
-const placed = computed(() => shownAtOpen.value ?? masterStore.seriesList)
-const arrived = computed(() => {
-  const shown = new Set(placed.value.map((s) => s.id))
-  return masterStore.seriesList.filter((s) => !shown.has(s.id))
-})
+const openRows = shallowRef<{ placed: Series[]; arrived: Series[] } | null>(null)
+
+function onOpen(): void {
+  openRows.value ??= { placed: masterStore.seriesList, arrived: [] }
+}
+
+watch(
+  () => masterStore.seriesList,
+  (list) => {
+    if (!openRows.value) return
+    const { placed, arrived } = openRows.value
+    const shown = new Set([...placed, ...arrived].map((s) => s.id))
+    openRows.value = { placed, arrived: [...arrived, ...list.filter((s) => !shown.has(s.id))] }
+  },
+)
+
+/**
+ * A row as it is offered. A series can go while its row stands — the server
+ * refused it, say — and a trip must not be filed under one that is gone.
+ *
+ * Ionic hears of options being added or removed, not of one that changes, so
+ * the key carries what the row shows and a change replaces the element.
+ */
+function rowOf(series: Series) {
+  const live = masterStore.getSeries(series.id)
+  const name = live?.name ?? series.name
+  return { id: series.id, name, gone: !live, key: JSON.stringify([series.id, name, !live]) }
+}
+
+const placed = computed(() => (openRows.value?.placed ?? masterStore.seriesList).map(rowOf))
+const arrived = computed(() => (openRows.value?.arrived ?? []).map(rowOf))
+
+/**
+ * A tap can land before the popover has drawn the row as disabled, so the pick
+ * is checked too, and the select goes back to the choice that still holds.
+ */
+function onPick(event: CustomEvent): void {
+  const choice: string = event.detail.value
+  if (choice && choice !== NEW_SERIES && !masterStore.getSeries(choice)) {
+    ;(event.target as HTMLIonSelectElement).value = props.choice
+    return
+  }
+  emit('pick', choice)
+}
 </script>
 
 <template>
@@ -64,16 +104,16 @@ const arrived = computed(() => {
         interface="popover"
         :value="props.choice"
         :data-testid="props.testid"
-        @click="shownAtOpen ??= masterStore.seriesList"
-        @ionDismiss="shownAtOpen = null"
-        @ionChange="(e: CustomEvent) => emit('pick', e.detail.value)"
+        @click="onOpen"
+        @ionDismiss="openRows = null"
+        @ionChange="onPick"
       >
         <IonSelectOption value="">{{ t('wizard.seriesNone') }}</IonSelectOption>
-        <IonSelectOption v-for="s in placed" :key="s.id" :value="s.id">
+        <IonSelectOption v-for="s in placed" :key="s.key" :value="s.id" :disabled="s.gone">
           {{ s.name }}
         </IonSelectOption>
         <IonSelectOption :value="NEW_SERIES">{{ t('wizard.seriesNew') }}</IonSelectOption>
-        <IonSelectOption v-for="s in arrived" :key="s.id" :value="s.id">
+        <IonSelectOption v-for="s in arrived" :key="s.key" :value="s.id" :disabled="s.gone">
           {{ s.name }}
         </IonSelectOption>
       </IonSelect>

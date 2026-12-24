@@ -98,3 +98,6 @@
 * **E2E-M3-28** `single` (FR-13.1) — **implemented** (`single/series-picker.spec.ts`): with the master pull held until
   the series list is open, a series that then arrives is listed below *New series*, which keeps its place; tapping that
   place opens the name field.
+* **E2E-M3-29** `single` (FR-13.1) — **implemented** (`single/series-picker.spec.ts`): a series made on a device whose
+  pushes fail is refused, because another device took its name, while the series list is open. Its row stays and is
+  disabled, a forced tap on it does nothing, and the trip made with its namesake is on the server.

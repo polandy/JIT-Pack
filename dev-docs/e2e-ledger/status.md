@@ -1434,6 +1434,7 @@ Mode: `single` · File: [`single/instance-currency.spec.ts`](../../client/e2e/si
 Mode: `single` · File: [`single/series-picker.spec.ts`](../../client/e2e/single/series-picker.spec.ts)
 
 - **E2E-M3-28** — a series arriving under M3's open series list moves no option, since 2026-12-24
+- **E2E-M3-29** — a series the server refused under the open list cannot be picked, its namesake can, since 2026-12-24
 
 ## Single-User backend sync
 
