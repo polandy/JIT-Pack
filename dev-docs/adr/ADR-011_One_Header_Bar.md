@@ -52,7 +52,7 @@ actions through the router meta and a small slot API.
 - Deletes seventeen duplicated header blocks; the back-target rule lives in one place instead of being restated per
   screen.
 - No screen has to decide which bar its name belongs in: there is only one, and it names no page (ADR-050 — the G-9
-  page head under it does).
+  page head under it does; a scrolled trip view below 1200 px is the exception, ADR-116).
 
 **Cons**
 
@@ -111,7 +111,8 @@ Add `position: relative` to `.app-content` and nothing else.
 
 There is exactly one header bar, rendered by `App.vue` on every screen. Its right-hand group — sync glyph and
 settings/avatar — is unconditional. Its left slot carries the logo on the four tab roots and `‹ back` on every other
-screen; the page's name is not in the bar but in the G-9 page head (ADR-050). The per-screen `IonHeader` blocks are
+screen; the page's name is not in the bar but in the G-9 page head (ADR-050), except on a trip view below 1200 px,
+whose bar shows it once the head has scrolled away (ADR-116). The per-screen `IonHeader` blocks are
 removed, and `.app-content` has the `position: relative` it was missing so the outlet stays inside its container.
 
 **A page describes its actions; the header renders them.** The slot API is a registry, not a `<Teleport>`: a page

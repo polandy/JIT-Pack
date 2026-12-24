@@ -1,16 +1,17 @@
 # ADR-116: The trip views share one frame with a compact row — vs. a trip bar at the bottom or an icon row under the bar
 
 **Status:** Accepted
-**Related:** ADR-050 (superseded by this record), ADR-011 (one header bar), ADR-111 (the trip's views are labelled tiles),
-ADR-114 (the wide frame), design concept sections 2, 4, 5 and 8, `dev-docs/mockups/frame/`, UI-Spec G-1, G-9, G-12,
-M4, M6, M25, FR-21.17, FR-25.29
+**Related:** ADR-050 (superseded by this record), ADR-011 (one header bar), ADR-111 (the trip's views are labelled
+tiles), ADR-114 (the wide frame), design concept sections 2, 4, 5 and 8, `dev-docs/mockups/frame/`, UI-Spec G-1, G-9,
+G-12, M4, M6, M25, FR-21.17, FR-25.29
 
 **Context.** The trip's views do not share a frame. The tab bar is hidden on the packing list alone, the packing list
 keeps its rows in cards while the shopping list and the tasks run edge to edge, and what stays on screen over a list
 differs per view: at 390 × 844 px, 326 px on the packing list with the head open and 309 px on the shopping list.
 M4's head yields on a downward gesture only, then nothing says where one is or how far one has got, any upward gesture
-brings the whole block back, and a jump nobody swiped leaves it standing over four rows. ADR-050's revisit trigger
-names this case. The owner approved the mockup and the wording in `dev-docs/mockups/frame/`.
+brings the whole block back, and a jump nobody swiped leaves it standing over four rows. ADR-050 accepted the fixed
+head as a cost; its revisit trigger, less than half the viewport left for rows, has not fired. The owner approved the
+mockup and the wording in `dev-docs/mockups/frame/`.
 
 **Decision Drivers (in priority order):**
 1. A scrolled list gets the screen: one row of pinned chrome.
@@ -81,15 +82,17 @@ trip there is no tab bar, and every list is a card.** The rules, with their meas
 *The trip frame* (section 2).
 
 This record replaces ADR-050's fixed head and its bar without a page title on the trip views below 1200 px. The rest
-of what ADR-050 decided holds, and is stated here:
+of what ADR-050 decided holds. Its main rules are these; the others (what a tab root's bar shows, the imports as ⋮
+words, M9's sort, properties and selection, `AppHeader` holding the budget) are stated in UI-Spec G-12, M2 and M9:
 
 - `PageHead` renders once in the frame, above the outlet and inside the content column, from what each screen
   registers: a title and an optional meta line. On every screen that is not a trip view, and in the wide frame, it
   stays put, and the bar renders no page title.
 - The bar carries at most three glyphs, one on a tab root. The surplus becomes words in the ⋮, a count riding in the
   word.
-- Back or the logo keep the bar's left corner, the sync glyph and the gear its right one. From 900 px the page's
-  glyphs end at the content column's right edge. From 1200 px there is no bar (ADR-114).
+- Back or the logo keep the bar's left corner, the sync glyph and the gear its right one; on a trip view that has a ⋮
+  the gear is instead the last entry of that menu, *Einstellungen* (ADR-111). From 900 px the page's glyphs end at the
+  content column's right edge. From 1200 px there is no bar (ADR-114).
 
 ADR-111 stays valid: the tiles keep their words and their two rows.
 
@@ -107,10 +110,15 @@ ADR-111 stays valid: the tiles keep their words and their two rows.
   own and test.
 
 **Neutral**
-- The code and the lower sources (FR-21.17, FR-25.29, G-1, G-9, M4) still describe the old frame; each is corrected by
-  the change that builds its part.
+- The code and the lower sources still describe the old frame; each is corrected by the change that builds its part.
+  They are FR-21.10, FR-21.17, FR-25.29, PRD §3.25 (the search field, the scroll behaviour, *Vollbild*, *Global top app
+  bar*), G-1, G-9, G-12 (the search field, *What stays out of the cluster*), M4, M27, `client/CLAUDE.md`,
+  `lib/headScroll.ts`, `composables/useHeadScroll.ts`, `components/shell/TabBar.vue` and
+  `design-concept/index.html`.
 
 ## Revisit Trigger
 
 - A family member losing the way out of a trip, or asking for the tab bar back inside one.
 - The compact row needing a second line or a second control to say what the view is.
+- Outside a trip, where the head stays fixed: a screen on which it leaves less than half the viewport for rows on a
+  390 px phone. The head should then scroll away there too.
