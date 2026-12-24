@@ -15,12 +15,12 @@
 # visual baseline (ADR-013), so it belongs in its own PR. For the same reason
 # .github/dependabot.yml ignores @playwright/test: bump it by hand, with this.
 # shellcheck disable=SC2034  # read by the scripts that source this file
-PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27" # v1.63.0-noble
+PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199" # v1.66.1-noble
 
 # The version the digest above resolves to, repeated as data so it can be
 # checked rather than trusted.
 # shellcheck disable=SC2034  # read by require_matching_playwright_version below
-PLAYWRIGHT_VERSION="1.63.0"
+PLAYWRIGHT_VERSION="1.66.1"
 
 # require_matching_playwright_version fails early, and by name, when the image
 # and client/package-lock.json have drifted apart.
