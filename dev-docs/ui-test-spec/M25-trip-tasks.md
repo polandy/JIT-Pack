@@ -107,9 +107,9 @@ went.
 * **E2E-M25-05** `server` (FR-7.5/FR-7.7, was E2E-M4-133) — **implemented** (`e2e/server/multi-user.spec.ts`): a
   task's empty seat opens the row's picker, which offers the current user as well — the one difference from a row's —
   and picking the other account fills the seat with them. That account is told (the toast names the task and who
-  handed it over), sees itself on the task on its own open screen without a reload, and finds its name after the task
-  on M1's *Aufgaben* card. Both halves happen on M25, which is where the trip's own tasks are worked. The recipient is
-  an account no other case notifies (G-23, as E2E-M6-37).
+  handed it over, and its *Open* marks it read), sees itself on the task on its own open screen without a reload, and
+  finds its name after the task on M1's *Aufgaben* card. Both halves happen on M25, which is where the trip's own tasks
+  are worked. The recipient is an account no other case notifies (G-23, as E2E-M6-37).
 * **E2E-M25-04** `local` (FR-7.7) — **implemented** (`trip-tasks.spec.ts`): the salve. A preparation
   that will not happen before departure is moved to *Während der Reise* from the task's own sheet, and the move is
   what takes it **off the packing list** — the consequence that makes a stored phase worth its column. Both halves are

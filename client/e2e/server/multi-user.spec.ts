@@ -27,7 +27,7 @@ import { openListComposer } from '../helpers/composer'
 import { writesLanded } from '../helpers/page'
 import { packItem, quickAddItem, uniq, watchSubscribed } from '../serverMode'
 
-import { ACCOUNT_NAMES, loginAs, shareWith } from './fixtures'
+import { ACCOUNT_NAMES, dismissNotice, loginAs, shareWith } from './fixtures'
 import { commitNewItem, holdRow, openViewSheet } from '../helpers/m9'
 import { PATH } from '../routes'
 
@@ -314,11 +314,12 @@ test.describe('Two accounts on one instance @server', () => {
    * chance. Each of the three items carries its own unique word, so no
    * assertion can be answered by another one's toast.
    *
-   * **Carol rather than Bob, and the preference is put back.** A preference
+   * **An account of its own, and the preference is put back.** A preference
    * belongs to the account, not to a trip, so unlike everything else in this
-   * file it is *shared-run state*: leaving Bob's delegations off would break
-   * E2E-NOTIFY-01 and E2E-FLOW-02, which expect him to be told. Carol is this
-   * file's own (see `mockIdp.mjs` — an admin case sharing her would deactivate
+   * file it is *shared-run state*: leaving a shared account's delegations off
+   * would silence them for every later case. E2E-NOTIFY-01 and E2E-FLOW-02
+   * wait for Ida and Frank to be told, so neither can be borrowed. Carol is this
+   * case's own (see `mockIdp.mjs` — an admin case sharing her would deactivate
    * her under this case on a second worker), and the preference is set through
    * a helper that is idempotent in both directions, so a retry starts from the
    * state the case assumes.
@@ -360,11 +361,7 @@ test.describe('Two accounts on one instance @server', () => {
     // Dismissed, and its read landed before the reload below: a notice is
     // read only once dismissed (G-23), so left on screen it would come back
     // on the reconnect and hold the top of the screen ahead of the mention.
-    const read = carol.waitForResponse(
-      (r) => r.url().includes('/api/v1/notifications/') && r.url().endsWith('/read'),
-    )
-    await heardToast.getByRole('button', { name: /open/i }).click()
-    expect((await read).ok()).toBe(true)
+    await dismissNotice(carol, heardToast)
 
     // Carol turns delegations off in her own settings, and only those. She
     // stays on that screen: a notification is addressed to the *user*, so it
@@ -395,10 +392,14 @@ test.describe('Two accounts on one instance @server', () => {
       .fill(`@${ACCOUNT_NAMES.carol} ${mentioned}`)
     await itemDetail(alice).getByTestId('m5-note-add').click()
 
-    await expect(carol.locator('ion-toast').filter({ hasText: mentioned })).toBeVisible()
+    const mention = carol.locator('ion-toast').filter({ hasText: mentioned })
+    await expect(mention).toBeVisible()
     await expect(carol.locator('ion-toast').filter({ hasText: silenced })).toHaveCount(0)
 
-    // Put the account back the way it was found.
+    // Put the account back the way it was found: no notice left unread, and
+    // the preference on. The notice's *Open* left the settings screen.
+    await dismissNotice(carol, mention)
+    await carol.goto(PATH.settings)
     await setDelegations(carol, true)
 
     await ctxAlice.close()
@@ -458,9 +459,12 @@ test.describe('Two accounts on one instance @server', () => {
 
   /**
    * E2E-G3-02 (the half `single` could not reach) — FR-5.7, ADR-028: a
-   * claim ends by decision. Bob takes Alice's row over, confirming against
+   * claim ends by decision. Bob takes Nora's row over, confirming against
    * her name; the row ends up claimed by *Bob*, never free in between, and
-   * Alice is told by an FR-6.2 `lock_taken` notification.
+   * Nora is told by an FR-6.2 `lock_taken` notification.
+   *
+   * Nora is logged in by this case alone (mockIdp.mjs): a notice another case
+   * left unread on a shared account is shown first (G-23).
    */
   test('E2E-G3-02: a claim can be taken over, and the holder is told', async ({ browser }) => {
     const id = uniq()
@@ -469,23 +473,23 @@ test.describe('Two accounts on one instance @server', () => {
 
     const ctxBob = await browser.newContext()
     const bob = await loginAs(ctxBob, 'bob')
-    const ctxAlice = await browser.newContext()
-    const alice = await loginAs(ctxAlice, 'alice')
+    const ctxNora = await browser.newContext()
+    const nora = await loginAs(ctxNora, 'nora')
 
-    const tripPath = await createTripViaWizard(alice, { name: trip })
-    await quickAddItem(alice, item)
-    await shareWith(alice, tripPath, ACCOUNT_NAMES.bob)
-    await alice.goto(tripPath)
-    await expect(visiblePage(alice).getByTestId(`m4-row-${item}`)).toBeVisible()
+    const tripPath = await createTripViaWizard(nora, { name: trip })
+    await quickAddItem(nora, item)
+    await shareWith(nora, tripPath, ACCOUNT_NAMES.bob)
+    await nora.goto(tripPath)
+    await expect(visiblePage(nora).getByTestId(`m4-row-${item}`)).toBeVisible()
 
     const subscribedBob = watchSubscribed(bob)
     await bob.goto(tripPath)
     await expect(visiblePage(bob).getByTestId(`m4-row-${item}`)).toBeVisible()
     await subscribedBob
 
-    await claimRow(alice, `m4-row-${item}`)
+    await claimRow(nora, `m4-row-${item}`)
     const rowBob = visiblePage(bob).getByTestId(`m4-row-${item}`)
-    await expect(rowBob.getByTestId('m4-lock-note')).toContainText(ACCOUNT_NAMES.alice)
+    await expect(rowBob.getByTestId('m4-lock-note')).toContainText(ACCOUNT_NAMES.nora)
 
     // The menu on a foreign claim offers exactly one way past it.
     await rowBob.dispatchEvent('contextmenu')
@@ -497,25 +501,33 @@ test.describe('Two accounts on one instance @server', () => {
     // that naming is the requirement, not the politeness (FR-5.7).
     const alert = bob.locator('ion-alert')
     await expect(alert).toBeVisible()
-    await expect(alert).toContainText(ACCOUNT_NAMES.alice)
+    await expect(alert).toContainText(ACCOUNT_NAMES.nora)
     await expect(alert).toContainText(item)
     await alert.getByRole('button', { name: /take over/i }).click()
 
-    // The row is Bob's now — on his screen as his own claim, on Alice's as
+    // FR-6.2's fourth kind, delivered over the socket to the person who
+    // lost the row. Read off the toast, by its whole sentence: the page behind
+    // it holds both names anyway, and the toast of Nora's own claim names the
+    // item too.
+    const notice = nora
+      .locator('ion-toast')
+      .filter({ hasText: `${ACCOUNT_NAMES.bob} took “${item}” over from you` })
+    await expect(notice).toBeVisible()
+    // Dismissed, it is read, so the case leaves no notice for her next login
+    // to replay.
+    await dismissNotice(nora, notice)
+
+    // The row is Bob's now — on his screen as his own claim, on Nora's as
     // a foreign one naming him. Both halves, because a takeover that only
     // freed the row would satisfy either one alone.
     await expect(
       visiblePage(bob).getByTestId(`m4-row-${item}`).getByTestId('m4-own-claim'),
     ).toBeVisible()
     await expect(
-      visiblePage(alice).getByTestId(`m4-row-${item}`).getByTestId('m4-lock-note'),
+      visiblePage(nora).getByTestId(`m4-row-${item}`).getByTestId('m4-lock-note'),
     ).toContainText(ACCOUNT_NAMES.bob)
 
-    // FR-6.2's fourth kind, delivered over the socket to the person who
-    // lost the row.
-    await expect(alice.getByText(new RegExp(`${ACCOUNT_NAMES.bob}.*${item}`))).toBeVisible()
-
-    await ctxAlice.close()
+    await ctxNora.close()
     await ctxBob.close()
   })
   /**
@@ -525,7 +537,7 @@ test.describe('Two accounts on one instance @server', () => {
    * The last surface written as an English literal, and the reason it stayed
    * one so long is visible in this case's shape: producing a notification at
    * all needs two accounts, so no project could reach the wording before
-   * ADR-029. Bob's device is German; Alice's is not, and hers is what fires
+   * ADR-029. Ida's device is German; Alice's is not, and hers is what fires
    * the notification.
    */
   test('E2E-NOTIFY-01: the notification is written in the recipient’s language', async ({
@@ -557,9 +569,9 @@ test.describe('Two accounts on one instance @server', () => {
     // exactly what this case exists to fail against.
     // Filtered by the item for the reason FR-02's comment gives: Ida's other
     // sessions are told about their rows too.
-    await expect(ida.locator('ion-toast').filter({ hasText: item })).toContainText(
-      `${ACCOUNT_NAMES.alice} hat dir „${item}“ zugewiesen`,
-    )
+    const notice = ida.locator('ion-toast').filter({ hasText: item })
+    await expect(notice).toContainText(`${ACCOUNT_NAMES.alice} hat dir „${item}“ zugewiesen`)
+    await dismissNotice(ida, notice)
 
     await ctxAlice.close()
     await ctxIda.close()
@@ -567,7 +579,7 @@ test.describe('Two accounts on one instance @server', () => {
 
   /**
    * E2E-FLOW-02 (FR-4.3 → FR-6.2 → FR-6.3, FR-25.19/25.20): Alice hands a
-   * row to Bob, Bob is told, and the telling leads back to the row.
+   * row to Frank, Frank is told, and the telling leads back to the row.
    *
    * The server fires `notifyDelegation` on a push carrying `packer_user_id` —
    * Go tests cover it — but only a client surface that writes that column lets
@@ -695,7 +707,7 @@ test.describe('Two accounts on one instance @server', () => {
 
     // FR-6.3/G-4: the notice leads to the item context, asserted on the
     // rendered sheet rather than on the URL.
-    await notice.getByRole('button', { name: /open/i }).click()
+    await dismissNotice(frank, notice)
     await expect(itemDetail(frank).getByTestId('m5-sheet')).toBeVisible()
     await expect(itemDetail(frank).getByTestId('m5-sheet')).toContainText(item)
 
@@ -874,6 +886,10 @@ test.describe('Two accounts on one instance @server', () => {
       mirasTask.getByTestId(`trip-task-assign-${task}`).getByTestId('user-avatar'),
     ).toHaveAttribute('aria-label', ACCOUNT_NAMES.mira)
 
+    // Dismissed, the notice is read, so the case leaves none for her next
+    // login to replay. Only now, because its *Open* leaves M25.
+    await dismissNotice(mira, notice)
+
     // M1 reports it: the open task carries whose job it is.
     await mira.goto(PATH.dashboard)
     await expect(
@@ -944,11 +960,7 @@ test.describe('Two accounts on one instance @server', () => {
     await expect(notice).toContainText(ACCOUNT_NAMES.alice)
     // FR-30.12: its *Open* leads to the list he already stands on. Dismissed,
     // it is read, so the case leaves no notice for his next login to replay.
-    const read = jonas.waitForResponse(
-      (r) => r.url().includes('/api/v1/notifications/') && r.url().endsWith('/read'),
-    )
-    await notice.getByRole('button', { name: /open/i }).click()
-    expect((await read).ok()).toBe(true)
+    await dismissNotice(jonas, notice)
 
     // His own list names him on it, from the server's copy…
     await expect(
@@ -1736,14 +1748,14 @@ test.describe('Two accounts on one instance @server', () => {
     await expect(first).toContainText(firstItem!)
 
     // FR-6.3/G-4: the first notice's *Open* is reachable and leads to its row.
-    await first.getByRole('button', { name: /open/i }).click()
+    await dismissNotice(gina, first)
     await expect(itemDetail(gina).getByTestId('m5-sheet')).toContainText(firstItem!)
 
     // Only now the second, with nothing left behind it.
     const second = notices.filter({ hasText: secondItem! })
     await expect(second).toHaveAttribute('data-waiting', '0')
     await expect(notices).toHaveCount(1)
-    await second.getByRole('button', { name: /open/i }).click()
+    await dismissNotice(gina, second)
     await expect(itemDetail(gina).getByTestId('m5-sheet')).toContainText(secondItem!)
 
     await ctxAlice.close()

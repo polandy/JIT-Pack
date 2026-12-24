@@ -1,9 +1,9 @@
 import { test, expect, createTripViaWizard, writesLanded } from '../../fixtures'
 import { fillIonic } from '../../helpers/ionic'
-import { addIdea, ideaDetail, moveIdea, openIdea, openIdeas } from '../helpers/m28'
+import { addIdea, ideaDetail, moveIdea, openIdeas } from '../helpers/m28'
 import { uniq, watchSubscribed } from '../../serverMode'
 
-import { ACCOUNT_NAMES, loginAs, shareWith } from '../../server/fixtures'
+import { ACCOUNT_NAMES, dismissNotice, loginAs, shareWith } from '../../server/fixtures'
 
 /**
  * FR-29.8 on two identities: the planner's three notifications as their
@@ -55,7 +55,7 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
     const suggested = erin.locator('ion-toast').filter({ hasText: title })
     await expect(suggested).toContainText(`${ACCOUNT_NAMES.lena} suggested “${title}”`)
     // G-4: the notice opens the idea itself, asserted on the rendered detail.
-    await suggested.getByRole('button', { name: /open/i }).click()
+    await dismissNotice(erin, suggested)
     const erinsView = ideaDetail(erin)
     await expect(erinsView.getByTestId('idea-detail-title')).toHaveText(title)
 
@@ -71,13 +71,16 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
       lena.locator('ion-toast').filter({ hasText: `${ACCOUNT_NAMES.lena} suggested` }),
     ).toHaveCount(0)
 
-    const lenasView = await openIdea(lena, title)
+    // Each notice is dismissed once read, so none is left for the next login.
+    await dismissNotice(lena, commented)
+    const lenasView = ideaDetail(lena)
+    await expect(lenasView.getByTestId('idea-detail-title')).toHaveText(title)
     await moveIdea(lenasView, 'idea-act-shortlist', 'shortlisted')
     await writesLanded(lena)
 
-    await expect(
-      erin.locator('ion-toast').filter({ hasText: `“${title}” on the shortlist` }),
-    ).toContainText(`${ACCOUNT_NAMES.lena} put “${title}” on the shortlist`)
+    const shortlisted = erin.locator('ion-toast').filter({ hasText: `“${title}” on the shortlist` })
+    await expect(shortlisted).toContainText(`${ACCOUNT_NAMES.lena} put “${title}” on the shortlist`)
+    await dismissNotice(erin, shortlisted)
 
     await ctxLena.close()
     await ctxErin.close()

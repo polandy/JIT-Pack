@@ -13,7 +13,7 @@
  * supplied.
  */
 
-import { expect, type BrowserContext, type Page } from '@playwright/test'
+import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 import { seed, visiblePage } from '../fixtures'
 
@@ -31,6 +31,9 @@ export type Account =
   | 'jonas'
   | 'lena'
   | 'mira'
+  | 'nora'
+  | 'olga'
+  | 'paul'
 
 /** The display names those accounts carry into the app via UserInfo. */
 export const ACCOUNT_NAMES: Record<Account, string> = {
@@ -46,6 +49,9 @@ export const ACCOUNT_NAMES: Record<Account, string> = {
   jonas: 'Jonas',
   lena: 'Lena',
   mira: 'Mira',
+  nora: 'Nora',
+  olga: 'Olga',
+  paul: 'Paul',
 }
 
 /**
@@ -78,6 +84,22 @@ export async function loginAs(
   // done, so the greeting is the proof that a session exists.
   await expect(visiblePage(page).getByTestId('dashboard')).toBeVisible()
   return page
+}
+
+/**
+ * Dismiss a notice by its one button and wait until the server has it read.
+ *
+ * A notice is read only once dismissed (G-23), and an unread one is shown
+ * again on the account's next load — so a case that leaves its notice standing
+ * puts it in front of its own next run. The button is the notice's *Open*
+ * where it has a target, and leads there.
+ */
+export async function dismissNotice(page: Page, notice: Locator) {
+  const read = page.waitForResponse(
+    (r) => r.url().includes('/api/v1/notifications/') && r.url().endsWith('/read'),
+  )
+  await notice.getByRole('button').click()
+  expect((await read).ok()).toBe(true)
 }
 
 /**
