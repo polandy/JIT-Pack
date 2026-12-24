@@ -179,6 +179,20 @@ A step that prepares an [idea](ideas.md#preparing-an-idea) takes its day from th
 how long before the idea it lies, and it moves when the idea is planned on another day. A step that prepares an entry
 of the [day plan](day-plan.md#preparing-an-entry) works the same way, and names the entry under its words.
 
+## The trip in your calendar
+
+Hold a trip on the trip list (or right-click it) and choose **In Kalender**. You get a file named after the trip,
+`<trip>.ics`, that your calendar app can import. It holds:
+
+- the trip itself, as an all-day event from the first day to the last;
+- every open task that has a due day — at its time where it has one, all day otherwise. A preparation is named with
+  its item, for example *Kamera: Akku laden*.
+
+The entry is there only for a trip with both a start and an end date. The file is a one-time copy, not a
+subscription: import it again after a change. Most calendars then move the existing events instead of adding them
+twice, but a task you have since finished or deleted stays until you remove it there. It works in every mode. If the
+trip's tasks are not on the device yet and you are offline, the app says so instead of writing an incomplete file.
+
 ## Tasks every trip of a series gets
 
 Some tasks come back every year: *book the hotel*, *renew the vignette*. Write them once on the series. Open it from

@@ -67,6 +67,11 @@
 * **E2E-M2-35b** `local` (UX-06), Chromium only: the ⋮ is there with a mouse, and gone once CDP switches touch on —
   the hold (a `contextmenu`) still opens the menu. Touch emulation is the one way to turn `(hover: hover) and
   (pointer: fine)` over inside a running page, and WebKit has no CDP.
+* **E2E-M2-38** `local` (FR-2.9) — **implemented** (`e2e/trip-list.spec.ts`): the row menu's *Add to calendar* on a
+  dated trip downloads `<trip>.ics` with the trip's days (end exclusive) and the timed dated task, without the undated
+  one; a trip with no dates is not offered the entry, against a menu that shows *Export trip*. The file's escaping,
+  folding and line breaks are unit-owned (`domain/__tests__/tripCalendar.spec.ts`), the not-yet-loaded trip by the
+  TripListPage component test.
 * **E2E-M2-19** `local` (FR-4.5/FR-9.1/FR-18.3): **a right-click on a trip row opens its row menu** — the M4/M7 shape —
   headed by the trip's name and listing exactly *Trip properties*, *Export trip*, *Start trip*, *Delete trip* for a
   planned trip on a device with no second account, in G-14's bands as rendered (`expectSheetBands`): a hairline above

@@ -39,7 +39,8 @@
   and rejected by decision: its premise — that the list stays short — does not hold over years of use, and the series
   grouping is the way through a long history.
 * **Actions:** Tap → M4; FAB "New trip" → M3; **hold or right-click a trip row → its row menu**, an action sheet headed
-  by the trip's name: *„Reise-Eigenschaften"* first (FR-2.7, → M22), *Export* (Addendum FR-18.3), *Share* (FR-4.5),
+  by the trip's name: *„Reise-Eigenschaften"* first (FR-2.7, → M22), *Export* (Addendum FR-18.3), *In Kalender* on a
+  trip with both dates (FR-2.9, E2E-M2-38 — an `.ics` download, no sheet in between), *Share* (FR-4.5),
   *Copy trip* (*„Reise kopieren"*) on an archived trip only (FR-12.1), the one lifecycle step the trip's status
   offers — *Start* on a planned
   trip, *Archive* on a running one (FR-9.1/9.2) — and *Delete*, destructive, confirmed, Owner-only (FR-4.5), after a

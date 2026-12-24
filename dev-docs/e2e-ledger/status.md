@@ -752,6 +752,7 @@ Mode: `local` · File: [`trip-list.spec.ts`](../../client/e2e/trip-list.spec.ts)
   since 2026-09-24
 - E2E-M2-06 — no Share without a session
 - E2E-M2-07 — export, both branches
+- E2E-M2-38 — the calendar file, and no entry on an undated trip
 
 ## M2 opening segment (FR-2.8)
 

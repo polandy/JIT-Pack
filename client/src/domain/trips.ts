@@ -107,7 +107,8 @@ export function nextLifecycleStep(trip: Pick<Trip, 'status'> | undefined | null)
 }
 
 /** One entry of M2's per-trip actions, in the order the menu shows them. */
-export type TripRowAction = 'edit' | 'export' | 'share' | 'clone' | 'start' | 'archive' | 'delete'
+export type TripRowAction =
+  'edit' | 'export' | 'calendar' | 'share' | 'clone' | 'start' | 'archive' | 'delete'
 
 /** What the session contributes to {@link tripRowActions}. */
 export interface TripRowActionContext {
@@ -122,15 +123,17 @@ export interface TripRowActionContext {
  * action row both read this list, so neither can offer a step the other
  * refuses. The trip's properties always (FR-2.7) — and, like the lifecycle
  * step, only here, since M4's ⋮ holds packing and nothing else; export always
- * (FR-18.3); share only where there is someone to share with (G-8); clone only
- * from the archive (FR-12.1); the one lifecycle step {@link nextLifecycleStep}
- * names; delete for the owner (FR-4.5).
+ * (FR-18.3); the calendar file only for a trip with both dates (FR-2.9); share
+ * only where there is someone to share with (G-8); clone only from the archive
+ * (FR-12.1); the one lifecycle step {@link nextLifecycleStep} names; delete for
+ * the owner (FR-4.5).
  */
 export function tripRowActions(
-  trip: Pick<Trip, 'status'>,
+  trip: Pick<Trip, 'status' | 'start_date' | 'end_date'>,
   ctx: TripRowActionContext,
 ): TripRowAction[] {
   const actions: TripRowAction[] = ['edit', 'export']
+  if (trip.start_date && trip.end_date) actions.push('calendar')
   if (ctx.collaborative) actions.push('share')
   if (trip.status === TRIP_STATUS_ARCHIVED) actions.push('clone')
   const step = nextLifecycleStep(trip)

@@ -27,6 +27,7 @@ import {
   trainOutline,
   albumsOutline,
   archiveOutline,
+  calendarOutline,
   playOutline,
   cloudUploadOutline,
   copyOutline,
@@ -75,6 +76,7 @@ import { formatTripPeriod } from '@/lib/format'
 import { presentToast } from '@/composables/shared/toast'
 import { useContextSearch } from '@/composables/useContextSearch'
 import { useTripExport } from '@/composables/useTripExport'
+import { useTripCalendar } from '@/composables/useTripCalendar'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { useWideLayout } from '@/composables/shared/useDesktopLayout'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
@@ -93,7 +95,8 @@ import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 
 const tripStore = useTripStore()
 const masterStore = useMasterStore()
-const { exportTripYaml } = useTripExport()
+const { askAndExport } = useTripExport()
+const { saveTripCalendar } = useTripCalendar()
 const orchestrator = useOrchestrator()
 const { myUserId, load } = useIdentity(orchestrator.identity)
 const route = useRoute()
@@ -534,22 +537,6 @@ function archiveTrip(tripId: string) {
   router.push(tripClosingPath(tripId))
 }
 
-/** FR-18.3: the user chooses progress vs clean; generated client-side. */
-async function exportTrip(trip: Trip) {
-  const sheet = await actionSheetController.create({
-    header: t('trips.exportHeader', { name: trip.name }),
-    buttons: [
-      { text: t('trips.exportWithProgress'), data: true },
-      { text: t('trips.exportClean'), data: false },
-      { text: t('common.cancel'), role: 'cancel' },
-    ],
-  })
-  await sheet.present()
-  const { data, role } = await sheet.onDidDismiss()
-  if (role === 'cancel' || typeof data !== 'boolean') return
-  exportTripYaml(trip.id, { includeProgress: data })
-}
-
 /** How one of M2's per-trip actions looks and what it does. */
 interface TripActionView {
   icon: string
@@ -577,7 +564,14 @@ const TRIP_ACTION_VIEW: Record<TripRowAction, TripActionView> = {
     icon: downloadOutline,
     labelKey: 'trips.actionExport',
     menuTestid: 'm2-menu-export',
-    run: (trip) => void exportTrip(trip),
+    run: (trip) => void askAndExport(trip),
+  },
+  // FR-2.9: the trip and its dated tasks as an .ics
+  calendar: {
+    icon: calendarOutline,
+    labelKey: 'trips.actionCalendar',
+    menuTestid: 'm2-menu-calendar',
+    run: (trip) => void saveTripCalendar(trip.id),
   },
   // FR-4.5: member management
   share: {

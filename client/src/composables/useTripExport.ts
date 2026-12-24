@@ -9,7 +9,10 @@
  * backup adds FR-27.4's refresh state on top; a single trip leaves it out
  * (`serializeTrip`'s `refresh`).
  */
+import { actionSheetController } from '@ionic/vue'
+
 import { serializeTrip } from '@/domain/portable'
+import { t } from '@/i18n'
 import { safeFilename, saveText } from '@/lib/download'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
@@ -42,5 +45,21 @@ export function useTripExport() {
     saveText(yaml, `${safeFilename(trip.name)}.yaml`)
   }
 
-  return { tripParts, exportTripYaml }
+  /** FR-18.3: the user chooses progress vs clean; generated client-side. */
+  async function askAndExport(trip: Trip) {
+    const sheet = await actionSheetController.create({
+      header: t('trips.exportHeader', { name: trip.name }),
+      buttons: [
+        { text: t('trips.exportWithProgress'), data: true },
+        { text: t('trips.exportClean'), data: false },
+        { text: t('common.cancel'), role: 'cancel' },
+      ],
+    })
+    await sheet.present()
+    const { data, role } = await sheet.onDidDismiss()
+    if (role === 'cancel' || typeof data !== 'boolean') return
+    exportTripYaml(trip.id, { includeProgress: data })
+  }
+
+  return { tripParts, exportTripYaml, askAndExport }
 }
