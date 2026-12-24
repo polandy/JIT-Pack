@@ -17,7 +17,7 @@
   does not allow yet is flat and grey on the sunken plane, at full opacity — not a faded copy of the live button. The
   soft keyboard covers the footer — the field's Enter is the same action (G-16), so it is not chased above the keyboard.
 * **One back, and no tab bar (D10b):** the app bar's *‹* is the wizard's only back — on steps 2–4 it steps back, the
-  draft kept; on step 1 it leaves. The wizard is a flow of its own, so like M4 it drops the tab bar (§3.25): the anchors
+  draft kept; on step 1 it leaves. The wizard is a flow of its own, so like the screens inside a trip it drops the tab bar (G-1): the anchors
   under the footer were a second way out of a half-made trip.
 * **The head names the step:** its second line reads *Schritt n · Name* — *Reise · Reisende · Inhalt · Mengen* — rather
   than a bare counter, so a step says what it is for before its content does.

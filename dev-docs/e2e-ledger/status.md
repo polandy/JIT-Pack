@@ -97,7 +97,9 @@ Mode: `local` · File: [`global-nav.spec.ts`](../../client/e2e/global-nav.spec.t
 - **E2E-G9-26** — back tapped twice during a page change goes back twice — since 2026-12-23
 - **E2E-G9-27** — the browser's back among quick taps, then every view still opens — since 2026-12-24
 - E2E-G1-01 — partial
-- E2E-G1-02
+- E2E-G1-02 — no tab bar on any screen inside a trip or on the wizard, each left by *‹* from a cold start (ADR-116)
+- **E2E-G1-08** — a bottom toast on a trip view stands above the safe area — since 2026-12-25
+- **E2E-G1-09** — FAB, thread composer and page end clear the safe area without a tab bar — since 2026-12-25
 - ~~E2E-G1-03~~ — retired by D10b → E2E-M3-27
 - E2E-G1-04
 - E2E-G1-05
@@ -993,7 +995,7 @@ Mode: `local` · File: [`trip-properties.spec.ts`](../../client/e2e/trip-propert
 - E2E-M22-05
 - E2E-M22-07
 - E2E-M22-08
-- E2E-M22-09 — toast geometry
+- E2E-M22-09 — toast geometry, above the safe area on a screen without a tab bar
 - E2E-M22-10
 - E2E-M22-11
 - **E2E-M22-15** — the series set on an archived trip, since 2026-10-21

@@ -121,7 +121,7 @@
     picker. Three outcomes, three sentences: what was added and what was already there, a group that is already fully on
     the list, and a group whose positions this trip's attributes all excluded (FR-15.2). The entry leads with the
     group's own mark (FR-28.8), and with the generic group glyph when the group has none.
-  * **Full-screen:** the bottom tab bar is hidden here, the FAB drops to the screen foot, and the list scrolls clear of
+  * **Full-screen:** the bottom tab bar is hidden here, as on every screen inside a trip (G-1), the FAB drops to the screen foot, and the list scrolls clear of
     the FAB's whole footprint so nothing sits permanently underneath it (FR-25.11h).
   * Container assignment defaults to none and is de-emphasized so it never blocks packing (FR-25.5).
   * **The FR-27.4 question sits above the list.** When a group the trip follows has changed, a card

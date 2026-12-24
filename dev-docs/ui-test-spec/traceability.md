@@ -74,7 +74,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-9.1 | E2E | M5-17, M4-04, FLOW-04 (~~M5-03~~ retired as its duplicate) |
 | FR-9.2 | E2E+UNIT | M14-01/02/03, M14-06 (the archive that *skips* the assistant), M14-10 (why there is nothing to propose), **FLOW-04** (the harvest read back where it is supposed to arrive — the next trip generated from the group); review.ts (resumability — an applied proposal is not recomputed), ReviewPage.spec.ts (the series-history why line, both directions) |
 | FR-9.3 | E2E | M4-51…55 (the closing pass and its *unused* marks, `closing-pass.spec.ts`), M14-08; M2-34 (its one door, M2's *Reise abschliessen*) |
-| FR-9.4 | E2E | M14-05, M14-07, M14-08 (M14 with real proposals), M22-09 (a bottom toast above the tab bar, measured as geometry) |
+| FR-9.4 | E2E | M14-05, M14-07, M14-08 (M14 with real proposals), M22-09 and G1-08 (a bottom toast above the safe area where no tab bar stands; above the bar is G24-04), measured as geometry |
 | FR-9.5 | E2E | M4-158, M4-159 (the Forgotten Radar on a planning trip), M22-15 (an archived trip joins a series, the next trip shows what it recorded as *Missing*) |
 | FR-9.6 | E2E | M4-54, M4-123, M4-160, M5-36, M14-09 (three verdicts and a reason) |
 | FR-10.1 | E2E+UNIT | M11-01 (via M11-05/06); ContainerSheet.spec.ts (the carrier is optional — clearing it) |
