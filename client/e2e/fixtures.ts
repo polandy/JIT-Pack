@@ -31,6 +31,7 @@ export * from './helpers/ionic'
 export * from './helpers/templates'
 export * from './helpers/trips'
 export * from './helpers/containers'
+export * from './helpers/create'
 
 export type Mode = 'local' | 'server'
 

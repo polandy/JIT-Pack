@@ -5,6 +5,7 @@
 import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
+import { createControl } from './create'
 import { visiblePage, writesLanded } from './page'
 import { commitNewItem } from './m9'
 import { addInComposer, openQuickAdd } from './trips'
@@ -21,7 +22,7 @@ import { PATH } from '../routes'
 export async function createMasterItem(page: Page, name: string) {
   await writesLanded(page)
   await page.goto(PATH.items)
-  await visiblePage(page).getByTestId('m9-fab').click()
+  await createControl(page, 'm9-fab').click()
   await visiblePage(page).getByTestId('m10-name').locator('input').fill(name)
   await commitNewItem(page, name)
   await writesLanded(page)
@@ -33,7 +34,7 @@ export async function createMasterItem(page: Page, name: string) {
  * which is where creating hands over to editing.
  */
 export async function createTemplate(page: Page, kind: 'template' | 'group', name: string) {
-  await page.getByTestId('m7-fab').click()
+  await createControl(page, 'm7-fab').click()
   await expect(page.getByTestId('m7-kind-chooser')).toBeVisible()
   await page.getByTestId(`m7-kind-${kind}`).click()
 
@@ -57,7 +58,7 @@ export async function createTemplate(page: Page, kind: 'template' | 'group', nam
  */
 export async function backToTemplateList(page: Page) {
   await page.getByTestId('header-back').click()
-  await expect(visiblePage(page).getByTestId('m7-fab')).toBeVisible()
+  await expect(createControl(page, 'm7-fab')).toBeVisible()
   // Settled, not merely arriving: while the outgoing editor is still fading
   // it counts as visible, and M8 shares the `.section-head` grammar with M7 —
   // a one-shot collection over the class would read both pages at once.

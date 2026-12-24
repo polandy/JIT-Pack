@@ -15,6 +15,7 @@ import {
   openQuickAdd,
   tripAction,
 } from './trips'
+import { createControl } from './create'
 import { openTripView } from './trips'
 import { openListComposer } from './composer'
 import { visiblePage, writesLanded } from './page'
@@ -341,7 +342,7 @@ export async function openTasks(page: Page, phase: 'before' | 'during'): Promise
 export async function openNotes(page: Page): Promise<Locator> {
   await openTripView(page, 'notes')
   const notes = visiblePage(page).getByTestId('m26-page')
-  await expect(notes.getByTestId('m26-fab')).toBeVisible()
+  await expect(createControl(page, 'm26-fab')).toBeVisible()
   return notes
 }
 
@@ -406,7 +407,7 @@ export async function openEntryMenu(page: Page, words: string): Promise<Locator>
  */
 export async function addTripNote(page: Page, body: string, title?: string): Promise<void> {
   const notes = await openNotes(page)
-  await notes.getByTestId('m26-fab').click()
+  await createControl(page, 'm26-fab').click()
   const sheet = page.getByTestId('m26-composer')
   await expect(sheet.getByTestId('m26-composer-title')).toBeVisible()
   if (title) await sheet.getByTestId('m26-title-input').locator('input').fill(title)

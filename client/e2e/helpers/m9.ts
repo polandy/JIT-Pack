@@ -4,6 +4,7 @@
  */
 import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import { createControl } from './create'
 import { pageSettled, visiblePage, writesLanded } from './page'
 import { fillIonic } from './ionic'
 
@@ -27,7 +28,7 @@ export interface NewItem {
  * which never happens.
  */
 export async function createItem(page: Page, name: string, opts: NewItem = {}): Promise<void> {
-  await visiblePage(page).getByTestId('m9-fab').click()
+  await createControl(page, 'm9-fab').click()
   await expect(visiblePage(page).getByTestId('m10-new-hint')).toBeVisible()
   await fillIonic(visiblePage(page).getByTestId('m10-name'), name)
 
@@ -76,7 +77,7 @@ export async function createItem(page: Page, name: string, opts: NewItem = {}): 
  */
 export async function backToInventory(page: Page): Promise<void> {
   await page.getByTestId('header-back').click()
-  await expect(visiblePage(page).getByTestId('m9-fab')).toBeVisible()
+  await expect(createControl(page, 'm9-fab')).toBeVisible()
   await expect(visiblePage(page).getByTestId('m10-name')).toHaveCount(0)
 }
 

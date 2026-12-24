@@ -9,16 +9,19 @@
  * the excursion and the Gruppe it starts from; creating it opens its list,
  * with the one undo the act owes.
  */
-import { IonContent, IonFab, IonFabButton, IonIcon, IonPage, IonItem, IonLabel } from '@ionic/vue'
-import { addOutline, bicycleOutline, trainOutline, walkOutline } from 'ionicons/icons'
+import { IonContent, IonIcon, IonPage, IonItem, IonLabel } from '@ionic/vue'
+import { bicycleOutline, trainOutline, walkOutline } from 'ionicons/icons'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import FoldToggle from '@/components/global/FoldToggle.vue'
 import IdeaOrigin from '@/components/global/IdeaOrigin.vue'
 import ListSection from '@/components/global/ListSection.vue'
 import ExcursionSheet, { type ExcursionSheetResult } from './excursion/ExcursionSheet.vue'
+import { createAction } from '@/composables/shared/createAction'
+import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useIdeaSeed } from '@/composables/shared/useIdeaSeed'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
@@ -160,6 +163,10 @@ setHeaderTitle(
   () => t('excursions.title'),
   () => trip.value?.name,
 )
+
+setHeaderActions(() => [
+  createAction('m27-add', t('excursions.new'), () => (creating.value = true)),
+])
 </script>
 
 <template>
@@ -250,15 +257,12 @@ setHeaderTitle(
         </template>
       </template>
 
-      <IonFab :id="FAB_ANCHOR.m27" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton
-          :aria-label="t('excursions.new')"
-          data-testid="m27-fab"
-          @click="creating = true"
-        >
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        :anchor="FAB_ANCHOR.m27"
+        testid="m27-fab"
+        :label="t('excursions.new')"
+        @create="creating = true"
+      />
 
       <ExcursionSheet
         :is-open="creating"

@@ -20,18 +20,8 @@
  * Only the bucket selects — assigned positions are not rows on this screen,
  * they live in each container's sheet.
  */
+import { IonPage, IonContent, IonList, IonItem, IonLabel, IonIcon } from '@ionic/vue'
 import {
-  IonPage,
-  IonContent,
-  IonList,
-  IonItem,
-  IonLabel,
-  IonIcon,
-  IonFab,
-  IonFabButton,
-} from '@ionic/vue'
-import {
-  addOutline,
   bagHandleOutline,
   chevronForwardOutline,
   personOutline,
@@ -40,6 +30,7 @@ import {
 } from 'ionicons/icons'
 import { computed, ref } from 'vue'
 
+import CreateFab from '@/components/global/CreateFab.vue'
 import BulkBar from '@/components/global/BulkBar.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import SelectBox from '@/components/global/SelectBox.vue'
@@ -48,6 +39,7 @@ import ContainerSheet from '@/components/trips/ContainerSheet.vue'
 
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { offerSelection, useRowSelection } from '@/composables/shared/useRowSelection'
 import {
@@ -165,7 +157,10 @@ const selectIcon = offerSelection(selection, {
   testid: 'm11',
   keys: () => unassigned.value.map((item) => item.id),
 })
-setHeaderActions(() => selectIcon('m11-select', t('selection.start')))
+setHeaderActions(() => [
+  ...selectIcon('m11-select', t('selection.start')),
+  createAction('m11-add', t('container.new'), () => createContainer()),
+])
 
 /** A tap: picks while selecting, otherwise opens the picker for that one row. */
 function onRowClick(item: TripItem) {
@@ -310,15 +305,12 @@ setHeaderTitle(
         </button>
       </BulkBar>
 
-      <IonFab v-if="!selecting" vertical="bottom" horizontal="end" slot="fixed">
-        <IonFabButton
-          :aria-label="t('container.new')"
-          data-testid="m11-fab"
-          @click="createContainer"
-        >
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        v-if="!selecting"
+        testid="m11-fab"
+        :label="t('container.new')"
+        @create="createContainer"
+      />
 
       <!-- The M5-pattern edit sheet. -->
       <SheetModal :is-open="openContainerId !== null" @dismiss="openContainerId = null">

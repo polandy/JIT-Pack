@@ -31,13 +31,14 @@
  * The page is the wiring: `useInventoryCore` holds what every part reads, and
  * the concerns live beside it in `inventory/`.
  */
-import { IonPage, IonContent, IonIcon, IonFab, IonFabButton, IonButton } from '@ionic/vue'
-import { addOutline, cloudUploadOutline, cubeOutline } from 'ionicons/icons'
+import { IonPage, IonContent, IonIcon, IonButton } from '@ionic/vue'
+import { cloudUploadOutline, cubeOutline } from 'ionicons/icons'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMasterStore } from '@/stores/masterStore'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useInventoryHygiene } from '@/composables/useInventoryHygiene'
+import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import TagFilterSheet from '@/components/items/TagFilterSheet.vue'
 import GroupJumpSheet from '@/components/items/GroupJumpSheet.vue'
@@ -85,8 +86,7 @@ const {
   filtering,
 } = core
 
-useInventoryHeader(core)
-
+useInventoryHeader(core, () => newItem())
 /** FR-24.12: how many findings M24 would list — the foot note's number. */
 const { report: hygiene } = useInventoryHygiene()
 
@@ -253,11 +253,13 @@ const retiredCount = computed(() => masterStore.retiredItemList.length)
       <!-- FR-24.9: what the selection can be acted on with. -->
       <InventoryBulkSheets :core="core" />
 
-      <IonFab v-if="!selecting" :id="FAB_ANCHOR.m9" vertical="bottom" horizontal="end" slot="fixed">
-        <IonFabButton :aria-label="t('items.new')" data-testid="m9-fab" @click="newItem">
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        v-if="!selecting"
+        :anchor="FAB_ANCHOR.m9"
+        testid="m9-fab"
+        :label="t('items.new')"
+        @create="newItem"
+      />
 
       <CreateItemSheet
         :is-open="createOpen"

@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
+import { createControl } from './create'
 import { fillIonic, setDateRange } from './ionic'
 import { visiblePage, writesLanded } from './page'
 import { confirmCreateSheet, exactSuggestion, openQuickAdd, openTripView } from './trips'
@@ -14,7 +15,7 @@ import { confirmCreateSheet, exactSuggestion, openQuickAdd, openTripView } from 
 export async function openExcursions(page: Page): Promise<Locator> {
   await openTripView(page, 'excursions')
   const m27 = visiblePage(page)
-  await expect(m27.getByTestId('m27-fab')).toBeVisible()
+  await expect(createControl(page, 'm27-fab')).toBeVisible()
   return m27
 }
 
@@ -33,7 +34,7 @@ export interface ExcursionSeed {
  * with the write on the device and the list's page rendered.
  */
 export async function createExcursion(page: Page, seed: ExcursionSeed): Promise<Locator> {
-  await visiblePage(page).getByTestId('m27-fab').click()
+  await createControl(page, 'm27-fab').click()
   const sheet = page.getByTestId('m27-sheet')
   await expect(sheet.getByTestId('m27-sheet-title')).toBeVisible()
   await fillIonic(sheet.getByTestId('m27-name'), seed.name)

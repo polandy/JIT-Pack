@@ -6,6 +6,7 @@
 import { pricetagsOutline, sparklesOutline, timeOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
 
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions, type HeaderAction } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { offerSelection } from '@/composables/shared/useRowSelection'
@@ -17,7 +18,7 @@ import { useMasterStore } from '@/stores/masterStore'
 import type { InventoryCore } from './useInventoryCore'
 
 /** Registers M9's app-bar content; call once, in the page's setup. */
-export function useInventoryHeader(core: InventoryCore) {
+export function useInventoryHeader(core: InventoryCore, newItem: () => void) {
   const masterStore = useMasterStore()
   const router = useRouter()
   const { rows, shownItems } = core
@@ -29,8 +30,9 @@ export function useInventoryHeader(core: InventoryCore) {
    * starts on a row's hold (FR-24.9).
    */
   setHeaderActions(() => {
+    const add = createAction('m9-add', t('items.new'), newItem)
     // An inventory known to be empty has nothing to manage or tidy (ADR-033).
-    if (core.knownEmpty.value) return []
+    if (core.knownEmpty.value) return [add]
     /*
      * FR-24.10. Managing tags is done when a name is wrong, not on every
      * visit — and as a word it can say „Tags verwalten" rather than leaving a
@@ -74,7 +76,7 @@ export function useInventoryHeader(core: InventoryCore) {
           },
         ]
       : []
-    return [...manageTags, cleanup, ...activity]
+    return [...manageTags, cleanup, ...activity, add]
   })
 
   /*

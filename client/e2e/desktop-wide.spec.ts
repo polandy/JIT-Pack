@@ -4,19 +4,27 @@ import {
   expect,
   createTripViaWizard,
   openQuickAdd,
+  openTripView,
   exactSuggestion,
   addInComposer,
   tripAction,
   visiblePage,
   WIDE_FRAME_MIN_WIDTH,
   SUBPIXEL_NOISE_PX,
+  createControl,
+  expectOneCreateControl,
 } from './fixtures'
+import type { CreateFab } from './fixtures'
 import { createItem, backToInventory } from './helpers/m9'
-import { startTrip } from './helpers/m4'
+import { openNotes, startTrip } from './helpers/m4'
+import { createExcursion, openExcursions } from './helpers/m27'
+import { createTemplate } from './helpers/templates'
+import { openLuggage } from './helpers/containers'
 import { PATH } from './routes'
 
 /** The wide frame (ADR-114, G-9, M2, M4); each case also reads the 1100 px rail band as the positive signal. */
 
+const PHONE = { width: 390, height: 844 }
 const RAIL = { width: 1100, height: 900 }
 const DESKTOP = { width: 1280, height: 900 }
 const LARGE = { width: 1920, height: 900 }
@@ -48,7 +56,96 @@ async function expectTop(a: Locator, b: Locator) {
   await expect.poll(async () => Math.round((await box(a)).y)).toBe(Math.round((await box(b)).y))
 }
 
+/**
+ * One control below the wide frame and one in it, each by the same name; the
+ * head's is then pressed, so it is known to do the FAB's work.
+ */
+async function createsAtBothWidths(page: Page, fab: CreateFab, name: string, opened: Locator) {
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size)
+    await expectOneCreateControl(page, fab, name)
+  }
+  await createControl(page, fab).click()
+  await expect(opened).toBeVisible()
+}
+
 test.describe('the wide frame', () => {
+  test('E2E-G9-28: from 1200 px the inventory and template screens create from the head @local', async ({
+    page,
+  }) => {
+    await page.setViewportSize(RAIL)
+    await page.goto(PATH.items)
+    await createsAtBothWidths(
+      page,
+      'm9-fab',
+      'New item',
+      visiblePage(page).getByTestId('m10-new-hint'),
+    )
+
+    await page.setViewportSize(RAIL)
+    await page.goto(PATH.templates)
+    await createsAtBothWidths(page, 'm7-fab', 'Create new', page.getByTestId('m7-kind-chooser'))
+
+    await page.setViewportSize(RAIL)
+    await page.goto(PATH.templates)
+    await createTemplate(page, 'template', 'Camping')
+    await createsAtBothWidths(
+      page,
+      'm8-fab',
+      'Add position',
+      visiblePage(page).getByTestId('quick-add-input'),
+    )
+  })
+
+  test('E2E-G9-29: from 1200 px luggage, tasks and notes create from the head @local', async ({
+    page,
+  }) => {
+    await page.setViewportSize(RAIL)
+    await createTripViaWizard(page, { name: TRIP, travelers: ['Andy'] })
+    await openLuggage(page)
+    await createsAtBothWidths(page, 'm11-fab', 'New container', page.getByTestId('m11-sheet'))
+    await page.getByTestId('m11-sheet-close').click()
+    await expect(page.locator('ion-modal.show-modal')).toHaveCount(0)
+
+    await page.setViewportSize(RAIL)
+    await page.getByTestId('header-back').click()
+    await openTripView(page, 'tasks')
+    // An empty list finds its composer open (FR-21.24), and the FAB is away while it is.
+    await page.getByTestId('m25-composer-close').click()
+    await expect(visiblePage(page).getByTestId('m25-fab')).toBeVisible()
+    await createsAtBothWidths(
+      page,
+      'm25-fab',
+      'Add a task',
+      visiblePage(page).getByTestId('m25-composer'),
+    )
+
+    await page.setViewportSize(RAIL)
+    await page.getByTestId('header-back').click()
+    await openNotes(page)
+    await createsAtBothWidths(page, 'm26-fab', 'New note', page.getByTestId('m26-composer'))
+  })
+
+  test('E2E-G9-30: from 1200 px both excursion screens create from the head @local', async ({
+    page,
+  }) => {
+    await page.setViewportSize(RAIL)
+    await createTripViaWizard(page, { name: TRIP, travelers: ['Andy'] })
+    await openExcursions(page)
+    await createsAtBothWidths(page, 'm27-fab', 'New excursion', page.getByTestId('m27-sheet'))
+    await page.getByTestId('m27-sheet-close').click()
+    await expect(page.locator('ion-modal.show-modal')).toHaveCount(0)
+
+    await page.setViewportSize(RAIL)
+    await createExcursion(page, { name: 'Gipfeltour' })
+    await createsAtBothWidths(
+      page,
+      'm27-add-fab',
+      'Add',
+      visiblePage(page).getByTestId('quick-add-input'),
+    )
+  })
+
   test('E2E-G9-23: from 1200 px the sidebar names its anchors and the head carries the bar @local', async ({
     page,
   }) => {

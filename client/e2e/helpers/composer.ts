@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { createControl } from './create'
 import { visiblePage } from './page'
 
 /** The two screens whose composer is `ListComposer` (FR-21.24). */
@@ -40,7 +41,12 @@ export async function openListComposer(page: Page, screen: ComposerScreen): Prom
   const live = visiblePage(page)
   const composer = live.getByTestId(COMPOSER[screen].composer)
   await settled(page, screen)
-  if (!(await composer.isVisible())) await live.getByTestId(COMPOSER[screen].fab).click()
+  if (!(await composer.isVisible())) {
+    // M25's ＋ moves into the head in the wide frame; M6 is a module screen and keeps its FAB.
+    const add =
+      screen === 'm25' ? createControl(page, 'm25-fab') : live.getByTestId(COMPOSER[screen].fab)
+    await add.click()
+  }
   await expect(composer).toBeVisible()
   return composer
 }

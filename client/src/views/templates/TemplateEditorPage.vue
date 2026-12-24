@@ -18,8 +18,6 @@ import {
   IonItem,
   IonLabel,
   IonIcon,
-  IonFab,
-  IonFabButton,
   IonInput,
   IonButton,
 } from '@ionic/vue'
@@ -32,6 +30,7 @@ import {
 } from 'ionicons/icons'
 import { computed, ref } from 'vue'
 
+import CreateFab from '@/components/global/CreateFab.vue'
 import QuickAddItem from '@/components/global/QuickAddItem.vue'
 import PositionSheet from '@/components/templates/PositionSheet.vue'
 import GroupPeekSheet from '@/components/templates/GroupPeekSheet.vue'
@@ -41,6 +40,8 @@ import SectionHead from '@/components/global/SectionHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
 import ItemMark from '@/components/items/ItemMark.vue'
 import MarkPicker from '@/components/items/MarkPicker.vue'
+import { createAction } from '@/composables/shared/createAction'
+import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { groupFoldOffer, tripsReachedBy, scopeSwitchBlock } from '@/domain/templates'
 import type { GroupMatch } from '@/domain/templates'
@@ -214,6 +215,10 @@ const quickAddExpanded = computed(() => quickAdd.value?.expanded ?? false)
 function openQuickAdd() {
   void quickAdd.value?.open()
 }
+
+setHeaderActions(() =>
+  template.value ? [createAction('m8-add', t('templates.addPosition'), openQuickAdd)] : [],
+)
 
 const quickAdds = useTemplateQuickAdd(props.templateId, positions, toast)
 
@@ -784,19 +789,14 @@ const mergeLines = computed(() =>
           </p>
         </button>
 
-        <!-- FR-25.13a: the ＋ opens the quick-add, so it
-             hides while the quick-add is open — there is nothing left for it to
-             do, and the composer needs the space more than the button does. -->
-        <IonFab :id="FAB_ANCHOR.m8" vertical="bottom" horizontal="end" slot="fixed">
-          <IonFabButton
-            v-if="!quickAddExpanded"
-            :aria-label="t('templates.addPosition')"
-            data-testid="m8-fab"
-            @click="openQuickAdd"
-          >
-            <IonIcon :icon="addOutline" />
-          </IonFabButton>
-        </IonFab>
+        <!-- FR-25.13a: away while the quick-add it opens is open. -->
+        <CreateFab
+          :away="quickAddExpanded"
+          :anchor="FAB_ANCHOR.m8"
+          testid="m8-fab"
+          :label="t('templates.addPosition')"
+          @create="openQuickAdd"
+        />
 
         <!-- The M5-pattern sheet (§3.25 consistency directive). -->
         <SheetModal :is-open="openPositionId !== null" @dismiss="openPositionId = null">

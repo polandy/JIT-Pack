@@ -12,17 +12,8 @@
  * under its name (`ExcursionFacts`); what the excursion needs done — edit it,
  * save it as a Gruppe, delete it — is in the bar's ⋮.
  */
+import { IonButton, IonContent, IonPage, actionSheetController } from '@ionic/vue'
 import {
-  IonButton,
-  IonContent,
-  IonFab,
-  IonFabButton,
-  IonIcon,
-  IonPage,
-  actionSheetController,
-} from '@ionic/vue'
-import {
-  addOutline,
   bagAddOutline,
   bagHandleOutline,
   cartOutline,
@@ -39,6 +30,7 @@ import {
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import FilterSheet from '@/components/global/FilterSheet.vue'
 import IdeaOrigin from '@/components/global/IdeaOrigin.vue'
@@ -68,6 +60,7 @@ import { useRowQuantity } from './packing/useRowQuantity'
 import { useRowSteps } from './packing/useRowSteps'
 import TravelerProgressStrip from '@/components/trips/TravelerProgressStrip.vue'
 import { useContextSearch } from '@/composables/useContextSearch'
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { useHeadScroll } from '@/composables/useHeadScroll'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
@@ -381,7 +374,6 @@ const openLineId = computed(() => {
 
 /** G-9: the detail as a bottom sheet, or as a side panel beside the list. */
 const isDesktop = useDesktopLayout()
-
 /**
  * M4's press-and-hold for a line's menu (`useLongPress`; `contextmenu` on a
  * desktop). While the menu lives, the tap its release lands as is ignored,
@@ -702,6 +694,7 @@ setHeaderActions(() =>
           overflow: true,
           onClick: () => void remove(excursion.value),
         },
+        createAction('m27-excursion-add', t('common.add'), () => void quickAdd.value?.open()),
       ]
     : [],
 )
@@ -1028,16 +1021,13 @@ setHeaderTitle(
         @reset="reset"
       />
 
-      <IonFab :id="FAB_ANCHOR.m27Excursion" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton
-          v-if="!quickAddExpanded"
-          data-testid="m27-add-fab"
-          :aria-label="t('common.add')"
-          @click="quickAdd?.open()"
-        >
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        :away="quickAddExpanded"
+        :anchor="FAB_ANCHOR.m27Excursion"
+        testid="m27-add-fab"
+        :label="t('common.add')"
+        @create="quickAdd?.open()"
+      />
     </IonContent>
   </IonPage>
 </template>
