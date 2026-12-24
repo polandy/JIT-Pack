@@ -15,6 +15,7 @@ import {
   dismissalKey,
   fewerQuantities,
   retargetGroups,
+  reviewEmptyReason,
 } from '@/domain/review'
 import type { MasterItem, Template, TemplateItem, TripItem } from '@/types/domain'
 
@@ -571,5 +572,42 @@ describe('buildReviewProposals — every proposal names the rows it was built fr
       ],
     })
     expect(proposals).toEqual([])
+  })
+})
+
+describe('reviewEmptyReason — why there is nothing to propose (FR-9.2)', () => {
+  const groups = [group('g1')]
+  const fromGroup = { source_item_id: 'item1', source_template_id: 'g1' }
+
+  it.each([
+    ['no row is judged', 'no_verdicts', [tripItem(fromGroup)]],
+    ['the trip has no rows', 'no_verdicts', []],
+    [
+      'a row is unused and no row comes from a group',
+      'no_group',
+      [tripItem({ flag_unused: true })],
+    ],
+    [
+      'a row is missing and no row comes from a group',
+      'no_group',
+      [tripItem({ flag_missing: true })],
+    ],
+    [
+      'a row is *zu viel* and no row comes from a group',
+      'no_group',
+      [tripItem({ packed_count: 3, needed_quantity: 1 })],
+    ],
+    [
+      'the only source is a Ferien-Vorlage',
+      'no_group',
+      [tripItem({ flag_unused: true, source_template_id: 'v1' })],
+    ],
+    [
+      'a group is in play and nothing would change it',
+      'no_change',
+      [tripItem({ ...fromGroup, flag_unused: true })],
+    ],
+  ])('when %s: %s', (_case, reason, items) => {
+    expect(reviewEmptyReason(items, [...groups, vacation('v1')])).toBe(reason)
   })
 })

@@ -346,7 +346,7 @@ async function reportGroupAnswer(message: string) {
 }
 
 // The head cards: FR-9.4's review teaser, FR-9.5's forgotten radar.
-const { closingProposals, radar, onRadarAdd, onRadarHide } = usePackingHead(core)
+const { closingCard, radar, onRadarAdd, onRadarHide } = usePackingHead(core)
 
 // --- App-bar cluster (G-12) --------------------------------------------
 
@@ -600,7 +600,7 @@ setHeaderTitle(
         <ArchivedTripCard
           v-if="trip?.status === TRIP_STATUS_ARCHIVED"
           :trip-id="tripId"
-          :proposal-names="closingProposals.map((proposal) => proposal.itemName)"
+          v-bind="closingCard"
         />
 
         <ForgottenRadarCard v-if="radar" v-bind="radar" @add="onRadarAdd" @hide="onRadarHide" />

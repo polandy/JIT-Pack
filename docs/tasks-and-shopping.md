@@ -304,6 +304,9 @@ amount to 0, *Hätte mit gemusst* adds the item. Each suggestion quotes the reas
 are ordinary comments on the row. They appear in the item's **Kommentare aus Reisen** and on the next trip's
 **Letztes Mal vergessen** card.
 
+Suggestions always change a group, so a trip whose rows come from no group gets none, whatever you judged. The
+**Rückblick** says so and takes you to the inventory, where you can make the change yourself.
+
 ## Single-User and Local Mode
 
 Both work the same in every mode: grouping, dragging, selecting, due dates and the finished packing all happen on your

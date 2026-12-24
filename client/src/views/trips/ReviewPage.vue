@@ -21,12 +21,16 @@ import { computed, onMounted, ref, watchEffect } from 'vue'
 
 import { t } from '@/i18n'
 import { presentToast } from '@/composables/shared/toast'
+import { reviewEmptyText } from '@/lib/reviewEmptyText'
+import { PATH } from '@/router/paths'
 import { TRIP_STATUS_ARCHIVED } from '@/types/domain'
 import {
   buildReviewProposals,
   dismissalKey,
   fewerQuantities,
   retargetGroups,
+  REVIEW_EMPTY_NO_GROUP,
+  reviewEmptyReason,
   type ReviewProposal,
   type ReviewProposalKind,
 } from '@/domain/review'
@@ -152,6 +156,11 @@ watchEffect(() => {
 const openRows = computed(() => rows.value.filter((r) => r.state === null))
 const handledRows = computed(() => rows.value.filter((r) => r.state !== null))
 const appliedCount = computed(() => rows.value.filter((r) => r.state === 'applied').length)
+
+/** Why nothing is open, where no pass was made either (FR-9.2). */
+const emptyReason = computed(() =>
+  reviewEmptyReason(tripStore.getItems(props.tripId), master.templateList),
+)
 
 function whyText(p: ReviewProposal): string {
   if (p.kind === 'unused') return t('review.whyUnused', { n: p.flagCount })
@@ -347,10 +356,20 @@ setHeaderTitle(
 
       <div v-else class="done-note" data-testid="m14-empty">
         <IonIcon :icon="checkmarkCircleOutline" class="done-icon" />
-        <!-- Two different facts, and the pass must not claim the wrong one:
-             a trip that produced no proposal at all, and one whose
-             proposals have all been handled (FR-9.4). -->
-        <p>{{ handledRows.length > 0 ? t('review.done') : t('review.empty') }}</p>
+        <!-- The pass must not claim the wrong fact: proposals all handled
+             (FR-9.4), or none at all, and then why (FR-9.2). -->
+        <p>{{ handledRows.length > 0 ? t('review.done') : reviewEmptyText(emptyReason) }}</p>
+        <template v-if="handledRows.length === 0 && emptyReason === REVIEW_EMPTY_NO_GROUP">
+          <p>{{ t('review.inventoryHint') }}</p>
+          <IonButton
+            size="small"
+            fill="outline"
+            :router-link="PATH.items"
+            data-testid="m14-open-inventory"
+          >
+            {{ t('review.openInventory') }}
+          </IonButton>
+        </template>
       </div>
 
       <template v-if="handledRows.length > 0">

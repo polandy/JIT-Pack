@@ -558,3 +558,53 @@ describe('ReviewPage (M14, FR-27.11)', () => {
     expect(handled.get('[data-testid="m14-state"]').text()).toContain('applied')
   })
 })
+
+describe('M14 — why there is nothing to propose (FR-9.2)', () => {
+  function seedJudged(row: Record<string, unknown>) {
+    const trips = useTripStore()
+    trips.applyChange({
+      seq: 0,
+      table: 'trips',
+      id: 't1',
+      deleted: false,
+      row: { name: 'Samedan', status: 'archived', end_date: '2026-08-10' },
+    })
+    trips.applyChange({
+      seq: 0,
+      table: 'trip_items',
+      id: 'ti1',
+      deleted: false,
+      row: { trip_id: 't1', name: 'Moskitonetz', quantity: 1, ...row },
+    })
+  }
+  const emptyText = () => mountPage().get('[data-testid="m14-empty"]')
+
+  it('says no row comes from a group, and offers the inventory', () => {
+    seedMaster()
+    seedJudged({ flag_missing: 1 })
+
+    const empty = emptyText()
+
+    expect(empty.text()).toContain(t('review.emptyNoGroup'))
+    expect(empty.text()).not.toContain(t('review.empty'))
+    expect(empty.find('[data-testid="m14-open-inventory"]').exists()).toBe(true)
+  })
+
+  it('says no flags were set only when none were, with no inventory offer', () => {
+    seedMaster()
+    seedJudged({})
+
+    const empty = emptyText()
+
+    expect(empty.text()).toContain(t('review.empty'))
+    expect(empty.find('[data-testid="m14-open-inventory"]').exists()).toBe(false)
+  })
+
+  it('says the verdicts change nothing where a group row gives no proposal', () => {
+    seedMaster()
+    // g1 holds no line for this item, so there is no position to zero.
+    seedJudged({ flag_unused: 1, source_template_id: 'g1', source_item_id: 'item9' })
+
+    expect(emptyText().text()).toContain(t('review.emptyNoChange'))
+  })
+})

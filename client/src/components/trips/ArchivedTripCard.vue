@@ -11,13 +11,17 @@
 import { IonButton, IonIcon } from '@ionic/vue'
 import { albumsOutline, sparklesOutline } from 'ionicons/icons'
 
+import type { ReviewEmptyReason } from '@/domain/review'
 import { t } from '@/i18n'
+import { reviewEmptyText } from '@/lib/reviewEmptyText'
 import { tripSubPath } from '@/router/paths'
 
 const props = defineProps<{
   tripId: string
   /** The first few proposals M14 would make, already capped by the caller. */
   proposalNames: string[]
+  /** Why there is nothing to name; read only when `proposalNames` is empty. */
+  emptyReason: ReviewEmptyReason
 }>()
 </script>
 
@@ -34,7 +38,7 @@ const props = defineProps<{
       {{
         props.proposalNames.length > 0
           ? t('packing.reviewTeaser', { names: props.proposalNames.join(', ') })
-          : t('packing.reviewTeaserNone')
+          : reviewEmptyText(props.emptyReason)
       }}
     </p>
     <div class="closing-actions">

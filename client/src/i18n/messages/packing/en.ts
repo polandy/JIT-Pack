@@ -256,7 +256,6 @@ export const packingEn = {
   // FR-27.5 — the closing card on an archived trip.
   'packing.tripFinished': 'Trip finished',
   'packing.reviewTeaser': 'For example: {names}',
-  'packing.reviewTeaserNone': 'Nothing to review — every flag has been dealt with.',
   'packing.reviewSuggestions': 'Review suggestions →',
   'packing.tripFinishedHint': "This trip's learning belongs in your templates, not in the archive.",
   'packing.templateFromTrip': 'Create a template from this trip →',
@@ -313,6 +312,11 @@ export const packingEn = {
   'review.appliedSummary':
     '{n} change written to the groups. Trips that follow them are asked on their next open. | {n} changes written to the groups. Trips that follow them are asked on their next open.',
   'review.empty': 'Nothing to review — no flags were set.',
+  'review.emptyNoGroup': 'Nothing to propose — no row of this trip comes from a group.',
+  'review.emptyNoChange': 'Nothing to propose — your groups need no change for these verdicts.',
+  'review.inventoryHint':
+    'What was missing or not needed, you can record in the inventory yourself.',
+  'review.openInventory': 'Open inventory',
   'review.done': 'All done — every proposal has been handled.',
   'review.snackUnused': 'Set “{item}” to 0 in group “{group}”',
   'review.snackMissing': 'Added “{item}” to group “{group}”',

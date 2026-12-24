@@ -247,7 +247,6 @@ export const packingDe: Record<keyof typeof packingEn, string> = {
   // FR-27.5 — die Abschlusskarte auf einer archivierten Reise.
   'packing.tripFinished': 'Reise abgeschlossen',
   'packing.reviewTeaser': 'Zum Beispiel: {names}',
-  'packing.reviewTeaserNone': 'Nichts zu prüfen — alle Markierungen sind erledigt.',
   'packing.reviewSuggestions': 'Vorschläge ansehen →',
   'packing.tripFinishedHint':
     'Das Gelernte dieser Reise gehört in die Vorlagen — nicht ins Archiv.',
@@ -305,6 +304,11 @@ export const packingDe: Record<keyof typeof packingEn, string> = {
   'review.appliedSummary':
     '{n} Änderung in die Gruppen geschrieben. Reisen, die den Gruppen folgen, werden beim nächsten Öffnen gefragt. | {n} Änderungen in die Gruppen geschrieben. Reisen, die den Gruppen folgen, werden beim nächsten Öffnen gefragt.',
   'review.empty': 'Nichts zu prüfen — keine Merkmale gesetzt.',
+  'review.emptyNoGroup': 'Nichts vorzuschlagen — keine Zeile dieser Reise stammt aus einer Gruppe.',
+  'review.emptyNoChange':
+    'Nichts vorzuschlagen — an deinen Gruppen gibt es dafür nichts zu ändern.',
+  'review.inventoryHint': 'Was fehlte oder unnötig war, kannst du im Inventar selbst nachtragen.',
+  'review.openInventory': 'Zum Inventar',
   'review.done': 'Durchgesehen — alle Vorschläge erledigt.',
   'review.snackUnused': 'Menge von „{item}“ in Gruppe „{group}“ auf 0 gesetzt',
   'review.snackMissing': '„{item}“ in Gruppe „{group}“ aufgenommen',

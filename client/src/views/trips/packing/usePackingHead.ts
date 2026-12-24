@@ -15,7 +15,7 @@ import {
   radarReference,
   type RadarEntry,
 } from '@/domain/forgottenRadar'
-import { buildReviewProposals } from '@/domain/review'
+import { buildReviewProposals, reviewEmptyReason } from '@/domain/review'
 import { formatDay, t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
 import { hideRadar, isRadarHidden } from '@/local/radarHidden'
@@ -42,14 +42,17 @@ export function usePackingHead(core: PackingCore) {
    * summary. Read only inside the card's own `v-if`, so on an active trip it
    * never runs.
    */
-  const closingProposals = computed(() =>
-    buildReviewProposals({
+  const closingCard = computed(() => ({
+    proposalNames: buildReviewProposals({
       items: allItems.value,
       templates: masterStore.templateList,
       templateItems: (id) => masterStore.getTemplateItems(id),
       masterItems: masterStore.itemList,
-    }).slice(0, CLOSING_TEASER_COUNT),
-  )
+    })
+      .slice(0, CLOSING_TEASER_COUNT)
+      .map((proposal) => proposal.itemName),
+    emptyReason: reviewEmptyReason(allItems.value, masterStore.templateList),
+  }))
 
   // --- FR-9.5: the forgotten radar ----------------------------------------
   const { directory } = useIdentity(orchestrator.identity)
@@ -185,5 +188,5 @@ export function usePackingHead(core: PackingCore) {
     radarHidden.value = true
   }
 
-  return { closingProposals, radar, onRadarAdd, onRadarHide }
+  return { closingCard, radar, onRadarAdd, onRadarHide }
 }

@@ -22,8 +22,8 @@
   its outcome — visible and marked as FR-27.11 requires, and never under a heading that does not count it (a finished
   pass must not read „Offen · 0" above two cards). The footer sentence counting what was *written* stays, under
   *Erledigt*, and appears only when something was applied. **The finished state is reachable by finishing:** the empty
-  block renders whenever nothing is open, saying „durchgesehen" where a pass was made and „nichts zu prüfen" where the
-  trip produced no proposal at all — applying or skipping empties the list, so a finished review never needs every
+  block renders whenever nothing is open, saying „durchgesehen" where a pass was made and, where the trip produced no
+  proposal at all, why (see *States*) — applying or skipping empties the list, so a finished review never needs every
   proposal dismissed permanently.
 * **Actions:** Single-tap apply writes directly to the target group (shared instance-wide, FR-1.6 MVP simplification —
   no fork prompt) and logs an FR-27.4 applied change on every planning trip using it. **The harvested item becomes a
@@ -35,6 +35,10 @@
   specific item–group pair**, not the item globally — the same item can still surface a proposal for a different group.
 * **States:** No flags recorded → assistant skipped with a brief "nothing to review" toast; assistant is resumable if
   interrupted.
+* **Nothing to propose says why (FR-9.2).** *No row judged* — „nichts zu prüfen, keine Merkmale gesetzt". *Judged, but
+  no row of the trip comes from a group* — it says that, adds that the change can be made in the inventory by hand, and
+  offers *Zum Inventar* (M9; `m14-open-inventory`). *Judged, groups in play, nothing to change* (already applied,
+  already contained) — „an deinen Gruppen gibt es dafür nichts zu ändern". M4's closing card gives the same sentence.
 * **Navigation:** Auto-launch on archive from M4/M2 — and only when something was flagged; with no flags the archive
   stops on M4 with the *„nichts zu prüfen"* toast. Afterwards from the **closing card at the top of M4 on the archived
   trip**, which links to the full list **and teases the first two proposals**: a card that read no proposal would say

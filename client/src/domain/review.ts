@@ -22,7 +22,13 @@
 
 import { TEMPLATE_KIND_GROUP } from '@/types/domain'
 import type { MasterItem, ReviewFlag, Template, TemplateItem, TripItem } from '@/types/domain'
-import { MIN_NEEDED_QUANTITY, VERDICT_FEWER, VERDICT_MISSING, VERDICT_UNUSED } from './verdict'
+import {
+  looseRowVerdict,
+  MIN_NEEDED_QUANTITY,
+  VERDICT_FEWER,
+  VERDICT_MISSING,
+  VERDICT_UNUSED,
+} from './verdict'
 
 /** A proposal per verdict: FR-9.1's two flags, and FR-9.6's *zu viel* as `fewer`. */
 export type ReviewProposalKind = ReviewFlag | typeof VERDICT_FEWER
@@ -203,6 +209,29 @@ export function buildReviewProposals(args: ReviewArgs): ReviewProposal[] {
   }
 
   return proposals
+}
+
+/** No row of the trip carries a verdict. */
+export const REVIEW_EMPTY_NO_VERDICTS = 'no_verdicts'
+/** Rows were judged, but none of the trip's rows comes from a group. */
+export const REVIEW_EMPTY_NO_GROUP = 'no_group'
+/** Rows were judged and groups are in play, but no group would change. */
+export const REVIEW_EMPTY_NO_CHANGE = 'no_change'
+
+export type ReviewEmptyReason =
+  typeof REVIEW_EMPTY_NO_VERDICTS | typeof REVIEW_EMPTY_NO_GROUP | typeof REVIEW_EMPTY_NO_CHANGE
+
+/**
+ * reviewEmptyReason says why {@link buildReviewProposals} came back empty, so
+ * a screen never claims that nothing was marked when something was (FR-9.2).
+ * Meaningful only for an empty result.
+ */
+export function reviewEmptyReason(items: TripItem[], templates: Template[]): ReviewEmptyReason {
+  if (!items.some((item) => looseRowVerdict(item) !== null)) return REVIEW_EMPTY_NO_VERDICTS
+  const groupsByID = new Map(
+    templates.filter((t) => t.kind === TEMPLATE_KIND_GROUP).map((t) => [t.id, t]),
+  )
+  return dominantGroup(items, groupsByID) ? REVIEW_EMPTY_NO_CHANGE : REVIEW_EMPTY_NO_GROUP
 }
 
 /**
