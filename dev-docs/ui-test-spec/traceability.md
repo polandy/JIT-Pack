@@ -119,7 +119,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-19.4 | E2E | G2-02 (local glyph/state) |
 | FR-19.5 | E2E | FLOW-07 (backup → restore on a server device → a third device that only ever talked to the server); the *first* step, leaving Local Mode on the same device, is FR-19.8's (M17-14) |
 | FR-19.6 | E2E | G2-02, NFR-03 |
-| FR-19.8 | E2E+UNIT | M17-14 (the move, end to end, read back from the server), M17-14b (the guard, both directions), M17-14c (skip is not restore); the guard's rule and the card's absence outside Local Mode are unit-owned |
+| FR-19.8 | E2E+UNIT | M17-14 (the move, end to end, read back from the server), M17-14b (the guard, both directions), M17-14c (skip is not restore), M17-21 (the card names what stays behind); the guard's rule and the card's absence outside Local Mode are unit-owned |
 | FR-19.7 | E2E | PWA-05 (a waiting version applied now), PWA-05b (*Später* leaves the old worker in control), PWA-06 (the announcement does not move the page) |
 | FR-19.9 | E2E | M17-15, M17-16 (logging out and resetting the connection), M17-19 (another account's queued change is parked) |
 | FR-19.10 | E2E+UNIT | G2-18 (the full copy from G-2), M17-20 (the restore replaces the device's contents, a wrong file is refused); the file's codec and the store's dump and replace are unit-owned |

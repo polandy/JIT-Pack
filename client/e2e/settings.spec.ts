@@ -12,6 +12,7 @@ import type { Page } from '@playwright/test'
 import { PATH } from './routes'
 import { expectValueInABox } from './helpers/ionic'
 import { openLocalSyncDetail } from './helpers/trips'
+import { switchToGerman } from './helpers/page'
 
 /**
  * M17 — the settings a device keeps to itself (UI-Test-Spec §4, unit
@@ -34,6 +35,25 @@ async function reenterSettings(page: Page) {
 test.describe('M17 device settings @local @m17', () => {
   test.beforeEach(async ({ page }) => {
     await seed(page, { mode: 'local' })
+  })
+
+  /**
+   * E2E-M17-21 (FR-19.8): the move card says what the move does not carry, in
+   * either language, and the list wraps inside the card on a phone.
+   */
+  test('E2E-M17-21: the move card names what stays behind, in both languages', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await page.goto(PATH.settings)
+    const card = visiblePage(page).getByTestId('settings-move-card')
+    const sentence = card.getByTestId('settings-move-left-behind')
+    const fits = () => card.evaluate((el) => el.scrollWidth <= el.clientWidth)
+
+    await expect(sentence).toContainText('items no trip or template uses')
+    expect(await fits()).toBe(true)
+
+    await switchToGerman(page)
+    await expect(sentence).toContainText('Artikel, die keine Reise und keine Vorlage verwendet')
+    expect(await fits()).toBe(true)
   })
 
   // E2E-M17-06 (G-11/FR-21.3): the Appearance toggle is what changes the

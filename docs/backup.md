@@ -46,6 +46,12 @@ Back it up from inside the app:
    packing is open again, with the rows that were deliberately left behind still marked as
    such. Finish it again from the packing list's ⋮ if you want the note back.
 
+   **Also not in it:** the [day plan](day-plan.md); a trip's season, transport and accommodation, so
+   positions that depend on them are judged without them; the verdicts from
+   [judging a trip](tasks-and-shopping.md#judging-a-trip-afterwards) (*Unnötig dabei*, *Zu viel*,
+   *Hätte mit gemusst*) with their reasons; and the [packing note](tasks-and-shopping.md#noting-what-went-in)
+   on a row.
+
 Restore it through **⋮ → Import file** in the app bar on the Trips screen (portable import): pick the
 backup file, and the app lists the documents it holds and imports them together. Items are
 matched to what already exists **by name**, so restoring onto a device that still has data
@@ -118,7 +124,17 @@ other's changes.
 ### Moving to a server
 
 The same file is how you move to a server instance, and the app walks you through it on
-the **Settings** screen, in the card *Move to a server* at the end of the data section:
+the **Settings** screen, in the card *Move to a server* at the end of the data section.
+
+Only what the file holds arrives there: trips, templates and the items they use. These stay
+behind, and the card says so before you switch:
+
+- inventory items that no trip or template uses;
+- item photos, weights, values and companion items;
+- trip series, and a trip's season, transport and accommodation;
+- the verdicts from judging a trip, and packing notes;
+- everything else listed as not in the file above, such as a trip's tasks, notes, your own
+  shopping entries, excursions, ideas, the day plan and meals.
 
 1. **Download a backup.** The same whole-device file as the status glyph's.
 2. **Connect to a server.** The field is pre-filled with the address the app is running

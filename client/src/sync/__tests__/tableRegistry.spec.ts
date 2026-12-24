@@ -204,6 +204,66 @@ describe('every column a parser without a builder reads is one the schema declar
   })
 })
 
+/**
+ * The columns every table carries that a parser has no need to read: `id`
+ * reaches it as its own argument, and the other two are the merge bookkeeping
+ * of ADR-022, which the pull reads before any parser runs.
+ */
+const ENVELOPE_COLUMNS = ['id', 'field_hlcs', 'updated_hlc']
+
+/**
+ * The other declared columns no parser reads, each with why it need not. An
+ * entry says the client can do without the column, not that reading it is
+ * pending.
+ */
+const UNREAD: Partial<Record<SyncTable, Record<string, string>>> = {
+  [TABLE.items]: {
+    created_by: 'stamped by the server; no screen shows who created an item',
+  },
+  [TABLE.templates]: {
+    is_published: 'kept in the schema; the publish gate is gone and the server refuses the column',
+  },
+  [TABLE.trips]: {
+    duration_days: 'generated from the two dates, and derived from them again by the parser',
+    created_by: 'stamped by the server; the client goes by the membership rows',
+  },
+  [TABLE.tripItems]: {
+    outbound_packed: 'inert since the outbound/return split was retired',
+  },
+  [TABLE.comments]: {
+    is_task: 'the trip store routes the row on it before a parser is picked',
+  },
+}
+
+/**
+ * The comparisons above start from what the code names, so a column declared by
+ * the schema and named by neither half passes them all, and reads as null on
+ * every device. This starts from the schema instead. `comments` has three
+ * parsers, so a table's columns are read if any one of its parsers reads them.
+ */
+describe('every column the schema declares is read by a parser', () => {
+  const parsers = [...PAIRS, ...PARSE_ONLY]
+
+  it.each(Object.values(TABLE))('%s', (table) => {
+    const parsed = new Set(
+      parsers.filter((p) => p.table === table).flatMap((p) => [...parsedColumns(p.parse)]),
+    )
+    const ignored = UNREAD[table] ?? {}
+    const unread: string[] = TABLE_COLUMNS[table].filter(
+      (c) => !parsed.has(c) && !ENVELOPE_COLUMNS.includes(c),
+    )
+
+    expect(
+      unread.filter((c) => !(c in ignored)).map((c) => `${table}.${c}`),
+      `declared columns no parser of ${table} reads`,
+    ).toEqual([])
+    expect(
+      Object.keys(ignored).filter((c) => !unread.includes(c)),
+      `UNREAD names columns of ${table} that are read or no longer declared`,
+    ).toEqual([])
+  })
+})
+
 describe('the registry covers the wire', () => {
   it('names every table in TABLE, and only those', () => {
     expect(Object.keys(ALL_ROW_SPECS).sort()).toEqual(Object.values(TABLE).sort())

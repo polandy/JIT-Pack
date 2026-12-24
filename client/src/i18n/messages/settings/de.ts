@@ -100,6 +100,14 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   'settings.storageDetailsHint': 'Belegung auf dem Gerät',
   'settings.move.title': 'Auf einen Server umziehen',
   'settings.move.intro': 'Die Daten bleiben auf diesem Gerät, bis Schritt 3 erledigt ist.',
+  'settings.move.leftBehind':
+    'Mitgenommen werden Reisen, Vorlagen und die darin verwendeten Artikel. Zurück bleiben:',
+  'settings.move.leftItems': 'Artikel, die keine Reise und keine Vorlage verwendet',
+  'settings.move.leftItemDetails': 'Fotos, Gewichte, Werte und Begleitartikel',
+  'settings.move.leftTripDetails':
+    'Reiseserien sowie Jahreszeit, Transport und Unterkunft einer Reise',
+  'settings.move.leftTripContent': 'die Aufgaben einer Reise, Notizen und eigene Einkaufseinträge',
+  'settings.move.leftPlans': 'Ausflüge, Ideen, der Tagesplan und Mahlzeiten',
   'settings.move.step1': 'Sicherung herunterladen',
   'settings.move.backupNever': 'Noch keine Sicherung.',
   'settings.move.backupLast': 'Letzte Sicherung: {when}',
