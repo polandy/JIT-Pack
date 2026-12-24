@@ -67,6 +67,8 @@ export interface SyncStatus {
    * safe.
    */
   queueDurable: Ref<boolean>
+  /** Whether the browser agreed to keep this device's storage (NFR-4.11); null until it answered. */
+  storageDurable: Ref<boolean | null>
   /** Whether an earlier session's queue may be on the device, unread: *synced* would then claim too much. */
   queueUnread: Ref<boolean>
   /**
@@ -122,6 +124,8 @@ export interface SyncStatus {
   addConflicts(n: number): void
   /** Report whether the queue is still being written to the device. */
   setQueueDurable(durable: boolean): void
+  /** The browser's answer to the request for persistent storage. */
+  setStorageDurable(durable: boolean): void
   /** Report whether the queue on the device could not be read. */
   setQueueUnread(unread: boolean): void
   /** Report whether the WebSocket is open. */
@@ -143,6 +147,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
   // and a device that never had a queue to keep has lost nothing.
   const queueDurable = ref(true)
   const queueUnread = ref(false)
+  const storageDurable = ref<boolean | null>(null)
   const live = ref(false)
   const lastFailure = ref<RequestFailure | null>(null)
   const lastSyncedAt = ref<number | null>(null)
@@ -218,6 +223,10 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     queueDurable.value = durable
   }
 
+  function setStorageDurable(durable: boolean) {
+    storageDurable.value = durable
+  }
+
   function setQueueUnread(unread: boolean) {
     queueUnread.value = unread
   }
@@ -237,6 +246,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     parkedReason,
     conflictCount,
     queueDurable,
+    storageDurable,
     queueUnread,
     live,
     lastFailure,
@@ -251,6 +261,7 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     setParked,
     addConflicts,
     setQueueDurable,
+    setStorageDurable,
     setQueueUnread,
     setLive,
     setLastFailure,

@@ -9,8 +9,9 @@
 | E2E-NFR-05 | NFR-4.5 Export | server | JSON full + per-trip CSV download and are well-formed. |
 | E2E-NFR-06 | NFR-4.6 Push | server | Web-Push registration round-trip (browser Push API mocked). |
 | E2E-NFR-07 | NFR-4.7 Import transactionality | local | A pre-validation failure aborts the import with no partial rows. |
+| E2E-NFR-08 | NFR-4.11 Persistence, server connection | server | A login asks for persistent storage exactly once; refused, the G-2 detail says beside a waiting change that it is kept only as long as the browser allows. |
 
-**All seven are implemented.** Each mode above is the one the case's request needs, not the one the screen's section
+**All eight are implemented.** Each mode above is the one the case's request needs, not the one the screen's section
 suggests.
 
 * **E2E-NFR-01** (`e2e/pwa-offline.spec.ts`): the Local Mode half *writes* with the network down —
@@ -30,6 +31,8 @@ suggests.
   policy decision and the case would assert whatever the profile happened to be — and the ask is
   counted, so a refusal that was never requested is distinguishable from one that was. The
   granted branch is the pair's positive half and also covers the guard that does not ask twice.
+* **E2E-NFR-08** (`e2e/server/storage-durability.spec.ts`): the same stub as E2E-NFR-03. The ask count is read
+  after the line is on screen, which is drawn only once the browser has answered.
 * **E2E-NFR-05** (`e2e/server/data-export.spec.ts`, with E2E-M17-03): `server`. In
   Local Mode this is a different section entirely (per-trip YAML written client-side), and in
   `single` there is no token, so the auth header the promise is about is never sent.

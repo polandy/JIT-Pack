@@ -122,6 +122,8 @@ export interface SyncOrchestratorConfig {
   local?: IndexedDBPersistence
   /** Server mode: the rows kept on the device for a start without network (ADR-112). */
   rowCache?: RowCache
+  /** Server mode: asks the browser to keep the device's storage (NFR-4.11). */
+  requestDurability?: () => Promise<boolean>
   /**
    * The clock, in milliseconds — the device's in the app, a fixed one in a
    * spec. One value feeds the HLC generator, `today` and the ISO stamps the
@@ -293,6 +295,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         onRejections: config.onRejections,
         outboxStore: config.outboxStore,
         rowCache: config.rowCache,
+        requestDurability: config.requestDurability,
         owner: () => ({ origin: instanceUrl(config.baseUrl), subject: currentUserId() }),
       })
   const { outbox, capturePending } = backend

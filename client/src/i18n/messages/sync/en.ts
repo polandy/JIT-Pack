@@ -66,6 +66,8 @@ export const syncEn = {
     'They are saved on this device and go out as soon as it is back online.',
   'sync.detail.pendingFragile':
     'This device could not save them — closing the app now would lose them.',
+  'sync.detail.pendingFragileServer':
+    'The browser has not agreed to keep this app’s storage, so they are kept only as long as the browser allows.',
   'sync.conflictToast':
     'Another device overwrote {n} field of your change | Another device overwrote {n} fields of your changes',
   'sync.conflictToastOpen': 'Show',

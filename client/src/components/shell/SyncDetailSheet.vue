@@ -58,6 +58,11 @@ const props = withDefaults(
      */
     queueDurable?: boolean
     /**
+     * Whether the browser agreed to keep this device's storage (NFR-4.11),
+     * null until it answered. Server Mode: Local Mode reads `storage`.
+     */
+    storageDurable?: boolean | null
+    /**
      * Changes parked out of the queue, as the app counts them in memory: known
      * before the list is read, and higher than it where a write was lost.
      */
@@ -121,6 +126,7 @@ const props = withDefaults(
   // never had a queue to keep has not failed to keep one.
   {
     queueDurable: true,
+    storageDurable: null,
     parkedCount: 0,
     unsent: () => [],
     unsentReading: 'complete',
@@ -331,6 +337,15 @@ const backupAge = computed(() => {
       <p v-else class="warn" data-testid="sync-detail-pending-fragile">
         <IonIcon :icon="warningOutline" />
         <span>{{ t('sync.detail.pendingFragile') }}</span>
+      </p>
+      <!-- NFR-4.11: saved, but in storage the browser may clear. -->
+      <p
+        v-if="queueDurable && storageDurable === false"
+        class="warn"
+        data-testid="sync-detail-pending-evictable"
+      >
+        <IonIcon :icon="warningOutline" />
+        <span>{{ t('sync.detail.pendingFragileServer') }}</span>
       </p>
     </template>
 

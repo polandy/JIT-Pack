@@ -1,5 +1,6 @@
 import { test, expect, openLocalSyncDetail } from './fixtures'
 import type { Page } from '@playwright/test'
+import { asksSeen, stubStorage } from './helpers/storage'
 import { PATH } from './routes'
 
 /**
@@ -20,32 +21,6 @@ import { PATH } from './routes'
  * happened to be. Replacing it makes both branches reachable and neither of
  * them a race.
  */
-
-interface StorageStub {
-  granted: boolean
-}
-
-/** Install a Storage API whose answer is decided here, and count the asks. */
-async function stubStorage(page: Page, { granted }: StorageStub) {
-  await page.addInitScript((persisted: boolean) => {
-    const counter = window as unknown as { __persistAsks: number }
-    counter.__persistAsks = 0
-    Object.defineProperty(navigator, 'storage', {
-      configurable: true,
-      value: {
-        persisted: () => Promise.resolve(persisted),
-        persist: () => {
-          counter.__persistAsks += 1
-          return Promise.resolve(persisted)
-        },
-        estimate: () => Promise.resolve({ usage: 12_000_000, quota: 980_000_000 }),
-      },
-    })
-  }, granted)
-}
-
-const asksSeen = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __persistAsks: number }).__persistAsks)
 
 async function openStorageDetail(page: Page) {
   await page.goto(PATH.dashboard)

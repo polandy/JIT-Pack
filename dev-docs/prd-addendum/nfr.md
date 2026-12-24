@@ -91,8 +91,10 @@
   Sync-API Spec §9 remains available but is mandatory nowhere. The number must not be reused.
 * **NFR-4.11 (Local Storage Durability):** Browser-managed storage is evictable under storage pressure. In Local Mode
   (3.19) the client must request persistent storage (`navigator.storage.persist()`) on first launch and surface a
-  visible, non-blocking warning in the G-2 storage detail (FR-19.6) whenever persistence is not granted. Because there
-  is no server copy, the storage detail must always offer a one-tap portable YAML export (FR-18.2/18.3) as backup, and
+  visible, non-blocking warning in the G-2 storage detail (FR-19.6) whenever persistence is not granted. A server
+  connection (Server and Single-User Mode) asks for persistent storage once per start too, since unsent changes are
+  held on the device; a refusal is said in the G-2 detail only while changes wait. Because Local Mode has
+  no server copy, the storage detail must always offer a one-tap portable YAML export (FR-18.2/18.3) as backup, and
   the app shows an unobtrusive, dismissible export reminder when the last export is older than 30 days (configurable).
   That export is the *whole device* in one file, and the restore side is part of the requirement — a backup the app
   itself cannot read back is not a backup, which is why FR-18.4 accepts a multi-document file. The file also carries
