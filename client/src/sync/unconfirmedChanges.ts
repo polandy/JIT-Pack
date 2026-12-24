@@ -50,6 +50,11 @@ export class UnconfirmedChanges {
     return settled
   }
 
+  /** The changes still without a verdict. */
+  open(key: PartitionKey): Mutation[] {
+    return (this.waiting.get(key) ?? []).map(({ mutation }) => mutation)
+  }
+
   /** Judges the changes whose row is among `pulled`. */
   judge(key: PartitionKey, pulled: PullChange[]): Verdict {
     const rows = new Map(pulled.map((change) => [rowKey(change), change]))

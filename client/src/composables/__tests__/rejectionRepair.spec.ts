@@ -158,11 +158,11 @@ describe('a refused mutation stops diverging the device', () => {
    * changes back under the user's hands. G-2's sheet carries the standing
    * record; this is the one signal that arrives when it happens.
    */
-  it('reports the refusal once per push, so the user is told it was undone', async () => {
+  it('reports the refusal once, so the user is told it was undone', async () => {
     const store = new MemoryOutboxStore([
       { partition: `trip:${TRIP}`, mutation: queuedRename('u1') },
     ])
-    const seen: { count: number; reason: string }[] = []
+    const seen: { count: number; reason: string | null }[] = []
     const orch = useSyncOrchestrator({
       baseUrl: 'http://localhost',
       getToken: () => null,

@@ -97,9 +97,11 @@ These patterns apply to every screen and are specified once.
   covered.
   **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
   holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
-  from the screen by itself. That is why it is also **said**: one toast per push, naming how many changes were refused
-  and, where the vocabulary above has a sentence for it, why. One per push for the same reason the merge toast below
-  is, and without an *Ansehen* action; the detail sheet's list is the record. Server Mode only: Local Mode has no
+  from the screen by itself. That is why it is also **said**: one toast at the end of a drain, naming how many changes were refused
+  and, where the vocabulary above has a sentence for it, why. An entry that had named a refused one and was saved
+  without that link is named in the same toast, or in one of its own where nothing else was refused, and only once the
+  server took it (Sync-API §5.1). There is one per drain because a reconnect sends a whole queue, and it has no
+  *Ansehen* action; the detail sheet's list is the record. Server Mode only: Local Mode has no
   server to refuse anything. **A merge is announced, not only logged
   (NFR-4.2a):** when a push comes back `merged` — the server kept another device's value and dropped a field of this
   one's — the app raises **one toast per push** naming how many fields were overwritten, with *Ansehen* leading to that

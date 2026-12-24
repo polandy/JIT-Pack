@@ -670,7 +670,7 @@ untouched:
   the change. Most of it arrives through the ordinary pull, because the
   server re-logged the entity (§5); the exception is `out_of_scope`, where
   the client drops the row on its own. Either way the change is *undone*
-  under the user's hands, so the client says so: one toast per push naming
+  under the user's hands, so the client says so: one toast per drain, at its end, naming
   how many changes were refused and, where it has a sentence for the reason,
   why. G-2's sheet keeps the standing record.
 * **A refused row does not take with it what only names it.** A row made offline can name another one made offline: a
@@ -687,10 +687,15 @@ untouched:
   * The change is replaced in its place in the stored queue in one transaction, so a closed app loses neither it nor its
     order. The refused rows are known from the parked inserts, so this also holds for a change sent in a later batch or
     session. A push whose answer was lost is answered `duplicate`; the pull then shows that the rows are missing, and
-    the same drain sends them again.
+    the same drain sends them again. What was changed on such a row since then is refused before that pull, so the device
+    decides about it only after the pull: it follows the row if that is sent again, and is parked if the row is there.
   * A change is sent again only while another reference can be dropped, and otherwise once. A row that was refused for a
-    reason of its own is parked as before, and one deleted later in the queue is not sent again. The toast counts only
-    what was parked, and says how many entries were saved without it.
+    reason of its own is parked as before, and one deleted later in the queue is not sent again.
+  * **The person is told once the server has taken the changed row, not before.** The toast at the end of the drain names
+    what was refused and undone, how many entries were saved without a link, or both; a drain that only did the latter
+    (the item was refused with the master feed, the trip row goes with the trip) says only that. The mark that a change
+    lost a link stays on its queued or parked record until the server takes it, so a lost connection or a closed app
+    delays the message and does not drop it. A change parked as `unconfirmed` is not counted as refused: G-2 lists it.
 * **A refusal is parked, never retried by itself.** A mutation answered `rejected`, and
   a whole batch refused with a 4xx that carries the server's error envelope
   (`error.code`) and that a retry cannot fix (anything but 401/408/425/429), is

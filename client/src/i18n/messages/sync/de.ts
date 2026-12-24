@@ -124,7 +124,7 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.rejectionToast':
     'Der Server hat {n} Änderung abgelehnt — sie wurde zurückgenommen | Der Server hat {n} Änderungen abgelehnt — sie wurden zurückgenommen',
   'sync.rejectionToastKept':
-    '{n} Eintrag, der sich darauf bezog, ist ohne diesen Bezug gespeichert. | {n} Einträge, die sich darauf bezogen, sind ohne diesen Bezug gespeichert.',
+    '{n} Eintrag ist gespeichert, aber ohne den Bezug auf etwas, das der Server nicht angenommen hat. | {n} Einträge sind gespeichert, aber ohne den Bezug auf etwas, das der Server nicht angenommen hat.',
   'sync.detail.rejected.notAuthorized': 'Du darfst diese Änderung nicht machen.',
   'sync.detail.rejected.outOfScope':
     'Sie nannte eine andere Reise als die, für die sie gesendet wurde.',

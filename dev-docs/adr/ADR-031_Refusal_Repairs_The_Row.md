@@ -189,7 +189,7 @@ reason vocabulary.
   attaching the trip to the existing row of the same name, which the device often does not hold (a series is visible to
   its owner only) and which FR-13.1 leaves to the person; and a server that empties the column itself, which would drop
   a reference silently for every client. **Accepted:** the link is lost, and only the toast and the parked change say
-  so.
+  so. The toast therefore comes at the end of the drain instead of after each push, when it is known what the server took.
 
 ## Revisit Trigger
 

@@ -47,7 +47,7 @@ test.describe('M3 trip with a refused series, Single-User @single @m3', () => {
 
     await expect(
       pageA.locator('ion-toast').filter({ hasText: 'The server refused 1 change' }),
-    ).toContainText('1 entry that named it is saved without it.')
+    ).toContainText('1 entry is saved, without its link to something the server did not take.')
     await expect(pageA.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await writesLanded(pageA)
     await pageA.reload()

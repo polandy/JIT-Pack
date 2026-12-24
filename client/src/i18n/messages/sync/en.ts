@@ -121,7 +121,7 @@ export const syncEn = {
   'sync.rejectionToast':
     'The server refused {n} change — it has been undone | The server refused {n} changes — they have been undone',
   'sync.rejectionToastKept':
-    '{n} entry that named it is saved without it. | {n} entries that named it are saved without it.',
+    '{n} entry is saved, without its link to something the server did not take. | {n} entries are saved, without their link to something the server did not take.',
   'sync.detail.rejected.notAuthorized': 'You are not allowed to make that change.',
   'sync.detail.rejected.outOfScope': 'It named a trip other than the one it was sent for.',
   'sync.detail.rejected.stillReferenced':

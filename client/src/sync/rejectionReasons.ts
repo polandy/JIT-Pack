@@ -91,14 +91,16 @@ export function rejectionReasonKey(reason: string | null | undefined): MessageKe
 }
 
 /**
- * The sentence the toast says when a push came back with refusals
+ * The sentence the toast says when a drain came back with refusals
  * (ADR-031). Composed here rather than in the view because it is the same
  * parts everywhere: how many changes were undone, where this build has a
  * sentence for it why, and how many others were saved without what they named.
  */
 export function rejectionToastMessage(count: number, reason: string | null, kept = 0): string {
+  const saved = kept > 0 ? t('sync.rejectionToastKept', { n: kept }) : ''
+  if (count === 0) return saved
   const headline = t('sync.rejectionToast', { n: count })
   const key = rejectionReasonKey(reason)
   const sentence = key ? `${headline}. ${t(key)}` : `${headline}.`
-  return kept > 0 ? `${sentence} ${t('sync.rejectionToastKept', { n: kept })}` : sentence
+  return saved ? `${sentence} ${saved}` : sentence
 }

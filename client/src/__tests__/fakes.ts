@@ -34,9 +34,15 @@ export class MemoryOutboxStore implements OutboxStore {
     this.pending.push(owner ? { partition, mutation, owner } : { partition, mutation })
     return Promise.resolve()
   }
-  replace(replacedId: string, partition: string, mutation: Mutation, owner?: OutboxOwner) {
+  replace(
+    replacedId: string,
+    partition: string,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+    cut?: boolean,
+  ) {
     const at = this.pending.findIndex((p) => p.mutation.mutation_id === replacedId)
-    const entry = owner ? { partition, mutation, owner } : { partition, mutation }
+    const entry = { partition, mutation, ...(owner && { owner }), ...(cut && { cut }) }
     if (at < 0) this.pending.push(entry)
     else this.pending.splice(at, 1, entry)
     return Promise.resolve()
@@ -51,9 +57,15 @@ export class MemoryOutboxStore implements OutboxStore {
     this.parked.push(entry)
     return Promise.resolve()
   }
-  requeue(parkedId: string, partition: string, mutation: Mutation, owner?: OutboxOwner) {
+  requeue(
+    parkedId: string,
+    partition: string,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+    cut?: boolean,
+  ) {
     void this.discard([parkedId])
-    return this.append(partition, mutation, owner)
+    return this.replace('', partition, mutation, owner, cut)
   }
   discard(ids: string[]) {
     this.parked = this.parked.filter((p) => !ids.includes(p.mutation.mutation_id))

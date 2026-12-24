@@ -10,7 +10,12 @@
 import { describe, it, expect } from 'vitest'
 
 import { PARK_REASON } from '../parkReasons'
-import { REJECTION_REASON, rejectionReasonKey, rejectionToastMessage } from '../rejectionReasons'
+import {
+  isRepeatable,
+  REJECTION_REASON,
+  rejectionReasonKey,
+  rejectionToastMessage,
+} from '../rejectionReasons'
 import { setLocale } from '@/i18n'
 import { en } from '@/i18n/messages/en'
 import { de } from '@/i18n/messages/de'
@@ -41,6 +46,14 @@ describe('rejectionReasonKey', () => {
   })
 })
 
+describe('isRepeatable', () => {
+  it('leaves a wrong clock refused, and lets a missing row be put right', () => {
+    expect(isRepeatable(REJECTION_REASON.clockAhead)).toBe(false)
+    expect(isRepeatable(REJECTION_REASON.malformedHlc)).toBe(false)
+    expect(isRepeatable(REJECTION_REASON.constraintViolated)).toBe(true)
+  })
+})
+
 describe('rejectionToastMessage (ADR-031)', () => {
   it('says how many changes were undone and why', () => {
     setLocale('en')
@@ -62,8 +75,17 @@ describe('rejectionToastMessage (ADR-031)', () => {
     setLocale('en')
     const message = rejectionToastMessage(1, REJECTION_REASON.constraintViolated, 1)
 
-    expect(message).toContain('1 entry that named it is saved without it.')
+    expect(message).toContain('The server refused 1 change')
+    expect(message).toContain('1 entry is saved, without its link')
     expect(rejectionToastMessage(1, REJECTION_REASON.constraintViolated)).not.toContain('saved')
+  })
+
+  it('speaks only of what was saved when nothing was refused in the same go', () => {
+    setLocale('en')
+    const message = rejectionToastMessage(0, null, 2)
+
+    expect(message).toMatch(/^2 entries are saved, without their link/)
+    expect(message).not.toContain('undone')
   })
 
   /**

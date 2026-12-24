@@ -111,14 +111,14 @@ describe('IndexedDBOutboxStore', () => {
     await first.append('master', mutation('m1'), owner)
     await first.append('master', mutation('m2'))
 
-    await first.replace('m1', 'master', mutation('m1-again'), owner)
+    await first.replace('m1', 'master', mutation('m1-again'), owner, true)
     await first.replace('unknown', 'master', mutation('m3'))
 
     const pending = await new IndexedDBOutboxStore().loadPending()
-    expect(pending.map((p) => [p.mutation.mutation_id, p.owner])).toEqual([
-      ['m1-again', owner],
-      ['m2', undefined],
-      ['m3', undefined],
+    expect(pending.map((p) => [p.mutation.mutation_id, p.owner, p.cut])).toEqual([
+      ['m1-again', owner, true],
+      ['m2', undefined, undefined],
+      ['m3', undefined, undefined],
     ])
   })
 

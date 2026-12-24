@@ -40,7 +40,7 @@
   series shows its new name in its place. The next opening lists every series above *New series* again. M22 uses the
   same picker. A series that is gone after it was picked is left out when the trip is created.
   A new series the server refuses later, because its name was taken while the device was offline, leaves the trip
-  standing without a series: a toast says that the series was refused and that the trip is saved without it.
+  standing without a series: a toast says that a change was refused and that an entry is saved without its link.
 * **Step 2 — Travelers:** Add travelers (name only — no Adult/Child type, FR-25.9, FR-2.5),
   optionally link to a registered user account — **an *account* picker beside *Add traveller* adds an existing account
   as a traveller and, in the same act, as a member of the trip with a role picker (FR-2.5)**; share the

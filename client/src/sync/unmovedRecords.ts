@@ -16,9 +16,10 @@ export class UnmovedRecords {
     partition: PartitionKey,
     mutation: Mutation,
     owner?: OutboxOwner,
+    cut?: boolean,
   ): Promise<void> {
     this.records.set(mutation.mutation_id, parkedId)
-    await store?.requeue(parkedId, partition, mutation, owner)
+    await store?.requeue(parkedId, partition, mutation, owner, cut)
     this.records.delete(mutation.mutation_id)
   }
 
@@ -29,13 +30,14 @@ export class UnmovedRecords {
     partition: PartitionKey,
     mutation: Mutation,
     owner?: OutboxOwner,
+    cut?: boolean,
   ): Promise<void> {
     const record = this.records.get(replacedId)
     if (record) {
       this.records.delete(replacedId)
       this.records.set(mutation.mutation_id, record)
     }
-    await store?.replace(replacedId, partition, mutation, owner)
+    await store?.replace(replacedId, partition, mutation, owner, cut)
   }
 
   /** The parked changes without the records that are out of date. */

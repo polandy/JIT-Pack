@@ -79,6 +79,11 @@ class FakeServer {
     return missing || this.refusedIds.has(m.id) ? REJECTION_REASON.constraintViolated : null
   }
 
+  /** Lets a row be created again under the clock it was refused with. */
+  forgetTombstone(id: string) {
+    this.tombstones.delete(id)
+  }
+
   pull(path: string) {
     const cursor = Number(/cursor=(\d+)/.exec(path)?.[1] ?? 0)
     const feed = this.feed(path)
@@ -212,6 +217,7 @@ describe('a refused parent and the rows that name it', () => {
 
     expect(server.rows.get(TRIP)).toMatchObject({ name: 'Bergün im Schnee', series_id: null })
     expect(parked()).toHaveLength(1)
+    expect(reports).toEqual([expect.objectContaining({ count: 1, kept: 1 })])
   })
 
   it('holds when the series was refused in an earlier session', async () => {
@@ -229,6 +235,7 @@ describe('a refused parent and the rows that name it', () => {
 
     expect(server.rows.get(TRIP)).toMatchObject({ series_id: null })
     expect(parked()).toHaveLength(1)
+    expect(reports.at(-1)).toMatchObject({ count: 0, reason: null, kept: 1 })
   })
 
   it('holds when the app closed before the refusal was heard', async () => {
@@ -255,6 +262,7 @@ describe('a refused parent and the rows that name it', () => {
     expect(server.rows.get(TRIP)).toMatchObject({ name: 'Bergün 2026', series_id: null })
     expect(server.rows.has('member-1')).toBe(true)
     expect(store.parked.map((p) => p.mutation.table)).toEqual([TABLE.tripSeries])
+    expect(reports).toEqual([expect.objectContaining({ count: 0, reason: null, kept: 1 })])
     expect(store.pending).toEqual([])
     expect(delivered.filter((c) => c.id === TRIP).at(-1)).toMatchObject({ deleted: false })
   })
@@ -320,6 +328,10 @@ describe('a refused parent and the rows that name it', () => {
     expect(server.rows.get('prep-1')).toMatchObject({ trip_item_id: 'row-1' })
     expect(server.rows.get('task-1')).toMatchObject({ destination_task_id: null })
     expect(parked().map(([table]) => table)).toEqual([TABLE.items, TABLE.destinationTasks])
+    expect(reports).toEqual([
+      expect.objectContaining({ type: 'master', count: 2, kept: 0 }),
+      expect.objectContaining({ type: 'trip', count: 0, reason: null, kept: 2 }),
+    ])
   })
 
   it('does not cut a row loose from a parent it cannot be without', async () => {
@@ -359,6 +371,114 @@ describe('a refused parent and the rows that name it', () => {
       TABLE.tripMembers,
     ])
     expect(outbox.totalPending()).toBe(0)
+    expect(reports).toEqual([expect.objectContaining({ count: 3, kept: 0 })])
+  })
+
+  it('says the trip is saved only once the server took it, also when the app closed in between', async () => {
+    server.takenNames.add('Bergün')
+    const before = session()
+    queueMaster(before, series(), trip())
+    client.post
+      .mockImplementationOnce((path: string, body: { mutations: Mutation[] }) =>
+        Promise.resolve(server.push(path, body.mutations)),
+      )
+      .mockRejectedValueOnce(new Error('offline'))
+    await expect(before.drain('master', null)).rejects.toThrow('offline')
+    await before.whenPersisted()
+    expect(reports).toEqual([expect.objectContaining({ count: 1, kept: 0 })])
+
+    const after = session()
+    await after.restore()
+    await after.drain('master', null)
+
+    expect(server.rows.get(TRIP)).toMatchObject({ series_id: null })
+    expect(reports.slice(1)).toEqual([expect.objectContaining({ count: 0, kept: 1 })])
+  })
+
+  it('says it too when the answer to the trip sent again was lost', async () => {
+    server.takenNames.add('Bergün')
+    const outbox = session()
+    queueMaster(outbox, series(), trip())
+    const answer = (path: string, body: { mutations: Mutation[] }) =>
+      Promise.resolve(server.push(path, body.mutations))
+    client.post.mockImplementationOnce(answer).mockImplementationOnce((path, body) => {
+      void answer(path, body as { mutations: Mutation[] })
+      return Promise.reject(new Error('answer lost'))
+    })
+    await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
+
+    await outbox.drain('master', null)
+
+    expect(reports.map(({ count, kept }) => [count, kept])).toEqual([
+      [1, 0],
+      [0, 1],
+    ])
+  })
+
+  it('still says it when the person sends a trip again that had failed for a reason of its own', async () => {
+    server.takenNames.add('Bergün')
+    server.refusedIds.add(TRIP)
+    const before = session()
+    queueMaster(before, series(), trip())
+    await before.drain('master', null)
+    await before.whenPersisted()
+    server.refusedIds.delete(TRIP)
+    server.forgetTombstone(TRIP)
+    reports = []
+
+    const outbox = session()
+    await outbox.restore()
+    const again = store.parked.find((p) => p.mutation.id === TRIP)!
+    await outbox.requeue([again.mutation.mutation_id])
+    await outbox.drain('master', null)
+
+    expect(server.rows.get(TRIP)).toMatchObject({ series_id: null })
+    expect(reports).toEqual([expect.objectContaining({ count: 0, kept: 1 })])
+  })
+
+  it('keeps what was changed on the trip after an answer was lost', async () => {
+    server.takenNames.add('Bergün')
+    client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
+      server.push(path, body.mutations)
+      return Promise.reject(new Error('answer lost'))
+    })
+    const outbox = session()
+    queueMaster(outbox, series(), trip())
+    await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
+    queueMaster(
+      outbox,
+      row(TABLE.trips, TRIP, { name: 'Bergün im Schnee' }, 'upsert'),
+      row(TABLE.tripMembers, 'member-1', { trip_id: TRIP, role: 'editor' }),
+    )
+
+    await outbox.drain('master', null)
+    await outbox.whenPersisted()
+
+    expect(server.rows.get(TRIP)).toMatchObject({ name: 'Bergün im Schnee', series_id: null })
+    expect(server.rows.has('member-1')).toBe(true)
+    expect(parked().map(([table]) => table)).toEqual([TABLE.tripSeries])
+    expect(outbox.totalPending()).toBe(0)
+    expect(store.pending).toEqual([])
+    expect(reports).toEqual([expect.objectContaining({ count: 0, kept: 1 })])
+  })
+
+  it('parks a change held back for a lost answer when the row turns out to be there', async () => {
+    client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
+      server.push(path, body.mutations)
+      return Promise.reject(new Error('answer lost'))
+    })
+    const outbox = session()
+    queueMaster(outbox, trip({ series_id: null }))
+    await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
+    server.refusedIds.add('member-1')
+    queueMaster(outbox, row(TABLE.tripMembers, 'member-1', { trip_id: TRIP, role: 'editor' }))
+
+    await outbox.drain('master', null)
+    await outbox.whenPersisted()
+
+    expect(parked()).toEqual([[TABLE.tripMembers, REJECTION_REASON.constraintViolated]])
+    expect(outbox.totalPending()).toBe(0)
+    expect(reports).toEqual([expect.objectContaining({ count: 1, kept: 0 })])
   })
 
   it('does not bring back a trip that was deleted before it was ever sent', async () => {
