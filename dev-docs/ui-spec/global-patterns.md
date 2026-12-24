@@ -354,10 +354,10 @@ These patterns apply to every screen and are specified once.
   parts join the page head, one grid in the content column — `‹ Zurück` as a crumb above the name, the name and its meta
   line on the left, the page's G-12 actions on the name's right as **labelled pill buttons** (the ⋮ keeps what the cap
   sends there), and a trip's view tiles in **one row** under both. An action the page registers as `primary` is the
-  filled button at the end of that row, and the page's FAB is not drawn (M2, M4, M7, M8, M9, M11, M25, M26, M27's
-  list and one excursion; M6, M28, M29 and M31 keep their FAB for now). It carries the FAB's name, and it goes where
-  the selection's bar takes over (G-20); unlike the FAB it stays while the screen's composer is open (M4, M8, M25,
-  an excursion). The head does not collapse on scroll. **With a pane open below 1536 px** the
+  filled button at the end of that row, and the page's FAB is not drawn (M2, M4, M6, M7, M8, M9, M11, M25, M26, M27's
+  list and one excursion, M28, M29, M31). It carries the FAB's name, and it goes where
+  the selection's bar takes over (G-20); unlike the FAB it stays while the screen's composer is open (M4, M6, M8, M25,
+  an excursion) and while a meal is dragged on M31, whose drop words it does not cover. The head does not collapse on scroll. **With a pane open below 1536 px** the
   actions take a row of their own under the name and its meta line, and every action but the primary is its glyph
   alone, keeping its accessible name: beside the pane there is no room for both. The window's width decides it, so a
   label that changes moves nothing. The name never gets less than 16 rem beside the actions. **List screens take a wide measure**,

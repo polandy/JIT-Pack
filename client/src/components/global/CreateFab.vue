@@ -24,8 +24,11 @@ const wide = useWideLayout()
 
 <template>
   <IonFab :id="anchor" vertical="bottom" horizontal="end" slot="fixed">
+    <!-- Keyed on the name: Ionic copies aria-label onto its inner button once, at load, so a button that
+         outlives a change of name would go on saying the first one (FR-21.24). -->
     <IonFabButton
       v-if="!away && !wide"
+      :key="label"
       :data-testid="testid"
       :aria-label="label ?? t('common.add')"
       @click="emit('create')"

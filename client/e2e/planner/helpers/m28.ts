@@ -3,6 +3,7 @@ import { expect } from '@playwright/test'
 
 import { fillIonic } from '../../helpers/ionic'
 import { itemDetail, visiblePage } from '../../helpers/page'
+import { createControl } from '../../helpers/create'
 import { openTripView } from '../../helpers/trips'
 
 /**
@@ -48,7 +49,7 @@ export async function openIdeas(page: Page): Promise<Locator> {
 
 /** Write an idea through the ＋ and its sheet; ends with the card on the board. */
 export async function addIdea(page: Page, idea: NewIdea): Promise<void> {
-  await ideasBoard(page).getByTestId('m28-fab').click()
+  await createControl(page, 'm28-fab').click()
   const sheet = page.getByTestId('idea-edit')
   await fillIonic(sheet.getByTestId('idea-edit-name'), idea.title)
   if (idea.link) await fillIonic(sheet.getByTestId('idea-edit-link'), idea.link)

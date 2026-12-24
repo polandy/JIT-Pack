@@ -11,15 +11,18 @@
  * imports them (FR-29.9). A connection (FR-29.18) is an entry of its own kind,
  * read from a pasted link through the server's page read where there is one.
  */
-import { IonContent, IonFab, IonFabButton, IonIcon, IonPage } from '@ionic/vue'
-import { addOutline, calendarOutline, chevronForward } from 'ionicons/icons'
+import { IonContent, IonIcon, IonPage } from '@ionic/vue'
+import { calendarOutline, chevronForward } from 'ionicons/icons'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import ChoiceChip from '@/components/global/ChoiceChip.vue'
+import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import { createAction } from '@/composables/shared/createAction'
+import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useIdeaSeed } from '@/composables/shared/useIdeaSeed'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
@@ -140,6 +143,16 @@ watch(
     }
   },
   { immediate: true },
+)
+
+const newTitle = computed(() =>
+  t('dayPlan.newTitle', { day: chosen.value ? shortDueDay(chosen.value) : '' }),
+)
+
+setHeaderActions(() =>
+  days.value.length > 0
+    ? [createAction('m29-add', newTitle.value, () => (editing.value = { entry: null }))]
+    : [],
 )
 
 const input = computed<DayInput>(() => ({
@@ -446,25 +459,13 @@ async function onRemove() {
         </template>
       </template>
 
-      <IonFab
+      <CreateFab
         v-if="days.length > 0"
-        :id="FAB_ANCHOR.m29"
-        slot="fixed"
-        vertical="bottom"
-        horizontal="end"
-      >
-        <!-- Keyed on the day: Ionic copies aria-label onto its inner button
-             once, at load, so a FAB that outlives a change of day would go on
-             naming the first one (FR-21.24). -->
-        <IonFabButton
-          :key="chosen ?? ''"
-          :aria-label="t('dayPlan.newTitle', { day: chosen ? shortDueDay(chosen) : '' })"
-          data-testid="m29-fab"
-          @click="editing = { entry: null }"
-        >
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+        :anchor="FAB_ANCHOR.m29"
+        testid="m29-fab"
+        :label="newTitle"
+        @create="editing = { entry: null }"
+      />
 
       <DayEntrySheet
         :open="editing !== null"

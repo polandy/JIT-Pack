@@ -588,6 +588,7 @@ Mode: `local` · File: [`shopping/shopping.spec.ts`](../../client/e2e/shopping/s
   tag, kept across a reload — since 2026-09-30
 - **E2E-M6-42** — FR-30.15: purchases on three days filed under *Today*, *Yesterday* and a date, the latest first, the
   stamp the time alone — since 2026-10-05
+- **E2E-M6-46** — from 1200 px the head creates in place of M6's FAB
 - **E2E-M6-45** — FR-30.9: a batch that writes nothing says so, with no Undo — since 2026-10-28
 - **E2E-M6-44** — FR-30.10, UX-15: the due line's purchase count unfolds M1's *Einkaufen* block and brings it into
   view — since 2026-10-08
@@ -1173,6 +1174,7 @@ Mode: `local` · File: [`planner/ideas.spec.ts`](../../client/e2e/planner/ideas.
 - **E2E-M28-05** — deleted only when confirmed; alone on the device no votes and no author
 - **E2E-M28-30** — at 1280 px the frame's side panel beside the board, swapped by a second card, back to the first,
   ✕ — since 2026-10-26
+- **E2E-M28-31** — from 1200 px the head creates in place of the FAB
 
 ## M28 votes across identities (FR-29.3, since 2026-09-27)
 
@@ -1317,6 +1319,7 @@ Mode: `local` · File: [`planner/entryPreparation.spec.ts`](../../client/e2e/pla
   its day's plan naming the entry, ticked off
 - **E2E-M29-26** — M25 naming the entry, the entry deleted taking its steps along
 - **E2E-M29-27** — a step on a day of its own, listed on that day
+- **E2E-M29-28** — from 1200 px the head creates in place of the FAB, named by the day in view
 
 ## M29 connections (FR-29.18, since 2026-10-01)
 
@@ -1371,6 +1374,7 @@ Mode: `local`, `server` · File: [`meals/mealplan.spec.ts`](../../client/e2e/mea
 
 - **E2E-M31-16** — G-13: every chip in the sheet whole at 360/412 px in German, the chosen day centred under the fades
 - **E2E-M31-17** — G-13: *Morgen* and *Znüni/Zvieri* whole on the rows, the drag chip and M1
+- **E2E-M31-19** — from 1200 px the head creates in place of the FAB
 - **E2E-M31-18** — §3.33/UX-10: one short word per slot on M29's time column and M1, *Mahlzeit* as M29's label, the
   long word only as the sheet's title, no *zw.* — since 2026-10-07
 - **E2E-M31-01** — the pill only with both dates, the empty plan's start, only planned days standing, free days one
