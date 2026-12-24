@@ -20,7 +20,7 @@ func (s *Server) handlePullMaster(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 
 	page, err := s.store.PullMaster(r.Context(), userID, q.cursor, int(q.limit))
-	if !pullAnswered(w, err) {
+	if !pullAnswered(r.Context(), w, err) {
 		return
 	}
 	if q.device != "" {

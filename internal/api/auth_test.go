@@ -980,3 +980,67 @@ func TestAuthToken_ALoginWithoutNonceIsRefused(t *testing.T) {
 		t.Errorf("refused login provisioned %d user(s)", n)
 	}
 }
+
+// loggedOutage logs in against an IdP that breaks after discovery and returns
+// the server's log.
+func loggedOutage(t *testing.T, breakIDP func(*fakeIDP)) *syncBuffer {
+	t.Helper()
+	idp := newFakeIDP(t)
+	logs := &syncBuffer{}
+	srv, _, apiSrv := newUnconnectedBroker(t, idp, api.Options{Logger: bufferLogger(logs)}, nil)
+	if err := apiSrv.ConnectOIDC(t.Context()); err != nil {
+		t.Fatalf("ConnectOIDC: %v", err)
+	}
+	breakIDP(idp)
+
+	resp, raw := doJSON(t, http.MethodPost, srv.URL+"/api/v1/auth/token", "", map[string]any{
+		"code": "code-s3cr3t", "code_verifier": "verifier-s3cr3t", "nonce": testNonce, "redirect_uri": "https://app/cb",
+	})
+	if resp.StatusCode != http.StatusBadGateway {
+		t.Fatalf("status = %d, want 502 (body %s)", resp.StatusCode, raw)
+	}
+	return logs
+}
+
+// An outage answers 502 with a fixed sentence; why it happened is only in the log.
+func TestAuthToken_AnOutageLogsItsCauseAndNoSecret(t *testing.T) {
+	cases := map[string]struct {
+		breakIDP func(*fakeIDP)
+		cause    string
+	}{
+		"token endpoint gone": {func(f *fakeIDP) { f.srv.Close() }, "connection refused"},
+		"token endpoint answers a gateway page": {func(f *fakeIDP) {
+			f.tokenStatus, f.tokenBody = http.StatusNotFound, "body-s3cr3t"
+		}, "status 404"},
+		"userinfo down": {func(f *fakeIDP) { f.userinfoStatus = http.StatusServiceUnavailable }, "status 503"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			logs := loggedOutage(t, tc.breakIDP)
+
+			if logs.count(tc.cause) != 1 {
+				t.Errorf("cause %q logged %d times, want 1", tc.cause, logs.count(tc.cause))
+			}
+			if logs.count("s3cr3t") != 0 || logs.count("idp-refresh") != 0 {
+				t.Error("a credential or a response body reached the log")
+			}
+		})
+	}
+}
+
+func TestAuthToken_RefusedClientCredentialsLogOneErrorLine(t *testing.T) {
+	logs := loggedOutage(t, func(f *fakeIDP) {
+		f.tokenStatus = http.StatusUnauthorized
+		f.tokenBody = `{"error":"invalid_client","error_description":"body-s3cr3t"}`
+	})
+
+	if got := logs.count("level=ERROR"); got != 1 {
+		t.Errorf("ERROR lines = %d, want 1", got)
+	}
+	if logs.count("check JITPACK_OIDC_CLIENT_ID and JITPACK_OIDC_CLIENT_SECRET") != 1 {
+		t.Error("the line does not say what to check")
+	}
+	if logs.count("s3cr3t") != 0 {
+		t.Error("the IdP's response body reached the log")
+	}
+}

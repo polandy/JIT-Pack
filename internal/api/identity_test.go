@@ -206,7 +206,7 @@ func TestIdentityRefusals_AnswersEveryRefusal(t *testing.T) {
 	for name, err := range identitySentinels {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			if !answerFrom(rec, identityRefusals, err) {
+			if !answerFrom(context.Background(), rec, identityRefusals, err) {
 				t.Fatalf("%s has no row in identityRefusals", name)
 			}
 			if rec.Code == http.StatusInternalServerError && !errors.Is(err, errAccountLookup) {
@@ -248,5 +248,18 @@ func TestServer_CarriesNoModeFlag(t *testing.T) {
 		if f.Type.Kind() == reflect.Bool {
 			t.Fatalf("Server.%s is a bool: a mode belongs in the identity, not in a field handlers branch on", f.Name)
 		}
+	}
+}
+
+// The answer says only "account lookup failed", so the store's error has to
+// travel with the sentinel for the log to hold it.
+func TestSessionIdentity_AFailedAccountLookupKeepsItsCause(t *testing.T) {
+	melted := errors.New("the disk melted")
+	tok := signedWith(t, sessionSigningMethod, identityTestSecret, jwt.MapClaims{"sub": "u-1"})
+
+	_, err := identityUnderTest(&fakeAccounts{stateErr: melted}).authenticate(requestWith("Bearer " + tok))
+
+	if !errors.Is(err, errAccountLookup) || !errors.Is(err, melted) {
+		t.Errorf("err = %v, want errAccountLookup carrying the store's error", err)
 	}
 }

@@ -30,9 +30,19 @@ updates:
       all-minor-patch:
         patterns:
           - "*"
+        exclude-patterns:
+          - "@playwright/test"
         update-types:
           - minor
           - patch
+    ignore:
+      # Bumped by hand together with the container image in scripts/playwright-image.sh:
+      # Dependabot cannot see that file, so its bump alone turns every e2e job red.
+      - dependency-name: "@playwright/test"
+      # A toolchain major is bumped by hand (invariant 8); typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -56,6 +66,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    commit-message:
+      # "fix(deps): ...", so that a base-image update opens a release.
+      prefix: fix
+      include: scope
     groups:
       all-minor-patch:
         patterns:
@@ -88,6 +102,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    commit-message:
+      # "fix(deps): ...", so that a base-image update opens a release.
+      prefix: fix
+      include: scope
     groups:
       all-minor-patch:
         patterns:

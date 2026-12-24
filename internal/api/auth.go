@@ -60,12 +60,12 @@ func (s *Server) handleAuthToken(w http.ResponseWriter, r *http.Request) {
 
 	id, err := broker.exchange(r.Context(), req.Code, req.CodeVerifier, req.RedirectURI, req.Nonce)
 	if err != nil {
-		writeAuthError(w, err)
+		writeAuthError(r.Context(), w, err)
 		return
 	}
 	userID, err := s.provisionFromUserinfo(r.Context(), id.sub, id.info)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, msgProvisioningFailed)
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, msgProvisioningFailed, err)
 		return
 	}
 	s.issueSession(r.Context(), w, userID, id.idpRefreshToken)
@@ -94,7 +94,7 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 	// untouched, so nothing is rotated until the IdP has answered.
 	sess, err := s.store.GetSessionByHash(r.Context(), oldHash, now)
 	if err != nil {
-		writeStoreError(w, err, "session lookup failed")
+		writeStoreError(r.Context(), w, err, "session lookup failed")
 		return
 	}
 
@@ -116,7 +116,7 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 			return
 		case err != nil:
 			// Offline is normal, not a logout: leave the chain intact.
-			writeAuthError(w, err)
+			writeAuthError(r.Context(), w, err)
 			return
 		}
 		if id.idpRefreshToken != "" {
@@ -126,7 +126,7 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 		// IdP just said, when it said anything (see oidcBroker.refresh).
 		if id.sub != "" {
 			if _, err := s.provisionFromUserinfo(r.Context(), id.sub, id.info); err != nil {
-				writeError(w, http.StatusInternalServerError, ErrInternal, msgProvisioningFailed)
+				writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, msgProvisioningFailed, err)
 				return
 			}
 		}
@@ -134,7 +134,7 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 
 	state, err := s.store.AccountStatus(r.Context(), sess.UserID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "account lookup failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "account lookup failed", err)
 		return
 	}
 	switch state {
@@ -160,7 +160,7 @@ func (s *Server) handleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, ErrUnauthorized, "unknown or expired session")
 		return
 	}
-	s.writeSessionTokens(w, sess.UserID, newRefresh, now)
+	s.writeSessionTokens(r.Context(), w, sess.UserID, newRefresh, now)
 }
 
 // Why a refresh ends the session it was given. Each reason is both the
@@ -187,6 +187,9 @@ const (
 	msgRefreshTokenRequired = "refresh_token required"
 )
 
+// errProvisionedAccountMissing is the cause logged when the row just provisioned is not there.
+var errProvisionedAccountMissing = errors.New("provisioned account not found")
+
 // authErrorResponses is the one place a broker failure becomes an HTTP
 // answer. A table rather than a switch per handler, because the same
 // failure must read the same way whichever endpoint met it — and
@@ -206,9 +209,9 @@ var authErrorResponses = []errorResponse{
 // writeAuthError answers a broker failure. An error the table does not
 // know is a bug in this package rather than anything the caller did, so
 // it answers 500 instead of guessing a status.
-func writeAuthError(w http.ResponseWriter, err error) {
-	if !answerFrom(w, authErrorResponses, err) {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "login failed")
+func writeAuthError(ctx context.Context, w http.ResponseWriter, err error) {
+	if !answerFrom(ctx, w, authErrorResponses, err) {
+		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, "login failed", err)
 	}
 }
 
@@ -279,7 +282,7 @@ func (s *Server) provisionFromUserinfo(ctx context.Context, sub string, info map
 func (s *Server) issueSession(ctx context.Context, w http.ResponseWriter, userID, idpRefreshToken string) {
 	state, err := s.store.AccountStatus(ctx, userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "account lookup failed")
+		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, "account lookup failed", err)
 		return
 	}
 	switch state {
@@ -290,7 +293,7 @@ func (s *Server) issueSession(ctx context.Context, w http.ResponseWriter, userID
 		// EnsureOIDCUser returned this id moments ago, so an absent row is
 		// this server's broken invariant, not a state of the person — a 403
 		// here would tell them their account is deactivated when it is not.
-		writeError(w, http.StatusInternalServerError, ErrInternal, "account lookup failed")
+		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, "account lookup failed", errProvisionedAccountMissing)
 		return
 	case store.AccountActive:
 	}
@@ -298,13 +301,13 @@ func (s *Server) issueSession(ctx context.Context, w http.ResponseWriter, userID
 	refresh := newRefreshToken()
 	if _, err := s.store.CreateSession(ctx, userID, hashRefreshToken(refresh),
 		s.idpSeal.seal(idpRefreshToken), now.Add(sessionRefreshTTL), now); err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "session creation failed")
+		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, "session creation failed", err)
 		return
 	}
-	s.writeSessionTokens(w, userID, refresh, now)
+	s.writeSessionTokens(ctx, w, userID, refresh, now)
 }
 
-func (s *Server) writeSessionTokens(w http.ResponseWriter, userID, refresh string, now time.Time) {
+func (s *Server) writeSessionTokens(ctx context.Context, w http.ResponseWriter, userID, refresh string, now time.Time) {
 	access := jwt.NewWithClaims(sessionSigningMethod, jwt.MapClaims{
 		"sub": userID,
 		"iat": now.Unix(),
@@ -312,7 +315,7 @@ func (s *Server) writeSessionTokens(w http.ResponseWriter, userID, refresh strin
 	})
 	signed, err := access.SignedString(s.sessionSecret)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "token signing failed")
+		writeFailure(ctx, w, http.StatusInternalServerError, ErrInternal, "token signing failed", err)
 		return
 	}
 	writeJSON(w, SessionTokens{

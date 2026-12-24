@@ -57,7 +57,7 @@ The number of lines depends on your configuration, so read them by what they say
 - **The task-reminder line** shows when the [daily reminder](configuration.md#task-reminders) runs, in the container's time zone — `UTC` unless you set `TZ`.
 - **`listening`** is always last and means the HTTP listener is up.
 
-Nothing is logged per request, so silence afterwards is the expected state, not a stall.
+Nothing is logged per request — failed requests and refused changes are — so silence afterwards is the expected state, not a stall.
 
 Two startup failures you might see instead, both fatal and both immediate:
 
@@ -75,7 +75,7 @@ curl -i -H "Connection: Upgrade" -H "Upgrade: websocket" \
      http://localhost:3000/ws
 ```
 
-`/health` returns `200 OK` with an empty body. `/api/v1/me` returns your identity as JSON — in single-user mode it answers without any credentials:
+`/health` returns `200 OK` with an empty body, and only after reading from the database; `503` means that read failed or took more than 3 s. It is not an integrity check. `/api/v1/me` returns your identity as JSON — in single-user mode it answers without any credentials:
 
 ```json
 {"user_id":"local","display_name":"Demo User","is_instance_admin":false}

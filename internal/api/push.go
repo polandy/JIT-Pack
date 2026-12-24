@@ -14,7 +14,7 @@ import (
 func (s *Server) handleGetVAPIDKey(w http.ResponseWriter, r *http.Request) {
 	pub, err := s.notifier.VAPIDPublicKey(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "vapid keys unavailable")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "vapid keys unavailable", err)
 		return
 	}
 	writeJSON(w, VAPIDKeyResponse{Key: pub})
@@ -52,7 +52,7 @@ func (s *Server) handleRegisterPushSubscription(w http.ResponseWriter, r *http.R
 		UserID: userID, Endpoint: body.Endpoint, P256dh: body.Keys.P256dh, Auth: body.Keys.Auth,
 	})
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "save subscription failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "save subscription failed", err)
 		return
 	}
 	writeJSON(w, OKResponse{OK: true})
@@ -74,7 +74,7 @@ func (s *Server) handleDeletePushSubscription(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if err := s.store.DeleteUserPushSubscription(r.Context(), userID, body.Endpoint); err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "delete subscription failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "delete subscription failed", err)
 		return
 	}
 	writeJSON(w, OKResponse{OK: true})

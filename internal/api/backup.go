@@ -21,14 +21,14 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 	name, err := s.store.UserDisplayName(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "display name lookup failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "display name lookup failed", err)
 		return
 	}
 	// is_instance_admin tells the client whether to render the M20
 	// entry point (FR-23.2); the admin endpoints enforce it regardless.
 	admin, err := s.store.IsInstanceAdmin(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "admin lookup failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "admin lookup failed", err)
 		return
 	}
 	writeJSON(w, MeResponse{UserID: userID, DisplayName: name, IsInstanceAdmin: admin})
@@ -40,7 +40,7 @@ func (s *Server) handleExportFull(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 	export, err := s.store.ExportFull(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "export failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "export failed", err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -55,7 +55,7 @@ func (s *Server) handleExportTripCSV(w http.ResponseWriter, r *http.Request) {
 	tripID := r.PathValue(PathTripID)
 	items, err := s.store.TripCSVRows(r.Context(), tripID)
 	if err != nil {
-		writeStoreError(w, err, "could not export this trip")
+		writeStoreError(r.Context(), w, err, "could not export this trip")
 		return
 	}
 

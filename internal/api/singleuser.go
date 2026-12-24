@@ -20,7 +20,7 @@ func (s *Server) handleGetAvatar(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// Not 404: a client told the avatar is absent renders the initials
 		// and stops asking, which is the wrong answer to a database fault.
-		writeStoreError(w, err, "could not read this avatar")
+		writeStoreError(r.Context(), w, err, "could not read this avatar")
 		return
 	}
 	if data == nil {
@@ -58,7 +58,7 @@ func (s *Server) handlePutAvatar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.store.SetAvatar(r.Context(), r.PathValue(PathUserID), data); err != nil {
-		writeStoreError(w, err, "could not store avatar")
+		writeStoreError(r.Context(), w, err, "could not store avatar")
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -78,7 +78,7 @@ func (s *Server) handlePutDisplayName(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.store.SetDisplayName(r.Context(), r.PathValue(PathUserID), req.DisplayName); err != nil {
-		writeStoreError(w, err, "could not update display name")
+		writeStoreError(r.Context(), w, err, "could not update display name")
 		return
 	}
 	w.WriteHeader(http.StatusOK)

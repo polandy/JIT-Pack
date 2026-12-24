@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -121,7 +122,7 @@ func (i sessionIdentity) authenticate(r *http.Request) (context.Context, error) 
 	// stale token.
 	state, err := i.accounts.AccountStatus(r.Context(), sub)
 	if err != nil {
-		return nil, errAccountLookup
+		return nil, fmt.Errorf("%w: %w", errAccountLookup, err)
 	}
 	switch state {
 	case store.AccountDeactivated:

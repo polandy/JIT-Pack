@@ -420,7 +420,9 @@ test.describe('M1 — the three promises @local @m1', () => {
    * every packing assertion here is a before/after pair on the same locator,
    * and each direction moves exactly one of the two figures.
    */
-  test('E2E-M1-11: the task check and the packing share move independently', async ({ page }) => {
+  test('E2E-M1-11: the task check and the packing share move independently @webkit', async ({
+    page,
+  }) => {
     await activeTripWith(page, ['Zelt'])
     await packRow(page, 'Zelt')
     await page.goto(PATH.dashboard)

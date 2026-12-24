@@ -10,6 +10,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"jitpack/internal/store"
@@ -26,7 +27,7 @@ func (s *Server) deleteMasterRow(table, pathParam string) http.HandlerFunc {
 
 		res, err := s.store.DeleteMasterRow(r.Context(), userID, table, r.PathValue(pathParam))
 		if err != nil {
-			writeMasterDeleteError(w, err)
+			writeMasterDeleteError(r.Context(), w, err)
 			return
 		}
 		if res.Outcome == syncpkg.OutcomeRejected {
@@ -46,8 +47,8 @@ func (s *Server) deleteMasterRow(table, pathParam string) http.HandlerFunc {
 	}
 }
 
-func writeMasterDeleteError(w http.ResponseWriter, err error) {
-	writeStoreError(w, err, "delete failed")
+func writeMasterDeleteError(ctx context.Context, w http.ResponseWriter, err error) {
+	writeStoreError(ctx, w, err, "delete failed")
 }
 
 // writeMasterDeleteRefusal answers a rejected mutation.
@@ -76,7 +77,7 @@ func (s *Server) handlePruneMasterItem(w http.ResponseWriter, r *http.Request) {
 
 	res, err := s.store.PruneMasterItem(r.Context(), userID, r.PathValue(PathItemID))
 	if err != nil {
-		writeMasterDeleteError(w, err)
+		writeMasterDeleteError(r.Context(), w, err)
 		return
 	}
 	out := MasterPruneResponse{Pruned: res.Pruned}

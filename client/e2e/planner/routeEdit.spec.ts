@@ -1,4 +1,6 @@
 import { test, expect, createTripViaWizard } from '../fixtures'
+import type { Page } from '@playwright/test'
+import { holdAnimations, releaseAnimations, SLIDING } from '../helpers/heldAnimation'
 import {
   addIdea,
   addTrack,
@@ -51,6 +53,20 @@ const OUT_AND_BACK = gpxFile(
   ],
   { name: 'Hin und zurück' },
 )
+
+/** Frames in which a pointer that does not wait has long acted. */
+const FRAMES_TO_ACT = 20
+
+/** Says whether `act` waits while the sheet is held, and then lets the sheet arrive. */
+async function waitsForTheSheet(page: Page, act: Promise<void>): Promise<boolean> {
+  const frames = page.evaluate(async (count) => {
+    for (let n = 0; n < count; n += 1) await new Promise(requestAnimationFrame)
+  }, FRAMES_TO_ACT)
+  const waited = await Promise.race([act.then(() => false), frames.then(() => true)])
+  await releaseAnimations(page)
+  await act
+  return waited
+}
 
 test.describe('M28 route editing @local @planner', () => {
   test.beforeEach(async ({ seedMode, page }) => {
@@ -297,5 +313,32 @@ test.describe('M28 route editing @local @planner', () => {
     await expect(editor).toBeHidden()
     await expect(card.locator('[data-testid^="track-tab-"]')).toHaveText('Aufstieg zur Alp')
     await expect(detail.getByTestId('idea-track-draw')).not.toHaveAttribute('aria-disabled', 'true')
+  })
+
+  // The suite's own guarantee, like `sheet-arrival.spec.ts`: the map's helpers steer the pointer themselves.
+  test('a tap and a drag on the route map wait until the editor has arrived', async ({ page }) => {
+    await stubRouting(page)
+    await openIdeas(page)
+    await addIdea(page, { title: 'Alp' })
+    const detail = await openIdea(page, 'Alp')
+    const editor = routeEditor(page)
+
+    await holdAnimations(page, SLIDING.modal)
+    await detail.getByTestId('idea-track-draw').click()
+    await routeSettled(editor, 0)
+    expect(await waitsForTheSheet(page, tapMap(editor, 0.3, 0.3))).toBe(true)
+    await routeSettled(editor, 1)
+    await tapMap(editor, 0.6, 0.5)
+    await routeSettled(editor, 2)
+    await editor.getByTestId('route-done').click()
+    await editor.getByTestId('route-save-new').click()
+    await expect(editor).toBeHidden()
+
+    await holdAnimations(page, SLIDING.modal)
+    await trackAction(detail.getByTestId('track-card'), 'edit')
+    await routeSettled(editor, 3)
+    await expect(editor.getByTestId('route-done')).toBeDisabled()
+    expect(await waitsForTheSheet(page, dragHandle(editor, 1, 60, 0))).toBe(true)
+    await expect(editor.getByTestId('route-done')).toBeEnabled()
   })
 })
