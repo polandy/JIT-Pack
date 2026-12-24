@@ -258,7 +258,8 @@ func updateRow(ctx context.Context, tx *sql.Tx, table, id string, merged sync.Me
 }
 
 // tombstoneHLC is the clock of the newest delete this feed recorded for one
-// entity, or the empty clock when it never deleted it.
+// entity, or the empty clock when it never deleted it — which is also what a
+// repair's tombstone for such a row carries (repairRefused).
 //
 // A delete removes the row itself (persist), so once it has happened the
 // entity's only trace is here — and a write that arrives afterwards has

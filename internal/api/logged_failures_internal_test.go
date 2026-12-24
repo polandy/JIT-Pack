@@ -176,9 +176,14 @@ func TestEndSession_IsSilentWhenTheCleanupSucceeds(t *testing.T) {
 }
 
 // pushThrough sends one push envelope through applyPushBatch behind the same
-// middleware every route has, with apply standing in for the store, and
-// returns the answer and the decoded log lines.
-func pushThrough(t *testing.T, mutations []Mutation, apply func(syncpkg.Mutation) (store.MutationResult, error)) (*httptest.ResponseRecorder, []map[string]any, string) {
+// middleware every route has, with apply and repair standing in for the store,
+// and returns the answer and the decoded log lines.
+func pushThrough(
+	t *testing.T,
+	mutations []Mutation,
+	apply func(syncpkg.Mutation) (store.MutationResult, error),
+	repair func(syncpkg.Mutation) (int64, error),
+) (*httptest.ResponseRecorder, []map[string]any, string) {
 	t.Helper()
 	var buf bytes.Buffer
 	s := &Server{
@@ -192,13 +197,16 @@ func pushThrough(t *testing.T, mutations []Mutation, apply func(syncpkg.Mutation
 
 	rec := httptest.NewRecorder()
 	s.withLogging(s.authed(func(w http.ResponseWriter, r *http.Request) {
-		if out, _, ok := applyPushBatch(w, r, pushNow, apply); ok {
+		if out, _, ok := applyPushBatch(w, r, pushNow, apply, repair); ok {
 			writeJSON(w, out)
 		}
 	}))(rec, httptest.NewRequest(http.MethodPost, "/push", bytes.NewReader(body)))
 
 	return rec, logLines(t, &buf), buf.String()
 }
+
+// nothingToRepair stands in for a repair that finds no row to log again.
+func nothingToRepair(syncpkg.Mutation) (int64, error) { return 0, nil }
 
 var pushNow = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
@@ -241,7 +249,7 @@ func TestPush_AStoreFailureMidBatchLogsOneErrorLine(t *testing.T) {
 				return store.MutationResult{}, errors.New("the disk melted")
 			}
 			return store.MutationResult{MutationID: m.MutationID, Outcome: syncpkg.OutcomeApplied}, nil
-		})
+		}, nothingToRepair)
 
 	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "push failed") {
 		t.Fatalf("answer = %d %s, want 500 \"push failed\"", rec.Code, rec.Body)
@@ -270,7 +278,7 @@ func TestPush_ARefusedMutationLogsOneWarnLine(t *testing.T) {
 		func(syncpkg.Mutation) (store.MutationResult, error) {
 			t.Fatal("a clock_ahead mutation reached the store")
 			return store.MutationResult{}, nil
-		})
+		}, nothingToRepair)
 
 	if len(lines) != 1 {
 		t.Fatalf("logged %d lines, want 1: %v", len(lines), lines)
@@ -279,6 +287,89 @@ func TestPush_ARefusedMutationLogsOneWarnLine(t *testing.T) {
 	if line["level"] != "WARN" || line["msg"] != "mutation refused" || line["table"] != store.TableTripItems ||
 		line["reason"] != string(store.ReasonClockAhead) || line["op"] != "upsert" || line["caller"] != "local-user" {
 		t.Errorf("unexpected line: %v", line)
+	}
+}
+
+// refusedBeforeTheStore holds one push per branch that refuses a mutation
+// without the store having judged it.
+func refusedBeforeTheStore() map[string]struct {
+	mut    Mutation
+	apply  func(syncpkg.Mutation) (store.MutationResult, error)
+	reason string
+} {
+	marked := namedMutation("a", "Tent", hlcAt(0))
+	marked.Table = store.TableItems
+	marked.Fields[store.MarkColumn] = strings.Repeat("x", store.MarkMaxBytes+1)
+	markReason := capMark(&syncpkg.Mutation{
+		Op: syncpkg.OpUpsert, Table: store.TableItems, Fields: marked.Fields,
+	}).Error()
+	failing := func(err error) func(syncpkg.Mutation) (store.MutationResult, error) {
+		return func(syncpkg.Mutation) (store.MutationResult, error) { return store.MutationResult{}, err }
+	}
+
+	return map[string]struct {
+		mut    Mutation
+		apply  func(syncpkg.Mutation) (store.MutationResult, error)
+		reason string
+	}{
+		"malformed clock":   {namedMutation("a", "Tent", "~"), nil, string(store.ReasonMalformedHLC)},
+		"clock ahead":       {namedMutation("a", "Tent", hlcAt(48*time.Hour)), nil, string(store.ReasonClockAhead)},
+		"mark over the cap": {marked, nil, markReason},
+		"unknown table": {namedMutation("a", "Tent", hlcAt(0)),
+			failing(fmt.Errorf("%w: nope", store.ErrUnknownTable)), store.ErrUnknownTable.Error()},
+		"unknown column": {namedMutation("a", "Tent", hlcAt(0)),
+			failing(fmt.Errorf("%w: trip_items.nope", store.ErrUnknownColumn)), store.ErrUnknownColumn.Error()},
+	}
+}
+
+// ADR-031, NFR-4.14: the operator reads why, and the device gets its row back.
+func TestPush_EveryRefusalBeforeTheStoreIsLoggedAndRepaired(t *testing.T) {
+	for label, tc := range refusedBeforeTheStore() {
+		t.Run(label, func(t *testing.T) {
+			var repaired []string
+			rec, lines, _ := pushThrough(t, []Mutation{tc.mut}, tc.apply, func(m syncpkg.Mutation) (int64, error) {
+				repaired = append(repaired, m.ID)
+				return 7, nil
+			})
+
+			if len(lines) != 1 || lines[0]["level"] != "WARN" || lines[0]["msg"] != "mutation refused" ||
+				lines[0]["reason"] != tc.reason {
+				t.Errorf("want one refusal line with reason %q, got: %v", tc.reason, lines)
+			}
+			if len(repaired) != 1 || repaired[0] != tc.mut.ID {
+				t.Errorf("repaired %v, want exactly %q", repaired, tc.mut.ID)
+			}
+			var out PushResponse
+			if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+				t.Fatalf("decode answer: %v (raw: %s)", err, rec.Body)
+			}
+			if out.PullHint.NextCursor != 7 {
+				t.Errorf("pull hint = %d, want the repair's 7", out.PullHint.NextCursor)
+			}
+		})
+	}
+}
+
+// The 500 of a failed repair is as generic on the wire as any other.
+func TestPush_ARepairThatFailsLogsItsCause(t *testing.T) {
+	for label, tc := range refusedBeforeTheStore() {
+		t.Run(label, func(t *testing.T) {
+			rec, lines, _ := pushThrough(t, []Mutation{tc.mut}, tc.apply, func(syncpkg.Mutation) (int64, error) {
+				return 0, errors.New("the disk melted")
+			})
+
+			if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "push failed") {
+				t.Fatalf("answer = %d %s, want 500 \"push failed\"", rec.Code, rec.Body)
+			}
+			if len(lines) != 2 {
+				t.Fatalf("logged %d lines, want the refusal and the failure: %v", len(lines), lines)
+			}
+			line := lines[1]
+			if line["level"] != "ERROR" || line["msg"] != "request failed" || line["error"] != "the disk melted" ||
+				line["status"] != float64(http.StatusInternalServerError) {
+				t.Errorf("unexpected line: %v", line)
+			}
+		})
 	}
 }
 
@@ -302,7 +393,7 @@ func TestPush_TheRefusalLineHoldsNoRowContent(t *testing.T) {
 	}
 	for label, tc := range cases {
 		t.Run(label, func(t *testing.T) {
-			_, lines, raw := pushThrough(t, []Mutation{namedMutation(rowID, name, tc.hlc)}, tc.apply)
+			_, lines, raw := pushThrough(t, []Mutation{namedMutation(rowID, name, tc.hlc)}, tc.apply, nothingToRepair)
 
 			if len(lines) != 1 || lines[0]["msg"] != "mutation refused" {
 				t.Fatalf("want one refusal line, got: %v", lines)
@@ -386,7 +477,7 @@ func TestPush_TheRefusalLineNamesOnlyKnownTablesAndOps(t *testing.T) {
 	m := namedMutation("a", "Tent", hlcAt(48*time.Hour))
 	m.Table, m.Op = junk, MutationOp(junk)
 
-	_, lines, _ := pushThrough(t, []Mutation{m}, nil)
+	_, lines, _ := pushThrough(t, []Mutation{m}, nil, nothingToRepair)
 
 	if len(lines) != 1 || lines[0]["table"] != "unknown" || lines[0]["op"] != "unknown" {
 		t.Errorf("want table and op \"unknown\", got: %v", lines)

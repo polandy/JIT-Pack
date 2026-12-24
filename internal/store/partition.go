@@ -88,6 +88,9 @@ type partition struct {
 	// because `out_of_scope` means the row is not this partition's and an
 	// entry for it would hand the pusher a foreign row's snapshot (P-3).
 	relogScopeRefusal bool
+	// mayRepair says whether a refusal decided outside the store may re-log
+	// this row: never one the actor may not see (P-3).
+	mayRepair func(ctx context.Context, tx *sql.Tx, m sync.Mutation, row sync.Row) (bool, error)
 	// retirable names the tables where a blocked delete becomes FR-24.3's
 	// retirement instead of a refusal. Nil on the trip partition: nothing
 	// there is kept instead of deleted.
@@ -109,6 +112,9 @@ func tripPartition(tripID, userID string) partition {
 			}
 			return guardFor(m.Table)(ctx, tx, guardInput{tripID: tripID, actorID: userID, m: m, row: row})
 		},
+		mayRepair: func(_ context.Context, _ *sql.Tx, m sync.Mutation, row sync.Row) (bool, error) {
+			return belongsToTrip(tripID, m, row.Fields, row.Exists), nil
+		},
 	}
 }
 
@@ -122,8 +128,15 @@ func masterPartition(userID string) partition {
 			return guardFor(m.Table)(ctx, tx, guardInput{actorID: userID, m: m, row: row})
 		},
 		relogScopeRefusal: true,
-		retirable:         lifecycleTables,
-		afterChange:       masterAfterChange,
+		mayRepair: func(ctx context.Context, tx *sql.Tx, m sync.Mutation, row sync.Row) (bool, error) {
+			// A row nobody has is nobody's to hide: its tombstone drops the phantom.
+			if !row.Exists {
+				return true, nil
+			}
+			return masterVisible(ctx, tx, userID, m.Table, m.ID)
+		},
+		retirable:   lifecycleTables,
+		afterChange: masterAfterChange,
 	}
 }
 
@@ -273,4 +286,51 @@ func (s *Store) reject(
 		}
 	}
 	return res, finalize(ctx, tx, p.actorID, res)
+}
+
+// RepairRefused re-delivers the row of a trip mutation that was refused
+// before the store saw it (ADR-031) and returns the seq of the feed entry, or
+// 0 when it wrote none: the table is not the partition's, or the row is not
+// this trip's. The mutation is not memoized; it can be sent again (§5.1).
+func (s *Store) RepairRefused(ctx context.Context, tripID, userID string, m sync.Mutation) (int64, error) {
+	return s.repairRefused(ctx, m, tripPartition(tripID, userID))
+}
+
+// RepairRefusedMaster is RepairRefused for the master partition, where a row
+// userID may not see is the one left alone.
+func (s *Store) RepairRefusedMaster(ctx context.Context, userID string, m sync.Mutation) (int64, error) {
+	return s.repairRefused(ctx, m, masterPartition(userID))
+}
+
+func (s *Store) repairRefused(ctx context.Context, m sync.Mutation, p partition) (int64, error) {
+	if !p.tables[m.Table] {
+		return 0, nil
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("begin: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck // no-op after a successful Commit
+
+	row, err := loadRow(ctx, tx, m.Table, m.ID)
+	if err != nil {
+		return 0, err
+	}
+	if ok, err := p.mayRepair(ctx, tx, m, row); err != nil || !ok {
+		return 0, err
+	}
+	m.HLC = s.hlc.Next()
+	if !row.Exists {
+		// A repair states no new delete, so its tombstone must not refuse a
+		// write the row's real history lets through: it repeats the delete the
+		// feed has, or the empty clock, which outranks nothing, where it has none.
+		if m.HLC, err = tombstoneHLC(ctx, tx, p.feed, m.Table, m.ID); err != nil {
+			return 0, err
+		}
+	}
+	seq, err := relogRefused(ctx, tx, p.feed, m, row)
+	if err != nil {
+		return 0, err
+	}
+	return seq, tx.Commit()
 }
