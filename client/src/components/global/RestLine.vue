@@ -49,8 +49,8 @@ const emit = defineEmits<{ toggle: [] }>()
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: calc(100% - 24px);
-  margin: 0 12px 8px;
+  width: calc(100% - 32px);
+  margin: 0 16px 8px;
   padding: 12px 16px;
   border: none;
   color: var(--ct-subtext1);

@@ -243,6 +243,10 @@ added on M4, its mode chosen in M5 (`addBuyRowOnM4`) — because M6 writes no pa
 * **E2E-M6-46** `local` (G-9, ADR-114) — **implemented** (`shopping/shopping.spec.ts`, at 390 and 1280 px):
   exactly one control named *Add something to buy* is drawn, the FAB below and the
   head's button above; the head's button opens the composer with the cursor in its field.
+* **E2E-M6-47** `local` (ADR-116, FR-21.8) — **implemented** (`shopping/shopping.spec.ts`, at 360, 412, 744, 1024 and
+  1440 px): with a due entry, one open and one bought before the trip and one with a long name for the destination,
+  every row stands in a card, every card and section head is 16 px from both edges, and no element reaches past the
+  page. Unfolding what was bought moves no row above it.
 * ~~**E2E-M6-09** `all` (FR-25.12)~~ — **REMOVED by decision** (issue #908): not built; M6 stays the focused procurement
   checklist it is, and *„Andy kauft das"* is an own entry's seat (FR-30.12, E2E-M6-37). The id stays so an old reference
   finds what became of it. *The promise as written:* tapping a shopping row opens its sheet with *Zugewiesen an* and

@@ -43,6 +43,25 @@ function luminance(hex: string): number {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
 }
 
+/** `share` of `over` mixed into `under`, as `color-mix(in srgb, …)` paints it. */
+function mix(over: string, share: number, under: string): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16)
+  return `#${[1, 3, 5]
+    .map((i) => Math.round(channel(over, i) * share + channel(under, i) * (1 - share)))
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+/** The due card's plane, as its token declares it (ADR-116). */
+function duePlane(tokens: Map<string, string>): string {
+  const share =
+    /--jp-surface-due:\s*color-mix\(in srgb, var\(--ct-ember\) (\d+)%, var\(--jp-surface-card\)\);/.exec(
+      css,
+    )?.[1]
+  expect(share, 'palette.css declares no --jp-surface-due').toBe('7')
+  return mix(tokens.get('ember')!, Number(share) / 100, tokens.get('base')!)
+}
+
 function ratio(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi! + 0.05) / (lo! + 0.05)
@@ -63,4 +82,16 @@ describe.each([
       expect(failing).toEqual([])
     },
   )
+
+  it.each(['text', 'subtext0', 'subtext1', 'ember', 'glacier'])(
+    'inks %s at 4.5:1 or more on the due card',
+    (ink) => {
+      expect(ratio(tokens.get(ink)!, duePlane(tokens))).toBeGreaterThanOrEqual(AA_TEXT)
+    },
+  )
+
+  it('inks today’s pill at 4.5:1 or more on its own tint over the due card', () => {
+    const pill = mix(tokens.get('glacier')!, 0.14, duePlane(tokens))
+    expect(ratio(tokens.get('glacier')!, pill)).toBeGreaterThanOrEqual(AA_TEXT)
+  })
 })

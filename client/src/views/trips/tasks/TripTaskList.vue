@@ -36,6 +36,7 @@ import DragGrip from '@/components/global/DragGrip.vue'
 import FoldToggle from '@/components/global/FoldToggle.vue'
 import EntryOrigin from '@/components/global/EntryOrigin.vue'
 import IdeaOrigin from '@/components/global/IdeaOrigin.vue'
+import ListCard from '@/components/global/ListCard.vue'
 import ListRow from '@/components/global/ListRow.vue'
 import ListRows from '@/components/global/ListRows.vue'
 import SelectBox from '@/components/global/SelectBox.vue'
@@ -356,7 +357,7 @@ function hasFacts(task: TripTask): boolean {
         testid="trip-tasks-resolved"
         @toggle="showResolved = !showResolved"
       />
-      <template v-if="showResolved || unfolded">
+      <component :is="isList ? ListCard : 'div'" v-if="showResolved || unfolded">
         <ListRow
           v-for="task in resolved"
           :key="task.id"
@@ -423,7 +424,7 @@ function hasFacts(task: TripTask): boolean {
             </span>
           </template>
         </ListRow>
-      </template>
+      </component>
     </template>
   </div>
 </template>

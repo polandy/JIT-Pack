@@ -126,3 +126,6 @@ went.
   carries no *Undo* — the record still armed is the first batch's — the mode ends, and both tasks still stand under the
   heading. The buttons are read off the standing toast in one evaluate: `toHaveCount(0)` retries until the snackbar
   lapses by itself and is green on any build (implementation log).
+* **E2E-M25-25** `local` (ADR-116, FR-21.8) — **implemented** (`trip-tasks.spec.ts`, at 360, 412, 744, 1024 and
+  1440 px): E2E-M6-47's promise on M25, with a due task, both phases and a finished one unfolded; and the due card is
+  painted in a plane and an edge of its own, read off the rendered card beside a plain one.

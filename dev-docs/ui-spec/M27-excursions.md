@@ -10,12 +10,13 @@
 * **The list:** *Kommende* — by first day, a row per excursion: its days (*„So., 27.9. – Mo., 28.9."*, one day for a day
   hike), its name in the heading weight, the participants' names where not everybody goes, and `done/total` at the end
   with a chevron, and under the name, where it carries GPX tracks, the first one's kind glyph, distance and climb with
-  *+n* for the others (`m27-tracks-<name>`, FR-31.15), and where it has a way there or back a train glyph with
-  *„08:06 hin · 16:23 zurück"* (`m27-journey-line-<name>`, FR-29.18, the planner's words through
-  `kernel/excursionConnections.ts`); then *Ohne Datum*, by name, the same row without the days line;
-  then a fold *„1 vergangener Ausflug"*, latest first, muted. A row opens that excursion's list. The empty trip says
-  *„Noch keine Ausflüge. Eine Tageswanderung, eine Hüttenübernachtung – mit ＋ legst du einen mit eigener kleiner Liste
-  an."* **Before the trip partition has arrived** the screen shows nothing rather than an empty list (ADR-033).
+  *+n* for the others (`m27-tracks-<name>`, FR-31.15), and where it has a way there or back a train glyph with *„08:06
+  hin · 16:23 zurück"* (`m27-journey-line-<name>`, FR-29.18, the planner's words through
+  `kernel/excursionConnections.ts`); then *Ohne Datum*, by name, the same row without the days line; then a fold *„1
+  vergangener Ausflug"*, latest first, muted. **Each of the three is a `.jp-card` 16 px from both edges**, its head
+  above it on the same edge (ADR-116, E2E-M27-24). A row opens that excursion's list. The empty trip says *„Noch keine
+  Ausflüge. Eine Tageswanderung, eine Hüttenübernachtung – mit ＋ legst du einen mit eigener kleiner Liste an."* **Before
+  the trip partition has arrived** the screen shows nothing rather than an empty list (ADR-033).
 * **The sheet** (the FAB, ＋, `FAB_ANCHOR.m27`; also *Ausflug bearbeiten* from one excursion's ⋮): *„Neuer Ausflug"* —
   **Name** (*„z. B. Tageswanderung"*), **Wann** — one G-17 range field (*Von → Bis*), optional, offering only the trip's
   days once it has them (FR-31.1); **Wer geht mit** — *Alle* and a chip per traveller (where the trip has two or more),

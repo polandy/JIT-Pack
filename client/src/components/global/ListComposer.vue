@@ -133,7 +133,7 @@ defineExpose({ open, expanded })
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 8px 12px 4px;
+  margin: 8px 16px 4px;
   padding: 4px 12px 12px;
 }
 

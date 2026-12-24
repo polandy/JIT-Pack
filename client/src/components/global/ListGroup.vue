@@ -10,6 +10,9 @@
  * before it is tried. What a target looks like while a row hangs over it is
  * drawn here, once, for both.
  *
+ * `card` puts the rows in a `ListCard` under the heading, as every list of a
+ * trip view has them; the heading stays on the page, and both take the drop.
+ *
  * M9's three extras are opt-in, because a long inventory needs them and a
  * shopping list does not: `count` beside the name, `sticky` under whatever
  * the screen pins above it (`--list-group-top`), and `jumpable`, which makes
@@ -22,6 +25,7 @@
 import { IonIcon, IonItemDivider, IonItemGroup, IonLabel } from '@ionic/vue'
 import { chevronDownOutline } from 'ionicons/icons'
 
+import ListCard from '@/components/global/ListCard.vue'
 import { t } from '@/i18n'
 
 const props = withDefaults(
@@ -36,6 +40,8 @@ const props = withDefaults(
     dropLabel?: string
     /** False: never a place to drop — dimmed while a drag is in the air. */
     droppable?: boolean
+    /** The rows stand in a card on the page gutter (M6, M25). */
+    card?: boolean
     /** How many rows the group holds, shown beside the name. */
     count?: number
     /** The heading stays put while its rows scroll under it. */
@@ -52,6 +58,7 @@ const props = withDefaults(
     dropTarget: undefined,
     dropLabel: undefined,
     droppable: true,
+    card: false,
     count: undefined,
     sticky: false,
     jumpable: false,
@@ -70,6 +77,7 @@ function jump() {
 <template>
   <IonItemGroup
     class="list-group"
+    :class="{ carded: card }"
     :data-drop-target="dropTarget"
     :data-drop-label="dropTarget === undefined ? undefined : (dropLabel ?? title)"
     :data-droppable="dropTarget === undefined ? undefined : String(droppable)"
@@ -102,7 +110,10 @@ function jump() {
         t('list.dropHere')
       }}</span>
     </IonItemDivider>
-    <slot />
+    <ListCard v-if="card">
+      <slot />
+    </ListCard>
+    <slot v-else />
   </IonItemGroup>
 </template>
 
@@ -166,13 +177,40 @@ ion-item-divider {
 
 /* The group a dragged row is over — the mockup's own frame ("Vorschlag-Liste"
    canvas, 2026-09-23). */
-.list-group[data-drop-over] {
+.list-group:not(.carded)[data-drop-over] {
   --ion-item-background: color-mix(in srgb, var(--jp-action) 8%, var(--jp-surface-page));
   border: 1px solid var(--jp-action);
   border-radius: var(--jp-r);
   /* Without this the rows' own square corners sit past the frame's rounded
      ones, poking out from behind it. */
   overflow: hidden;
+}
+
+/* In a card the card is what lights up: its edge is there already, so nothing
+   moves as the finger passes over it. */
+.carded[data-drop-over] .list-card {
+  border-color: var(--jp-action);
+  background: color-mix(in srgb, var(--jp-action) 8%, var(--jp-surface-card));
+}
+
+/* A carded group's heading stands on the page, on its card's edge. */
+.carded ion-item-divider {
+  --background: transparent;
+  --color: var(--ct-subtext0);
+  --padding-start: 16px;
+  --inner-padding-end: 16px;
+  --padding-top: 16px;
+  --padding-bottom: 8px;
+  min-height: 0;
+  border-bottom: none;
+}
+
+.carded:first-child ion-item-divider {
+  --padding-top: 4px;
+}
+
+.carded ion-item-divider ion-label {
+  margin: 0;
 }
 
 /* `opacity`, not `display`: the divider's `end` slot lays this out itself,

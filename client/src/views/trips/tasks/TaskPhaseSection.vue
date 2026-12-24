@@ -92,12 +92,14 @@ function groupName(group: TaskGroup): string {
     :title="t(phase === TASK_PHASE_BEFORE ? 'tasks.before' : 'tasks.during')"
     :count="count"
     :headless="headless"
+    grouped
     :testid="testid ?? (phase === TASK_PHASE_BEFORE ? 'm25-before' : 'm25-during')"
   >
     <IonList v-if="groups.length > 0" class="list-groups">
       <ListGroup
         v-for="group in groups"
         :key="group.key"
+        card
         :title="groupName(group)"
         :drop-target="dropKey(group)"
         :drop-label="

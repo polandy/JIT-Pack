@@ -199,6 +199,8 @@
   --jp-surface-card: var(--ct-base);
   --jp-surface-sunken: var(--ct-crust);
   --jp-surface-border: var(--ct-surface0);
+  /* The card of what is due (M6, M25): the card plane under a breath of ember. */
+  --jp-surface-due: color-mix(in srgb, var(--ct-ember) 7%, var(--jp-surface-card));
 
   /* The wash: a breath of the brand at the top-left of every page, the one
      place identity sits on the ground itself, as in the prototype. One

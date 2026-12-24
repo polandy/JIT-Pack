@@ -307,6 +307,7 @@ which is what defeated every attempt to balance the CI legs:
 - **E2E-M25-22** — FR-7.18: a reminder time beside the due day, worn on the pill across a reload and taken off again
   — since 2026-10-23
 - **E2E-M25-24** — FR-7.8: a batch that changes nothing says so, with no undo — since 2026-10-27
+- **E2E-M25-25** — ADR-116: M6-47's cards on M25, and the due card painted in its own plane — since 2026-12-24
 - **E2E-M25-23** — FR-13.4/ADR-106: a series task names its series, its pill moves with the start; a day chosen on the
   sheet replaces the lead and stays put — since 2026-10-23
 
@@ -589,6 +590,8 @@ Mode: `local` · File: [`shopping/shopping.spec.ts`](../../client/e2e/shopping/s
 - **E2E-M6-42** — FR-30.15: purchases on three days filed under *Today*, *Yesterday* and a date, the latest first, the
   stamp the time alone — since 2026-10-05
 - **E2E-M6-46** — from 1200 px the head creates in place of M6's FAB
+- **E2E-M6-47** — ADR-116: every row in a card on the 16 px gutter, nothing past the page's edge, at five widths — since
+  2026-12-24
 - **E2E-M6-45** — FR-30.9: a batch that writes nothing says so, with no Undo — since 2026-10-28
 - **E2E-M6-44** — FR-30.10, UX-15: the due line's purchase count unfolds M1's *Einkaufen* block and brings it into
   view — since 2026-10-08
@@ -1123,6 +1126,7 @@ Mode: `local` · File: [`excursions.spec.ts`](../../client/e2e/excursions.spec.t
 - **E2E-M27-05** — a joiner gets the *für alle* lines, one undo
 - **E2E-M27-06** — saved as a group, deleted without touching the packing list
 - **E2E-M27-23** — a name typed while the prompt arrives is the name saved — since 2026-12-23
+- **E2E-M27-24** — ADR-116: upcoming, undated and past excursions each in a card on the 16 px gutter — since 2026-12-24
 - **E2E-M27-07** — bought on the spot, taken onto the packing list and into the inventory
 - **E2E-M27-08** — a line opens M5's sheet, packs there, changes for whom
 - **E2E-M27-09** — a line for the excursion alone: off M4 and M9 until *Ins Inventar*, left out of a saved group
