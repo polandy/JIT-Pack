@@ -18,6 +18,7 @@ import {
 } from './fixtures'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
+import { holdAnimations, releaseAnimations, SLIDING } from './helpers/heldAnimation'
 import { navigateWhileWriting } from './helpers/navigation'
 import { backToInventory, createItem, openViewSheet } from './helpers/m9'
 import { addTripNote, openThread } from './helpers/m4'
@@ -38,6 +39,45 @@ import { openListComposer } from './helpers/composer'
  */
 
 const TRIP = { name: 'Samedan Sommer', endDate: '2026-12-31' }
+
+/** Frames between two quick taps: before a page change is drawn, in the middle of it, and about where it ends. */
+const TAP_PACES = [1, 6, 11, 17]
+/** Frames without any page coming or going, after which no page change is left. */
+const QUIET_FRAMES = 30
+/** What each view's page is known by. */
+const VIEW_PAGE = { packing: 'm4-header', tasks: 'm25-page', notes: 'm26-page' } as const
+
+/** Taps the trip's views, or the browser's Back, `frames` apart inside the page; returns once the outlet has come to rest. */
+async function tapViewsQuickly(page: Page, views: readonly string[], frames: number) {
+  await page.evaluate(
+    async ({ views, frames, quiet }) => {
+      const pass = async (count: number) => {
+        for (let n = 0; n < count; n += 1) await new Promise(requestAnimationFrame)
+      }
+      let moved = true
+      new MutationObserver(() => (moved = true)).observe(
+        document.querySelector('ion-router-outlet')!,
+        { childList: true, subtree: true, attributeFilter: ['class'] },
+      )
+      for (const view of views) {
+        if (view === 'Back') history.back()
+        else {
+          const tile = () =>
+            document.querySelector<HTMLElement>(`[data-testid="trip-view-${view}"]`)
+          // The tiles go for a frame or two when the screen is built again; nobody taps one that is not there.
+          while (!tile()) await pass(1)
+          tile()!.click()
+        }
+        await pass(frames)
+      }
+      while (moved) {
+        moved = false
+        await pass(quiet)
+      }
+    },
+    { views, frames, quiet: QUIET_FRAMES },
+  )
+}
 
 const DESKTOP = { width: 1100, height: 900 }
 const MOBILE = { width: 400, height: 860 }
@@ -1348,5 +1388,125 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     // simply keep growing into a normal laptop window.
     await page.setViewportSize(DESKTOP)
     expect((await area())!.width).toBe(capped)
+  })
+
+  // E2E-G9-25 (G-9): the page asked for is the very one leaving, and must not go when that change ends.
+  test('E2E-G9-25: a view tapped while the page change before it still runs is the one shown', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await openTripView(page, 'tasks')
+    await expect(visiblePage(page).getByTestId('m25-during')).toBeVisible()
+    await expect(visiblePage(page)).toHaveCount(1)
+
+    await holdAnimations(page, SLIDING.page)
+    await page.getByTestId('trip-view-packing').click()
+    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
+    await expect(visiblePage(page)).toHaveCount(2)
+    await page.getByTestId('trip-view-tasks').click()
+    await releaseAnimations(page)
+
+    await expect(page.getByTestId('trip-view-tasks')).toHaveAttribute('aria-current', 'page')
+    await expect(visiblePage(page)).toHaveCount(1)
+    await expect(visiblePage(page).getByTestId('m25-during')).toBeVisible()
+  })
+
+  // E2E-G9-25 with more taps than one: whatever the pace, the view tapped last is on screen when all has settled.
+  for (const { start, taps } of [
+    { start: 'packing', taps: ['tasks', 'packing', 'tasks'] },
+    { start: 'tasks', taps: ['notes', 'packing', 'tasks'] },
+    { start: 'packing', taps: ['tasks', 'packing', 'tasks', 'packing'] },
+  ] as const) {
+    test(`E2E-G9-25: from ${start}, ${taps.join(', ')} tapped in quick succession ends on the last`, async ({
+      page,
+    }) => {
+      await createTripViaWizard(page, TRIP)
+      for (const frames of TAP_PACES) {
+        await openTripView(page, start)
+        await expect(visiblePage(page)).toHaveCount(1)
+        await tapViewsQuickly(page, taps, frames)
+
+        const last = taps[taps.length - 1]!
+        await expect(page.getByTestId(`trip-view-${last}`)).toHaveAttribute('aria-current', 'page')
+        await expect(visiblePage(page)).toHaveCount(1)
+        await expect(visiblePage(page).getByTestId(VIEW_PAGE[last])).toBeVisible()
+      }
+    })
+  }
+
+  // E2E-G9-27 (G-9): the browser's Back among quick taps — the screen is the route's, and no tile is dead afterwards.
+  for (const taps of [
+    ['shopping', 'Back', 'tasks', 'notes'],
+    ['tasks', 'notes', 'Back', 'notes'],
+    ['excursions', 'notes', 'Back', 'packing'],
+  ] as const) {
+    test(`E2E-G9-27: ${taps.join(', ')} in quick succession, then every view opens @shopping`, async ({
+      page,
+    }) => {
+      await createTripViaWizard(page, TRIP)
+      // Each view loaded once, and pages of this document to go back to.
+      for (const view of ['shopping', 'tasks', 'notes', 'excursions'] as const)
+        await openTripView(page, view)
+      for (const frames of TAP_PACES) {
+        await openTripView(page, 'packing')
+        await expect(visiblePage(page)).toHaveCount(1)
+        await tapViewsQuickly(page, taps, frames)
+
+        for (const view of [
+          taps[taps.length - 1] as 'notes' | 'packing',
+          'tasks',
+          'packing',
+        ] as const) {
+          await page.getByTestId(`trip-view-${view}`).click()
+          await expect(page.getByTestId(`trip-view-${view}`)).toHaveAttribute(
+            'aria-current',
+            'page',
+          )
+          await expect(visiblePage(page)).toHaveCount(1)
+          await expect(visiblePage(page).getByTestId(VIEW_PAGE[view])).toBeVisible()
+        }
+      }
+    })
+  }
+
+  // E2E-G9-26 (G-9): each tap on back starts from where the one before it led, not from the page still in sight.
+  test('E2E-G9-26: back tapped twice while a page change still runs goes back twice', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await addTripNote(page, 'Code 4711', 'Schlüsselbox')
+    await expect(visiblePage(page)).toHaveCount(1)
+
+    await holdAnimations(page, SLIDING.page)
+    await openThread(page, 'Schlüsselbox')
+    await expect(page.getByTestId('header-title')).toHaveText('Schlüsselbox')
+    await expect(visiblePage(page)).toHaveCount(2)
+    await page.getByTestId('header-back').click()
+    await page.getByTestId('header-back').click()
+    await releaseAnimations(page)
+
+    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
+    await expect(visiblePage(page)).toHaveCount(1)
+    await expect(visiblePage(page).getByTestId('m4-header')).toBeVisible()
+  })
+
+  // E2E-G9-26 with a view tapped during the change instead: back leads from that view, in sight yet or not.
+  test('E2E-G9-26: back right after a view tapped during a page change returns to the packing list', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await openTripView(page, 'tasks')
+    await expect(visiblePage(page)).toHaveCount(1)
+
+    await holdAnimations(page, SLIDING.page)
+    await page.getByTestId('trip-view-packing').click()
+    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
+    await page.getByTestId('trip-view-tasks').click()
+    await page.getByTestId('header-back').click()
+    await releaseAnimations(page)
+
+    await expect(visiblePage(page)).toHaveCount(1)
+    await expect(visiblePage(page).getByTestId('m4-header')).toBeVisible()
+    await expect(page.getByTestId('trip-view-packing')).toHaveAttribute('aria-current', 'page')
   })
 })

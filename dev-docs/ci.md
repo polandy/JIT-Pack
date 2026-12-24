@@ -96,6 +96,15 @@ wedges: `gh api -X DELETE repos/polandy/JIT-Pack/branches/main/protection`, merg
 
 The CI `format` job *checks* gofmt and prettier (ADR-040): run `make fmt` before pushing if `make ci` complains.
 
+## Dependabot
+
+The Playwright pair is bumped by hand, in one PR: `@playwright/test` in `client/` (`package.json` and its lockfile),
+which Dependabot ignores, and the image digest with `PLAYWRIGHT_VERSION` in `scripts/playwright-image.sh`. TypeScript
+majors are ignored too and bumped by hand. A `docker` or `docker-compose` update lands as `fix(deps): …`, so a
+base-image update produces a release; a Dependabot auto-merge starts no push run, so release-please picks it up only
+with the next push to `main`. The weekly `docker` check has failed with a registry 429; it needs a registry credential
+as a Dependabot secret, which only the owner can add.
+
 ## `docker-build` authenticates to public ECR
 
 The Dockerfile's three base images are pulled from `public.ecr.aws`, which throttles anonymous pulls per shared

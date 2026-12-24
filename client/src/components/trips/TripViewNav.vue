@@ -38,7 +38,11 @@ const columns = computed(() => tripViewColumns(views.value.length))
 
 /** The packing list is the others' parent (ADR-011), so reaching it is a return, not a push (ADR-046). */
 function go(view: TripViewEntry) {
-  if (view.id === props.current) return
+  if (view.id === props.current) {
+    // Staying is an answer too: it drops a view tapped just before that is still loading.
+    void router.replace(router.currentRoute.value.fullPath)
+    return
+  }
   if (view.id === 'packing') ionRouter.navigate(view.path, 'back', 'replace')
   else router.push(view.path)
 }

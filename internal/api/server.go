@@ -318,10 +318,30 @@ func (s *Server) Handler() http.Handler {
 	handle(http.MethodGet, RouteInstanceUpdate, s.handleInstanceUpdate)
 	handle(http.MethodPost, RouteMeWSTicket, s.authed(s.handleMintWSTicket))
 	handle(http.MethodGet, RouteWS, s.wsAuth(s.handleWS))
-	handle(http.MethodGet, RouteHealth, func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
+	handle(http.MethodGet, RouteHealth, s.handleHealth)
 	return mux
+}
+
+// healthTimeout bounds the probe's query. It has to stay under the timeout of
+// the image's HEALTHCHECK, so that a stuck database is answered with a 503
+// rather than with silence.
+const healthTimeout = 3 * time.Second
+
+// handleHealth answers 200 while the database answers and 503 when it does
+// not, with an empty body either way. An identity provider that is not ready
+// does not change the answer.
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
+	defer cancel()
+	if err := s.store.Ping(ctx); err != nil {
+		// A client that hung up says nothing about the database.
+		if r.Context().Err() == nil {
+			logger(r.Context()).Warn("health: database did not answer", "error", err)
+		}
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
 }
 
 type ctxKey int
