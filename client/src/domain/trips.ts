@@ -123,9 +123,10 @@ export interface TripRowActionContext {
  * action row both read this list, so neither can offer a step the other
  * refuses. The trip's properties always (FR-2.7) — and, like the lifecycle
  * step, only here, since M4's ⋮ holds packing and nothing else; export always
- * (FR-18.3); the calendar file only for a trip with both dates (FR-2.9); share only where there is someone to share with (G-8); clone only
- * from the archive (FR-12.1); the one lifecycle step {@link nextLifecycleStep}
- * names; delete for the owner (FR-4.5).
+ * (FR-18.3); the calendar file only for a trip with both dates (FR-2.9); share
+ * only where there is someone to share with (G-8); clone only from the archive
+ * (FR-12.1); the one lifecycle step {@link nextLifecycleStep} names; delete for
+ * the owner (FR-4.5).
  */
 export function tripRowActions(
   trip: Pick<Trip, 'status' | 'start_date' | 'end_date'>,

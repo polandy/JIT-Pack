@@ -238,6 +238,8 @@ test.describe('M2 row actions @local @m2', () => {
   test('E2E-M2-38: a dated trip saves its days and dated tasks as a calendar file', async ({
     page,
   }) => {
+    // Before the trip: the composer files a new task by where today falls.
+    await setClock(page, '2026-10-01T09:00:00+02:00')
     await createTripViaWizard(page, { name: 'Undated' })
     await createTripViaWizard(page, {
       name: TRIP,

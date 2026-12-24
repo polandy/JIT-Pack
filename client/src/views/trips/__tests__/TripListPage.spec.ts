@@ -1086,21 +1086,25 @@ describe('TripListPage — the Local Mode chip', () => {
 describe('TripListPage — the calendar file (FR-2.9)', () => {
   const DATES = { start_date: '2026-10-05', end_date: '2026-10-19' }
 
-  async function chooseCalendar() {
+  /** `onChosen` runs once the menu is up, after the list's own fetch for the row. */
+  async function chooseCalendar(onChosen: () => void = () => {}) {
     const page = mountPage()
     await page.find('[data-testid="trip-row-Samedan"]').trigger('contextmenu')
     await flushPromises()
+    onChosen()
     sheets[0]!.buttons.find((b) => b.text === t('trips.actionCalendar'))!.handler!()
     await flushPromises()
   }
 
   it('fetches the trip’s rows first, then saves the file under the trip’s name', async () => {
     seedTrip('planning', DATES)
-    orchestratorFake.ensureTripData.mockImplementation(async () => {
-      orchestratorFake.loadedTrips.add('t1')
-    })
 
-    await chooseCalendar()
+    // The rows arrive only on a call made after the choice.
+    await chooseCalendar(() =>
+      orchestratorFake.ensureTripData.mockImplementationOnce(async () => {
+        orchestratorFake.loadedTrips.add('t1')
+      }),
+    )
 
     expect(saveText).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('SUMMARY:Samedan'),
