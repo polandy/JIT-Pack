@@ -224,7 +224,8 @@ is what runs.
   the parent leaves every child row on the device, where the next start reads them back. It is the delete twin of §4's
   snapshot rule, and it hides the same way: the stores drop their own buckets, so the screen is right while the disk is
   not. `client/src/sync/cascade.ts` derives the same list from each table's `cascadeParents`, carried by the sinks of
-  the stores that hold it, which `cascade.spec.ts` holds to the schema's `ON DELETE CASCADE` references.
+  the stores that hold it; `make wire` generates them into `api/tables.ts` (`CASCADE_PARENTS`) from the schema's
+  `ON DELETE CASCADE` references between synced tables.
 * The server compacts consecutive changes to the same entity within one response (only the latest snapshot is sent).
 
 ### `GET /master/sync?cursor={seq}&limit={n}`

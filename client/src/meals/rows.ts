@@ -6,7 +6,7 @@
  */
 import { TABLE } from '@/api/tables'
 import { dbBool } from '@/sync/columns'
-import { alsoWith, goesWith, MODULE_ROWS, type RowSpecs } from '@/sync/tableRegistry'
+import { type RowSpecs, withCascades } from '@/sync/tableRegistry'
 import { ITEM_MODE_BUY_LOCAL } from '@/types/domain'
 import {
   MEAL_KIND_COOK,
@@ -87,12 +87,10 @@ export function mealIngredientRow(ingredient: MealIngredient): Record<string, un
 }
 
 /** The module's tables, specified — the sinks of `store.ts` carry them. */
-export const MEAL_ROWS = {
-  [TABLE.meals]: { ...MODULE_ROWS, parse: rowToMeal, encode: mealRow },
+export const MEAL_ROWS = withCascades({
+  [TABLE.meals]: { parse: rowToMeal, encode: mealRow },
   [TABLE.mealIngredients]: {
-    ...MODULE_ROWS,
     parse: rowToMealIngredient,
     encode: mealIngredientRow,
-    cascadeParents: alsoWith(goesWith('meal_id', TABLE.meals)),
   },
-} satisfies RowSpecs
+} satisfies RowSpecs)

@@ -8,14 +8,7 @@
 import { TABLE } from '@/api/tables'
 import { dbBool, jsonColumn, parseJsonColumn } from '@/sync/columns'
 import { ideaImageRow, ideaTrackRow } from '@/sync/rows'
-import {
-  alsoWith,
-  goesWith,
-  MODULE_ROWS,
-  rowToIdeaImage,
-  rowToIdeaTrack,
-  type RowSpecs,
-} from '@/sync/tableRegistry'
+import { type RowSpecs, rowToIdeaImage, rowToIdeaTrack, withCascades } from '@/sync/tableRegistry'
 import {
   DAY_ENTRY_CONNECTION,
   DAY_ENTRY_NOTE,
@@ -205,47 +198,31 @@ export function ideaCommentRow(comment: IdeaComment): Record<string, unknown> {
 }
 
 /** The module's tables, specified — the sinks of `store.ts` carry them. */
-export const PLANNER_ROWS = {
-  [TABLE.ideas]: { ...MODULE_ROWS, parse: rowToIdea, encode: ideaRow },
+export const PLANNER_ROWS = withCascades({
+  [TABLE.ideas]: { parse: rowToIdea, encode: ideaRow },
   [TABLE.ideaVotes]: {
-    ...MODULE_ROWS,
     parse: rowToIdeaVote,
     encode: ideaVoteRow,
-    cascadeParents: alsoWith(goesWith('idea_id', TABLE.ideas)),
   },
   [TABLE.ideaComments]: {
-    ...MODULE_ROWS,
     parse: rowToIdeaComment,
     encode: ideaCommentRow,
-    cascadeParents: alsoWith(goesWith('idea_id', TABLE.ideas)),
   },
   [TABLE.ideaImages]: {
-    ...MODULE_ROWS,
     parse: rowToIdeaImage,
     encode: ideaImageRow,
-    cascadeParents: alsoWith(goesWith('idea_id', TABLE.ideas)),
   },
   [TABLE.ideaLinks]: {
-    ...MODULE_ROWS,
     parse: rowToIdeaLink,
     encode: ideaLinkRow,
-    cascadeParents: alsoWith(goesWith('idea_id', TABLE.ideas)),
   },
   [TABLE.ideaTracks]: {
-    ...MODULE_ROWS,
     parse: rowToIdeaTrack,
     encode: ideaTrackRow,
-    cascadeParents: alsoWith(goesWith('idea_id', TABLE.ideas)),
   },
-  [TABLE.dayEntries]: { ...MODULE_ROWS, parse: rowToDayEntry, encode: dayEntryRow },
+  [TABLE.dayEntries]: { parse: rowToDayEntry, encode: dayEntryRow },
   [TABLE.dayEntryTravelers]: {
-    ...MODULE_ROWS,
     parse: rowToDayEntryTraveler,
     encode: dayEntryTravelerRow,
-    // FR-29.15: a traveller taken off the trip is off the day plan's entries.
-    cascadeParents: alsoWith(
-      goesWith('day_entry_id', TABLE.dayEntries),
-      goesWith('traveler_id', TABLE.travelers),
-    ),
   },
-} satisfies RowSpecs
+} satisfies RowSpecs)

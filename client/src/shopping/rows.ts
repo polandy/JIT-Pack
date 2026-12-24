@@ -6,7 +6,7 @@
  */
 import { TABLE } from '@/api/tables'
 import { dbBool } from '@/sync/columns'
-import { MODULE_ROWS, type RowSpecs } from '@/sync/tableRegistry'
+import { type RowSpecs, withCascades } from '@/sync/tableRegistry'
 import { ITEM_MODE_BUY_LOCAL } from '@/types/domain'
 import type { ShoppingEntry } from './types'
 
@@ -47,6 +47,6 @@ export function shoppingEntryRow(entry: ShoppingEntry): Record<string, unknown> 
 }
 
 /** The module's tables, specified — the sinks of `store.ts` carry them. */
-export const SHOPPING_ROWS = {
-  [TABLE.shoppingEntries]: { ...MODULE_ROWS, parse: rowToShoppingEntry, encode: shoppingEntryRow },
-} satisfies RowSpecs
+export const SHOPPING_ROWS = withCascades({
+  [TABLE.shoppingEntries]: { parse: rowToShoppingEntry, encode: shoppingEntryRow },
+} satisfies RowSpecs)
