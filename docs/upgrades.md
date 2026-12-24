@@ -14,7 +14,9 @@ store: database schema is stale: /data/jitpack.db was built from a schema this b
 Two other refusals exist, and both leave the file untouched as well:
 
 - **A database from a newer version than the one you are starting.** Migrations only go forward. Start the newer version again, or restore the snapshot taken before the upgrade ([how](backup.md#restoring)) — which loses everything entered since it was taken, so keep a copy of the refused file.
-- **A database from the pre-0.15 migration era** (its schema level is between 1 and 23). Same two ways out as in the message above.
+- **A database from the pre-0.15 migration era** (its schema level is between 1 and 23). Treated like one from 0.14.0 or earlier.
+
+**For a server instance, the message's "export … and import" is not a way to keep your data.** Settings → Data offers JSON and CSV there, and neither can be imported. The database file is the only complete backup of a server instance. To keep everything, stay on the version that wrote the file; the new version starts only with an empty database. Single trips and templates can be exported as [portable YAML](backup.md#portable-yaml-is-written-by-the-app) from their lists and imported again, but that moves lists, not the instance: accounts, photos and comments stay behind.
 
 The refused file is never modified — not to "fix" it, not to stamp it. [Troubleshooting](troubleshooting.md#store-database-schema-is-stale) covers the message itself.
 
@@ -49,15 +51,25 @@ From the version that brings it, the image runs `jitpackd` as the unprivileged u
 **older** image wrote belongs to root, and the new image cannot write to it: it stops at start-up with an error
 from opening the database (SQLite reports it as unable to open the file or as a read-only database).
 
-Hand the data over once, with the instance stopped:
+Hand the data over once, with the instance stopped (`docker compose stop app`, or `docker stop jitpack`). Check the
+name with `docker volume ls` first; a wrong name creates an empty volume and the command succeeds without changing your
+data:
 
-```sh
-# a named volume (the compose examples' jitpack-data; compose prefixes it with the project name)
-docker run --rm -v jitpack_jitpack-data:/data alpine chown -R 10001:10001 /data
+=== "Shipped compose stacks (deploy/)"
 
-# a host directory mounted at /data
-sudo chown -R 10001:10001 /srv/jitpack/data
-```
+    ```bash
+    # for deploy/multi-user-pocket-id the volume is multi-user-pocket-id_data
+    docker run --rm -v multi-user_data:/data alpine chown -R 10001:10001 /data
+    ```
+
+=== "Quickstart (docker run)"
+
+    ```bash
+    docker run --rm -v jitpack-data:/data alpine chown -R 10001:10001 /data
+    ```
+
+The compose examples on the [Installation](installation.md) page name the volume `<folder>_jitpack-data`. If `/data` is a
+host directory in your own setup, run `sudo chown -R 10001:10001` on that directory instead.
 
 Then start the new image. Nothing else changes: the port stays 8080, the paths stay `/data` and `/srv/web`. If
 your setup needs the old behaviour for a while, `user: "0:0"` in the compose service runs the image as root again.
@@ -99,21 +111,9 @@ It is deliberately quiet — a line, never a notification — because pulling a 
    INFO schema migrated level=1 migration=001_columns_since_v0_16_0.sql
    ```
 
-4. If it refuses instead, read which of the three refusals above it is. Only the *oldest-release* one needs the export route: run the version that wrote the file, export portable YAML for every template and trip ([how](backup.md#getting-data-out-over-the-api)), then start the new version against an empty path and import them.
+4. If it refuses instead, read which of the three refusals above it is. The file is untouched, so the image that wrote it still runs it.
 
-On a multi-user instance, accounts need no export: they are provisioned from the identity provider, so everyone gets their account back by [logging in again](multi-user-setup.md).
-
-## What the portable exports do not carry
-
-This matters only on the export route above — an ordinary upgrade keeps everything. Re-importing YAML into a fresh database is a real reset in several ways. The exports carry your **lists** — trips, templates, items, quantities, travelers, containers, preparation tasks — and deliberately not the rest:
-
-- **Packing progress.** Trip YAML is a clean list; every checkmark is gone.
-- **Item reference photos and user avatars.** Images never travel in the exports; they are re-uploaded by hand.
-- **Accounts and sessions.** Recreated at next login (multi-user), or implicit (single-user) — but notification preferences and push registrations reset with them, so everyone re-enables [push](notifications.md) once.
-- **Trip history and analytics.** An archived trip you did not export is gone, and with it the packed-weight history and the usage data behind quantity suggestions.
-- **A trip's link to its templates.** A re-imported trip is a plain list again: it no longer knows which groups it was generated from, so it stops being offered group changes.
-
-For a household that has been packing with the instance for a season, that is a real loss — which leads to the actual recommendation:
+If the upgrade went through and you want the old version back, follow [Rolling back an upgrade](backup.md#rolling-back-an-upgrade).
 
 ## Don't upgrade mid-trip
 

@@ -30,7 +30,7 @@ On iOS, web push only works for web apps that have been added to the home screen
 
 On Android and desktop browsers, push works with or without installing.
 
-Notifications exist on multi-user instances. In Single-User and Local Mode there is nobody to notify, so the app hides the section entirely.
+A Single-User instance has the section too, with only the reminders for due tasks, due purchases and excursions and the push switch, because there is nobody else to hear from. Local Mode has no server, so the app hides the section there. [Notifications & Push](notifications.md) has the full list.
 
 ## Packing without a connection
 
