@@ -462,7 +462,6 @@ const verdictLabel = computed(() => {
 
 /* The prep badge: one rule, beside the row that renders it. */
 .prep {
-  color: var(--ct-straw);
   font-size: var(--jp-text-3xs);
   vertical-align: middle;
   margin-left: 6px;
