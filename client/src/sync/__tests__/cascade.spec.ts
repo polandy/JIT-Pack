@@ -1,15 +1,11 @@
 /**
  * The client's mirror of the server's delete cascade.
  *
- * The edges are declared once, as each table's spec's `cascadeParents`, and held
- * here to `schema.sql`'s `ON DELETE CASCADE` references; everything else is
- * derived. The mirror is what a delete hands to `write` as its paint, and in
- * Local Mode that list is the only thing that ever removes a key from the
- * device.
+ * The edges are generated from `schema.sql` (`CASCADE_PARENTS`, `make wire`);
+ * everything else is derived. The mirror is what a delete hands to `write` as
+ * its paint, and in Local Mode that list is the only thing that ever removes a
+ * key from the device.
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -18,7 +14,7 @@ import { ALL_ROW_SPECS } from '@/__tests__/rowSpecs'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
 import { plannerFeatureStore, usePlannerStore } from '@/planner/store'
-import { TABLE, type SyncTable } from '@/api/tables'
+import { CASCADE_PARENTS, TABLE, type SyncTable } from '@/api/tables'
 import type { PullChange } from '@/api/types'
 
 function row(table: string, id: string, fields: Record<string, unknown>): PullChange {
@@ -38,34 +34,19 @@ beforeEach(() => {
 const names = (table: SyncTable, id: string) =>
   cascadeOf(table, id, stores.tripStore, stores.masterStore).map((c) => `${c.table}/${c.id}`)
 
-/** `child.column → parent` for every `ON DELETE CASCADE` reference in `schema.sql`. */
-function schemaCascades(): string[] {
-  const schema = readFileSync(resolve(__dirname, '../../../../internal/store/schema.sql'), 'utf8')
-  const edges: string[] = []
-  let table = ''
-  for (const line of schema.split('\n')) {
-    const create = /^CREATE TABLE (?:IF NOT EXISTS )?(\w+)/.exec(line)
-    if (create) table = create[1]!
-    const ref = /^\s*(\w+)\s.*REFERENCES (\w+)\(id\)\s+ON DELETE CASCADE/.exec(line)
-    if (ref) edges.push(`${table}.${ref[1]} → ${ref[2]}`)
-  }
-  return edges
-}
-
 describe('the cascade edges', () => {
-  it('are exactly schema.sql’s ON DELETE CASCADE references between synced tables', () => {
-    const synced = new Set<string>(Object.keys(ALL_ROW_SPECS))
-    const fromSchema = schemaCascades().filter((edge) => {
-      const [child, parent] = edge.split(' → ') as [string, string]
-      return synced.has(child.split('.')[0]!) && synced.has(parent)
-    })
+  // A spec map that skips `withCascades` would leave its rows on a Local device.
+  it('reach every spec, the kernel’s and each module’s, as generated from schema.sql', () => {
     const declared = Object.entries(ALL_ROW_SPECS).flatMap(([table, spec]) =>
       (spec.cascadeParents ?? []).map((parent) => `${table}.${parent.column} → ${parent.table}`),
     )
+    const generated = Object.entries(CASCADE_PARENTS).flatMap(([table, parents]) =>
+      parents.map((parent) => `${table}.${parent.column} → ${parent.table}`),
+    )
 
-    // A positive signal that the parse read the schema at all.
-    expect(fromSchema).toContain('comments.trip_item_id → trip_items')
-    expect(declared.sort()).toEqual(fromSchema.sort())
+    // A positive signal that the generated constant holds edges at all.
+    expect(generated).toContain('comments.trip_item_id → trip_items')
+    expect(declared.sort()).toEqual(generated.sort())
   })
 
   it('name a column the parsed row keeps under the same name — what the walk reads', () => {

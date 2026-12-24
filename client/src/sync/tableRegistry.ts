@@ -1,6 +1,6 @@
 /**
  * The table registry — one spec per syncable table: its codec, its store and
- * the rows whose delete takes it along.
+ * the rows whose delete takes it along (generated, `withCascades`).
  *
  * A row crosses this boundary twice: a pull hands the store a
  * `Record<string, unknown>` to turn into a domain object (`parse`), and an
@@ -70,7 +70,7 @@ import {
   TASK_STATE_OPEN,
   TEMPLATE_KIND_TEMPLATE,
 } from '@/types/domain'
-import { TABLE, type SyncTable } from '@/api/tables'
+import { CASCADE_PARENTS, TABLE, type SyncTable } from '@/api/tables'
 import type { AnchorKind, TaskAnchorColumns } from '@/types/taskColumns'
 import { durationDays } from '@/domain/instantiate'
 import { legacyAnchorOfRow } from '@/domain/shared/taskAnchor'
@@ -130,11 +130,10 @@ export type StoreOwner = 'trip' | 'master' | 'feature'
  */
 export interface RowSpec<T = unknown> extends TableCodec<T> {
   /**
-   * The rows whose delete takes this table's rows along — each a column of
-   * this table declared `REFERENCES parent(id) ON DELETE CASCADE` in
-   * `schema.sql`, which `__tests__/cascade.spec.ts` holds this list to. The
-   * client's whole delete cascade is derived from it (`cascade.ts`); Go
-   * spells the same edges out per parent in `tableSpecs.cascades`.
+   * The rows whose delete takes this table's rows along, filled from
+   * `schema.sql` by `withCascades`. The client's whole delete cascade is
+   * derived from it (`cascade.ts`); Go spells the same edges out per parent
+   * in `tableSpecs.cascades`.
    */
   cascadeParents?: readonly CascadeParent[]
 }
@@ -162,25 +161,26 @@ export interface CascadeParent {
   table: SyncTable
 }
 
-/** `column` names a row of `table`, and the row goes with it. */
-export function goesWith(column: string, table: SyncTable): CascadeParent {
-  return { column, table }
+/**
+ * Gives each spec the edges `make wire` reads from `schema.sql`, by its
+ * table. Every map of specs goes through it, the kernel's and each module's.
+ */
+export function withCascades<S extends RowSpecs>(
+  specs: S,
+): { [T in keyof S]: S[T] & Pick<RowSpec, 'cascadeParents'> } {
+  const edges: Partial<Record<SyncTable, readonly CascadeParent[]>> = CASCADE_PARENTS
+  return Object.fromEntries(
+    Object.entries(specs).map(([table, spec]) => [
+      table,
+      { ...spec, cascadeParents: edges[table as SyncTable] ?? [] },
+    ]),
+  ) as unknown as { [T in keyof S]: S[T] & Pick<RowSpec, 'cascadeParents'> }
 }
-
-/** Every per-trip row goes with its trip. */
-export const OF_TRIP = goesWith('trip_id', TABLE.trips)
 
 /** Instance-wide master data. */
 const MASTER_DATA = { owner: 'master' } as const
 /** A trip's own rows, on whichever feed carries them. */
-const TRIP_ROWS = { owner: 'trip', cascadeParents: [OF_TRIP] } as const
-/** A feature module's rows: each goes with its trip, whose feed it travels. */
-export const MODULE_ROWS = { cascadeParents: [OF_TRIP] } as const
-
-/** A trip's row that also goes with another row of the trip. */
-export function alsoWith(...parents: CascadeParent[]): readonly CascadeParent[] {
-  return [OF_TRIP, ...parents]
-}
+const TRIP_ROWS = { owner: 'trip' } as const
 
 function rowToTag(id: string, row: Record<string, unknown>): Tag {
   return {
@@ -607,74 +607,44 @@ function taskFacts(row: Record<string, unknown>): TaskFacts {
  * `<m>/rows.ts` names is dropped on pull; `src/__tests__/moduleRows.spec.ts`
  * fails the build first, by composing both against `TABLE`.
  */
-export const KERNEL_TABLE_SPECS = {
+export const KERNEL_TABLE_SPECS = withCascades({
   [TABLE.tags]: { ...MASTER_DATA, parse: rowToTag },
   [TABLE.taskTags]: { ...MASTER_DATA, parse: rowToTaskTag },
-  [TABLE.itemTags]: {
-    ...MASTER_DATA,
-    parse: rowToItemTag,
-    cascadeParents: [goesWith('item_id', TABLE.items), goesWith('tag_id', TABLE.tags)],
-  },
+  [TABLE.itemTags]: { ...MASTER_DATA, parse: rowToItemTag },
   [TABLE.items]: { ...MASTER_DATA, parse: rowToItem, encode: masterItemRow },
   [TABLE.itemDependencies]: {
     ...MASTER_DATA,
     parse: rowToDependency,
     encode: dependencyRow,
-    cascadeParents: [goesWith('item_id', TABLE.items), goesWith('depends_on_item_id', TABLE.items)],
   },
   [TABLE.templates]: { ...MASTER_DATA, parse: rowToTemplate, encode: templateRow },
   [TABLE.templateItems]: {
     ...MASTER_DATA,
     parse: rowToTemplateItem,
     encode: templateItemRow,
-    cascadeParents: [goesWith('template_id', TABLE.templates)],
   },
-  [TABLE.templateIncludes]: {
-    ...MASTER_DATA,
-    parse: rowToInclude,
-    // FR-27.1: an include goes with either side of the relation.
-    cascadeParents: [
-      goesWith('template_id', TABLE.templates),
-      goesWith('included_template_id', TABLE.templates),
-    ],
-  },
-  [TABLE.templateItemTasks]: {
-    ...MASTER_DATA,
-    parse: rowToTask,
-    cascadeParents: [goesWith('template_item_id', TABLE.templateItems)],
-  },
-  [TABLE.templateTasks]: {
-    ...MASTER_DATA,
-    parse: rowToTemplateTask,
-    cascadeParents: [goesWith('template_id', TABLE.templates)],
-  },
+  [TABLE.templateIncludes]: { ...MASTER_DATA, parse: rowToInclude },
+  [TABLE.templateItemTasks]: { ...MASTER_DATA, parse: rowToTask },
+  [TABLE.templateTasks]: { ...MASTER_DATA, parse: rowToTemplateTask },
   [TABLE.tripSeries]: { ...MASTER_DATA, parse: rowToSeries, encode: seriesRow },
   [TABLE.destinationProfiles]: {
     ...MASTER_DATA,
     parse: rowToProfile,
     encode: profileRow,
-    cascadeParents: [goesWith('series_id', TABLE.tripSeries)],
   },
   [TABLE.destinationChecklistItems]: {
     ...MASTER_DATA,
     parse: rowToChecklistItem,
     encode: checklistItemRow,
-    cascadeParents: [goesWith('profile_id', TABLE.destinationProfiles)],
   },
   [TABLE.destinationTasks]: {
     ...MASTER_DATA,
     parse: rowToDestinationTask,
     encode: destinationTaskRow,
-    cascadeParents: [goesWith('profile_id', TABLE.destinationProfiles)],
   },
   [TABLE.trips]: { owner: 'trip', parse: rowToTrip, encode: tripRow },
   [TABLE.tripMembers]: { ...TRIP_ROWS, parse: rowToMember, encode: memberRow },
-  [TABLE.tripTemplateSources]: {
-    ...TRIP_ROWS,
-    parse: rowToTemplateSource,
-    // FR-27.4: a deleted group ends its registrations in the trips that used it.
-    cascadeParents: alsoWith(goesWith('template_id', TABLE.templates)),
-  },
+  [TABLE.tripTemplateSources]: { ...TRIP_ROWS, parse: rowToTemplateSource },
   [TABLE.tripAppliedChanges]: { ...TRIP_ROWS, parse: rowToAppliedChange },
   [TABLE.tripItems]: { ...TRIP_ROWS, parse: rowToTripItem, encode: itemRow },
   [TABLE.travelers]: { ...TRIP_ROWS, parse: rowToTraveler, encode: travelerRow },
@@ -684,7 +654,6 @@ export const KERNEL_TABLE_SPECS = {
     ...TRIP_ROWS,
     parse: rowToExcursionTrack,
     encode: excursionTrackRow,
-    cascadeParents: alsoWith(goesWith('excursion_id', TABLE.excursions)),
   },
   // FR-7.2: one table, two domain types. `is_task` decides which, and the
   // store routes on it — the codec named here is the plain comment, with the
@@ -693,43 +662,24 @@ export const KERNEL_TABLE_SPECS = {
     ...TRIP_ROWS,
     parse: rowToComment,
     encode: commentRow,
-    // A row's notes and FR-7.3 preparations go with it — a trip-level one carries a
-    // null trip_item_id — and a first note takes its replies (FR-7.13).
-    cascadeParents: alsoWith(
-      goesWith('trip_item_id', TABLE.tripItems),
-      goesWith('parent_id', TABLE.comments),
-    ),
   },
   [TABLE.noteAcks]: {
     ...TRIP_ROWS,
     parse: rowToNoteAck,
     encode: noteAckRow,
-    // FR-7.9: a tick goes with its note.
-    cascadeParents: alsoWith(goesWith('comment_id', TABLE.comments)),
   },
   [TABLE.excursions]: { ...TRIP_ROWS, parse: rowToExcursion, encode: excursionRow },
   [TABLE.excursionTravelers]: {
     ...TRIP_ROWS,
     parse: rowToExcursionTraveler,
     encode: excursionTravelerRow,
-    // FR-31.1/31.5: a participant goes with the excursion and with the traveller.
-    cascadeParents: alsoWith(
-      goesWith('excursion_id', TABLE.excursions),
-      goesWith('traveler_id', TABLE.travelers),
-    ),
   },
   [TABLE.excursionItems]: {
     ...TRIP_ROWS,
     parse: rowToExcursionLine,
     encode: excursionItemRow,
-    // A line goes with its excursion and with the traveller it is for; the
-    // packing row it came from is SET NULL, not a parent.
-    cascadeParents: alsoWith(
-      goesWith('excursion_id', TABLE.excursions),
-      goesWith('assigned_traveler_id', TABLE.travelers),
-    ),
   },
-} satisfies Partial<Record<SyncTable, TableSpec>>
+} satisfies Partial<Record<SyncTable, TableSpec>>)
 
 /**
  * The preparation half of `comments` (FR-7.2). It is not in `KERNEL_TABLE_SPECS` because

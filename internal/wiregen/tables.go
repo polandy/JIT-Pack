@@ -35,16 +35,27 @@ type registeredTable struct {
 }
 
 // schemaTable is one CREATE TABLE as the generator needs it: its columns in
-// declaration order, and the vocabulary of each text column a CHECK closes.
+// declaration order, the vocabulary of each text column a CHECK closes, and
+// the rows whose delete takes this table's rows along.
 type schemaTable struct {
 	columns []string
 	enums   map[string][]string
+	parents []cascadeParent
+	// unreadableCascade is a clause that cascades in a shape the generator
+	// cannot state; it matters only for a table that syncs.
+	unreadableCascade string
+}
+
+// cascadeParent is one `ON DELETE CASCADE` reference of a column.
+type cascadeParent struct {
+	column string
+	table  string
 }
 
 // GenerateTables reads the store package's sources and schema.sql and returns
 // the TypeScript module of the per-table contract (ARCH-11, ADR-026): the
-// table names and feeds from `tableSpecs`, every column and every text
-// vocabulary from the schema, and the push whitelist. goFiles maps a file
+// table names and feeds from `tableSpecs`, every column, text vocabulary and
+// cascade edge from the schema, and the push whitelist. goFiles maps a file
 // name to its source; the registry and the constants it names may sit in
 // different files, as they do in the store package.
 //
@@ -65,6 +76,10 @@ func GenerateTables(goFiles map[string][]byte, schema []byte) (string, error) {
 		if !ok {
 			return "", fmt.Errorf("%s registers %q, which schema.sql does not create", registryVar, t.name)
 		}
+		if st.unreadableCascade != "" {
+			return "", fmt.Errorf("schema.sql: %s cascades in a shape the generator cannot read, "+
+				"it takes `column … REFERENCES parent(id) ON DELETE CASCADE`: %s", t.name, st.unreadableCascade)
+		}
 		declared := map[string]bool{}
 		for _, c := range st.columns {
 			declared[c] = true
@@ -82,6 +97,7 @@ func GenerateTables(goFiles map[string][]byte, schema []byte) (string, error) {
 	writeTablePartitions(&b, registry)
 	writeColumnLists(&b, registry, tables)
 	writeColumnEnums(&b, registry, tables)
+	writeCascadeParents(&b, registry, tables)
 	return strings.TrimRight(b.String(), "\n") + "\n", nil
 }
 
@@ -247,6 +263,10 @@ var (
 	// spells as a code literal. A quote (`''`), a comma or a parenthesis
 	// would need an escape on both sides and is refused instead.
 	vocabularyValue = regexp.MustCompile(`^\w+$`)
+	cascadeClause   = regexp.MustCompile(`(?i)\bON\s+DELETE\s+CASCADE\b`)
+	// columnCascade is the one shape of it the generator reads, on the
+	// column's own definition.
+	columnCascade = regexp.MustCompile(`(?i)\bREFERENCES\s+(\w+)\s*\(\s*id\s*\)\s*ON\s+DELETE\s+CASCADE\b`)
 )
 
 // tableConstraints are the words a table-level clause opens with; any other
@@ -273,8 +293,16 @@ func readSchema(schema string) (map[string]schemaTable, error) {
 			if word == "" {
 				continue
 			}
-			if !tableConstraints[strings.ToUpper(word)] {
+			isColumn := !tableConstraints[strings.ToUpper(word)]
+			if isColumn {
 				table.columns = append(table.columns, word)
+			}
+			if cascadeClause.MatchString(clause) {
+				if m := columnCascade.FindStringSubmatch(clause); isColumn && m != nil {
+					table.parents = append(table.parents, cascadeParent{column: word, table: m[1]})
+				} else {
+					table.unreadableCascade = strings.Join(strings.Fields(clause), " ")
+				}
 			}
 			if !textInList.MatchString(clause) {
 				continue
@@ -363,9 +391,10 @@ func writeTablesHeader(b *strings.Builder) {
  *
  * The per-table half of the contract (ARCH-11, ADR-026): which tables travel
  * the sync protocol and on which feed (` + "`tableSpecs`" + `), every column each
- * table has and the text vocabularies its CHECK lists close (the schema), and
- * the columns a push may set (the whitelist). ` + "`make wire`" + ` regenerates it,
- * and the CI gate refuses a copy that has fallen behind either source.
+ * table has, the text vocabularies its CHECK lists close and the references
+ * that cascade a delete (the schema), and the columns a push may set (the
+ * whitelist). ` + "`make wire`" + ` regenerates it, and the CI gate refuses a
+ * copy that has fallen behind either source.
  */
 
 `)
@@ -442,6 +471,47 @@ func writeColumnEnums(b *strings.Builder, registry []registeredTable, tables map
   C extends keyof (typeof COLUMN_ENUMS)[T],
 > = (typeof COLUMN_ENUMS)[T][C] extends readonly (infer V)[] ? V : never
 `)
+}
+
+// writeCascadeParents emits the edges between synced tables: a reference to
+// or from a table no feed carries leaves no row on a device to remove.
+func writeCascadeParents(b *strings.Builder, registry []registeredTable, tables map[string]schemaTable) {
+	synced := map[string]bool{}
+	for _, t := range registry {
+		synced[t.name] = true
+	}
+	b.WriteString("\n/**\n * Per table, the rows whose delete takes its rows along: its\n")
+	b.WriteString(" * `ON DELETE CASCADE` references between synced tables, in the schema's order.\n */\n")
+	b.WriteString("export const CASCADE_PARENTS = {\n")
+	for _, t := range registry {
+		var edges []string
+		for _, p := range tables[t.name].parents {
+			if synced[p.table] {
+				edges = append(edges, fmt.Sprintf("{ column: '%s', table: '%s' }", p.column, p.table))
+			}
+		}
+		writeEdges(b, t.name, edges)
+	}
+	b.WriteString("} as const\n")
+}
+
+// writeEdges emits one table's edges the way prettier prints them: a single
+// object stays on its line when it fits, several take one line each.
+func writeEdges(b *strings.Builder, table string, edges []string) {
+	if len(edges) == 0 {
+		return
+	}
+	if len(edges) == 1 {
+		if oneLine := fmt.Sprintf("  %s: [%s],", table, edges[0]); len(oneLine) <= printWidth {
+			b.WriteString(oneLine + "\n")
+			return
+		}
+	}
+	fmt.Fprintf(b, "  %s: [\n", table)
+	for _, e := range edges {
+		fmt.Fprintf(b, "    %s,\n", e)
+	}
+	b.WriteString("  ],\n")
 }
 
 // writeArray emits one key's string array the way prettier prints it: on

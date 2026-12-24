@@ -148,6 +148,35 @@ func TestGenerateTables_TextCheckListsBecomeEnums(t *testing.T) {
 	}
 }
 
+// FR-30.3, ADR-066: the client mirrors the server's delete cascade from these
+// edges, so an edge the schema holds between two synced tables must reach it,
+// and one to or from a table no feed carries must not.
+func TestGenerateTables_CascadeEdgesAreTheSchemasBetweenSyncedTables(t *testing.T) {
+	schema := strings.Replace(schemaSQL, "    note     TEXT,\n", `    note     TEXT,
+    parent_id TEXT REFERENCES trip_items(id)
+              ON DELETE CASCADE,
+    owner_id  TEXT REFERENCES users(id) ON DELETE CASCADE,
+    origin_id TEXT REFERENCES trips(id) ON DELETE SET NULL,
+    pinned_id TEXT REFERENCES trips(id),
+`, 1)
+
+	out := generateTables(t, storeRegistry, schema)
+
+	wantContains(t, out, "export const CASCADE_PARENTS = {\n"+
+		"  trip_items: [\n"+
+		"    { column: 'trip_id', table: 'trips' },\n"+
+		"    { column: 'parent_id', table: 'trip_items' },\n"+
+		"  ],\n"+
+		"} as const")
+}
+
+func TestGenerateTables_ASingleCascadeEdgeStaysOnOneLine(t *testing.T) {
+	out := generateTables(t, storeRegistry, schemaSQL)
+
+	wantContains(t, out,
+		"export const CASCADE_PARENTS = {\n  trip_items: [{ column: 'trip_id', table: 'trips' }],\n} as const")
+}
+
 func TestGenerateTables_HeaderNamesBothSourcesAndForbidsEditing(t *testing.T) {
 	out := generateTables(t, storeRegistry, schemaSQL)
 
@@ -247,6 +276,19 @@ func TestGenerateTables_RefusesWhatItCannotStateTruthfully(t *testing.T) {
 			storeRegistry,
 			schemaSQL[:strings.LastIndex(schemaSQL, ");")],
 			"trip_items has no closing parenthesis",
+		},
+		{
+			"a cascade declared as a table constraint",
+			storeRegistry,
+			strings.Replace(schemaSQL, "FOREIGN KEY (trip_id) REFERENCES trips(id),",
+				"FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,", 1),
+			"ON DELETE CASCADE",
+		},
+		{
+			"a cascade through another column than the parent's id",
+			storeRegistry,
+			strings.Replace(schemaSQL, "REFERENCES trips(id) ON DELETE CASCADE", "REFERENCES trips(name) ON DELETE CASCADE", 1),
+			"ON DELETE CASCADE",
 		},
 		{
 			"a registry entry without a key",

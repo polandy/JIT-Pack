@@ -4,9 +4,10 @@
  *
  * The per-table half of the contract (ARCH-11, ADR-026): which tables travel
  * the sync protocol and on which feed (`tableSpecs`), every column each
- * table has and the text vocabularies its CHECK lists close (the schema), and
- * the columns a push may set (the whitelist). `make wire` regenerates it,
- * and the CI gate refuses a copy that has fallen behind either source.
+ * table has, the text vocabularies its CHECK lists close and the references
+ * that cascade a delete (the schema), and the columns a push may set (the
+ * whitelist). `make wire` regenerates it, and the CI gate refuses a
+ * copy that has fallen behind either source.
  */
 
 /** The syncable table names, named once (CODING_PRINCIPLES §4a). */
@@ -823,3 +824,95 @@ export type ColumnEnum<
   T extends keyof typeof COLUMN_ENUMS,
   C extends keyof (typeof COLUMN_ENUMS)[T],
 > = (typeof COLUMN_ENUMS)[T][C] extends readonly (infer V)[] ? V : never
+
+/**
+ * Per table, the rows whose delete takes its rows along: its
+ * `ON DELETE CASCADE` references between synced tables, in the schema's order.
+ */
+export const CASCADE_PARENTS = {
+  item_tags: [
+    { column: 'item_id', table: 'items' },
+    { column: 'tag_id', table: 'tags' },
+  ],
+  item_dependencies: [
+    { column: 'item_id', table: 'items' },
+    { column: 'depends_on_item_id', table: 'items' },
+  ],
+  template_items: [{ column: 'template_id', table: 'templates' }],
+  template_includes: [
+    { column: 'template_id', table: 'templates' },
+    { column: 'included_template_id', table: 'templates' },
+  ],
+  template_item_tasks: [{ column: 'template_item_id', table: 'template_items' }],
+  template_tasks: [{ column: 'template_id', table: 'templates' }],
+  destination_profiles: [{ column: 'series_id', table: 'trip_series' }],
+  destination_checklist_items: [{ column: 'profile_id', table: 'destination_profiles' }],
+  destination_tasks: [{ column: 'profile_id', table: 'destination_profiles' }],
+  trip_members: [{ column: 'trip_id', table: 'trips' }],
+  trip_template_sources: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'template_id', table: 'templates' },
+  ],
+  trip_applied_changes: [{ column: 'trip_id', table: 'trips' }],
+  trip_items: [{ column: 'trip_id', table: 'trips' }],
+  travelers: [{ column: 'trip_id', table: 'trips' }],
+  containers: [{ column: 'trip_id', table: 'trips' }],
+  comments: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'trip_item_id', table: 'trip_items' },
+    { column: 'parent_id', table: 'comments' },
+  ],
+  note_acks: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'comment_id', table: 'comments' },
+  ],
+  shopping_entries: [{ column: 'trip_id', table: 'trips' }],
+  excursions: [{ column: 'trip_id', table: 'trips' }],
+  excursion_travelers: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'excursion_id', table: 'excursions' },
+    { column: 'traveler_id', table: 'travelers' },
+  ],
+  excursion_items: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'excursion_id', table: 'excursions' },
+    { column: 'assigned_traveler_id', table: 'travelers' },
+  ],
+  excursion_tracks: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'excursion_id', table: 'excursions' },
+  ],
+  ideas: [{ column: 'trip_id', table: 'trips' }],
+  idea_votes: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'idea_id', table: 'ideas' },
+  ],
+  idea_comments: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'idea_id', table: 'ideas' },
+  ],
+  idea_images: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'idea_id', table: 'ideas' },
+  ],
+  idea_links: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'idea_id', table: 'ideas' },
+  ],
+  day_entries: [{ column: 'trip_id', table: 'trips' }],
+  day_entry_travelers: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'day_entry_id', table: 'day_entries' },
+    { column: 'traveler_id', table: 'travelers' },
+  ],
+  meals: [{ column: 'trip_id', table: 'trips' }],
+  meal_ingredients: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'meal_id', table: 'meals' },
+  ],
+  idea_tracks: [
+    { column: 'trip_id', table: 'trips' },
+    { column: 'idea_id', table: 'ideas' },
+  ],
+  trip_generated_positions: [{ column: 'trip_id', table: 'trips' }],
+} as const
