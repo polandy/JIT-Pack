@@ -45,6 +45,7 @@ import TagManagerSheet from '@/components/items/TagManagerSheet.vue'
 import MarkPicker from '@/components/items/MarkPicker.vue'
 import CreateItemSheet from '@/components/items/CreateItemSheet.vue'
 import SearchOfferButton from '@/components/items/SearchOfferButton.vue'
+import { focusSearchField, useSlashKey } from '@/composables/useSlashKey'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
 import { t } from '@/i18n'
 import { PATH } from '@/router/paths'
@@ -114,6 +115,9 @@ const {
   openJump,
   toolsHeight,
 } = useGroupJump(core)
+
+// G-12, FR-24.6: M9's field is always on screen, so "/" only has to focus it.
+useSlashKey(focusSearchField)
 
 function newItem() {
   // FR-24.5: creation is the editor in its minimal mode, not a prompt —

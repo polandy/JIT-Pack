@@ -104,6 +104,7 @@ Mode: `local` · File: [`global-nav.spec.ts`](../../client/e2e/global-nav.spec.t
 - E2E-G1-07
 - E2E-G12-01 — partial
 - E2E-G12-02
+- **E2E-G12-10** — "/" opens the search of the screen on view, and no other — since 2026-12-24
 - E2E-G8-02
 - E2E-G2-02
 - E2E-G2-03

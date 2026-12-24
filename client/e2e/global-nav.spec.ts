@@ -326,6 +326,50 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(page.getByTestId('trip-row-Samedan Sommer')).toHaveCount(0)
   })
 
+  // E2E-G12-10 (G-12): "/" reaches the search of the screen being looked at.
+  // Ionic keeps the screens left behind mounted, so the tabs are switched in
+  // the app, never by a reload.
+  test('E2E-G12-10: "/" opens the search of the screen on view, and no other', async ({ page }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.goto(PATH.items)
+    await createItem(page, 'Zelt', { tags: ['Camping'] })
+    await backToInventory(page)
+
+    // M9's field is always there: the key only has to focus it.
+    const inventory = onVisibleScreen(page, 'items-search-input')
+    await expect(inventory).not.toBeFocused()
+    await page.keyboard.press('/')
+    await expect(inventory).toBeFocused()
+    await expect(inventory).toHaveValue('')
+    // Inside a field the key is a character like any other.
+    await page.keyboard.press('/')
+    await expect(inventory).toHaveValue('/')
+    await inventory.blur()
+
+    await page.getByTestId('rail-trips').click()
+    await expect(onVisibleScreen(page, 'trips-new')).toBeVisible()
+    await page.keyboard.press('/')
+    const trips = onVisibleScreen(page, 'trips-search-input')
+    await expect(trips).toBeFocused()
+    await expect(trips).toHaveValue('')
+
+    // A field already open takes the focus and is not closed.
+    await trips.blur()
+    await page.keyboard.press('/')
+    await expect(trips).toBeFocused()
+    await trips.blur()
+
+    await page.getByTestId('rail-templates').click()
+    await expect(onVisibleScreen(page, 'm7-fab')).toBeVisible()
+    await page.keyboard.press('/')
+    await expect(onVisibleScreen(page, 'templates-search-input')).toBeFocused()
+
+    await page.getByTestId('rail-trips').click()
+    await createTripViaWizard(page, TRIP)
+    await page.keyboard.press('/')
+    await expect(onVisibleScreen(page, 'm4-search-input')).toBeFocused()
+  })
+
   // E2E-G12-02: the same mechanism on a second screen, so "current
   // context" is a property of the pattern rather than of one page.
   //

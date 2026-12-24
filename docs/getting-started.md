@@ -103,6 +103,9 @@ The client stores that URL and reloads. It then asks the server whether OIDC log
 !!! tip "On a large screen"
     The layout follows the window's width. On a phone the sections are tabs at the bottom; from 900 px wide they move to a narrow bar on the left. From 1200 px that bar becomes a labelled sidebar with *Settings* at its foot, and the top bar goes away: each screen's buttons, including *New trip* and *Add*, stand next to its title. The trip list then shows its active, planned and archived trips one below the other, the planned ones as cards, and a packing list puts its progress beside the list. Settings and forms keep a narrow column.
 
+!!! tip "With a keyboard"
+    Press `/` to search the screen you are on: the trip list, the templates, a packing list, an excursion's list or the inventory. While you are typing in a field, `/` is just a character.
+
 ## Step 4 — Know where your data is
 
 Everything lives in a single SQLite file inside the `data` volume, at `/data/jitpack.db`. It survives `docker compose down` and is recreated empty if you ever remove the volume. The schema migrates itself on startup, so pulling a newer version needs no migration step from you.
