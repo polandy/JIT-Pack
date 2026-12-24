@@ -41,7 +41,7 @@ Back it up from inside the app:
    *„Eingetragen"*. Those entries belong to the shopping list, not to the packing list the
    file describes, and a restored trip's shopping list holds only what the packing list
    marks to buy. **Nor are [excursions](excursions.md)** — neither the excursions nor their
-   lists; save one as a group first if you want to keep it. **Nor are the trip's [ideas](ideas.md)** — nor their
+   lists; save one as a group first if you want to keep it. **Nor are meals** (see [Meal Plan](meal-plan.md)). **Nor are the trip's [ideas](ideas.md)** — nor their
    votes, comments, pictures and GPX tracks. **And *Packen abgeschlossen* is not in it either:** a restored trip's
    packing is open again, with the rows that were deliberately left behind still marked as
    such. Finish it again from the packing list's ⋮ if you want the note back.
@@ -143,6 +143,27 @@ You can also feed the file in from a shell with the
     left. The sheet always states how old the last one is, and Settings shows a reminder
     once it is more than 30 days old.
 
+## Which names your installation uses
+
+The commands below name a container and a volume, and those differ by how you installed:
+
+| Installed with | Container | Volume with the database |
+|---|---|---|
+| `deploy/multi-user` | compose service `app` | `multi-user_data` |
+| `deploy/multi-user-pocket-id` | compose service `app` | `multi-user-pocket-id_data` |
+| the [quickstart](index.md#quickstart) (`docker run`) | container `jitpack` | `jitpack-data` |
+
+Compose puts the project name, by default the folder's name, in front of a volume, so a stack you copied
+elsewhere has another prefix. The compose examples on the [Installation](installation.md) page, the Traefik one
+included, call the service `jitpack` and the volume `<folder>_jitpack-data`: put those names in the compose commands.
+
+Run every `docker compose` command in the folder that holds the compose file. `/backups` stands for a
+directory on the host that you choose. The volume commands for `deploy/` show `deploy/multi-user`.
+
+!!! warning
+    Check the name with `docker volume ls`; a wrong name creates an empty volume and the backup succeeds with
+    nothing in it.
+
 ## WAL mode: back up all three files, or use a proper snapshot
 
 The schema enables write-ahead logging (`PRAGMA journal_mode = WAL`), and that setting is
@@ -168,11 +189,19 @@ Pick one of these instead.
 ### Online snapshot with `jitpackd backup` (recommended)
 
 The server binary takes a consistent snapshot of its own database while the server keeps
-running. With the shipped compose files:
+running:
 
-```bash
-docker compose exec app jitpackd backup /data/snapshots/jitpack-$(date +%F).db
-```
+=== "Shipped compose stacks (deploy/)"
+
+    ```bash
+    docker compose exec app jitpackd backup /data/snapshots/jitpack-$(date +%F).db
+    ```
+
+=== "Quickstart (docker run)"
+
+    ```bash
+    docker exec jitpack jitpackd backup /data/snapshots/jitpack-$(date +%F).db
+    ```
 
 It prints `snapshot written: <path>` and exits `0`. The result is a single self-contained file,
 compacted, with no sidecars to copy beside it.
@@ -182,9 +211,17 @@ compacted, with no sidecars to copy beside it.
 - The path is the one the command sees, so in a container it lands on the data volume. Copy it
   off — a backup on the same disk shares its fate:
 
-    ```bash
-    docker compose cp app:/data/snapshots/jitpack-$(date +%F).db /backups/
-    ```
+    === "Shipped compose stacks (deploy/)"
+
+        ```bash
+        docker compose cp app:/data/snapshots/jitpack-$(date +%F).db /backups/
+        ```
+
+    === "Quickstart (docker run)"
+
+        ```bash
+        docker cp jitpack:/data/snapshots/jitpack-$(date +%F).db /backups/
+        ```
 
 - A missing target directory is created. An existing file is **never overwritten**: the command
   exits `1` and leaves it as it is (`2` means the command line was wrong).
@@ -194,7 +231,7 @@ compacted, with no sidecars to copy beside it.
 
 ### With the `sqlite3` CLI
 
-On a version without `jitpackd backup`, or from outside the container, `sqlite3` does the same.
+On the host of a server that runs without Docker, `sqlite3` does the same.
 `.backup` takes a consistent snapshot of a live database and folds the WAL in for you, so
 the result is a single self-contained file:
 
@@ -208,16 +245,11 @@ sqlite3 /data/jitpack.db ".backup '/backups/jitpack-$(date +%F).db'"
 sqlite3 /data/jitpack.db "VACUUM INTO '/backups/jitpack-$(date +%F).db'"
 ```
 
-The JIT-Pack image ships no `sqlite3`. With a bind mount, run the command on the host against
-the mounted path. With a named volume, run it in a throwaway container that mounts the volume
-next to your backup directory:
+Those two are for a database file you can reach directly, such as a binary running without Docker. The
+JIT-Pack image ships no `sqlite3`, and every shipped example keeps the database in a named volume: on a version
+without `jitpackd backup`, take the cold copy below there.
 
-```bash
-docker run --rm -v jitpack_jitpack-data:/data -v /backups:/backups alpine \
-  sh -c "apk add --no-cache sqlite >/dev/null && sqlite3 /data/jitpack.db \".backup '/backups/jitpack-\$(date +%F).db'\""
-```
-
-Both commands read a live database safely: SQLite's own locking keeps the server writing
+Both read a live database safely: SQLite's own locking keeps the server writing
 while the snapshot is taken.
 
 ### Cold copy
@@ -225,15 +257,40 @@ while the snapshot is taken.
 Stop the server first, then copy the file. A clean shutdown checkpoints and removes the
 sidecars, so a single file is all you need:
 
-```bash
-docker compose stop app
-cp /data/jitpack.db /backups/jitpack-$(date +%F).db
-docker compose start app
-```
+=== "Shipped compose stacks (deploy/)"
+
+    ```bash
+    docker compose stop app
+    docker compose cp app:/data/jitpack.db /backups/jitpack-$(date +%F).db
+    docker compose start app
+    ```
+
+=== "Quickstart (docker run)"
+
+    ```bash
+    docker stop jitpack
+    docker cp jitpack:/data/jitpack.db /backups/jitpack-$(date +%F).db
+    docker start jitpack
+    ```
 
 If you copy without stopping the server, copy **all three** files (`.db`, `.db-wal`,
 `.db-shm`) together — and prefer one of the snapshot commands above, which does not
 depend on getting that right.
+
+### The Easy Setup stack has a second volume
+
+With `deploy/multi-user-pocket-id`, the accounts and passkeys live in Pocket ID's own volume, and the JIT-Pack
+database does not contain them. Back that volume up too, with Pocket ID stopped for the moment it takes:
+
+```bash
+docker compose stop pocket-id
+docker run --rm -v multi-user-pocket-id_pocket-id-data:/d:ro -v /backups:/b alpine \
+  tar czf /b/pocket-id-data-$(date +%F).tar.gz -C /d .
+docker compose start pocket-id
+```
+
+The `pocket-id-cache` volume needs no backup. Keep the stack's `.env` with the archive: it holds the
+encryption key Pocket ID needs to read its data.
 
 ### What a scheduled backup must get right
 
@@ -247,33 +304,49 @@ has already laid out — stated once, tool-neutrally:
   file is the entire instance: avatars and item images included, nothing else on
   the host is state.
 - **Store it away from the original** — a backup on the same disk shares its fate.
-- **Remember the version it came from.** A file backup [restores only into the
-  JIT-Pack version that wrote it](#restoring), so a retention scheme that outlives
-  an upgrade needs the matching image version kept alongside, or a portable YAML
-  export taken at upgrade time.
+- **Remember the version it came from.** A file backup [restores into the JIT-Pack
+  version that wrote it or a later one](#restoring), never into an older one, so note
+  the image version beside it.
 - **Test a restore once.** A backup that has never been restored is a hope, not a
   backup.
 
 ### Scheduling it
 
 A systemd timer on the host, daily at 03:30, keeping the last 14 snapshots. It takes the
-snapshot in the running container and copies it to `/backups` on the host. Set
+snapshot in the running container and copies it to `/backups` on the host. With a compose stack, set
 `WorkingDirectory` to the directory that holds your compose file. The first step removes the
 previous night's copy inside the container, which the command would otherwise refuse to overwrite:
 
-```ini
-# /etc/systemd/system/jitpack-backup.service
-[Unit]
-Description=Snapshot the JIT-Pack database
+=== "Shipped compose stacks (deploy/)"
 
-[Service]
-Type=oneshot
-WorkingDirectory=/srv/jitpack
-ExecStart=/usr/bin/env docker compose exec -T app rm -f /data/snapshots/nightly.db
-ExecStart=/usr/bin/env docker compose exec -T app jitpackd backup /data/snapshots/nightly.db
-ExecStart=/bin/sh -c 'docker compose cp app:/data/snapshots/nightly.db /backups/jitpack-$(date +%%F).db'
-ExecStartPost=/bin/sh -c 'ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --'
-```
+    ```ini
+    # /etc/systemd/system/jitpack-backup.service
+    [Unit]
+    Description=Snapshot the JIT-Pack database
+
+    [Service]
+    Type=oneshot
+    WorkingDirectory=/srv/jitpack
+    ExecStart=/usr/bin/env docker compose exec -T app rm -f /data/snapshots/nightly.db
+    ExecStart=/usr/bin/env docker compose exec -T app jitpackd backup /data/snapshots/nightly.db
+    ExecStart=/bin/sh -c 'docker compose cp app:/data/snapshots/nightly.db /backups/jitpack-$(date +%%F).db'
+    ExecStartPost=/bin/sh -c 'ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --'
+    ```
+
+=== "Quickstart (docker run)"
+
+    ```ini
+    # /etc/systemd/system/jitpack-backup.service
+    [Unit]
+    Description=Snapshot the JIT-Pack database
+
+    [Service]
+    Type=oneshot
+    ExecStart=/usr/bin/env docker exec jitpack rm -f /data/snapshots/nightly.db
+    ExecStart=/usr/bin/env docker exec jitpack jitpackd backup /data/snapshots/nightly.db
+    ExecStart=/bin/sh -c 'docker cp jitpack:/data/snapshots/nightly.db /backups/jitpack-$(date +%%F).db'
+    ExecStartPost=/bin/sh -c 'ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --'
+    ```
 
 ```ini
 # /etc/systemd/system/jitpack-backup.timer
@@ -294,9 +367,17 @@ sudo systemctl daemon-reload && sudo systemctl enable --now jitpack-backup.timer
 
 The same as a crontab line, for a host without systemd (`%` must be escaped in cron):
 
-```
-30 3 * * * cd /srv/jitpack && docker compose exec -T app rm -f /data/snapshots/nightly.db && docker compose exec -T app jitpackd backup /data/snapshots/nightly.db && docker compose cp app:/data/snapshots/nightly.db /backups/jitpack-$(date +\%F).db && ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --
-```
+=== "Shipped compose stacks (deploy/)"
+
+    ```
+    30 3 * * * cd /srv/jitpack && docker compose exec -T app rm -f /data/snapshots/nightly.db && docker compose exec -T app jitpackd backup /data/snapshots/nightly.db && docker compose cp app:/data/snapshots/nightly.db /backups/jitpack-$(date +\%F).db && ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --
+    ```
+
+=== "Quickstart (docker run)"
+
+    ```
+    30 3 * * * docker exec jitpack rm -f /data/snapshots/nightly.db && docker exec jitpack jitpackd backup /data/snapshots/nightly.db && docker cp jitpack:/data/snapshots/nightly.db /backups/jitpack-$(date +\%F).db && ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --
+    ```
 
 Then copy `/backups` off the machine with whatever you already use for that.
 
@@ -310,15 +391,33 @@ option you wire up yourself; nothing is built in.
 
 1. **Check the backup is readable** before you touch anything: `sqlite3 /backups/jitpack-2026-12-01.db
    "PRAGMA integrity_check"` must answer `ok`.
-2. **Stop the server** — `docker compose stop app`.
-3. **Put the file in place** at `JITPACK_DB_PATH`, and **remove any `-wal`/`-shm` sidecars** next to
-   it: they belong to the database you are replacing, and SQLite would apply them to the restored
-   file.
-4. **Give it to the server's user.** The container runs as uid 10001, so a file copied in as
-   root must be handed over: `sudo chown 10001:10001 /srv/jitpack/data/jitpack.db` on a bind
-   mount, or `docker run --rm -v jitpack_jitpack-data:/data alpine chown 10001:10001 /data/jitpack.db`
-   on a named volume.
-5. **Start the server** — `docker compose start app` — and check its log for the schema line.
+2. **Stop the server** — `docker compose stop app`, or `docker stop jitpack` for the quickstart.
+3. **Put the file in place** at `JITPACK_DB_PATH`, **remove any `-wal`/`-shm` sidecars** next to
+   it, and give the file to the server's user. The sidecars belong to the database you are replacing, and
+   SQLite would apply them to the restored file. Check the volume name with `docker volume ls` first:
+
+    === "Shipped compose stacks (deploy/)"
+
+        ```bash
+        docker compose cp /backups/jitpack-2026-12-01.db app:/data/jitpack.db
+        docker run --rm -v multi-user_data:/data alpine rm -f /data/jitpack.db-wal /data/jitpack.db-shm
+        docker run --rm -v multi-user_data:/data alpine chown 10001:10001 /data/jitpack.db
+        ```
+
+    === "Quickstart (docker run)"
+
+        ```bash
+        docker cp /backups/jitpack-2026-12-01.db jitpack:/data/jitpack.db
+        docker run --rm -v jitpack-data:/data alpine rm -f /data/jitpack.db-wal /data/jitpack.db-shm
+        docker run --rm -v jitpack-data:/data alpine chown 10001:10001 /data/jitpack.db
+        ```
+
+4. **Check the owner if you did step 3 another way.** The container runs as uid 10001, so a file copied in as
+   root must be handed over; the last command above does that. If `/data` is a host directory in your own setup, copy
+   the file there and run `sudo chown 10001:10001` on it.
+5. **Start the server** — `docker compose start app`, or `docker start jitpack` — and check its log
+   (`docker compose logs app`, or `docker logs jitpack`). It says `listening`, after a `schema migrated` line
+   for each step if the backup came from an older version.
 6. **Reload the app on every device, right away, before anyone edits.** A device still holds the
    newer state and the position it had read the old database to. The server refuses a position it
    has not reached, and the device then reads the restored database from the start: what was made
@@ -340,12 +439,57 @@ option you wire up yourself; nothing is built in.
     downgrade it. Restore into the version it came from, or a newer one.
 
     A backup from **before 0.15.0** is outside the chain and restores only into the version
-    that wrote it. That is what the [API exports](#getting-data-out-over-the-api) below are
-    for: portable YAML and the JSON export survive any schema change, a copy of the file
-    does not.
+    that wrote it. The [API exports](#getting-data-out-over-the-api) below are no way around that: nothing
+    imports them. The database file is the only complete backup of a server instance.
 
 There is no restore endpoint and no scheduled-backup feature; scheduling is your host's
 job (a cron job or systemd timer around one of the commands above).
+
+## Rolling back an upgrade
+
+An older image [refuses a database a newer one has changed](troubleshooting.md#store-database-schema-is-stale), so
+going back means the older image **and** the snapshot you took [before the upgrade](upgrades.md#before-you-pull).
+Everything entered since that snapshot is lost, which is why the first block below keeps a copy of the current file.
+
+1. **Stop the server and keep the current database:**
+
+    === "Shipped compose stacks (deploy/)"
+
+        ```bash
+        docker compose stop app
+        docker compose cp app:/data/jitpack.db /backups/before-rollback.db
+        ```
+
+    === "Quickstart (docker run)"
+
+        ```bash
+        docker stop jitpack
+        docker cp jitpack:/data/jitpack.db /backups/before-rollback.db
+        ```
+
+2. **Restore the snapshot** taken with [`jitpackd backup`](#online-snapshot-with-jitpackd-backup-recommended)
+   before the upgrade: step 3 of [Restoring](#restoring), with the snapshot's file name.
+3. **Start the older image.** In a compose stack, set the previous version in the `image:` line, then run
+   `docker compose up -d app`. For the quickstart, remove the container with `docker rm jitpack` (the volume stays)
+   and run the `docker run` command from the [quickstart](index.md#quickstart) again with the previous version.
+4. **Reload the app on every device** before anyone edits, as in step 6 of [Restoring](#restoring).
+
+## A phone was lost
+
+Nothing on the server needs repair. The phone held a copy; the server has everything it had sent. Changes it had not
+sent yet are lost with it.
+
+What is left to do is to end its session:
+
+- **Sign the device out through your identity provider**: revoke its session or token there. JIT-Pack notices when the
+  phone next renews its session, within 15 minutes if it is in use. Blocking the account's login alone may not be
+  enough; [What ends a session](authentication.md#what-ends-a-session) has the details.
+- **Or [deactivate the account](user-management.md#deactivate-and-reactivate)** in JIT-Pack. That works at once, but
+  for all of that person's devices, and not for an instance admin. Reactivating the account also lets a phone back in
+  that did not contact the server in the meantime, so revoke its session at the identity provider first.
+
+Neither erases the copy on the phone; its screen lock or the manufacturer's remote wipe is what protects that. On the
+new phone, signing in brings everything back. A Single-User instance has no login and so no session to end.
 
 ## How big the file stays
 

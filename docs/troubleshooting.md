@@ -36,10 +36,10 @@ seeing this at all means the file is one of the three it cannot place:
 not understand, so the file is exactly as it was and you can still go back.
 
 **To keep the data** of a database from before 0.15.0 or from the migration era, put the
-previous image back, start it, and export from **Settings → Data** (or with the API's export
-endpoints — see [Backup & Export](backup.md)).
-Then start the new image against an empty database and import the export. Portable YAML
-survives a schema change; a copy of the `.db` file does not.
+previous image back and start it; that version still reads the file. The message's advice to export
+and import does not work for a server instance: **Settings → Data** offers JSON and CSV there, and
+neither can be imported. The database file is the only complete backup of a server instance.
+[Upgrades](upgrades.md) says what can be moved by hand.
 
 **To discard such a database**, stop the server, delete `jitpack.db` **and its `-wal` and `-shm`
 sidecars**, and start again. The server creates a fresh database on the next start.
