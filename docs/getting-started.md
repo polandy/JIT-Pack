@@ -75,7 +75,7 @@ curl -i -H "Connection: Upgrade" -H "Upgrade: websocket" \
      http://localhost:3000/ws
 ```
 
-`/health` returns `200 OK` with an empty body. `/api/v1/me` returns your identity as JSON — in single-user mode it answers without any credentials:
+`/health` returns `200 OK` with an empty body, and only after reading from the database; `503` means that read failed or took more than 3 s. It is not an integrity check. `/api/v1/me` returns your identity as JSON — in single-user mode it answers without any credentials:
 
 ```json
 {"user_id":"local","display_name":"Demo User","is_instance_admin":false}
