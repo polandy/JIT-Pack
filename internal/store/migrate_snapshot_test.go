@@ -1,7 +1,10 @@
 package store
 
 import (
+	"crypto/sha256"
+	"database/sql"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -49,11 +52,26 @@ func filesIn(t *testing.T, dir string) []string {
 	}
 	var names []string
 	for _, e := range entries {
-		if ext := filepath.Ext(e.Name()); ext != ".db-wal" && ext != ".db-shm" {
+		if ext := filepath.Ext(e.Name()); ext != ".db-wal" && ext != ".db-shm" && ext != ".snapshots" {
 			names = append(names, e.Name())
 		}
 	}
 	return names
+}
+
+// plantSnapshot puts a file there as an earlier start of the server would have:
+// written, and listed with its checksum in the record beside the database.
+func plantSnapshot(t *testing.T, dsn, suffix, content string) {
+	t.Helper()
+	writeFile(t, dsn+suffix, content)
+	record, err := os.OpenFile(dsn+".snapshots", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = fmt.Fprintf(record, "%x %s\nmigrated\n", sha256.Sum256([]byte(content)), filepath.Base(dsn+suffix))
+	if err := errors.Join(err, record.Close()); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func writeFile(t *testing.T, path, content string) {
@@ -216,7 +234,7 @@ func TestOpen_RestartingOnAFailingStepAddsNoCopyOfUnchangedData_NFR45(t *testing
 func TestOpen_PruningKeepsTheNewestCopyOfALevel_NFR45(t *testing.T) {
 	dsn := seedPreChain(t)
 	for _, suffix := range []string{".before-1.db", ".before-1.2.db", ".before-1.10.db"} {
-		writeFile(t, dsn+suffix, "x")
+		plantSnapshot(t, dsn, suffix, "x")
 	}
 
 	openAndClose(t, dsn, Options{})
@@ -301,7 +319,6 @@ func TestOpen_KeepsTheNewestTwoSnapshotsAfterAMigration_NFR45(t *testing.T) {
 	dsn := seedPreChain(t)
 	dir := filepath.Dir(dsn)
 	for _, name := range []string{
-		"jitpack.db.before-2.db", "jitpack.db.before-12.db",
 		"jitpack.db.before-x.db", "other.db.before-1.db", "jitpack-2026-12-01.db",
 		"jitpack.db.before-1.db.old",
 		// Names the server never writes, beside one it does.
@@ -309,6 +326,8 @@ func TestOpen_KeepsTheNewestTwoSnapshotsAfterAMigration_NFR45(t *testing.T) {
 	} {
 		writeFile(t, filepath.Join(dir, name), "x")
 	}
+	plantSnapshot(t, dsn, ".before-2.db", "x")
+	plantSnapshot(t, dsn, ".before-12.db", "x")
 
 	openAndClose(t, dsn, Options{})
 
@@ -335,6 +354,106 @@ func TestOpen_AFailedMigrationRemovesNoSnapshot_NFR45(t *testing.T) {
 	}
 
 	want := []string{"jitpack.db", "jitpack.db.before-0.db", "jitpack.db.before-1.db", "jitpack.db.before-2.db"}
+	if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
+	}
+}
+
+// Only what the server wrote is its to delete: a hand-made copy stays, whatever
+// its name, and so does one put where a snapshot of the server's had been.
+func TestOpen_PrunesOnlyFilesItWroteItself_NFR45(t *testing.T) {
+	dsn := seedPreChain(t)
+	for _, suffix := range []string{".before-1.db", ".before-2.db", ".before-20261101.db", ".before-20261224.db"} {
+		writeFile(t, dsn+suffix, "by hand")
+	}
+	plantSnapshot(t, dsn, ".before-3.db", "the server's")
+	writeFile(t, dsn+".before-3.db", "by hand, over it")
+	plantSnapshot(t, dsn, ".before-4.db", "x")
+	plantSnapshot(t, dsn, ".before-5.db", "x")
+
+	openAndClose(t, dsn, Options{})
+
+	want := []string{
+		"jitpack.db", "jitpack.db.before-0.db", "jitpack.db.before-1.db", "jitpack.db.before-2.db",
+		"jitpack.db.before-20261101.db", "jitpack.db.before-20261224.db", "jitpack.db.before-3.db",
+		"jitpack.db.before-5.db",
+	}
+	if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
+	}
+}
+
+// execOn runs one statement and closes again, so that a test may then replace
+// the file as an operator does, with nothing holding it open.
+func execOn(t *testing.T, dsn, stmt string) {
+	t.Helper()
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExecDB(t, db, stmt)
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// failSecondStep makes migration 002 fail, so that a start stops halfway with
+// step 001 applied; allowSecondStep takes the obstacle away again.
+func failSecondStep(t *testing.T, dsn string) {
+	t.Helper()
+	execOn(t, dsn, `CREATE TABLE task_tags (in_the_way TEXT)`)
+	if s, err := Open(dsn); err == nil {
+		_ = s.Close()
+		t.Fatal("Open succeeded, want the second step to fail")
+	}
+}
+
+func allowSecondStep(t *testing.T, dsn string) {
+	t.Helper()
+	execOn(t, dsn, `DROP TABLE task_tags`)
+}
+
+// The snapshot from before an upgrade is the one the older release opens. It
+// outlives the upgrade however many files of higher levels there are.
+func TestOpen_KeepsTheSnapshotFromBeforeAnUpgradeThatFailedHalfway_NFR45(t *testing.T) {
+	dsn := seedPreChain(t)
+	// Left by the upgrade that was rolled back before this one.
+	plantSnapshot(t, dsn, ".before-1.db", "older")
+
+	failSecondStep(t, dsn)
+	allowSecondStep(t, dsn)
+	openAndClose(t, dsn, Options{})
+
+	want := []string{"jitpack.db", "jitpack.db.before-0.db", "jitpack.db.before-1.2.db"}
+	if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
+	}
+}
+
+// Rolled back after a halfway failure and tried again: the snapshot from before
+// the upgrade is now the second attempt's, which holds the newer data.
+func TestOpen_AfterARollbackTheNewAttemptsSnapshotIsTheOneKept_NFR45(t *testing.T) {
+	dsn := seedPreChain(t)
+	failSecondStep(t, dsn)
+
+	older, err := os.ReadFile(snapshotName(dsn, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sidecar := range []string{dsn + "-wal", dsn + "-shm"} {
+		if err := os.Remove(sidecar); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	writeFile(t, dsn, string(older))
+	allowSecondStep(t, dsn) // the snapshot holds the obstacle too
+	execOn(t, dsn, `INSERT INTO items (id, name) VALUES ('i2', 'Kocher')`)
+
+	failSecondStep(t, dsn)
+	allowSecondStep(t, dsn)
+	openAndClose(t, dsn, Options{})
+
+	want := []string{"jitpack.db", "jitpack.db.before-0.2.db", "jitpack.db.before-1.db"}
 	if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
 	}

@@ -268,9 +268,16 @@ func ensureSchema(db *sql.DB, dsn string, opts Options) error {
 			ErrSchemaStale, dsn, level, currentSchemaLevel())
 	}
 
+	migrating := level < currentSchemaLevel()
 	var dbPath, snapshotPath string
-	if level < currentSchemaLevel() && !opts.SkipMigrationSnapshot {
-		dbPath, snapshotPath, err = snapshotBeforeMigration(db, level)
+	if migrating {
+		dbPath, err = databaseFile(db)
+		if err != nil {
+			return err
+		}
+	}
+	if dbPath != "" && !opts.SkipMigrationSnapshot {
+		snapshotPath, err = snapshotBeforeMigration(dbPath, level)
 		if err != nil {
 			return err
 		}
@@ -285,6 +292,9 @@ func ensureSchema(db *sql.DB, dsn string, opts Options) error {
 	}
 	if snapshotPath != "" {
 		pruneSnapshots(dbPath, snapshotPath)
+	}
+	if dbPath != "" {
+		recordMigrated(dbPath)
 	}
 	return nil
 }

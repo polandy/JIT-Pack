@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -37,22 +38,23 @@ const (
 // migration (ADR-115).
 const snapshotsKept = 2
 
-// snapshotBeforeMigration copies the database, which stands at level, beside
-// itself and returns the database's path and the snapshot's. An in-memory database has no file: both paths
-// come back empty.
-func snapshotBeforeMigration(db *sql.DB, level int) (dbPath, target string, err error) {
-	// SQLite's own answer, which holds for every form a DSN can take.
-	if err := db.QueryRow(`SELECT file FROM pragma_database_list WHERE name = 'main'`).Scan(&dbPath); err != nil {
-		return "", "", fmt.Errorf("%w: locate the database: %w", ErrMigrationSnapshot, err)
+// databaseFile is the path of the database's file, empty for one in memory. It
+// is SQLite's own answer, which holds for every form a DSN can take.
+func databaseFile(db *sql.DB) (path string, err error) {
+	if err := db.QueryRow(`SELECT file FROM pragma_database_list WHERE name = 'main'`).Scan(&path); err != nil {
+		return "", fmt.Errorf("%w: locate the database: %w", ErrMigrationSnapshot, err)
 	}
-	if dbPath == "" {
-		return "", "", nil
-	}
-	target, err = writeSnapshot(dbPath, level)
+	return path, nil
+}
+
+// snapshotBeforeMigration copies the database at dbPath, which stands at level,
+// beside itself and returns the snapshot's path.
+func snapshotBeforeMigration(dbPath string, level int) (string, error) {
+	target, err := writeSnapshot(dbPath, level)
 	if err != nil {
-		return "", "", fmt.Errorf("%w of %s at schema level %d: %w", ErrMigrationSnapshot, dbPath, level, err)
+		return "", fmt.Errorf("%w of %s at schema level %d: %w", ErrMigrationSnapshot, dbPath, level, err)
 	}
-	return dbPath, target, nil
+	return target, nil
 }
 
 // snapshotFile is one directory entry named as a snapshot of a database.
@@ -125,7 +127,15 @@ func writeSnapshot(dbPath string, level int) (path string, err error) {
 			err = errors.Join(err, rmErr)
 		}
 	}()
+	sum, err := fileSum(partial)
+	if err != nil {
+		return "", err
+	}
 	existing, err := listSnapshots(dbPath)
+	if err != nil {
+		return "", err
+	}
+	record, err := readSnapshotRecord(dbPath)
 	if err != nil {
 		return "", err
 	}
@@ -138,11 +148,16 @@ func writeSnapshot(dbPath string, level int) (path string, err error) {
 		if !f.mode.IsRegular() {
 			return "", fmt.Errorf("%s is not a file", kept)
 		}
-		same, err := sameContent(kept, partial)
+		keptSum, err := fileSum(kept)
 		if err != nil {
 			return "", err
 		}
-		if same {
+		if keptSum == sum {
+			// Listed again only if it is ours already: an identical file of
+			// somebody else's stays theirs.
+			if record.wrote(f.name, sum) {
+				recordSnapshot(dbPath, f.name, sum)
+			}
 			slog.Info("a snapshot of this data exists already", "snapshot", kept)
 			return kept, nil
 		}
@@ -152,59 +167,86 @@ func writeSnapshot(dbPath string, level int) (path string, err error) {
 	if err := os.Rename(partial, target); err != nil {
 		return "", err
 	}
+	recordSnapshot(dbPath, filepath.Base(target), sum)
 	slog.Info("snapshot written before the migration", "snapshot", target)
 	return target, nil
 }
 
-// sameContent reports whether two files hold the same bytes.
-func sameContent(a, b string) (same bool, err error) {
-	sumA, err := fileSum(a)
-	if err != nil {
-		return false, err
-	}
-	sumB, err := fileSum(b)
-	if err != nil {
-		return false, err
-	}
-	return sumA == sumB, nil
-}
-
-func fileSum(path string) (sum [sha256.Size]byte, err error) {
+func fileSum(path string) (sum string, err error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return sum, err
+		return "", err
 	}
 	defer func() { err = errors.Join(err, f.Close()) }()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
-		return sum, err
+		return "", err
 	}
-	h.Sum(sum[:0])
-	return sum, nil
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// pruneSnapshots removes dbPath's older snapshots, keeping snapshotsKept of
-// them: current, whatever its level, and then the highest levels and, within
-// one, the highest numbers. It is called once the migration has succeeded, so
-// a failure here is logged and does not stop the start.
+// pruneSnapshots removes dbPath's older snapshots. It deletes only what the
+// record says the server wrote and still holds what it wrote. It keeps current,
+// the snapshot from before this upgrade, and up to snapshotsKept the highest
+// levels and, within one, the highest numbers. It is called once the migration
+// has succeeded, so a failure here is logged and does not stop the start.
 func pruneSnapshots(dbPath, current string) {
 	found, err := listSnapshots(dbPath)
 	if err != nil {
 		slog.Warn("older snapshots not removed", "error", err)
 		return
 	}
-	others := slices.DeleteFunc(found, func(f snapshotFile) bool {
-		return !f.mode.IsRegular() || f.name == filepath.Base(current)
-	})
-	slices.SortFunc(others, func(a, b snapshotFile) int {
+	record, err := readSnapshotRecord(dbPath)
+	if err != nil {
+		slog.Warn("older snapshots not removed", "error", err)
+		return
+	}
+	keep := map[string]bool{filepath.Base(current): true}
+	if before := beforeUpgrade(record.pending, found); before != "" {
+		keep[before] = true
+	}
+	slices.SortFunc(found, func(a, b snapshotFile) int {
 		return cmp.Or(cmp.Compare(b.level, a.level), cmp.Compare(b.seq, a.seq))
 	})
-	for _, f := range others[min(len(others), snapshotsKept-1):] {
+	for _, f := range found {
+		if keep[f.name] || !f.mode.IsRegular() {
+			continue
+		}
 		old := filepath.Join(filepath.Dir(dbPath), f.name)
-		if err := os.Remove(old); err != nil {
+		sum, err := fileSum(old)
+		if err != nil {
 			slog.Warn("older snapshot not removed", "snapshot", old, "error", err)
 			continue
 		}
-		slog.Info("older snapshot removed", "snapshot", old)
+		switch {
+		case !record.wrote(f.name, sum):
+		case len(keep) < snapshotsKept:
+			keep[f.name] = true
+		default:
+			if err := os.Remove(old); err != nil {
+				slog.Warn("older snapshot not removed", "snapshot", old, "error", err)
+				continue
+			}
+			slog.Info("older snapshot removed", "snapshot", old)
+		}
 	}
+}
+
+// beforeUpgrade names the snapshot taken before the unfinished upgrade began.
+// A later one of a higher level is a half-upgraded database, which the older
+// release refuses; one at the same level or below means the database was rolled
+// back and the upgrade began again.
+func beforeUpgrade(pending []string, found []snapshotFile) string {
+	levels := map[string]int{}
+	for _, f := range found {
+		levels[f.name] = f.level
+	}
+	before := ""
+	for _, name := range pending {
+		level, exists := levels[name]
+		if exists && (before == "" || level <= levels[before]) {
+			before = name
+		}
+	}
+	return before
 }

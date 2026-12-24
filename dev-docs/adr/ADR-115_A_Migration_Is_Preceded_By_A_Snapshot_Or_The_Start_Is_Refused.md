@@ -16,7 +16,10 @@
 
 A start with pending migrations copies the database beside itself before the first change. A failed copy stops the
 start; `JITPACK_SKIP_MIGRATION_SNAPSHOT=true` overrides. A file already there counts only if it is identical to a copy
-taken now; otherwise it is kept and the new copy takes the next number. After a successful migration, snapshots beyond two are deleted.
+taken now; otherwise it is kept and the new copy takes the next number. What the server writes it
+lists with a checksum in `<database>.snapshots`, and only such a file is ever deleted: a name alone cannot tell a
+hand-made copy apart. After a successful migration, snapshots beyond two are deleted, never the one from before this
+upgrade.
 
 **Pros**
 - A server that migrated has its way back, unless the operator said otherwise.
@@ -60,8 +63,8 @@ The server refuses to migrate without its snapshot unless told to, and keeps two
 
 **Negative / accepted costs**
 - A second upgrade after a rollback adds a numbered file, and the operator has to pick the newest.
-- A migration that fails halfway leaves, on the next start, a second snapshot at a level no release has. Several such
-  starts at different levels could push the one from before the upgrade out at the first success.
+- A migration that fails halfway leaves, on the next start, a second snapshot at a level no release has.
+- A second file beside the database, the list of snapshots. Without it nothing is deleted, and copies pile up.
 - A first step that fails on a v0.15 or v0.16 database leaves it stamped, so the next start adds one copy that those
   releases refuse; the unnumbered file is the one they open.
 
@@ -70,5 +73,5 @@ The server refuses to migrate without its snapshot unless told to, and keeps two
 
 ## Revisit Trigger
 
-An upgrade refused for want of disk space on the family's instance, or a release with more than one schema level
-failing halfway.
+An upgrade refused for want of disk space on the family's instance, or the list of snapshots going
+missing.

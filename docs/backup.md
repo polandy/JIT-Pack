@@ -486,6 +486,7 @@ Everything entered since that snapshot is lost, which is why the first block bel
         docker run --rm -v jitpack-data:/data alpine ls /data
         docker cp jitpack:/data/jitpack.db.before-35.db /backups/
         ```
+
 3. **Start the older image.** In a compose stack, set the previous version in the `image:` line, then run
    `docker compose up -d app`. For the quickstart, remove the container with `docker rm jitpack` (the volume stays)
    and run the `docker run` command from the [quickstart](index.md#quickstart) again with the previous version.
@@ -500,9 +501,12 @@ log names it (`snapshot written before the migration`). A start that changes not
 - **An existing file is never overwritten.** If a file of that level holds something else, for example after a
   rollback and a second upgrade, the new copy is numbered: `jitpack.db.before-35.2.db`, then `.3`. The highest number
   is the newest. A restart on unchanged data adds no file.
-- **The newest two are kept.** Once an upgrade has gone through, the server **deletes** the older files of this name
-  pattern: the one that upgrade used and the newest of the others, by level and then number, stay. Files named
-  otherwise are never touched. Copy a snapshot elsewhere, or rename it, to keep it.
+- **Two are kept.** Once an upgrade has gone through, the server **deletes** older snapshots. It keeps the one that
+  upgrade used and the one from before it; where those are the same file, the newest of the others, by level and then
+  number, stays with it.
+- **Only its own files are deleted.** The server lists what it wrote, with a checksum, in `jitpack.db.snapshots`
+  beside the database. A file that is not listed there, or no longer holds what was written, is never touched, whatever
+  its name. If you delete the list, nothing written before is deleted any more.
 - **If an upgrade fails halfway**, restore the snapshot the log named at the **first** start of that upgrade. A later
   start of the new version may write a further one of the half-changed database, which the older image refuses.
 - **It is not a backup.** It sits on the same disk as the database, holds every account and session, and takes about

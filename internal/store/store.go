@@ -6,6 +6,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -91,7 +92,8 @@ func OpenWith(dsn string, opts Options) (*Store, error) {
 		return nil, fmt.Errorf("enable WAL: %w", err)
 	}
 	if err := ensureSchema(db, dsn, opts); err != nil {
-		return nil, err
+		// A refused file is left closed: the operator replaces it next.
+		return nil, errors.Join(err, db.Close())
 	}
 	now := opts.Now
 	if now == nil {
