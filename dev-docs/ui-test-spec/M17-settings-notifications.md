@@ -146,3 +146,7 @@
   tokens. It is covered by `views/settings/__tests__/SettingsPage.spec.ts`, which mounts the screen with a session and
   asserts the row labels in both languages. A module-level constant holding its labels would escape the switch,
   so that half needs the test most.
+* **E2E-M17-22** `local` (FR-2.5c) — **implemented**, in `e2e/settings.spec.ts`. A default traveller's document
+  expiry date is picked in the calendar, is still there after a reload, and *Remove date* takes it away for good. The
+  row is measured at 390 px and 744×1133 for sideways overflow. The rule's boundary days are unit-owned
+  (`domain/__tests__/travelDocument.spec.ts`).

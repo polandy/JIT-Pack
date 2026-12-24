@@ -1474,6 +1474,8 @@ Mode: `local` · File: [`settings.spec.ts`](../../client/e2e/settings.spec.ts)
 - E2E-M17-08
 - **E2E-M17-14b** — FR-19.8's guard, both directions, since 2026-09-02
 - **E2E-M17-21** — the move card names what stays behind, since 2026-12-24
+- **E2E-M17-22** — FR-2.5c: a traveller's document expiry date survives a reload and can be removed — since
+  2026-12-24
 
 ## M17 leaving Local Mode (FR-19.8, ADR-045)
 

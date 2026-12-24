@@ -103,6 +103,9 @@ The client stores that URL and reloads. It then asks the server whether OIDC log
 !!! tip "On a large screen"
     The layout follows the window's width. On a phone the sections are tabs at the bottom; from 900 px wide they move to a narrow bar on the left. From 1200 px that bar becomes a labelled sidebar with *Settings* at its foot, and the top bar goes away: each screen's buttons, including *New trip* and *Add*, stand next to its title. The trip list then shows its active, planned and archived trips one below the other, the planned ones as cards, and a packing list puts its progress beside the list. Settings and forms keep a narrow column.
 
+!!! tip "Who usually travels"
+    Under **Settings → Default travellers** you list the people a new trip starts with; the list is kept on that device only. Each of them can carry the day their identity document expires: tap **Add document expiry date** under the name. Only the date is stored — no document number and no photo. It works without a server too, and nothing warns about it on a trip yet.
+
 !!! tip "With a keyboard"
     Press `/` to search the screen you are on: the trip list, the templates, a packing list, an excursion's list or the inventory. While you are typing in a field, `/` is just a character.
 

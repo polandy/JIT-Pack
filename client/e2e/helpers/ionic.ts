@@ -34,7 +34,13 @@ export async function fillIonic(field: Locator, value: string): Promise<void> {
  * native date input, so fill() cannot drive it. Every hop asserts the rendered
  * month header, so the walk is bounded and observable — never a wait.
  */
-export async function setDateField(page: Page, testid: string, iso: string): Promise<void> {
+export async function setDateField(
+  page: Page,
+  testid: string,
+  iso: string,
+  /** The control that opens the calendar, where the field is `bare` and another one does. */
+  opener: string = testid,
+): Promise<void> {
   // Destructuring an array is `T | undefined` under `noUncheckedIndexedAccess`,
   // and the compiler is right: `setDateField(page, id, 'tomorrow')` would have
   // walked the calendar towards `NaN` until the hop budget ran out.
@@ -42,7 +48,7 @@ export async function setDateField(page: Page, testid: string, iso: string): Pro
   if (year === undefined || month === undefined || day === undefined) {
     throw new Error(`setDateField expects an ISO date, got ${iso}`)
   }
-  await page.getByTestId(testid).click()
+  await page.getByTestId(opener).click()
   const picker = page.getByTestId(`${testid}-picker`)
   await expect(picker).toBeVisible()
   /*

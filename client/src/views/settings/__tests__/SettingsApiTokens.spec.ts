@@ -53,6 +53,7 @@ const orchestratorFake = {
     saveNotificationPrefs: vi.fn(),
   },
   drainAll: vi.fn(() => Promise.resolve()),
+  today: () => '2026-12-24',
 }
 
 function mountSettings() {

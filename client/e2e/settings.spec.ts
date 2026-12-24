@@ -10,7 +10,7 @@ import {
 import { quickAddItem } from './serverMode'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
-import { expectValueInABox } from './helpers/ionic'
+import { expectValueInABox, setDateField } from './helpers/ionic'
 import { openLocalSyncDetail } from './helpers/trips'
 import { switchToGerman } from './helpers/page'
 
@@ -54,6 +54,47 @@ test.describe('M17 device settings @local @m17', () => {
     await switchToGerman(page)
     await expect(sentence).toContainText('Artikel, die keine Reise und keine Vorlage verwendet')
     expect(await fits()).toBe(true)
+  })
+
+  /**
+   * E2E-M17-22 (FR-2.5c): a default traveller's document expiry date is kept
+   * on the device, can be taken away again, and its row stays inside the
+   * screen on a phone and a small tablet.
+   */
+  test('E2E-M17-22: a traveller keeps the expiry date of their document', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(PATH.settings)
+    const settings = visiblePage(page)
+    await settings.getByTestId('default-traveler-input').locator('input').fill('Mia')
+    await settings.getByTestId('default-traveler-add').click()
+
+    const control = settings.getByTestId('traveler-document-Mia')
+    await expect(control).toHaveText('Add document expiry date')
+
+    const year = await page.evaluate(() => new Date().getFullYear() + 1)
+    await setDateField(page, 'traveler-document', `${year}-01-18`, 'traveler-document-Mia')
+    const dated = new RegExp(`Document valid until .*18.*${year}`)
+    await expect(control).toHaveText(dated)
+
+    await page.reload()
+    await expect(control).toHaveText(dated)
+
+    // `has` is resolved inside the row, so its locator starts from the page.
+    const row = settings.locator('ion-item', { has: page.getByTestId('traveler-document-Mia') })
+    const fits = () => row.evaluate((el) => el.scrollWidth <= el.clientWidth)
+    expect(await fits()).toBe(true)
+    await page.setViewportSize({ width: 744, height: 1133 })
+    expect(await fits()).toBe(true)
+
+    await control.click()
+    const picker = page.getByTestId('traveler-document-picker')
+    await expect(picker).toHaveClass(/datetime-ready/)
+    await picker.getByText('Remove date', { exact: true }).click()
+    await expect(picker).toBeHidden()
+    await expect(control).toHaveText('Add document expiry date')
+
+    await page.reload()
+    await expect(control).toHaveText('Add document expiry date')
   })
 
   // E2E-M17-06 (G-11/FR-21.3): the Appearance toggle is what changes the

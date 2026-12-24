@@ -25,6 +25,11 @@ export const settingsEn = {
   'settings.addTraveler': 'Add a traveller',
   'settings.addTravelerAccount': 'Add an existing user',
   'settings.travelerLinked': 'Linked account',
+  'settings.documentAdd': 'Add document expiry date',
+  'settings.documentValidUntil': 'Document valid until {date}',
+  'settings.documentTitle': 'Document valid until',
+  'settings.documentClear': 'Remove date',
+  'settings.documentHint': 'The date only. JIT-Pack stores no document number and no photo of it.',
   // M17's remaining sections (NFR-4.12): a half-translated screen is worse
   // than an untranslated one — a section is the unit.
   'settings.profile': 'Profile',
