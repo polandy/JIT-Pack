@@ -37,7 +37,7 @@ import {
   IonToggle,
   onIonViewWillEnter,
 } from '@ionic/vue'
-import { addOutline, closeOutline, personOutline } from 'ionicons/icons'
+import { addOutline, cardOutline, closeOutline, personOutline } from 'ionicons/icons'
 import { computed, onMounted, ref } from 'vue'
 
 import { loadTokens } from '@/auth/tokens'
@@ -47,7 +47,9 @@ import { isValidDisplayName } from '@/domain/displayName'
 import { useMasterStore } from '@/stores/masterStore'
 import { currentTheme, setTheme } from '@/theme/theme'
 import { setSplashEnabled, splashEnabled } from '@/lib/splash'
-import { type Locale, currentLocale, formatDate, setLocale, t } from '@/i18n'
+import { type Locale, currentLocale, formatDate, formatDay, setLocale, t } from '@/i18n'
+import DateField from '@/components/global/DateField.vue'
+import SheetHead from '@/components/global/SheetHead.vue'
 import UserAvatar from '@/components/global/UserAvatar.vue'
 import AvatarCropModal from '@/components/settings/AvatarCropModal.vue'
 import SettingsConnectionSection from '@/components/settings/SettingsConnectionSection.vue'
@@ -128,6 +130,27 @@ function addAccountTraveler(userId: string) {
 function addTraveler() {
   travelers.add(newTraveler.value)
   newTraveler.value = ''
+}
+
+// --- Document expiry date (FR-2.5c, stored in the traveller's own entry) ---
+
+/** How far ahead the calendar reaches; identity documents run ten years. */
+const DOCUMENT_YEARS_AHEAD = 20
+const documentMax = `${new Date().getFullYear() + DOCUMENT_YEARS_AHEAD}-12-31`
+
+const documentField = ref<InstanceType<typeof DateField>>()
+const documentIndex = ref(0)
+const documentEntry = computed(() => travelers.entries.value[documentIndex.value])
+
+function documentLabel(day: string | undefined): string {
+  return day
+    ? t('settings.documentValidUntil', { date: formatDay(day) })
+    : t('settings.documentAdd')
+}
+
+function pickDocumentDate(index: number) {
+  documentIndex.value = index
+  documentField.value?.openPicker()
 }
 
 const lightTheme = ref(currentTheme() === 'day')
@@ -378,7 +401,24 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
       <IonList class="jp-form">
         <IonItem v-for="(traveler, index) in travelerNames" :key="`${traveler}-${index}`">
           <IonIcon slot="start" :icon="personOutline" />
-          <IonLabel>{{ traveler }}</IonLabel>
+          <IonLabel class="ion-text-wrap">
+            {{ traveler }}
+            <button
+              type="button"
+              class="document jp-meta"
+              :data-testid="`traveler-document-${traveler}`"
+              :aria-label="`${traveler}: ${documentLabel(travelers.entries.value[index]?.documentValidUntil)}`"
+              @click="pickDocumentDate(index)"
+            >
+              <IonIcon
+                :icon="
+                  travelers.entries.value[index]?.documentValidUntil ? cardOutline : addOutline
+                "
+                aria-hidden="true"
+              />
+              <span>{{ documentLabel(travelers.entries.value[index]?.documentValidUntil) }}</span>
+            </button>
+          </IonLabel>
           <IonNote v-if="travelers.entries.value[index]?.userId" slot="end">{{
             t('settings.travelerLinked')
           }}</IonNote>
@@ -433,6 +473,33 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
           </IonSelect>
         </IonItem>
       </IonList>
+
+      <!-- FR-2.5c: one calendar for the list, opened by the row's own control. -->
+      <DateField
+        ref="documentField"
+        bare
+        testid="traveler-document"
+        :label="t('settings.documentTitle')"
+        :value="documentEntry?.documentValidUntil ?? ''"
+        :max="documentMax"
+        :clear-text="t('settings.documentClear')"
+        @update="(day: string) => travelers.setDocumentDate(documentIndex, day)"
+      >
+        <template #head="{ close }">
+          <SheetHead
+            :title="documentEntry?.name ?? ''"
+            :meta="t('settings.documentTitle')"
+            @close="close"
+          >
+            <template #lead>
+              <UserAvatar :name="documentEntry?.name" :size="40" />
+            </template>
+          </SheetHead>
+        </template>
+        <template #foot>
+          <p class="jp-section-hint">{{ t('settings.documentHint') }}</p>
+        </template>
+      </DateField>
 
       <!-- Notifications (FR-6.2 / NFR-4.6) — every server; Single-User sees
            only what can happen to one person (FR-7.11), Local nothing (G-8). -->
@@ -580,6 +647,24 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
  */
 .update-unreachable {
   color: var(--ct-overlay1);
+}
+
+/* A control inside the row, so it takes a finger's height of its own. */
+.document {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--jp-action);
+  text-align: start;
+  cursor: pointer;
+}
+
+.document ion-icon {
+  flex: none;
 }
 
 .avatar-row {

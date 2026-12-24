@@ -23,8 +23,12 @@ const props = withDefaults(
      * opens it (M25's *Datum…* chip, `DueChips`) through `openPicker`.
      */
     bare?: boolean
+    /** The calendar's bounds; without `max` its year wheel ends at the current year. */
+    max?: string
+    /** The word on the button that empties the field, where *Clear* says too little. */
+    clearText?: string
   }>(),
-  { readonly: false, bare: false },
+  { readonly: false, bare: false, max: undefined, clearText: undefined },
 )
 
 const emit = defineEmits<{ update: [iso: string] }>()
@@ -76,6 +80,9 @@ function onPicked(picked: string | string[] | null | undefined) {
     @keyup.enter="!props.readonly && (open = true)"
   />
   <SheetModal :is-open="open" @dismiss="open = false" @present="presented++">
+    <!-- What the calendar is about and what it keeps, for a caller whose
+         control does not say it. -->
+    <slot name="head" :close="() => (open = false)" />
     <div class="picker">
       <IonDatetime
         :key="presented"
@@ -87,12 +94,14 @@ function onPicked(picked: string | string[] | null | undefined) {
         show-clear-button
         :done-text="t('common.done')"
         :cancel-text="t('common.cancel')"
-        :clear-text="t('dateField.clear')"
+        :clear-text="props.clearText ?? t('dateField.clear')"
+        :max="props.max"
         :data-testid="`${testid}-picker`"
         @ionChange="onPicked(($event as CustomEvent).detail.value)"
         @ionCancel="open = false"
       />
     </div>
+    <slot name="foot" />
   </SheetModal>
 </template>
 
