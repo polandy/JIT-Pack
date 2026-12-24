@@ -1,119 +1,23 @@
 /**
  * A refused row never costs the rows that only point at it (Sync-API §5.1, ADR-031, FR-13.1).
- *
- * The server here is a small stand-in that keeps the rules the defect needs: a foreign key
- * refuses the row that names a missing parent, a refusal is remembered under its mutation id,
- * it leaves a tombstone a re-sent insert has to outrank, and each field keeps its newest write.
+ * The server here is the stand-in of `refusingServer.ts`.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Mutation, MutationResult, PullChange } from '@/api/types'
+import type { Mutation, PullChange } from '@/api/types'
 import { TABLE } from '@/api/tables'
 import { fakeApiClient, MemoryOutboxStore, type FakeApiClient } from '@/__tests__/fakes'
 import { fixedClock } from '@/__tests__/fixedClock'
-import { HLCGenerator, MAX_CLOCK_AHEAD_MS, parseHLC } from '@/sync/hlc'
+import { HLCGenerator, MAX_CLOCK_AHEAD_MS } from '@/sync/hlc'
 import { PARK_REASON } from '@/sync/parkReasons'
 import { MAX_PUSH_BATCH } from '@/sync/partition'
 import type { RejectionReport } from '@/sync/pushReports'
 import { REJECTION_REASON } from '@/sync/rejectionReasons'
 import { SyncOutbox } from '../outbox'
+import { FakeServer } from './refusingServer'
 
 const SERIES = 'series-1'
 const TRIP = 'trip-1'
-
-class FakeServer {
-  readonly rows = new Map<string, Record<string, unknown>>()
-  readonly takenNames = new Set<string>()
-  /** Rows refused whatever they name. */
-  readonly refusedIds = new Set<string>()
-  pushes = 0
-  private readonly memo = new Set<string>()
-  /** The clock of each field's newest write, by `id/field`. */
-  private readonly clocks = new Map<string, string>()
-  private readonly tombstones = new Map<string, string>()
-  private readonly feeds = new Map<string, PullChange[]>()
-
-  private feed(path: string): PullChange[] {
-    const key = path.includes('/master') ? 'master' : 'trip'
-    if (!this.feeds.has(key)) this.feeds.set(key, [])
-    return this.feeds.get(key)!
-  }
-
-  push(path: string, mutations: Mutation[]) {
-    this.pushes++
-    const results = mutations.map((m) => this.apply(this.feed(path), m))
-    return { results, pull_hint: { next_cursor: 0 } }
-  }
-
-  private apply(feed: PullChange[], m: Mutation): MutationResult {
-    if (this.memo.has(m.mutation_id)) return { mutation_id: m.mutation_id, outcome: 'duplicate' }
-    const seq = feed.length + 1
-    if (parseHLC(m.hlc).millis > fixedClock() + MAX_CLOCK_AHEAD_MS) {
-      const row = this.rows.get(m.id) ?? null
-      feed.push({ seq, table: m.table, id: m.id, deleted: !row, row })
-      return { mutation_id: m.mutation_id, outcome: 'rejected', error: REJECTION_REASON.clockAhead }
-    }
-    this.memo.add(m.mutation_id)
-    const reason = this.refusalOf(m)
-    if (reason) {
-      const row = this.rows.get(m.id) ?? null
-      if (!row) this.bury(m)
-      feed.push({ seq, table: m.table, id: m.id, deleted: !row, row })
-      return { mutation_id: m.mutation_id, outcome: 'rejected', error: reason }
-    }
-    if (m.op === 'delete') {
-      this.rows.delete(m.id)
-      this.bury(m)
-      feed.push({ seq, table: m.table, id: m.id, deleted: true, row: null })
-      return { mutation_id: m.mutation_id, outcome: 'applied' }
-    }
-    const held = this.rows.get(m.id)
-    const clockOf = (field: string) => (held && this.clocks.get(`${m.id}/${field}`)) ?? ''
-    const newer = Object.entries(m.fields ?? {}).filter(([field]) => m.hlc > clockOf(field))
-    for (const [field] of newer) this.clocks.set(`${m.id}/${field}`, m.hlc)
-    const before = String(held?.updated_hlc ?? '')
-    this.rows.set(m.id, {
-      ...held,
-      ...Object.fromEntries(newer),
-      id: m.id,
-      updated_hlc: m.hlc > before ? m.hlc : before,
-    })
-    feed.push({ seq, table: m.table, id: m.id, deleted: false, row: this.rows.get(m.id)! })
-    return { mutation_id: m.mutation_id, outcome: 'applied' }
-  }
-
-  private refusalOf(m: Mutation): string | null {
-    if (m.table === TABLE.tripMembers && !this.rows.has(String(m.fields?.trip_id))) {
-      return REJECTION_REASON.notAuthorized
-    }
-    if (!this.rows.has(m.id)) {
-      if (m.op !== 'insert') return REJECTION_REASON.constraintViolated
-      if (m.hlc <= (this.tombstones.get(m.id) ?? '')) return REJECTION_REASON.rowDeleted
-      if (this.takenNames.has(String(m.fields?.name))) return REJECTION_REASON.constraintViolated
-    }
-    const missing = Object.entries(m.fields ?? {}).some(
-      ([column, value]) =>
-        column.endsWith('_id') && value !== null && !this.rows.has(String(value)),
-    )
-    return missing || this.refusedIds.has(m.id) ? REJECTION_REASON.constraintViolated : null
-  }
-
-  private bury({ id, hlc }: Mutation) {
-    if (hlc > (this.tombstones.get(id) ?? '')) this.tombstones.set(id, hlc)
-  }
-
-  /** Lets a row be created again under the clock it was refused with. */
-  forgetTombstone(id: string) {
-    this.tombstones.delete(id)
-  }
-
-  pull(path: string) {
-    const cursor = Number(/cursor=(\d+)/.exec(path)?.[1] ?? 0)
-    const feed = this.feed(path)
-    const latest = new Map(feed.slice(cursor).map((c) => [c.id, c]))
-    return { changes: [...latest.values()], next_cursor: feed.length, has_more: false }
-  }
-}
 
 describe('a refused parent and the rows that name it', () => {
   let client: FakeApiClient
@@ -558,7 +462,10 @@ describe('a refused parent and the rows that name it', () => {
     })
 
     /** Another device, which has seen everything on the server, changes a row there. */
-    function meanwhile(path: string, ...changes: Pick<Mutation, 'op' | 'table' | 'id' | 'fields'>[]) {
+    function meanwhile(
+      path: string,
+      ...changes: Pick<Mutation, 'op' | 'table' | 'id' | 'fields'>[]
+    ) {
       for (const held of server.rows.values()) other.observe(String(held.updated_hlc))
       const mutations = changes.map((c) => ({
         ...c,
@@ -675,11 +582,7 @@ describe('a refused parent and the rows that name it', () => {
     it('does not bring back a row that was deleted together with its container', async () => {
       const outbox = session()
       await sendRowInContainer(outbox)
-      meanwhile(
-        TRIP_FEED,
-        removed(TABLE.tripItems, 'row-1'),
-        removed(TABLE.containers, 'bag-1'),
-      )
+      meanwhile(TRIP_FEED, removed(TABLE.tripItems, 'row-1'), removed(TABLE.containers, 'bag-1'))
 
       await outbox.drain('trip', TRIP)
       await outbox.whenPersisted()
@@ -796,24 +699,38 @@ describe('a refused parent and the rows that name it', () => {
     ])
   })
 
-  it('still makes the trip again, with its edit, when the pull after the refusals failed', async () => {
-    server.takenNames.add('Bergün')
-    client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
-      server.push(path, body.mutations)
-      return Promise.reject(new Error('answer lost'))
-    })
-    const outbox = session()
-    queueMaster(outbox, series(), trip())
-    await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
-    queueMaster(outbox, row(TABLE.trips, TRIP, { name: 'Bergün im Schnee' }, 'upsert'))
-    client.get.mockRejectedValueOnce(new Error('offline'))
-    await expect(outbox.drain('master', null)).rejects.toThrow('offline')
+  it.each([
+    ['its answer was heard', false],
+    ['its answer was lost', true],
+  ])(
+    'still makes the trip again, with its edit, when the pull failed and %s',
+    async (_how, lost) => {
+      server.takenNames.add('Bergün')
+      client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
+        server.push(path, body.mutations)
+        return Promise.reject(new Error('answer lost'))
+      })
+      const outbox = session()
+      queueMaster(outbox, series())
+      await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
+      queueMaster(outbox, trip())
+      client.get.mockRejectedValueOnce(new Error('offline'))
+      await expect(outbox.drain('master', null)).rejects.toThrow('offline')
+      queueMaster(outbox, row(TABLE.trips, TRIP, { name: 'Bergün im Schnee' }, 'upsert'))
+      if (lost) {
+        client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
+          server.push(path, body.mutations)
+          return Promise.reject(new Error('answer lost'))
+        })
+        await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
+      }
 
-    await outbox.drain('master', null)
-    await outbox.whenPersisted()
+      await outbox.drain('master', null)
+      await outbox.whenPersisted()
 
-    expect(server.rows.get(TRIP)).toMatchObject({ name: 'Bergün im Schnee', series_id: null })
-    expect(parked().map(([table]) => table)).toEqual([TABLE.tripSeries])
-    expect(store.pending).toEqual([])
-  })
+      expect(server.rows.get(TRIP)).toMatchObject({ name: 'Bergün im Schnee', series_id: null })
+      expect(parked().map(([table]) => table)).toEqual([TABLE.tripSeries])
+      expect(store.pending).toEqual([])
+    },
+  )
 })

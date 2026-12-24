@@ -14,10 +14,16 @@ import {
   type PushResponse,
 } from '@/api/types'
 import { OPTIONAL_PARENTS } from '@/api/tables'
+import { clockAfter } from '@/sync/hlc'
 import { rowKey } from '@/sync/outboxKeys'
+import type { QueueMarks } from '@/sync/outboxStore'
+import { PARK_REASON } from '@/sync/parkReasons'
 import type { RejectionReport } from '@/sync/pushReports'
 import { isRepeatable, REJECTION_REASON } from '@/sync/rejectionReasons'
 import { newId } from '@/lib/ids'
+
+/** The rows of a partition the last pull left on the server, by `rowKey`. */
+type Held = ReadonlySet<string> | undefined
 
 const OPTIONAL_COLUMNS: Partial<Record<string, readonly { column: string }[]>> = OPTIONAL_PARENTS
 
@@ -41,38 +47,52 @@ export class Drain {
   putBack = false
   /** Refused changes that wait for the pull to show whether a row they hang on is missing. */
   private deferred: RefusedChange[] = []
+  /** Changes with a lost answer whose row does not show them. */
+  private unshown: RefusedChange[] = []
   private readonly deferredRows = new Set<string>()
   private count = 0
   private reason: string | null = null
   private kept = 0
 
   /**
-   * Keeps back what may have been refused only because a row is missing whose own refusal went
-   * unheard: `open` holds the changes whose answer was lost. Returns what can be decided now.
+   * Keeps back what only the pull can decide, and returns the rest: a change refused perhaps
+   * only because a row is missing whose own refusal went unheard (`open` holds the changes
+   * whose answer was lost), and the insert of a row that was `held` before this push.
    */
-  holdBack(refused: RefusedChange[], open: Mutation[]): RefusedChange[] {
+  holdBack(refused: RefusedChange[], open: Mutation[], held: Held): RefusedChange[] {
     for (const { op, id } of open) if (op === MUTATION_OP.insert) this.deferredRows.add(id)
     return refused.filter((change) => {
       const { mutation, reason } = change
-      if (!isRepeatable(reason) || !hangsOnAny(mutation, this.deferredRows)) return true
+      const undecided = isHeldInsert(mutation, held) || hangsOnAny(mutation, this.deferredRows)
+      if (!isRepeatable(reason) || !undecided) return true
       this.deferredRows.add(mutation.id)
       this.deferred.push(change)
       return false
     })
   }
 
+  /** Keeps back what the pull did not show, to be decided together with what `holdBack` kept. */
+  addUnshown(changes: Mutation[]): void {
+    const reason = PARK_REASON.unconfirmed
+    this.unshown.push(...changes.map((mutation) => ({ mutation, reason })))
+  }
+
   /** What was kept back and has not been replaced since, once the pull was read to its end. */
   takeDeferred(): RefusedChange[] {
-    const left = this.deferred.filter(({ mutation }) => !this.changed.has(mutation.mutation_id))
+    const left = [...this.unshown, ...this.deferred].filter(
+      ({ mutation }) => !this.changed.has(mutation.mutation_id),
+    )
     this.deferred = []
+    this.unshown = []
     this.deferredRows.clear()
     return left
   }
 
-  /** Counts changes the server refused for good. */
+  /** Counts changes the server refused for good; of an unconfirmed one nobody knows that. */
   addRefused(parked: RefusedChange[]): void {
-    this.count += parked.length
-    this.reason = parked.at(-1)?.reason ?? this.reason
+    const refused = parked.filter(({ reason }) => reason !== PARK_REASON.unconfirmed)
+    this.count += refused.length
+    this.reason = refused.at(-1)?.reason ?? this.reason
   }
 
   /** Counts changes the server took without a row they had named. */
@@ -95,26 +115,47 @@ export interface RefusedChange {
 
 export class RefusedParents {
   private readonly ids = new Set<string>()
-  /** The queued changes, by mutation id, that no longer name a refused row they named. */
-  private readonly cut = new Set<string>()
+  /** What is remembered of queued changes, by mutation id; stored beside each of them. */
+  private readonly marks = new Map<string, QueueMarks>()
 
-  isCut({ mutation_id }: Mutation): boolean {
-    return this.cut.has(mutation_id)
+  marksOf({ mutation_id }: Mutation): QueueMarks | undefined {
+    return this.marks.get(mutation_id)
   }
 
-  /** Remembers a change an earlier session had cut, or one that is queued again. */
-  markCut({ mutation_id }: Mutation): void {
-    this.cut.add(mutation_id)
+  /** Adds to what is remembered of a change: found in storage, or learned now. */
+  mark({ mutation_id }: Mutation, { cut, refused }: QueueMarks): void {
+    if (!cut && refused === undefined) return
+    const marks = { ...(cut && { cut }), ...(refused !== undefined && { refused }) }
+    this.marks.set(mutation_id, { ...this.marks.get(mutation_id), ...marks })
   }
 
   /** Forgets these changes and returns how many of them were cut. */
   takeCut(mutations: Mutation[]): number {
-    return mutations.filter(({ mutation_id }) => this.cut.delete(mutation_id)).length
+    const cut = mutations.filter((m) => this.marksOf(m)?.cut).length
+    for (const { mutation_id } of mutations) this.marks.delete(mutation_id)
+    return cut
+  }
+
+  /**
+   * The mutations of `chunk` the server refused (§9), in the order they were queued. One answered
+   * `duplicate` whose refusal was heard before is refused for the reason it was given then.
+   */
+  refusedOf(chunk: Mutation[], resp: PushResponse): RefusedChange[] {
+    const results = new Map(resp.results.map((r) => [r.mutation_id, r]))
+    return chunk.flatMap((mutation) => {
+      const result = results.get(mutation.mutation_id)
+      const heard = this.marksOf(mutation)?.refused
+      if (result?.outcome === MUTATION_OUTCOME.duplicate && heard !== undefined) {
+        return [{ mutation, reason: heard }]
+      }
+      if (result?.outcome !== MUTATION_OUTCOME.rejected) return []
+      return [{ mutation, reason: result.error ?? UNSPECIFIED_REJECTION }]
+    })
   }
 
   /** Notes a row the server refused to create, unless it is known to hold it all the same. */
-  note(mutation: Mutation, held: ReadonlySet<string> | undefined): void {
-    if (mutation.op === MUTATION_OP.insert && !held?.has(rowKey(mutation))) {
+  note(mutation: Mutation, held: Held): void {
+    if (mutation.op === MUTATION_OP.insert && !isHeldInsert(mutation, held)) {
       this.ids.add(mutation.id)
     }
   }
@@ -125,54 +166,77 @@ export class RefusedParents {
   }
 
   /**
-   * Finds the changes among `refused` that can be sent again and builds them anew, in order.
-   * A new id, because the old one is only answered `duplicate`. A row that is created again
-   * takes a new clock too, because its refusal left a tombstone with the old one, and so does
-   * every later change of that row in `queue`, which would lose to the new clock otherwise.
+   * Finds the changes among `refused` that can be sent again and builds them anew, in the order
+   * of `queue`, which holds them all. A new id, because the old one is only answered `duplicate`.
+   *
+   * A row is created again under the next clock after this device's refused changes of it: their
+   * tombstones carry those clocks, and the server takes nothing older. No later one, because the
+   * device cannot tell a refusal it did not hear from a row that was taken and then changed or
+   * deleted by somebody else, and that has to win. For the same reason a row the server holds is
+   * never created again. A later change of the row moves only where it would lose to the new clock.
    * Returns what takes the place of queued changes, by the id of the one replaced.
    */
   salvage(
     refused: RefusedChange[],
     queue: Mutation[],
-    held: ReadonlySet<string> | undefined,
+    held: Held,
     chances: SecondChances,
-    nextClock: () => string,
   ): Map<string, Mutation> {
     const changed = new Map<string, Mutation>()
-    const recreated = new Set<string>()
+    const reasons = new Map(refused.map((c) => [c.mutation.mutation_id, c.reason]))
+    const leftTombstone = (m: Mutation) => {
+      const reason = reasons.get(m.mutation_id) ?? this.marksOf(m)?.refused
+      return reason !== undefined && isRepeatable(reason)
+    }
+    /** The clock of the last change so far of each row that is created again. */
+    const newest = new Map<string, string>()
     const replace = (old: Mutation, again: Mutation, cut: boolean) => {
       changed.set(old.mutation_id, again)
-      if (this.cut.delete(old.mutation_id) || cut) this.markCut(again)
+      this.mark(again, { cut: this.takeCut([old]) > 0 || cut })
     }
-    for (const { mutation, reason } of refused) {
+    /** The change's own clock, or the next one after the row's last where that is not newer. */
+    const inOrder = ({ id, hlc }: Mutation) => {
+      const last = newest.get(id)
+      if (last === undefined) return hlc
+      newest.set(id, hlc > last ? hlc : clockAfter(last))
+      return newest.get(id)!
+    }
+    for (const [at, mutation] of queue.entries()) {
+      const reason = reasons.get(mutation.mutation_id)
+      if (reason === undefined) {
+        const hlc = inOrder(mutation)
+        if (hlc !== mutation.hlc)
+          replace(mutation, { ...mutation, mutation_id: newId(), hlc }, false)
+        continue
+      }
+      const later = queue.slice(at + 1).filter((m) => rowKey(m) === rowKey(mutation))
       const without = this.withoutRefused(mutation, chances)
       const wanted =
         isRepeatable(reason) &&
+        !isHeldInsert(mutation, held) &&
         without !== null &&
         (without.cut || !chances.mutations.has(mutation.mutation_id)) &&
-        !isDeletedLater(mutation, queue)
+        !later.some((m) => m.op === MUTATION_OP.delete)
       if (!wanted) {
         this.note(mutation, held)
         continue
       }
-      const creates = mutation.op === MUTATION_OP.insert || chances.rows.has(mutation.id)
+      if (mutation.op === MUTATION_OP.insert) {
+        const clocks = [mutation, ...later.filter(leftTombstone)].map(({ hlc }) => hlc)
+        newest.set(
+          mutation.id,
+          clocks.reduce((a, b) => (a > b ? a : b)),
+        )
+        chances.rows.add(mutation.id)
+      }
       const again = {
         ...mutation,
         fields: without.fields,
         mutation_id: newId(),
-        hlc: creates ? nextClock() : mutation.hlc,
+        hlc: inOrder(mutation),
       }
       replace(mutation, again, without.cut)
       chances.mutations.add(again.mutation_id)
-      if (creates) {
-        chances.rows.add(mutation.id)
-        recreated.add(mutation.id)
-      }
-    }
-    const answered = new Set(refused.map(({ mutation }) => mutation.mutation_id))
-    for (const later of queue) {
-      if (!recreated.has(later.id) || answered.has(later.mutation_id)) continue
-      replace(later, { ...later, mutation_id: newId(), hlc: nextClock() }, false)
     }
     return changed
   }
@@ -207,10 +271,9 @@ function hangsOnAny({ id, fields }: Pick<Mutation, 'id' | 'fields'>, rows: Reado
   return rows.has(id) || Object.values(fields ?? {}).some((value) => rows.has(value as string))
 }
 
-function isDeletedLater(mutation: Mutation, queue: Mutation[]): boolean {
-  return queue
-    .slice(queue.indexOf(mutation) + 1)
-    .some((m) => m.op === MUTATION_OP.delete && rowKey(m) === rowKey(mutation))
+/** Whether the change would create a row that `held` says is there. */
+function isHeldInsert(mutation: Mutation, held: Held): boolean {
+  return mutation.op === MUTATION_OP.insert && !!held?.has(rowKey(mutation))
 }
 
 /**
@@ -223,19 +286,6 @@ export function rowsToDrop(parked: RefusedChange[]): PullChange[] {
   return parked
     .filter(({ reason }) => reason === REJECTION_REASON.outOfScope)
     .map(({ mutation: { table, id } }) => ({ seq: 0, table, id, deleted: true, row: null }))
-}
-
-/** The mutations of `chunk` the push response reports as rejected (§9), in the order they were queued. */
-export function refusedOf(chunk: Mutation[], resp: PushResponse): RefusedChange[] {
-  const rejected = new Map(
-    resp.results
-      .filter((r) => r.outcome === MUTATION_OUTCOME.rejected)
-      .map((r) => [r.mutation_id, r]),
-  )
-  return chunk.flatMap((mutation) => {
-    const result = rejected.get(mutation.mutation_id)
-    return result ? [{ mutation, reason: result.error ?? UNSPECIFIED_REJECTION }] : []
-  })
 }
 
 /** Follows a change to what took its place, however often it was replaced. */

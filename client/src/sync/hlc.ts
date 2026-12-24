@@ -10,6 +10,7 @@ export type HLC = string
 const HLC_LEN = 27 // 13 + 1 + 4 + 1 + 8
 const DEVICE_ID_LEN = 8
 const COUNTER_LIMIT = 0xffff
+const MAX_DEVICE_SUFFIX = 0xffffffff
 /** C3: how far past this device's now a remote clock may lie and still be adopted (the server's horizon too). */
 export const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60 * 1000
 
@@ -47,6 +48,22 @@ export function parseHLC(hlc: HLC): HLCComponents {
     throw new Error(`malformed HLC device id in "${hlc}"`)
   }
   return { millis, counter, deviceId }
+}
+
+/**
+ * The very next clock after `hlc`: newer than it, and older than any clock made by a
+ * device that has seen it.
+ */
+export function clockAfter(hlc: HLC): HLC {
+  const { millis, counter, deviceId } = parseHLC(hlc)
+  const suffix = parseInt(deviceId, 16) + 1
+  if (suffix <= MAX_DEVICE_SUFFIX) {
+    return formatHLC(millis, counter, suffix.toString(16).padStart(DEVICE_ID_LEN, '0'))
+  }
+  const first = '0'.repeat(DEVICE_ID_LEN)
+  return counter < COUNTER_LIMIT
+    ? formatHLC(millis, counter + 1, first)
+    : formatHLC(millis + 1, 0, first)
 }
 
 /**

@@ -47,7 +47,6 @@ import {
   currentOf,
   Drain,
   RefusedParents,
-  refusedOf,
   rowsToDrop,
   type RefusedChange,
 } from '@/sync/refusedParents'
@@ -261,10 +260,9 @@ export class SyncOutbox {
         : entry.mutation
       this.queues.set(partition, [...(this.queues.get(partition) ?? []), mutation])
       const owner = this.stamp(mutation)
-      if (entry.cut) this.refusedParents.markCut(mutation)
-      this.persist(() =>
-        this.unmoved.move(this.store, parkedId, partition, mutation, owner, entry.cut),
-      )
+      const marks = { cut: entry.cut }
+      this.refusedParents.mark(mutation, marks)
+      this.persist(() => this.unmoved.move(this.store, parkedId, partition, mutation, owner, marks))
       return true
     })
   }
@@ -373,9 +371,9 @@ export class SyncOutbox {
     this.queuedBeforeRead = null
     const current = this.owner?.()
     const leftBehind = new Map<PartitionKey, Mutation[]>()
-    for (const { partition, mutation, owner, cut } of pending) {
+    for (const { partition, mutation, owner, ...marks } of pending) {
       if (own?.has(mutation.mutation_id)) continue
-      if (cut) this.refusedParents.markCut(mutation)
+      this.refusedParents.mark(mutation, marks)
       const verdict = current && owner ? ownership(owner, current) : 'mine'
       if (verdict === 'unknown') continue
       if (verdict === 'foreign') {
@@ -530,14 +528,7 @@ export class SyncOutbox {
   /** Never takes a change as applied that may not be: what the rows do not show is set aside (P-5). */
   private settleUnconfirmed(key: PartitionKey, { taken, open }: Verdict, drain: Drain): void {
     if (taken.length > 0) this.accept(key, taken, drain)
-    const reason = PARK_REASON.unconfirmed
-    const again = this.sendAgain(
-      key,
-      open.map((mutation) => ({ mutation, reason })),
-      drain,
-    )
-    if (again.size > 0) drain.putBack = true
-    for (const m of open) if (!again.has(m.mutation_id)) this.park(key, m, reason)
+    drain.addUnshown(open)
   }
 
   /** Sends again what can be, and parks the rest. Returns the former, by the id of the change replaced. */
@@ -549,7 +540,12 @@ export class SyncOutbox {
     const again = this.sendAgain(key, refused, drain)
     const parked = refused.filter(({ mutation }) => !again.has(mutation.mutation_id))
     for (const { mutation, reason } of parked) {
-      this.park(key, mutation, reason, { wholeBatch: false })
+      this.park(
+        key,
+        mutation,
+        reason,
+        reason === PARK_REASON.unconfirmed ? {} : { wholeBatch: false },
+      )
     }
     drain.addRefused(parked)
     this.deliver(key, rowsToDrop(parked))
@@ -573,13 +569,7 @@ export class SyncOutbox {
     drain: Drain,
   ): Map<string, Mutation> {
     const live = this.queues.get(key) ?? []
-    const changed = this.refusedParents.salvage(
-      refused,
-      live,
-      this.held.get(key),
-      drain.chances,
-      () => this.hlc.next(),
-    )
+    const changed = this.refusedParents.salvage(refused, live, this.held.get(key), drain.chances)
     if (changed.size > 0) this.queues.set(key, live.map(currentOf(changed)))
     for (const m of live) {
       const next = changed.get(m.mutation_id)
@@ -588,8 +578,7 @@ export class SyncOutbox {
       const owner = this.owners.get(m)
       if (owner) this.owners.set(next, owner)
       this.queuedBeforeRead?.add(next.mutation_id)
-      const cut = this.refusedParents.isCut(next)
-      this.persist(() => this.unmoved.replace(this.store, m.mutation_id, key, next, owner, cut))
+      this.rewrite(key, m, next)
     }
     const again = new Map<string, Mutation>()
     for (const { mutation } of refused) {
@@ -597,6 +586,13 @@ export class SyncOutbox {
       if (next) again.set(mutation.mutation_id, next)
     }
     return again
+  }
+
+  /** Stores `next` in the place of a queued change, with what is remembered of it. */
+  private rewrite(key: PartitionKey, { mutation_id }: Mutation, next: Mutation): void {
+    const owner = this.owners.get(next)
+    const marks = this.refusedParents.marksOf(next)
+    this.persist(() => this.unmoved.replace(this.store, mutation_id, key, next, owner, marks))
   }
 
   /** Pushes one chunk and settles every mutation of it that got an answer. */
@@ -635,12 +631,17 @@ export class SyncOutbox {
     // Park before forgetting, not after: the two are separate storage
     // writes, and a device that died between them would have dropped a
     // refused mutation without leaving the evidence behind.
-    const refused = refusedOf(chunk, resp)
+    const refused = this.refusedParents.refusedOf(chunk, resp)
     const answered = new Set(refused.map(({ mutation }) => mutation.mutation_id))
     const isTaken = (m: Mutation) => !answered.has(m.mutation_id)
     const live = (this.queues.get(key) ?? []).filter(isTaken)
     const accepted = this.unconfirmed.note(key, chunk.filter(isTaken), resp, live)
-    const decided = drain.holdBack(refused, this.unconfirmed.open(key))
+    const decided = drain.holdBack(refused, this.unconfirmed.open(key), this.held.get(key))
+    // The pull that decides about the others may fail, and the server gives the reason only once.
+    for (const { mutation, reason } of refused.filter((change) => !decided.includes(change))) {
+      this.refusedParents.mark(mutation, { refused: reason })
+      this.rewrite(key, mutation, mutation)
+    }
     const again = this.settleRefused(key, decided, drain)
     // A date set ahead stays in the generator. Once per drain: a later chunk must not rewind it.
     if (!drain.clockReset && resp.results.some((r) => r.error === REJECTION_REASON.clockAhead)) {

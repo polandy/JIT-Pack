@@ -4,7 +4,13 @@ import { vi } from 'vitest'
 import type { Mutation } from '@/api/types'
 import { fixedClock } from '@/__tests__/fixedClock'
 import { APIClient } from '@/sync/apiClient'
-import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import type {
+  OutboxOwner,
+  OutboxStore,
+  ParkedMutation,
+  PendingMutation,
+  QueueMarks,
+} from '@/sync/outboxStore'
 
 /** A real {@link APIClient} whose every transport method is a mock that answers nothing until a spec says so. */
 export function fakeApiClient() {
@@ -39,10 +45,10 @@ export class MemoryOutboxStore implements OutboxStore {
     partition: string,
     mutation: Mutation,
     owner?: OutboxOwner,
-    cut?: boolean,
+    marks?: QueueMarks,
   ) {
     const at = this.pending.findIndex((p) => p.mutation.mutation_id === replacedId)
-    const entry = { partition, mutation, ...(owner && { owner }), ...(cut && { cut }) }
+    const entry = { partition, mutation, ...(owner && { owner }), ...marks }
     if (at < 0) this.pending.push(entry)
     else this.pending.splice(at, 1, entry)
     return Promise.resolve()
@@ -62,10 +68,10 @@ export class MemoryOutboxStore implements OutboxStore {
     partition: string,
     mutation: Mutation,
     owner?: OutboxOwner,
-    cut?: boolean,
+    marks?: QueueMarks,
   ) {
     void this.discard([parkedId])
-    return this.replace('', partition, mutation, owner, cut)
+    return this.replace('', partition, mutation, owner, marks)
   }
   discard(ids: string[]) {
     this.parked = this.parked.filter((p) => !ids.includes(p.mutation.mutation_id))

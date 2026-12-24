@@ -614,8 +614,10 @@ untouched:
   the change's HLC, or every value the change set that no later change of this
   device replaced; for a delete, the row is gone or retired (FR-24.3). A change this
   device later undid, by a delete or by making the row again, needs no such proof.
+  Neither does the insert of a row that is there: only this device made that id, so the
+  insert was taken, whatever others have written to the row since.
   Otherwise the change may have been refused, and it is parked with the
-  client's own reason `unconfirmed`. That includes a change that was applied
+  client's own reason `unconfirmed`. That includes an edit that was applied
   and then overwritten by another device, which the client cannot tell apart.
 * **A boot replays what is left, before the first pull.** Replaying is safe
   because of the `mutation_id` memo in P-5 — the second push returns
@@ -680,15 +682,23 @@ untouched:
   batch. An insert goes with the column empty; an edit goes without the column, so the server's value stands. Which
   references may be empty comes from the schema: the nullable ones no delete cascades through (`OPTIONAL_PARENTS`,
   `make wire`). What was refused only because it hangs on a row sent again (a member, a preparation, a later edit) goes
-  again as it was. Three details carry it:
+  again as it was. These details carry it:
   * It gets a new `mutation_id`, because the refusal is recorded under the old one. A row that is created again also
-    gets a new HLC: its refusal left a tombstone with the old one, and §6 refuses an insert that is not newer. Later
-    queued changes of that row get new HLCs too, in their order, or they would lose to the insert.
+    gets a new HLC, since its refusal left a tombstone with the old one and §6 refuses an insert that is not newer. It
+    is the very next clock after this device's own refused changes of the row (the device half counted up by one), and
+    a later queued change of the row moves behind it only where it would lose otherwise.
+  * **A row that is already there is not sent again.** The device learns that from the pull, and what others have
+    written to the row stands. Where it cannot know, after a lost answer or a row deleted meanwhile, the clock decides:
+    whoever has seen the row writes and deletes with a newer one and wins. Only a change this device itself made later
+    than the delete, and that was refused because the row was gone, can bring the row back, as §5 has it for every
+    write newer than a delete.
   * The change is replaced in its place in the stored queue in one transaction, so a closed app loses neither it nor its
     order. The refused rows are known from the parked inserts, so this also holds for a change sent in a later batch or
     session. A push whose answer was lost is answered `duplicate`; the pull then shows that the rows are missing, and
     the same drain sends them again. What was changed on such a row since then is refused before that pull, so the device
     decides about it only after the pull: it follows the row if that is sent again, and is parked if the row is there.
+    The reason the server gave stays on the queued record meanwhile, so a pull that fails, or a closed app, does not
+    turn it into `unconfirmed`.
   * A change is sent again only while another reference can be dropped, and otherwise once. A row that was refused for a
     reason of its own is parked as before, and one deleted later in the queue is not sent again.
   * **The person is told once the server has taken the changed row, not before.** The toast at the end of the drain names

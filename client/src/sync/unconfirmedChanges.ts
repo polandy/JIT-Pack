@@ -64,11 +64,12 @@ export class UnconfirmedChanges {
     })
   }
 
-  /** Judges what no page brought, once the feed is read to its end: only a delete can be told. */
+  /** Judges what no page brought, once the feed is read to its end: only whether the row is there can be told. */
   judgeRest(key: PartitionKey, held: ReadonlySet<string> | undefined): Verdict {
     return this.settle(
       key,
-      ({ mutation }) => mutation.op === 'delete' && !held?.has(rowKey(mutation)),
+      ({ mutation }) =>
+        mutation.op !== 'upsert' && (mutation.op === 'insert') === !!held?.has(rowKey(mutation)),
     )
   }
 
@@ -84,11 +85,13 @@ export class UnconfirmedChanges {
   }
 }
 
-/** Whether the server's row carries the change: its clock, or every value that still counts. */
+/** Whether the server's row carries the change: that it is there, its clock, or every value that still counts. */
 function shows({ deleted, row }: PullChange, { mutation, later }: Unconfirmed): boolean {
   // FR-24.3: a delete of a row still referred to retires it.
   if (mutation.op === 'delete') return deleted || row?.['retired_at'] != null
   if (deleted || !row) return false
+  // Its id was made for it, so nothing else can have created the row.
+  if (mutation.op === 'insert') return true
   if (row['updated_hlc'] === mutation.hlc) return true
   return Object.entries(mutation.fields ?? {}).every(
     ([field, value]) =>

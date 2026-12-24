@@ -55,14 +55,20 @@ export interface OutboxOwner {
   subject: string | null
 }
 
+/** What the outbox has to remember of a queued mutation besides itself (Sync-API §5.1). */
+export interface QueueMarks {
+  /** Set where it was changed to no longer name a refused row: the person is told once it is taken. */
+  cut?: boolean
+  /** The reason the server refused it for, where the pull that decides what becomes of it is still to come. */
+  refused?: string
+}
+
 /** One queued, not-yet-pushed mutation as it comes back from storage. */
-export interface PendingMutation {
+export interface PendingMutation extends QueueMarks {
   partition: PartitionKey
   mutation: Mutation
   /** Absent on a record written before mutations were stamped. */
   owner?: OutboxOwner
-  /** Set where it was changed to no longer name a refused row (Sync-API §5.1): the person is told once it is taken. */
-  cut?: boolean
 }
 
 /** One mutation the server permanently rejected, with the reason it gave. */
@@ -100,7 +106,7 @@ export interface OutboxStore {
     partition: PartitionKey,
     mutation: Mutation,
     owner?: OutboxOwner,
-    cut?: boolean,
+    marks?: QueueMarks,
   ): Promise<void>
   /** Drops acknowledged mutations by id. Unknown ids are ignored. */
   remove(mutationIds: string[]): Promise<void>
@@ -112,7 +118,7 @@ export interface OutboxStore {
     partition: PartitionKey,
     mutation: Mutation,
     owner?: OutboxOwner,
-    cut?: boolean,
+    marks?: QueueMarks,
   ): Promise<void>
   /** Drops parked mutations by id. Unknown ids are ignored. */
   discard(mutationIds: string[]): Promise<void>
@@ -122,13 +128,12 @@ export interface OutboxStore {
   whenSettled(): Promise<void>
 }
 
-interface PendingRecord {
+interface PendingRecord extends QueueMarks {
   mutation_id: string
   seq: number
   partition: PartitionKey
   mutation: Mutation
   owner?: OutboxOwner
-  cut?: boolean
 }
 
 interface ParkedRecord extends PendingRecord, ParkedMutation {}
@@ -235,7 +240,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
     partition: PartitionKey,
     mutation: Mutation,
     owner?: OutboxOwner,
-    cut?: boolean,
+    marks?: QueueMarks,
   ): Promise<void> {
     return this.enqueueWrite(async () => {
       const db = await this.open()
@@ -250,7 +255,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
             partition,
             mutation,
             ...(owner && { owner }),
-            ...(cut && { cut }),
+            ...marks,
           }
           store.delete(replacedId)
           store.put(record)
@@ -293,7 +298,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
     partition: PartitionKey,
     mutation: Mutation,
     owner?: OutboxOwner,
-    cut?: boolean,
+    marks?: QueueMarks,
   ): Promise<void> {
     return this.enqueueWrite(async () => {
       const db = await this.open()
@@ -303,7 +308,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
         partition,
         mutation,
         ...(owner && { owner }),
-        ...(cut && { cut }),
+        ...marks,
       }
       await runWrite(db, [PENDING, PARKED], (tx) => {
         tx.objectStore(PENDING).put(record)
@@ -329,6 +334,7 @@ export class IndexedDBOutboxStore implements OutboxStore {
       mutation: r.mutation,
       ...(r.owner && { owner: r.owner }),
       ...(r.cut && { cut: r.cut }),
+      ...(r.refused !== undefined && { refused: r.refused }),
     }))
   }
 
