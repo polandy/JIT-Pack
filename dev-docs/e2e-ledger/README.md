@@ -109,8 +109,10 @@ state; e2e asserts presence and the settled tooltip — racing the transient
 
 ## Files
 
-[`status.md`](status.md) is the table of what is implemented, unit by unit — the file to read and to
-update. The dated narratives behind it are in one file per month, each opening with its own index;
+[`status.md`](status.md) is the list of what is implemented — the file to read and to update. Each unit
+has a `## <unit>` heading and a line `Mode: ... · File: ...`. Below them is one bullet per case id,
+`- E2E-M4-110 — <note>` (a range or a joined set stays one bullet), wrapped at 120 characters. The dated
+narratives behind it are in one file per month, each opening with its own index;
 search their index lines (`grep -h "^- \[" dev-docs/e2e-ledger/*.md | grep -i <word>`) rather than
 reading a file. **A new narrative goes at the bottom of the current month's file**, with an index line.
 

@@ -89,7 +89,7 @@ Which tier a document belongs to is decided by **who reads it**, never by what i
   (one file per screen), cross-screen flows, and the FR/NFR traceability matrix.
 - [`e2e-ledger/`](e2e-ledger/README.md) — which of those cases are actually implemented,
   and where. The spec says what *should* be covered; the ledger says what *is*. Its
-  `status.md` is the table; the dated narratives behind each unit are one file per month,
+  `status.md` lists them unit by unit; the dated narratives behind each unit are one file per month,
   each opening with its own index.
 
 The database schema has no spec file on purpose: `internal/store/schema.sql` is its
