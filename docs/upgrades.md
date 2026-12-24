@@ -23,14 +23,16 @@ The refused file is never modified — not to "fix" it, not to stamp it. [Troubl
 ## What an upgrade does to your data
 
 Before the first change, the server writes a [snapshot of the database](backup.md#the-snapshot-an-upgrade-writes)
-beside it, keeps the newest two and deletes older ones after a successful upgrade. If it cannot write one, it does not
-start.
+beside it, without overwriting an older one. After a successful upgrade it keeps the newest two and deletes the older
+ones. If it cannot write one, it does not start.
 
-Nothing you have to undo. Each schema change runs in its own transaction, so a step either lands whole or not at all, and the database records how far it got. If one fails, the instance stops with the error and stays on the level the last whole step reached. Where that is the level it started at, start the previous image
-again; otherwise [roll back](backup.md#rolling-back-an-upgrade) to the snapshot.
+Nothing you have to undo. Each schema change runs in its own transaction, so a step either lands whole or not at all,
+and the database records how far it got. If one fails, the instance stops with the error and stays on the level the
+last whole step reached. Start the previous image again; if it refuses the file,
+[roll back](backup.md#rolling-back-an-upgrade) to the snapshot.
 
-**Back up anyway before pulling a new image** ([how](backup.md#wal-mode-back-up-all-three-files-or-use-a-proper-snapshot)). Not because the upgrade is expected to fail, but because a restore is the only thing that helps if it does, and a file backup costs a second. The server's own snapshot
-stays on the same disk as the database, so it does not replace one.
+**Back up anyway before pulling a new image** ([how](backup.md#wal-mode-back-up-all-three-files-or-use-a-proper-snapshot)). Not because the upgrade is expected to fail, but because a restore is the only thing that helps if it does, and a file backup costs a second.
+The server's own snapshot stays on the same disk as the database, so it does not replace one.
 
 ## What a new version may start doing
 

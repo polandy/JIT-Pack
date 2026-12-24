@@ -471,7 +471,7 @@ Everything entered since that snapshot is lost, which is why the first block bel
 2. **Restore the snapshot** from before the upgrade: step 3 of [Restoring](#restoring), with the snapshot's file name.
    One you took with [`jitpackd backup`](#online-snapshot-with-jitpackd-backup-recommended) is already in
    `/backups`. To use the server's own, list the data volume and copy the file out first (the server stays stopped;
-   put its number in place of `35`):
+   put the name the log gave in place of `jitpack.db.before-35.db`):
 
     === "Shipped compose stacks (deploy/)"
 
@@ -497,13 +497,14 @@ A server that finds it has to change the database's layout first writes a snapsh
 and the **schema level** the snapshot holds: `jitpack.db.before-35.db` is the database as it stood at level 35. The
 log names it (`snapshot written before the migration`). A start that changes nothing writes none.
 
+- **An existing file is never overwritten.** If a file of that level holds something else, for example after a
+  rollback and a second upgrade, the new copy is numbered: `jitpack.db.before-35.2.db`, then `.3`. The highest number
+  is the newest. A restart on unchanged data adds no file.
 - **The newest two are kept.** Once an upgrade has gone through, the server **deletes** the older files of this name
-  pattern: the one it just wrote and the one with the highest level besides it stay. Files named otherwise are never
-  touched. Copy a snapshot elsewhere, or rename it, to keep it.
-- **An existing file of the name is kept, not refreshed.** After a rollback, move the old snapshot away before you
-  upgrade again; otherwise what you entered since is not in it.
-- **If an upgrade fails halfway** and you start the new version again, it may write a second snapshot at a level in
-  between, which the older image refuses. Restore the one with the lowest number of that upgrade.
+  pattern: the one that upgrade used and the newest of the others, by level and then number, stay. Files named
+  otherwise are never touched. Copy a snapshot elsewhere, or rename it, to keep it.
+- **If an upgrade fails halfway**, restore the snapshot the log named at the **first** start of that upgrade. A later
+  start of the new version may write a further one of the half-changed database, which the older image refuses.
 - **It is not a backup.** It sits on the same disk as the database, holds every account and session, and takes about
   as much room as the database.
 - **If it cannot be written** (a full disk, a directory the server may not write to), the server does not start and

@@ -15,14 +15,16 @@
 ### Option A — Write it, refuse the start if that fails, keep two *(recommended, accepted)*
 
 A start with pending migrations copies the database beside itself before the first change. A failed copy stops the
-start; `JITPACK_SKIP_MIGRATION_SNAPSHOT=true` overrides. After a successful migration, snapshots beyond two are deleted.
+start; `JITPACK_SKIP_MIGRATION_SNAPSHOT=true` overrides. A file already there counts only if it is identical to a copy
+taken now; otherwise it is kept and the new copy takes the next number. After a successful migration, snapshots beyond two are deleted.
 
 **Pros**
 - A server that migrated has its way back, unless the operator said otherwise.
 - The disk holds at most two copies after a successful upgrade.
 
 **Cons**
-- A full disk now stops an upgrade the migration itself might have survived.
+- A full disk now stops an upgrade the migration itself might have survived, also where an identical snapshot is
+  already there: the data is copied before the two can be compared.
 - The server deletes files on start-up, which it did not before.
 
 ### Option B — Write it where possible, migrate anyway, delete nothing
@@ -57,9 +59,11 @@ The server refuses to migrate without its snapshot unless told to, and keeps two
 - Rolling back is restoring a file that is already there.
 
 **Negative / accepted costs**
-- An existing snapshot of the same name is kept, so after a rollback and a second upgrade it is the older state.
+- A second upgrade after a rollback adds a numbered file, and the operator has to pick the newest.
 - A migration that fails halfway leaves, on the next start, a second snapshot at a level no release has. Several such
   starts at different levels could push the one from before the upgrade out at the first success.
+- A first step that fails on a v0.15 or v0.16 database leaves it stamped, so the next start adds one copy that those
+  releases refuse; the unnumbered file is the one they open.
 
 **Neutral**
 - Local Mode has no server and no file; nothing changes there.

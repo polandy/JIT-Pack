@@ -282,6 +282,26 @@ func TestLoadConfig_Currency(t *testing.T) {
 // FR-23.8: the release check is opt-in, and the opt-in is exactly "true".
 // Anything else leaves it off — a value the operator misspelled must not
 // start contacting GitHub, and neither must an unset variable.
+// NFR-4.5: only the exact word skips the snapshot; anything else keeps it.
+func TestLoadConfig_SkipMigrationSnapshot_NFR45(t *testing.T) {
+	for raw, want := range map[string]bool{"": false, "true": true, "1": false, "TRUE": false, "false": false} {
+		t.Run(raw, func(t *testing.T) {
+			cfg, err := loadConfigFrom(func(key string) string {
+				return map[string]string{
+					"JITPACK_SESSION_SECRET":          "s3cret",
+					"JITPACK_SKIP_MIGRATION_SNAPSHOT": raw,
+				}[key]
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.SkipMigrationSnapshot != want {
+				t.Errorf("SkipMigrationSnapshot = %v, want %v", cfg.SkipMigrationSnapshot, want)
+			}
+		})
+	}
+}
+
 func TestLoadConfig_UpdateCheck(t *testing.T) {
 	cases := []struct {
 		name string

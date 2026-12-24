@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -114,18 +115,115 @@ func TestOpen_WritesNoSnapshotWhereNothingIsMigrated_NFR45(t *testing.T) {
 	}
 }
 
-func TestOpen_KeepsAnExistingSnapshotAndMigrates_NFR45(t *testing.T) {
+func itemsIn(t *testing.T, path string) int {
+	t.Helper()
+	var n int
+	if err := openRaw(t, path).QueryRow(`SELECT count(*) FROM items`).Scan(&n); err != nil {
+		t.Fatalf("count items in %s: %v", path, err)
+	}
+	return n
+}
+
+// A file of the snapshot's name that does not hold the data being migrated is
+// kept, and the data gets a copy of its own.
+func TestOpen_AnExistingFileIsKeptAndTheDataIsCopiedBesideIt_NFR45(t *testing.T) {
+	for _, tc := range []struct{ name, content string }{
+		{"another content", "the earlier one"},
+		{"an empty file", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dsn := seedPreChain(t)
+			writeFile(t, snapshotName(dsn, 0), tc.content)
+
+			openAndClose(t, dsn, Options{})
+
+			got, err := os.ReadFile(snapshotName(dsn, 0))
+			if err != nil || string(got) != tc.content {
+				t.Errorf("older file = %q (err %v), want it left as it was", got, err)
+			}
+			if n := itemsIn(t, dsn+".before-0.2.db"); n != 1 {
+				t.Errorf("second snapshot items = %d, want 1", n)
+			}
+		})
+	}
+}
+
+func TestOpen_ASecondUpgradeAfterARollbackCopiesTheNewData_NFR45(t *testing.T) {
 	dsn := seedPreChain(t)
-	writeFile(t, snapshotName(dsn, 0), "the earlier one")
+	openAndClose(t, dsn, Options{})
+
+	// The rollback as the manual has it: the snapshot takes the database's place.
+	older, err := os.ReadFile(snapshotName(dsn, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sidecar := range []string{dsn + "-wal", dsn + "-shm"} {
+		if err := os.Remove(sidecar); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	writeFile(t, dsn, string(older))
+	db := openRaw(t, dsn)
+	mustExecDB(t, db, `INSERT INTO items (id, name) VALUES ('i2', 'Kocher')`)
 
 	openAndClose(t, dsn, Options{})
 
-	got, err := os.ReadFile(snapshotName(dsn, 0))
-	if err != nil || string(got) != "the earlier one" {
-		t.Errorf("snapshot = %q (err %v), want it left as it was", got, err)
+	if n := itemsIn(t, snapshotName(dsn, 0)); n != 1 {
+		t.Errorf("first snapshot items = %d, want it left with 1", n)
 	}
-	if level := levelOf(t, openRaw(t, dsn)); level != currentSchemaLevel() {
-		t.Errorf("level = %d, want %d", level, currentSchemaLevel())
+	if n := itemsIn(t, dsn+".before-0.2.db"); n != 2 {
+		t.Errorf("second snapshot items = %d, want 2", n)
+	}
+}
+
+// A server that restarts on a failing step must not fill the disk with copies
+// of the same data.
+func TestOpen_RestartingOnAFailingStepAddsNoCopyOfUnchangedData_NFR45(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		stamped bool
+		want    []string
+	}{
+		{"a chain-era database", true, []string{"jitpack.db", "jitpack.db.before-0.db"}},
+		// The first start stamps the bridge, which changes the file once.
+		{"a pre-chain database", false, []string{"jitpack.db", "jitpack.db.before-0.2.db", "jitpack.db.before-0.db"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dsn := seedPreChain(t)
+			db := openRaw(t, dsn)
+			if tc.stamped {
+				if err := stampBaseline(db, 0, "v0.15.0"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			mustExecDB(t, db, `ALTER TABLE items ADD COLUMN merged_into_id TEXT`)
+
+			for range 4 {
+				if s, err := Open(dsn); err == nil {
+					_ = s.Close()
+					t.Fatal("Open succeeded, want the first step to fail")
+				}
+			}
+
+			if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, tc.want) {
+				t.Errorf("files = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// Among copies of one level the highest number is the newest.
+func TestOpen_PruningKeepsTheNewestCopyOfALevel_NFR45(t *testing.T) {
+	dsn := seedPreChain(t)
+	for _, suffix := range []string{".before-1.db", ".before-1.2.db", ".before-1.10.db"} {
+		writeFile(t, dsn+suffix, "x")
+	}
+
+	openAndClose(t, dsn, Options{})
+
+	want := []string{"jitpack.db", "jitpack.db.before-0.db", "jitpack.db.before-1.10.db"}
+	if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
 	}
 }
 
@@ -206,6 +304,8 @@ func TestOpen_KeepsTheNewestTwoSnapshotsAfterAMigration_NFR45(t *testing.T) {
 		"jitpack.db.before-2.db", "jitpack.db.before-12.db",
 		"jitpack.db.before-x.db", "other.db.before-1.db", "jitpack-2026-12-01.db",
 		"jitpack.db.before-1.db.old",
+		// Names the server never writes, beside one it does.
+		"jitpack.db.before-012.db", "jitpack.db.before-12.1.db",
 	} {
 		writeFile(t, filepath.Join(dir, name), "x")
 	}
@@ -213,8 +313,8 @@ func TestOpen_KeepsTheNewestTwoSnapshotsAfterAMigration_NFR45(t *testing.T) {
 	openAndClose(t, dsn, Options{})
 
 	want := []string{
-		"jitpack-2026-12-01.db", "jitpack.db", "jitpack.db.before-0.db", "jitpack.db.before-1.db.old",
-		"jitpack.db.before-12.db", "jitpack.db.before-x.db", "other.db.before-1.db",
+		"jitpack-2026-12-01.db", "jitpack.db", "jitpack.db.before-0.db", "jitpack.db.before-012.db",
+		"jitpack.db.before-1.db.old", "jitpack.db.before-12.1.db", "jitpack.db.before-12.db", "jitpack.db.before-x.db", "other.db.before-1.db",
 	}
 	if got := filesIn(t, dir); !slices.Equal(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
