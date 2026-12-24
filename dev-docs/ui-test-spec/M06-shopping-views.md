@@ -152,9 +152,11 @@ added on M4, its mode chosen in M5 (`addBuyRowOnM4`) — because M6 writes no pa
   tabbed screen, and the missing-button clause on a row that carries a ✕.
 * **E2E-M6-37** `server` (FR-30.12) — **implemented** (`e2e/server/multi-user.spec.ts`): an own entry's
   empty seat stands at the row's edge and adds no second line; it opens the task's picker, and picking the other
-  account fills the seat with them. That account is told (the toast names the entry and who handed it over), sees
-  itself on the entry on its own open M6 without a reload, and *Meine* narrows its list to that one entry. E2E-M25-05's
-  shape for a purchase; `server` because the seat is absent where nobody else can be picked (G-8).
+  account fills the seat with them. That account is told (the toast names the entry and who handed it over, and its
+  *Open* marks it read), sees itself on the entry on its own open M6 without a reload, and *Meine* narrows its list to
+  that one entry. E2E-M25-05's shape for a purchase; `server` because the seat is absent where nobody else can be
+  picked (G-8). The recipient is an account no other case notifies: a notice left unread is shown again on the next
+  load and holds the one toast at the top (G-23) in front of this one.
 * **E2E-M6-38** `local` (FR-7.16) — **implemented** (`close-packing.spec.ts`): an own entry written for before
   departure is carried by *Finish packing* and stands under *„From before departure"* at the destination; an entry
   written there afterwards does not — both are in *Vor Ort*, only the carried one under that heading.

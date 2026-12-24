@@ -819,6 +819,9 @@ test.describe('Two accounts on one instance @server', () => {
    *
    * Two accounts are the whole point: the seat is absent where nobody else
    * can be picked (E2E-M25-03), and „I was told" needs a second person.
+   *
+   * Mira is logged in by this case alone (mockIdp.mjs): a notice an earlier
+   * case left unread on a shared account is shown again first (G-23).
    */
   test('E2E-M25-05: a task is handed to the other account from its seat, and they are told', async ({
     browser,
@@ -827,22 +830,22 @@ test.describe('Two accounts on one instance @server', () => {
     const trip = `Sarek ${id}`
     const task = `Pflanzen giessen ${id}`
 
-    const ctxBob = await browser.newContext()
-    const bob = await loginAs(ctxBob, 'bob')
+    const ctxMira = await browser.newContext()
+    const mira = await loginAs(ctxMira, 'mira')
     const ctxAlice = await browser.newContext()
     const alice = await loginAs(ctxAlice, 'alice')
 
     const tripPath = await createTripViaWizard(alice, { name: trip })
     await tripAction(alice, 'start')
     await addOwnTask(alice, task, 'during')
-    await shareWith(alice, tripPath, ACCOUNT_NAMES.bob)
+    await shareWith(alice, tripPath, ACCOUNT_NAMES.mira)
 
-    const subscribedBob = watchSubscribed(bob)
-    await bob.goto(tripPath)
-    await subscribedBob
-    const bobsSection = await openTasks(bob, 'during')
-    const bobsTask = bobsSection.getByTestId(`trip-task-${task}`)
-    await expect(bobsTask).toBeVisible()
+    const subscribedMira = watchSubscribed(mira)
+    await mira.goto(tripPath)
+    await subscribedMira
+    const mirasSection = await openTasks(mira, 'during')
+    const mirasTask = mirasSection.getByTestId(`trip-task-${task}`)
+    await expect(mirasTask).toBeVisible()
 
     // An unassigned task carries the empty seat, as an unassigned row does.
     await alice.goto(tripPath)
@@ -858,36 +861,41 @@ test.describe('Two accounts on one instance @server', () => {
     const picker = alice.locator('ion-action-sheet')
     await expect(picker).toBeVisible()
     await expect(picker.getByRole('button', { name: ACCOUNT_NAMES.alice })).toBeVisible()
-    await picker.getByRole('button', { name: ACCOUNT_NAMES.bob }).click()
+    await picker.getByRole('button', { name: ACCOUNT_NAMES.mira }).click()
     await expect(picker).toHaveCount(0)
-    await expect(seat.getByTestId('user-avatar')).toHaveAttribute('aria-label', ACCOUNT_NAMES.bob)
+    await expect(seat.getByTestId('user-avatar')).toHaveAttribute('aria-label', ACCOUNT_NAMES.mira)
 
-    // FR-6.2: Bob is told, in the delegation's words, naming the task.
-    const notice = bob.locator('ion-toast').filter({ hasText: task })
+    // FR-6.2: Mira is told, in the delegation's words, naming the task.
+    const notice = mira.locator('ion-toast').filter({ hasText: task })
     await expect(notice).toContainText(ACCOUNT_NAMES.alice)
 
-    // …and his own screen names him on the task, from the server's copy.
+    // …and her own screen names her on the task, from the server's copy.
     await expect(
-      bobsTask.getByTestId(`trip-task-assign-${task}`).getByTestId('user-avatar'),
-    ).toHaveAttribute('aria-label', ACCOUNT_NAMES.bob)
+      mirasTask.getByTestId(`trip-task-assign-${task}`).getByTestId('user-avatar'),
+    ).toHaveAttribute('aria-label', ACCOUNT_NAMES.mira)
 
     // M1 reports it: the open task carries whose job it is.
-    await bob.goto(PATH.dashboard)
+    await mira.goto(PATH.dashboard)
     await expect(
-      visiblePage(bob).getByTestId(`dashboard-trip-task-assignee-${task}`),
-    ).toContainText(ACCOUNT_NAMES.bob)
+      visiblePage(mira).getByTestId(`dashboard-trip-task-assignee-${task}`),
+    ).toContainText(ACCOUNT_NAMES.mira)
 
     await ctxAlice.close()
-    await ctxBob.close()
+    await ctxMira.close()
   })
 
   /**
    * E2E-M6-37 (FR-30.12): a purchase is handed to the other account from its
-   * seat at the row's edge, the way a task is (E2E-M25-05) — Bob is told,
+   * seat at the row's edge, the way a task is (E2E-M25-05) — Jonas is told,
    * sees himself named on the entry, and *Meine* keeps it for him.
    *
    * The packing list's own buy lines carry no seat: whose they are is the
    * packing list's question, asked on M4.
+   *
+   * Jonas is logged in by this case alone (mockIdp.mjs). On a shared account
+   * the notice an earlier case left unread comes back on the `goto` below and
+   * holds the top of the screen for its six seconds (G-23), with this one
+   * waiting behind it past the assertion's five.
    */
   test('E2E-M6-37: a purchase is handed to the other account from its seat, and they are told @shopping', async ({
     browser,
@@ -897,13 +905,13 @@ test.describe('Two accounts on one instance @server', () => {
     const entry = `Brot ${id}`
     const other = `Milch ${id}`
 
-    const ctxBob = await browser.newContext()
-    const bob = await loginAs(ctxBob, 'bob')
+    const ctxJonas = await browser.newContext()
+    const jonas = await loginAs(ctxJonas, 'jonas')
     const ctxAlice = await browser.newContext()
     const alice = await loginAs(ctxAlice, 'alice')
 
     const tripPath = await createTripViaWizard(alice, { name: trip })
-    await shareWith(alice, tripPath, ACCOUNT_NAMES.bob)
+    await shareWith(alice, tripPath, ACCOUNT_NAMES.jonas)
     await alice.goto(tripPath)
     const aliceM6 = await openShopping(alice)
     for (const name of [entry, other]) {
@@ -912,11 +920,11 @@ test.describe('Two accounts on one instance @server', () => {
       await expect(aliceM6.getByTestId('m6-row').filter({ hasText: name })).toBeVisible()
     }
 
-    const subscribedBob = watchSubscribed(bob)
-    await bob.goto(tripPath)
-    await subscribedBob
-    const bobsM6 = await openShopping(bob)
-    await expect(bobsM6.getByTestId('m6-row').filter({ hasText: entry })).toBeVisible()
+    const subscribedJonas = watchSubscribed(jonas)
+    await jonas.goto(tripPath)
+    await subscribedJonas
+    const jonasM6 = await openShopping(jonas)
+    await expect(jonasM6.getByTestId('m6-row').filter({ hasText: entry })).toBeVisible()
 
     // An entry nobody has yet carries the empty seat, and stays one line.
     const seat = aliceM6.getByTestId(`m6-row-assign-${entry}`)
@@ -927,27 +935,34 @@ test.describe('Two accounts on one instance @server', () => {
     await seat.click()
     const picker = alice.locator('ion-action-sheet')
     await expect(picker).toBeVisible()
-    await picker.getByRole('button', { name: ACCOUNT_NAMES.bob }).click()
+    await picker.getByRole('button', { name: ACCOUNT_NAMES.jonas }).click()
     await expect(picker).toHaveCount(0)
-    await expect(seat.getByTestId('user-avatar')).toHaveAttribute('aria-label', ACCOUNT_NAMES.bob)
+    await expect(seat.getByTestId('user-avatar')).toHaveAttribute('aria-label', ACCOUNT_NAMES.jonas)
 
-    // FR-6.2: Bob is told, in the delegation's words, naming the entry.
-    const notice = bob.locator('ion-toast').filter({ hasText: entry })
+    // FR-6.2: Jonas is told, in the delegation's words, naming the entry.
+    const notice = jonas.locator('ion-toast').filter({ hasText: entry })
     await expect(notice).toContainText(ACCOUNT_NAMES.alice)
+    // FR-30.12: its *Open* leads to the list he already stands on. Dismissed,
+    // it is read, so the case leaves no notice for his next login to replay.
+    const read = jonas.waitForResponse(
+      (r) => r.url().includes('/api/v1/notifications/') && r.url().endsWith('/read'),
+    )
+    await notice.getByRole('button', { name: /open/i }).click()
+    expect((await read).ok()).toBe(true)
 
     // His own list names him on it, from the server's copy…
     await expect(
-      bobsM6.getByTestId(`m6-row-assign-${entry}`).getByTestId('user-avatar'),
-    ).toHaveAttribute('aria-label', ACCOUNT_NAMES.bob)
+      jonasM6.getByTestId(`m6-row-assign-${entry}`).getByTestId('user-avatar'),
+    ).toHaveAttribute('aria-label', ACCOUNT_NAMES.jonas)
     // …and *Meine* keeps exactly what is his.
-    const mine = bobsM6.getByTestId('m6-mine')
+    const mine = jonasM6.getByTestId('m6-mine')
     await mine.click()
     await expect(mine).toHaveAttribute('aria-pressed', 'true')
-    await expect(bobsM6.getByTestId('m6-row')).toHaveCount(1)
-    await expect(bobsM6.getByTestId('m6-row')).toContainText(entry)
+    await expect(jonasM6.getByTestId('m6-row')).toHaveCount(1)
+    await expect(jonasM6.getByTestId('m6-row')).toContainText(entry)
 
     await ctxAlice.close()
-    await ctxBob.close()
+    await ctxJonas.close()
   })
 
   /**

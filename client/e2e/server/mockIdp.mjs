@@ -41,10 +41,15 @@ import { createServer } from 'node:http'
  * (multi-user.spec.ts). `gina` is the recipient of E2E-G23-01's two notices
  * in a row and `hana` of E2E-G23-02's burst (multi-user.spec.ts), whose point is what else is on her
  * screen. `ida` is the recipient of E2E-NOTIFY-01 (multi-user.spec.ts), who reads the toast's wording.
+ * `jonas` is handed the purchase in E2E-M6-37 and `mira` the task in
+ * E2E-M25-05 (multi-user.spec.ts); `lena` is the idea's author in E2E-M28-11.
+ *
  * A notification is addressed to the account, not the page, and the
- * top of the screen shows one toast at a time (G-23), so a file on the other
- * worker that notifies the same account puts its toast on screen ahead of the
- * one the case is waiting to click.
+ * top of the screen shows one toast at a time (G-23), so any other case that
+ * notifies the same account puts its toast on screen ahead of the one the case
+ * is waiting for. That includes an *earlier* case of the same file: a notice
+ * nobody dismissed stays unread and is shown again on every load. So a case
+ * that waits for a notice has a recipient of its own; `bob` is never one.
  */
 export const IDP_USERS = {
   alice: { sub: 'alice', name: 'Alice', email: 'alice@example.test' },
@@ -56,6 +61,9 @@ export const IDP_USERS = {
   gina: { sub: 'gina', name: 'Gina', email: 'gina@example.test' },
   hana: { sub: 'hana', name: 'Hana', email: 'hana@example.test' },
   ida: { sub: 'ida', name: 'Ida', email: 'ida@example.test' },
+  jonas: { sub: 'jonas', name: 'Jonas', email: 'jonas@example.test' },
+  lena: { sub: 'lena', name: 'Lena', email: 'lena@example.test' },
+  mira: { sub: 'mira', name: 'Mira', email: 'mira@example.test' },
 }
 
 const KEY_ID = 'jitpack-e2e'

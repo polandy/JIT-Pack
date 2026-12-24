@@ -17,9 +17,9 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
   test.slow()
 
   /**
-   * E2E-M28-11: Alice puts up an idea; Erin is told, and the notice opens the
-   * idea. Erin writes about it; Alice, its author, is told — and was never told
-   * of her own idea. Alice moves it to the shortlist; Erin is told again.
+   * E2E-M28-11: Lena puts up an idea; Erin is told, and the notice opens the
+   * idea. Erin writes about it; Lena, its author, is told — and was never told
+   * of her own idea. Lena moves it to the shortlist; Erin is told again.
    */
   test('E2E-M28-11: a new idea, a word about it and the shortlist each tell the other traveller', async ({
     browser,
@@ -31,29 +31,29 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
 
     const ctxErin = await browser.newContext()
     const erin = await loginAs(ctxErin, 'erin')
-    const ctxAlice = await browser.newContext()
-    const alice = await loginAs(ctxAlice, 'alice')
+    const ctxLena = await browser.newContext()
+    const lena = await loginAs(ctxLena, 'lena')
 
-    const tripPath = await createTripViaWizard(alice, { name: trip })
-    await shareWith(alice, tripPath, ACCOUNT_NAMES.erin)
+    const tripPath = await createTripViaWizard(lena, { name: trip })
+    await shareWith(lena, tripPath, ACCOUNT_NAMES.erin)
 
     const subscribedErin = watchSubscribed(erin)
     await erin.goto(tripPath)
     await openIdeas(erin)
     await subscribedErin
 
-    const subscribedAlice = watchSubscribed(alice)
-    await alice.goto(tripPath)
-    await openIdeas(alice)
-    await subscribedAlice
-    await addIdea(alice, { title })
-    await writesLanded(alice)
+    const subscribedLena = watchSubscribed(lena)
+    await lena.goto(tripPath)
+    await openIdeas(lena)
+    await subscribedLena
+    await addIdea(lena, { title })
+    await writesLanded(lena)
 
-    // Erin is logged in by this case alone (mockIdp.mjs): a notification is
-    // addressed to the account, so a file on the other worker notifying the
-    // same account would hold the screen (G-23) ahead of the toast below.
+    // Erin and Lena are logged in by this case alone (mockIdp.mjs): a
+    // notification is addressed to the account, so another case notifying the
+    // same account would hold the screen (G-23) ahead of the toasts below.
     const suggested = erin.locator('ion-toast').filter({ hasText: title })
-    await expect(suggested).toContainText(`${ACCOUNT_NAMES.alice} suggested “${title}”`)
+    await expect(suggested).toContainText(`${ACCOUNT_NAMES.lena} suggested “${title}”`)
     // G-4: the notice opens the idea itself, asserted on the rendered detail.
     await suggested.getByRole('button', { name: /open/i }).click()
     const erinsView = ideaDetail(erin)
@@ -63,23 +63,23 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
     await erinsView.getByTestId('idea-comment-send').click()
     await writesLanded(erin)
 
-    const commented = alice.locator('ion-toast').filter({ hasText: words })
+    const commented = lena.locator('ion-toast').filter({ hasText: words })
     await expect(commented).toContainText(`${ACCOUNT_NAMES.erin} on “${title}”: ${words}`)
-    // The comment's toast is the settled signal that Alice's notifications
+    // The comment's toast is the settled signal that Lena's notifications
     // have arrived — so her own idea's absence among them now means something.
     await expect(
-      alice.locator('ion-toast').filter({ hasText: `${ACCOUNT_NAMES.alice} suggested` }),
+      lena.locator('ion-toast').filter({ hasText: `${ACCOUNT_NAMES.lena} suggested` }),
     ).toHaveCount(0)
 
-    const alicesView = await openIdea(alice, title)
-    await moveIdea(alicesView, 'idea-act-shortlist', 'shortlisted')
-    await writesLanded(alice)
+    const lenasView = await openIdea(lena, title)
+    await moveIdea(lenasView, 'idea-act-shortlist', 'shortlisted')
+    await writesLanded(lena)
 
     await expect(
       erin.locator('ion-toast').filter({ hasText: `“${title}” on the shortlist` }),
-    ).toContainText(`${ACCOUNT_NAMES.alice} put “${title}” on the shortlist`)
+    ).toContainText(`${ACCOUNT_NAMES.lena} put “${title}” on the shortlist`)
 
-    await ctxAlice.close()
+    await ctxLena.close()
     await ctxErin.close()
   })
 })
