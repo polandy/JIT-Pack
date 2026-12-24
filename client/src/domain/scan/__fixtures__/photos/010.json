@@ -1,0 +1,1300 @@
+{
+ "name": "010",
+ "why": "sheet person, pen bleistift",
+ "sheet": "person",
+ "pen": "bleistift",
+ "level": "normal",
+ "payload_hex": "a101dd4644aab12e698bc709f31103f03367d6060728b9c6077211950722ca4e3329a28c014bf3552293b7714d480523745c90ae67a6630f4e0114a23b33a6234d024c52de02b675c802231de4abcb454ca086ba2252c07816593723dd8f048f044cd40e87f023cab0fd7178ef46687123b52c610aca4bc6c7b0212756a901910eca22663ff2b894bb239ace19e3be3be367ab33e23b4c020676e002a3a1c20223b57ceb89fdbebbfbe922a0dd17c6664501adaf58f0237f30f289397ef67239010423e401bf02b233629e8a070a5ea207a3bf220723c14b253932f0962493f12140283001af6d693357a3d402d688b402f1b980023377ae48072a8c5607417c5307235664774bfd8d1828baf001ebb9fa23e80bfb99430d7ea483231502a3fea35ede3a3a225d00bb3ee8d62240b94dfaf343225eaea6efbcea3306da10026435900223d5270222972b5d091de2f0f2f2f2f2",
+ "code_corners_px": [
+  [
+   292.0,
+   1724.0
+  ],
+  [
+   125.0,
+   1708.0
+  ],
+  [
+   143.0,
+   1546.0
+  ],
+  [
+   310.0,
+   1561.0
+  ]
+ ],
+ "rows": [
+  {
+   "name": "Skijacke",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Schneehose",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Skisocken",
+   "people": []
+  },
+  {
+   "name": "Unterwäsche",
+   "people": [
+    "Lena",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Pullover",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Mütze",
+   "people": []
+  },
+  {
+   "name": "Schal",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Pyjama",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Hausschuhe",
+   "people": [
+    "Lena",
+    "Mia"
+   ]
+  },
+  {
+   "name": "T-Shirt",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Skihandschuhe",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Skibrille",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Rucksack",
+   "people": [
+    "Jonas"
+   ]
+  },
+  {
+   "name": "Schlitten",
+   "people": []
+  },
+  {
+   "name": "Helm",
+   "people": [
+    "Lena",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Skistöcke",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Wanderschuhe",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Trinkflasche",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Sitzkissen",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Feldstecher",
+   "people": []
+  },
+  {
+   "name": "Zahnbürste",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Sonnencreme",
+   "people": []
+  },
+  {
+   "name": "Duschmittel",
+   "people": []
+  },
+  {
+   "name": "Pflaster",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Zahnpasta",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Haarbürste",
+   "people": [
+    "Jonas"
+   ]
+  },
+  {
+   "name": "Handtuch",
+   "people": []
+  },
+  {
+   "name": "Lippenpomade",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Nagelschere",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Waschlappen",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Plüschbär",
+   "people": []
+  },
+  {
+   "name": "Buch",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kartenspiel",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Malstifte",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Würfelspiel",
+   "people": [
+    "Lena",
+    "Jonas"
+   ]
+  },
+  {
+   "name": "Rätselheft",
+   "people": [
+    "Lena",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Hörspielbox",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Puzzle",
+   "people": [
+    "Jonas",
+    "Mia"
+   ]
+  }
+ ],
+ "truth": [
+  {
+   "kind": "row",
+   "row": 0,
+   "boxes": [
+    "tick",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 1,
+   "boxes": [
+    "empty",
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 2,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 3,
+   "boxes": [
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 4,
+   "boxes": [
+    "empty",
+    "tick",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 5,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 6,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 7,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 8,
+   "boxes": [
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 9,
+   "boxes": [
+    "empty",
+    "cross",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 10,
+   "boxes": [
+    "tick",
+    "tick",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 11,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 12,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 13,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 14,
+   "boxes": [
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 15,
+   "boxes": [
+    "cross",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 16,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 17,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 18,
+   "boxes": [
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 19,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 20,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 21,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 22,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 23,
+   "boxes": [
+    "empty",
+    "tick",
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 24,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 25,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 26,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 27,
+   "boxes": [
+    "cross",
+    "tick",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 28,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 29,
+   "boxes": [
+    "tick",
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 30,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 31,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 32,
+   "boxes": [
+    "tick",
+    "tick",
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 33,
+   "boxes": [
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 34,
+   "boxes": [
+    "cross",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 35,
+   "boxes": [
+    "tick",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 36,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 37,
+   "boxes": [
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "write",
+   "n": 0,
+   "text": null,
+   "box": "empty"
+  },
+  {
+   "kind": "write",
+   "n": 1,
+   "text": null,
+   "box": "empty"
+  },
+  {
+   "kind": "write",
+   "n": 2,
+   "text": "Jasskarten",
+   "box": "tick"
+  },
+  {
+   "kind": "write",
+   "n": 3,
+   "text": "Sackmesser",
+   "box": "tick"
+  }
+ ],
+ "bench_reading": {
+  "status": "ok",
+  "rows": [
+   {
+    "row": 0,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 1,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 2,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 3,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 4,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 5,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 6,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "maybe"
+   },
+   {
+    "row": 7,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 8,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 9,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 10,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 11,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 12,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 13,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 14,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 15,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 16,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 17,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 18,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 19,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 20,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 21,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 22,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 23,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 24,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 25,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 26,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 27,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 28,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "yes"
+   },
+   {
+    "row": 29,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 30,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 31,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 32,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 33,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 34,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 35,
+    "boxes": [
+     {
+      "state": "ticked",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 36,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "empty",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   },
+   {
+    "row": 37,
+    "boxes": [
+     {
+      "state": "empty",
+      "why": ""
+     },
+     {
+      "state": "ticked",
+      "why": ""
+     }
+    ],
+    "strike": "no"
+   }
+  ],
+  "writes": [
+   {
+    "line": 0,
+    "written": false,
+    "box": "empty"
+   },
+   {
+    "line": 1,
+    "written": false,
+    "box": "empty"
+   },
+   {
+    "line": 2,
+    "written": true,
+    "box": "ticked"
+   },
+   {
+    "line": 3,
+    "written": true,
+    "box": "ticked"
+   }
+  ],
+  "rings": 6,
+  "ring_residual_mm": 0.03,
+  "code_offset_mm": 0.13
+ }
+}

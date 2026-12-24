@@ -1,0 +1,785 @@
+{
+ "name": "049",
+ "why": "hard:unscharf",
+ "sheet": "long/1",
+ "pen": "blau",
+ "level": "hard:unscharf",
+ "payload_hex": "a101e1da8350fde553f85309f31203f0119c5a7d0211bb395a0223d79ff049b7cfe8f1d5016c6e0401cc97ef0112267c0137d5b4232dad466b6f9d6eac6d33a681a00747ac0b0787cbdd070156baad016e2d6633e3a81c0200a23102800b4f02f023ffd842d2ff16f83f4e2383ae9fe9bde123870021af7b821135f59f02117b519a0c33ad7c820205f008029417190211747b0b0321f1eaa8014b00be1163210202215489f9230589a208388bd6e642f0011c96c3f10149c0a4015b278521ba84060177557333c9819a044a805a04714f710401475454010bde2e33c7584502cf6fb802b76e3b02012f2f9001edaddd017e26cf2230b077897cca11f239cc06f023d4888869edadae63ee23a00c03d320217c656701af251411365e4f0411f23eee0633767f5e02439ff702830fe5020119b808339adfa70250f680029609e902017986420152f4f32164ee2421cac3c6f033c498c2077ab001075b698307",
+ "code_corners_px": null,
+ "rows": [
+  {
+   "name": "Skihandschuhe",
+   "people": []
+  },
+  {
+   "name": "Skibrille",
+   "people": []
+  },
+  {
+   "name": "Rucksack",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Schlitten",
+   "people": []
+  },
+  {
+   "name": "Helm",
+   "people": []
+  },
+  {
+   "name": "Skistöcke",
+   "people": []
+  },
+  {
+   "name": "Wanderschuhe",
+   "people": []
+  },
+  {
+   "name": "Trinkflasche",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Sitzkissen",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Feldstecher",
+   "people": []
+  },
+  {
+   "name": "Taschenmesser",
+   "people": []
+  },
+  {
+   "name": "Stirnband",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Zahnbürste",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Sonnencreme",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Duschmittel",
+   "people": [
+    "Jonas"
+   ]
+  },
+  {
+   "name": "Pflaster",
+   "people": []
+  },
+  {
+   "name": "Zahnpasta",
+   "people": []
+  },
+  {
+   "name": "Haarbürste",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Handtuch",
+   "people": []
+  },
+  {
+   "name": "Lippenpomade",
+   "people": [
+    "Lena"
+   ]
+  },
+  {
+   "name": "Nagelschere",
+   "people": []
+  },
+  {
+   "name": "Waschlappen",
+   "people": []
+  },
+  {
+   "name": "Deo",
+   "people": [
+    "Lena"
+   ]
+  },
+  {
+   "name": "Fieberthermometer",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Skijacke",
+   "people": []
+  },
+  {
+   "name": "Schneehose",
+   "people": []
+  },
+  {
+   "name": "Skisocken",
+   "people": []
+  },
+  {
+   "name": "Unterwäsche",
+   "people": [
+    "Mia"
+   ]
+  },
+  {
+   "name": "Pullover",
+   "people": []
+  },
+  {
+   "name": "Mütze",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Schal",
+   "people": []
+  },
+  {
+   "name": "Pyjama",
+   "people": []
+  },
+  {
+   "name": "Hausschuhe",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "T-Shirt",
+   "people": []
+  },
+  {
+   "name": "Jeans",
+   "people": []
+  },
+  {
+   "name": "Regenjacke",
+   "people": []
+  },
+  {
+   "name": "Badehose",
+   "people": [
+    "Lena",
+    "Jonas"
+   ]
+  },
+  {
+   "name": "Thermoleggings",
+   "people": []
+  },
+  {
+   "name": "Thermosflasche",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Znünibox",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Kaffee",
+   "people": []
+  },
+  {
+   "name": "Teebeutel",
+   "people": []
+  },
+  {
+   "name": "Müesli",
+   "people": []
+  },
+  {
+   "name": "Abwaschlappen",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Salz",
+   "people": []
+  },
+  {
+   "name": "Olivenöl",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  },
+  {
+   "name": "Brotmesser",
+   "people": []
+  },
+  {
+   "name": "Geschirrtuch",
+   "people": []
+  },
+  {
+   "name": "Raclettekäse",
+   "people": [
+    "Jonas"
+   ]
+  },
+  {
+   "name": "Schokolade",
+   "people": [
+    "Jonas"
+   ]
+  },
+  {
+   "name": "Plüschbär",
+   "people": [
+    "Lena",
+    "Jonas",
+    "Mia"
+   ]
+  }
+ ],
+ "truth": [
+  {
+   "kind": "row",
+   "row": 0,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 1,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 2,
+   "boxes": [
+    "empty",
+    "tick",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 3,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 4,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 5,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 6,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 7,
+   "boxes": [
+    "empty",
+    "tick",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 8,
+   "boxes": [
+    "empty",
+    "tick",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 9,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 10,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 11,
+   "boxes": [
+    "empty",
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 12,
+   "boxes": [
+    "tick",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 13,
+   "boxes": [
+    "cross",
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 14,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 15,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 16,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 17,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": true,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 18,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": 2
+  },
+  {
+   "kind": "row",
+   "row": 19,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 20,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 21,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 22,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 23,
+   "boxes": [
+    "cross",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 24,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 25,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 26,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 27,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 28,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 29,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 30,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 31,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 32,
+   "boxes": [
+    "tick",
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 33,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 34,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 35,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 36,
+   "boxes": [
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 37,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 38,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 39,
+   "boxes": [
+    "empty",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 40,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 41,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 42,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 43,
+   "boxes": [
+    "empty",
+    "cross",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 44,
+   "boxes": [
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 45,
+   "boxes": [
+    "tick",
+    "empty",
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 46,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 47,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 48,
+   "boxes": [
+    "cross"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 49,
+   "boxes": [
+    "empty"
+   ],
+   "strike": false,
+   "number": null
+  },
+  {
+   "kind": "row",
+   "row": 50,
+   "boxes": [
+    "empty",
+    "empty",
+    "tick"
+   ],
+   "strike": false,
+   "number": null
+  }
+ ],
+ "bench_reading": {
+  "status": "no_code"
+ }
+}

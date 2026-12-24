@@ -96,6 +96,12 @@ single source of truth and is never duplicated into prose. It is the readable ba
 and an additive chain under `internal/store/migrations/` carries an existing database to
 it — see [ADR-067](adr/ADR-067_The_Store_Gets_A_Migration_Path_Inside_0x.md).
 
+## Approved designs
+
+- [`mockups/`](mockups/README.md) — the approved mockups later tasks build from, one directory each.
+- [`print-scan/`](print-scan/README.md) — photographing a printed packing list: concept, build slices, test sheet
+  and the Python reference reader. Not built.
+
 ## Concept prototype
 
 - [`UI_Concept_Prototype.html`](UI_Concept_Prototype.html) — the clickable mockup every

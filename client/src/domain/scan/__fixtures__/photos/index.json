@@ -1,0 +1,152 @@
+[
+ {
+  "name": "001",
+  "why": "sheet short, pen blau",
+  "status": "ok"
+ },
+ {
+  "name": "002",
+  "why": "number beside a box",
+  "status": "ok"
+ },
+ {
+  "name": "003",
+  "why": "sheet long/2, pen bleistift",
+  "status": "ok"
+ },
+ {
+  "name": "004",
+  "why": "number beside a box",
+  "status": "ok"
+ },
+ {
+  "name": "005",
+  "why": "sheet person, pen blau",
+  "status": "ok"
+ },
+ {
+  "name": "006",
+  "why": "sheet short, pen bleistift",
+  "status": "ok"
+ },
+ {
+  "name": "007",
+  "why": "sheet long/1, pen bleistift schwach",
+  "status": "ok"
+ },
+ {
+  "name": "008",
+  "why": "dotted cloth",
+  "status": "ok"
+ },
+ {
+  "name": "009",
+  "why": "dotted cloth",
+  "status": "ok"
+ },
+ {
+  "name": "010",
+  "why": "sheet person, pen bleistift",
+  "status": "ok"
+ },
+ {
+  "name": "027",
+  "why": "ordinary photo refused: no_code",
+  "status": "no_code"
+ },
+ {
+  "name": "030",
+  "why": "ordinary photo refused: no_code",
+  "status": "no_code"
+ },
+ {
+  "name": "032",
+  "why": "ordinary photo refused: not_flat",
+  "status": "not_flat"
+ },
+ {
+  "name": "035",
+  "why": "ordinary photo refused: no_code",
+  "status": "no_code"
+ },
+ {
+  "name": "049",
+  "why": "hard:unscharf",
+  "status": "no_code"
+ },
+ {
+  "name": "050",
+  "why": "hard:dunkel",
+  "status": "dark"
+ },
+ {
+  "name": "051",
+  "why": "hard:ecke",
+  "status": "no_marks"
+ },
+ {
+  "name": "052",
+  "why": "hard:daumen",
+  "status": "ok"
+ },
+ {
+  "name": "053",
+  "why": "hard:code",
+  "status": "no_code"
+ },
+ {
+  "name": "054",
+  "why": "hard:schraeg",
+  "status": "no_code"
+ },
+ {
+  "name": "055",
+  "why": "hard:falte",
+  "status": "ok"
+ },
+ {
+  "name": "056",
+  "why": "hard:zwei",
+  "status": "no_marks"
+ },
+ {
+  "name": "057",
+  "why": "hard:ecke",
+  "status": "no_marks"
+ },
+ {
+  "name": "058",
+  "why": "hard:daumen",
+  "status": "ok"
+ },
+ {
+  "name": "059",
+  "why": "hard:unscharf",
+  "status": "no_code"
+ },
+ {
+  "name": "060",
+  "why": "hard:dunkel",
+  "status": "dark"
+ },
+ {
+  "name": "061",
+  "why": "hard:schraeg",
+  "status": "ok"
+ },
+ {
+  "name": "062",
+  "why": "hard:falte",
+  "status": "not_flat"
+ },
+ {
+  "name": "063",
+  "why": "hard:zwei",
+  "status": "no_marks"
+ },
+ {
+  "name": "064",
+  "why": "hard:ecke",
+  "status": "ok"
+ }
+]
