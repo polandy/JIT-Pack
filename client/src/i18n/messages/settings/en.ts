@@ -94,6 +94,13 @@ export const settingsEn = {
   'settings.storageDetailsHint': 'On-device usage',
   'settings.move.title': 'Move to a server',
   'settings.move.intro': 'Your data stays on this device until step 3 is done.',
+  'settings.move.leftBehind':
+    'The move takes trips, templates and the items they use. These stay behind:',
+  'settings.move.leftItems': 'items no trip or template uses',
+  'settings.move.leftItemDetails': 'photos, weights, values and companion items',
+  'settings.move.leftTripDetails': 'trip series and a trip’s season, transport and accommodation',
+  'settings.move.leftTripContent': 'tasks on a trip, notes and your own shopping entries',
+  'settings.move.leftPlans': 'excursions, ideas, the day plan and meals',
   'settings.move.step1': 'Download a backup',
   'settings.move.backupNever': 'No backup yet.',
   'settings.move.backupLast': 'Last backup: {when}',

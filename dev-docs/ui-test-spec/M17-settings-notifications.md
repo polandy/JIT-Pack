@@ -76,6 +76,8 @@
   confirming clears the flag: the bar is gone, it does not return on reload, and **nothing was restored** — the server
   has no trip, asserted through the API, which is the positive signal for the absence. Without this the skip could be
   wired to the restore action and every other assertion would stay green.
+* **E2E-M17-21** `local` (FR-19.8) — **implemented**, in `e2e/settings.spec.ts`: the move card names what stays
+  behind, in English and in German, and at a phone's width the card does not scroll sideways.
 * **E2E-M17-15** `single` (FR-19.9) — **implemented**, in `e2e/single/connection-repair.spec.ts`: the
   Connection block names the instance, offers **no** logout where there is no session to end (the reset beside it is the
   positive signal that the block rendered), and its reset — confirmed once — reloads the device onto **M19**. That last

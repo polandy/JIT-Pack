@@ -64,6 +64,38 @@ describe('LeaveLocalModeCard', () => {
     expect(byId(wrapper, 'settings-move-last-backup').text()).toBe('No backup yet.')
   })
 
+  /** FR-19.8: the move carries the portable file, so the card says what that file leaves out. */
+  it('names what stays behind, before the switch is offered', () => {
+    const text = byId(mountCard(), 'settings-move-left-behind').text()
+
+    for (const omission of [
+      'items no trip or template uses',
+      'photos',
+      'weights',
+      'values',
+      'companion items',
+      'trip series',
+      'tasks on a trip',
+      'notes',
+      'shopping entries',
+      'excursions',
+      'ideas',
+      'meals',
+      'day plan',
+      'season',
+      'transport',
+      'accommodation',
+    ]) {
+      expect(text).toContain(omission)
+    }
+  })
+
+  it('lists what stays behind as bullets, not as one sentence', () => {
+    const list = byId(mountCard(), 'settings-move-left-behind')
+
+    expect(list.findAll('li')).toHaveLength(5)
+  })
+
   it('emits the backup and the switch as two different things', async () => {
     const wrapper = mountCard({ covered: true, lastBackupAt: 1 })
 
