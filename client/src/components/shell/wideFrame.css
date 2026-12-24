@@ -14,7 +14,7 @@
 /* The wide head: crumb over the name, the page's actions on the name's right, the trip's views across. */
 .frame-head.wide {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(min(16rem, 100%), 1fr) auto;
   grid-template-areas:
     'crumb crumb'
     'title actions'
@@ -45,4 +45,29 @@
   grid-area: views;
   grid-template-columns: repeat(var(--trip-view-count), minmax(0, 1fr));
   margin: 14px 16px 12px;
+}
+
+/*
+ * An open pane below this width leaves the name too little beside the actions, so they take a row of their own,
+ * the secondary ones as glyphs. Decided by the window alone, so no label that changes moves the head.
+ */
+@media (max-width: 1535px) {
+  ion-app:has(.app-panel-layer:not(:empty)) .frame-head.wide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'crumb'
+      'title'
+      'meta'
+      'actions'
+      'views';
+  }
+
+  ion-app:has(.app-panel-layer:not(:empty)) .frame-head.wide .head-actions {
+    flex-wrap: wrap;
+    padding: 10px 16px 0;
+  }
+
+  ion-app:has(.app-panel-layer:not(:empty)) .frame-head.wide .head-action > span {
+    display: none;
+  }
 }

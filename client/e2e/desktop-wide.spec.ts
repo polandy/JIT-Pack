@@ -17,7 +17,8 @@ import {
 import type { CreateFab } from './fixtures'
 import { createItem, backToInventory } from './helpers/m9'
 import { openNotes, startTrip } from './helpers/m4'
-import { createExcursion, openExcursions } from './helpers/m27'
+import { addToExcursion, createExcursion, excursionLine, openExcursions } from './helpers/m27'
+import { switchToGerman } from './helpers/page'
 import { createTemplate } from './helpers/templates'
 import { openLuggage } from './helpers/containers'
 import { PATH } from './routes'
@@ -144,6 +145,47 @@ test.describe('the wide frame', () => {
       'Add',
       visiblePage(page).getByTestId('quick-add-input'),
     )
+  })
+
+  test('E2E-G9-31: with a line open beside the list the head’s actions take their own row @local', async ({
+    page,
+  }) => {
+    /** A title this narrow reads a few letters to a line. */
+    const TITLE_MIN = 240
+    const NAME = 'Gipfeltour Piz Languard mit Abstieg'
+    await page.setViewportSize(RAIL)
+    await createTripViaWizard(page, { name: TRIP, travelers: ['Andy'] })
+    await openExcursions(page)
+    await createExcursion(page, { name: NAME })
+    await addToExcursion(page, 'Sonnenhut')
+    await switchToGerman(page)
+    await page.setViewportSize(DESKTOP)
+
+    const title = page.getByTestId('header-title')
+    const add = page.getByTestId('m27-excursion-add')
+    const fold = page.getByTestId('m27-fold-all')
+    const row = excursionLine(page, 'Sonnenhut')
+    // Nothing open: the actions stand beside the name, in words.
+    await expect(fold.locator('span')).toBeVisible()
+    await expect
+      .poll(async () => (await box(add)).x)
+      .toBeGreaterThanOrEqual((await box(title)).x + (await box(title)).width)
+
+    await row.click()
+    await expect(page.getByTestId('m27-line-panel')).toBeVisible()
+    await expect(row).toBeInViewport({ ratio: 1 })
+    await expect.poll(async () => (await box(title)).width).toBeGreaterThanOrEqual(TITLE_MIN)
+    await expect
+      .poll(async () => (await box(add)).y)
+      .toBeGreaterThanOrEqual((await box(title)).y + (await box(title)).height)
+    await expect(fold.locator('span')).toBeHidden()
+
+    // The fold's label changes with its state; nothing in the head may move with it.
+    const before = { title: await box(title), add: await box(add), fold: await box(fold) }
+    const label = await fold.getAttribute('aria-label')
+    await fold.click()
+    await expect(fold).not.toHaveAttribute('aria-label', label!)
+    expect({ title: await box(title), add: await box(add), fold: await box(fold) }).toEqual(before)
   })
 
   test('E2E-G9-23: from 1200 px the sidebar names its anchors and the head carries the bar @local', async ({

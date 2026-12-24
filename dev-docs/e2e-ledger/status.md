@@ -134,6 +134,7 @@ Mode: `local` · File: [`desktop-wide.spec.ts`](../../client/e2e/desktop-wide.sp
 - **E2E-G9-28** — from 1200 px the head creates in place of the FAB on M9, M7 and M8
 - **E2E-G9-29** — the same on M11, M25 and M26
 - **E2E-G9-30** — the same on M27 and on one excursion
+- **E2E-G9-31** — an open pane puts the head's actions on their own row and keeps the clicked line in view
 - **E2E-M2-37** — stacked sections, planned trips as cards
 - **E2E-M4-164** — the summary beside the list, the groups in two columns from 1600 px — since 2026-12-03, at 1280
   and 1920 px

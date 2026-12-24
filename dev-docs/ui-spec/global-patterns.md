@@ -355,7 +355,10 @@ These patterns apply to every screen and are specified once.
   filled button at the end of that row, and the page's FAB is not drawn (M2, M4, M7, M8, M9, M11, M25, M26, M27's
   list and one excursion; M6, M28, M29 and M31 keep their FAB for now). It carries the FAB's name, and it goes where
   the selection's bar takes over (G-20); unlike the FAB it stays while the screen's composer is open (M4, M8, M25,
-  an excursion). The head does not collapse on scroll. **List screens take a wide measure**,
+  an excursion). The head does not collapse on scroll. **With a pane open below 1536 px** the
+  actions take a row of their own under the name and its meta line, and every action but the primary is its glyph
+  alone, keeping its accessible name: beside the pane there is no room for both. The window's width decides it, so a
+  label that changes moves nothing. The name never gets less than 16 rem beside the actions. **List screens take a wide measure**,
   `--jp-measure-wide` — `min(100% − 64 px, 1440 px)` of the room beside the sidebar and any open pane: M2
   (`meta.wideMeasure`) and every trip view (`meta.tripView`, so the views stay one width, ADR-111). Settings, forms
   and every other screen keep `--jp-measure`, so FR-21.26's one measure holds below 1200 px and per kind of screen

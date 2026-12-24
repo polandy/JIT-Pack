@@ -292,6 +292,7 @@ function goBack() {
         :class="{ active: action.active }"
         :data-testid="action.id"
         :aria-label="action.label"
+        :title="action.label"
         @click="action.onClick"
       >
         <IonIcon :icon="action.icon" aria-hidden="true" />
