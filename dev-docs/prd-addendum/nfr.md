@@ -60,7 +60,17 @@
   versioned JSON via UI and CLI, plus a per-trip CSV export of the packing list. The deployment documentation includes a
   reference backup strategy suitable for home-lab operation. `jitpackd backup
   <path>` writes a consistent copy of the database file while the server runs: it never overwrites a file and never
-  migrates the database it reads.
+  migrates the database it reads. A start that has migrations to apply first writes such a copy beside the database,
+  `<database>.before-<level>.db`, `<level>` being the schema level the copy holds. Before the first change such a
+  copy of the data being migrated exists: an existing file of that level counts only where its content is identical to
+  a copy taken now; otherwise it is kept as it is and the new copy is named `<database>.before-<level>.<n>.db`, the
+  highest `<n>` being the newest. A restart on unchanged data therefore adds no file. A copy
+  that cannot be written refuses the start before anything is changed, and
+  `JITPACK_SKIP_MIGRATION_SNAPSHOT=true` migrates without one. After a successful migration two of these copies remain:
+  the one of this start and the one from before the upgrade, or, where they are the same, the newest of the highest
+  level besides it; the older ones are deleted. Only a file the server wrote and that still holds what it wrote is ever
+  deleted, listed with its checksum in `<database>.snapshots` (ADR-115). An existing database
+  only: a new one gets no copy.
 * **NFR-4.6 (Self-Hosted Notification Architecture):** Push notifications (FR-6.2) must function without mandatory
   dependence on third-party cloud services. Web clients use standards-based Web Push with self-generated VAPID keys.
   Native mobile clients prefer UnifiedPush; FCM/APNs support is an optional, explicitly opt-in build configuration.

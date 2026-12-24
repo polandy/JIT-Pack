@@ -17,7 +17,6 @@ import (
 	_ "time/tzdata"
 
 	"jitpack/internal/api"
-	"jitpack/internal/store"
 	"jitpack/internal/webui"
 )
 
@@ -67,7 +66,7 @@ func main() {
 		return
 	}
 
-	st, err := store.Open(cfg.DBPath)
+	st, err := openStore(cfg)
 	if err != nil {
 		fatal("store", err)
 	}

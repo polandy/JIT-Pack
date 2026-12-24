@@ -20,6 +20,10 @@ const (
 	defaultDBPath = "jitpack.db"
 )
 
+// envSkipMigrationSnapshot is named again in the refusal it gets an operator
+// past (§4a).
+const envSkipMigrationSnapshot = "JITPACK_SKIP_MIGRATION_SNAPSHOT"
+
 // currencyCodeLen is ISO 4217's alphabetic code length.
 const currencyCodeLen = 3
 
@@ -30,6 +34,10 @@ type Config struct {
 	DBPath      string // JITPACK_DB_PATH, default "jitpack.db"
 	SingleUser  bool   // JITPACK_SINGLE_USER, "true" enables
 	LocalUserID string // JITPACK_LOCAL_USER_ID, required when SingleUser
+
+	// SkipMigrationSnapshot migrates the database without first writing a
+	// snapshot of it beside it (NFR-4.5).
+	SkipMigrationSnapshot bool // JITPACK_SKIP_MIGRATION_SNAPSHOT, "true" enables
 
 	// SessionSecret signs the HS256 session tokens JIT-Pack issues for
 	// its own API (ADR-007). Required in multi-user mode: with the OIDC
@@ -123,6 +131,8 @@ func loadConfigFrom(getenv func(string) string) (Config, error) {
 		OIDCClientSecret: getenv("JITPACK_OIDC_CLIENT_SECRET"),
 
 		PushContact: getenv("JITPACK_PUSH_CONTACT"),
+
+		SkipMigrationSnapshot: getenv(envSkipMigrationSnapshot) == envTrue,
 
 		WebRoot: getenv("JITPACK_WEB_ROOT"),
 

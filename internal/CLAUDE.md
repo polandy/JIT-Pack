@@ -15,7 +15,8 @@ the two end at the same database, column for column — order excepted, since `A
 share one field, and the migration era left levels 1–23 behind that would read as either. A database from before the
 chain is placed by its **release fingerprint** (v0.16.0 is the first one listed); anything else — an unknown
 fingerprint, a migration-era level, a level from a newer build — is refused with `ErrSchemaStale` naming the path,
-never guessed. **Nothing is recreated or deleted on start-up**, and a development database survives a schema change.
+never guessed. **The database is never recreated or deleted on start-up**, and a development database survives a schema change. A
+migration is preceded by a snapshot beside the file; the only files a start removes are older snapshots (ADR-115).
 
 Two schema PRs in flight collide on the migration *number*: git merges two `NNN_*.sql` files side by side without a
 word. Whoever merges second renumbers.

@@ -464,7 +464,8 @@ job (a cron job or systemd timer around one of the commands above).
 ## Rolling back an upgrade
 
 An older image [refuses a database a newer one has changed](troubleshooting.md#store-database-schema-is-stale), so
-going back means the older image **and** the snapshot you took [before the upgrade](upgrades.md#before-you-pull).
+going back means the older image **and** a snapshot from before the upgrade: [the one the server wrote](#the-snapshot-an-upgrade-writes)
+or one you took yourself [before pulling](upgrades.md#before-you-pull).
 Everything entered since that snapshot is lost, which is why the first block below keeps a copy of the current file.
 
 1. **Stop the server and keep the current database:**
@@ -483,12 +484,53 @@ Everything entered since that snapshot is lost, which is why the first block bel
         docker cp jitpack:/data/jitpack.db /backups/before-rollback.db
         ```
 
-2. **Restore the snapshot** taken with [`jitpackd backup`](#online-snapshot-with-jitpackd-backup-recommended)
-   before the upgrade: step 3 of [Restoring](#restoring), with the snapshot's file name.
+2. **Restore the snapshot** from before the upgrade: step 3 of [Restoring](#restoring), with the snapshot's file name.
+   One you took with [`jitpackd backup`](#online-snapshot-with-jitpackd-backup-recommended) is already in
+   `/backups`. To use the server's own, list the data volume and copy the file out first (the server stays stopped;
+   put the name the log gave in place of `jitpack.db.before-35.db`):
+
+    === "Shipped compose stacks (deploy/)"
+
+        ```bash
+        docker run --rm -v multi-user_data:/data alpine ls /data
+        docker compose cp app:/data/jitpack.db.before-35.db /backups/
+        ```
+
+    === "Quickstart (docker run)"
+
+        ```bash
+        docker run --rm -v jitpack-data:/data alpine ls /data
+        docker cp jitpack:/data/jitpack.db.before-35.db /backups/
+        ```
+
 3. **Start the older image.** In a compose stack, set the previous version in the `image:` line, then run
    `docker compose up -d app`. For the quickstart, remove the container with `docker rm jitpack` (the volume stays)
    and run the `docker run` command from the [quickstart](index.md#quickstart) again with the previous version.
 4. **Reload the app on every device** before anyone edits, as in step 6 of [Restoring](#restoring).
+
+### The snapshot an upgrade writes
+
+A server that finds it has to change the database's layout first writes a snapshot beside it, named after the database
+and the **schema level** the snapshot holds: `jitpack.db.before-35.db` is the database as it stood at level 35. The
+log names it (`snapshot written before the migration`). A start that changes nothing writes none.
+
+- **An existing file is never overwritten.** If a file of that level holds something else, for example after a
+  rollback and a second upgrade, the new copy is numbered: `jitpack.db.before-35.2.db`, then `.3`. The highest number
+  is the newest. A restart on unchanged data adds no file.
+- **Two are kept.** Once an upgrade has gone through, the server **deletes** older snapshots. It keeps the one that
+  upgrade used and the one from before it; where those are the same file, the newest of the others, by level and then
+  number, stays with it.
+- **Only its own files are deleted.** The server lists what it wrote, with a checksum, in `jitpack.db.snapshots`
+  beside the database. A file that is not listed there, or no longer holds what was written, is never touched, whatever
+  its name. If you delete the list, nothing written before is deleted any more. If it cannot be read, the upgrade goes
+  on with its snapshot and deletes nothing.
+- **If an upgrade fails halfway**, restore the snapshot the log named at the **first** start of that upgrade. A later
+  start of the new version may write a further one of the half-changed database, which the older image refuses.
+- **It is not a backup.** It sits on the same disk as the database, holds every account and session, and takes about
+  as much room as the database.
+- **If it cannot be written** (a full disk, a directory the server may not write to), the server does not start and
+  nothing is migrated. [`JITPACK_SKIP_MIGRATION_SNAPSHOT=true`](configuration.md) migrates without one; take a
+  backup yourself first.
 
 ## A phone was lost
 
