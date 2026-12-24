@@ -1,7 +1,10 @@
 Identify the next task to work on:
 
 1. Check what is already in flight first: `gh pr list` and `git worktree list`. The standing rule
-   is **one open PR at a time**, so an open PR waiting on a merge go-ahead *is* the next task.
+   is **one open PR at a time**, so an open PR *is* the next task: the orchestrating session, never its
+   author's, squash-merges it on green CI plus a fresh agent's `/pr-review` "ready" newer than the head
+   (a release PR, a `CLAUDE.md` rule change, a loosened quality guard, a workflow, secrets, a deploy or a
+   deletion still need the owner's explicit go).
 2. `dev-docs/backlog.md` holds the parked work and standing decisions; its parked sections are
    explicitly not a candidate list. So the real sources of open work, in order:
    - whatever the owner has just asked for

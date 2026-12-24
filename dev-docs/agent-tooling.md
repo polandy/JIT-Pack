@@ -19,7 +19,6 @@ reason this file exists.
 | Coding principles, specs, ADRs | `dev-docs/` | read on demand | read on demand |
 | Skills | `.claude/skills/*/SKILL.md` | project skills | project skills (`.claude/skills/` is a discovery path) |
 | Slash commands | `.claude/commands/*.md` | `/next`, `/review`, `/status` | surfaced as project skills under the same names |
-| MCP servers | `.mcp.json` | project servers | project servers |
 | Formatting on edit | `.claude/hooks/format-file.sh` | `PostToolUse` from the `.claude` settings | same file, same settings — see below |
 | Migrations speed bump | **None (ADR-067).** A schema change *owes* a migration, so there is no `deny` rule and no Copilot hook; what holds the pair together is the chain gate in `internal/store` (`TestSchemaChain_EndsWhereSchemaSQLDoes`). | — |
 
@@ -50,29 +49,14 @@ edited path, tolerates either an absolute or a repository-relative filename and 
 `CLAUDE_PROJECT_DIR` being set. A hook that assumes one tool's payload does not fail — it does
 nothing, which is worse.
 
-## Why the migrations guard is a hook rather than a rule
-
-Claude Code can refuse a write by path with a `permissions.deny` rule in its settings. Copilot CLI
-has no repository-level deny rules — repository policy for it is `.github/hooks/` — so invariant 2's
-speed bump against `internal/store/migrations/**` is a `PreToolUse` hook that returns
-`permissionDecision: "deny"` for both absolute and repository-relative paths.
-
-Two properties of that hook are deliberate:
-
-- **It emits `{}` for everything it is not about, and never exits non-zero.** Copilot's `preToolUse`
-  command hooks are *fail-closed*: a crash or a non-zero exit denies the tool call. A guard that
-  crashed on an unexpected payload would block every edit in the repository, so it declines to have
-  an opinion instead.
-- **It is still only a speed bump.** Both mechanisms are trivially bypassable with a shell
-  redirection, and that is fine — the point is that creating a migration has to be a decision rather
-  than a reflex. The invariant is enforced for real by `Open` refusing a stale fingerprint, not here.
+The one hook that exists is `.claude/hooks/format-file.sh`, a `PostToolUse` hook declared in
+`.claude/settings.json`.
 
 ## Adding a tool-specific setting
 
 Prefer the shared file. When something genuinely has no cross-tool home:
 
-- **Claude-only** → `.claude/settings.json` (committed) or `.claude/settings.local.json` (personal).
-- **Copilot-only** → `.github/hooks/*.json`, or `.github/copilot/settings.json` for repository
-  settings. Personal, uncommitted overrides go in `.github/copilot/settings.local.json`.
+- **Claude-only** → `.claude/settings.json` (committed).
+- **Copilot-only** → a hook file in Copilot's own folder under `.github`; the repository holds none today.
 - **Either way, add a row to the table above.** A tool-specific setting that nobody records becomes
   a behaviour difference somebody debugs twice.

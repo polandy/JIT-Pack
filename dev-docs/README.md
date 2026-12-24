@@ -53,7 +53,7 @@ Which tier a document belongs to is decided by **who reads it**, never by what i
 - [`ci.md`](ci.md) — what runs locally and what on GitHub, reading a red run, the e2e legs,
   the workflows and `main`'s protection.
 - [`agent-tooling.md`](agent-tooling.md) — which agent CLI reads which configuration: hooks,
-  skills, MCP servers.
+  skills.
 - [`implementation-log/`](implementation-log/README.md) — append-only history of what was
   built and why it was built that way. One file per week, each opening with the
   **index** of its own sections — grep the index lines, never read a file to find something.

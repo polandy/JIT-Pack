@@ -13,7 +13,7 @@ You are a meticulous code reviewer for JIT-Pack. Review the pull request given i
 
 Work through **all** sections below in order. Collect findings as you go and fix what the instructions say to fix. Finish with a structured verdict.
 
-You run in a forked context: a fresh subagent with `CLAUDE.md` but none of the caller's conversation, so the review judges the PR rather than the session's intentions and is not paid for at the feature session's context size. The caller gets the §8 verdict back. Merging and the clean-up after it are not part of this skill: they run in a fresh session on the owner's go-ahead (`CLAUDE.md` §Working agreement).
+You run in a forked context: a fresh subagent with `CLAUDE.md` but none of the caller's conversation, so the review judges the PR rather than the session's intentions and is not paid for at the feature session's context size. The caller gets the §8 verdict back. Merging and the clean-up after it are not part of this skill: the orchestrating session, never the one that wrote the change, squash-merges on green CI plus a fresh agent's `/pr-review` "ready" newer than the head, and only a release PR, a `CLAUDE.md` rule change, a loosened quality guard, a workflow, secrets, a deploy or a deletion still need the owner's explicit go (`CLAUDE.md` §Working agreement).
 
 ## 0. Gather context
 
@@ -103,7 +103,7 @@ If the PR touches `client/src`:
 - **Check the spec's claim against the screen, not only against the test.** The same reading catches a promise the *implementation* never made: if the spec says items can be moved between containers and the built screen offers no path once an item is assigned, the finding is a wrong spec sentence, not a missing test.
 - **Global patterns, not only the screen.** The working agreement makes this binding after four navigation defects that both green screen suites missed: reaching the new screen from wherever it is reached, leaving it, and what the app bar shows afterwards belong in `client/e2e/global-nav.spec.ts`. A PR that adds a screen and covers it only from inside its own unit has not covered getting there. Assert against the visible page (`ion-router-outlet > .ion-page:not(.ion-page-hidden)`), never the URL alone.
 - **Mutation-prove the case that owns the PR's headline defect.** Revert the fix in the production code, watch that exact case go red, restore. A case that stays green is not a test, whatever its name says — and this is the cheapest way to find one. **Rebuild between the two runs** (`npm run build`): Playwright drives the built bundle via `npm run preview`, so a source-only edit changes nothing and the "proof" passes both ways. Test-side edits need no rebuild; production-side edits always do.
-- **Manual-test-first**: if the maintainer hasn't eyeballed the rendered UI yet, flag that as a gate before the e2e case is finalized — do not silently skip it. Never judge visibility or layout from the stylesheet; render it.
+- **Manual-test-first**: if the maintainer hasn't eyeballed the rendered UI yet, flag that as a gate before the e2e case is finalized — do not silently skip it; an approved mockup does not replace that look. Never judge visibility or layout from the stylesheet; render it.
 - Theming: colors come from the `--ct-*` token table in `client/src/theme/palette.css`. A hard-coded color or a parallel color system is a finding.
 
 ### 5.1 Design concept
@@ -144,7 +144,7 @@ End with a concise report:
 3. **Findings** — per section above: ✅ ok / ⚠️ issue (with file:line) / 🔧 fixed by me (with commit).
 3a. **Design concept** — the sections checked (`design-concept.md` §n, G-n, `Mnn`, `client/CLAUDE.md` invariant), or `UI: not touched`; name a missing concept source.
 4. **Blockers** — anything that must change before merge and that you could not fix yourself (missing manual UI check, design questions).
-5. **Merge readiness** — ready / not ready. Do **not** merge; the maintainer merges via squash with a crafted Conventional Commit on their own command.
+5. **Merge readiness** — ready / not ready. Do **not** merge; that is the orchestrating session's step (`CLAUDE.md` §Working agreement).
 
 ## 9. Post the verdict as a PR comment
 

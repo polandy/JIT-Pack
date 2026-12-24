@@ -23,8 +23,10 @@ anything.
 - **A schema change carries a migration** (invariant 2, ADR-067): edit `internal/store/schema.sql`
   *and* add `internal/store/migrations/NNN_*.sql`. The chain gate in `internal/store` proves the two
   end at the same database; the old speed bump that refused such a write is gone with the rule.
-- **Never commit to `main`** — a worktree under `.claude/worktrees/`, a PR, green CI, and then wait
-  for the merge go-ahead.
+- **Never commit to `main`** — a worktree under `.claude/worktrees/` and a PR, which the orchestrating
+  session squash-merges, never its author's, on green CI plus a fresh agent's `/pr-review` "ready" newer
+  than the head (a release PR, a `CLAUDE.md` rule change, a loosened quality guard, a workflow, secrets,
+  a deploy or a deletion still need the owner's explicit go).
 
-Agent tooling shared by both CLIs — hooks, skills, MCP servers, and which of it each tool reads — is
+Agent tooling shared by both CLIs — hooks, skills, commands, and which of it each tool reads — is
 described in [`dev-docs/agent-tooling.md`](../dev-docs/agent-tooling.md).
