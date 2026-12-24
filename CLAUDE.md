@@ -35,6 +35,7 @@ Every result is re-read, and paid for, on each later turn.
 | DB schema? | `internal/store/schema.sql` — **single source of truth, never duplicated into docs** (ADR-067) |
 | Why X over Y? | `dev-docs/adr/` |
 | How do I write code here? | `dev-docs/CODING_PRINCIPLES.md` — **binding**, read before writing anything |
+| Which file do I copy for X? | `dev-docs/copy-from.md` |
 | What must the UI suite cover, and what does it? | `dev-docs/ui-test-spec/`; `dev-docs/e2e-ledger/status.md` (read and update it) |
 | How do I run/write an e2e case? | `client/e2e/README.md` |
 | What was built, and why that way? | `dev-docs/implementation-log/` — append-only, one file per week, each opening with its index |
