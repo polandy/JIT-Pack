@@ -1,6 +1,6 @@
 # ADR-050: The page names itself, and the bar carries at most three glyphs — vs. a title in the app bar
 
-**Status:** Accepted
+**Status:** Superseded by ADR-116
 **Related:** ADR-011 (one header bar, the back-target contract), ADR-012 (the four anchors), ADR-049 (one Ionic mode),
 ADR-051 (the trip's views in the page), ADR-064 (the detail pane), UI-Spec G-9, G-12, G-13, M1, M2, M4, M7, M9,
 PRD §3.25, FR-21.2, FR-21.26, FR-24.9, FR-25.20, invariant 9, UX-05, UX-14, the design concept *Bergluft* (step 4 of

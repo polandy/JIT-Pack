@@ -294,7 +294,7 @@ These patterns apply to every screen and are specified once.
   screen's title sits lower or smaller than its neighbour's. A title in the bar's `ion-title` would render "Samedan
   Sommer" as "S…" at 390 px beside M4's cluster, and an `h1` each screen writes into its own content by hand drifts from
   the others. Accepted cost: the head is a fixed band rather than part of the scroller, so it does not scroll away; the
-  revisit trigger is in ADR-050.
+  revisit trigger is in ADR-116.
 * **A trip's screen names the trip's other screens (FR-21.21, ADR-111).** Under the page
   head, and inside it — so it yields with the name where a screen collapses its head (FR-21.17) — the views a trip is
   *worked* in are **labelled tiles in two rows**: *Ideen*, *Packliste*, *Einkaufen*, *Aufgaben*, *Notizen* (FR-7.13),
