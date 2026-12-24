@@ -295,10 +295,12 @@ neighbouring cases before copying a number.
   helpers on the module's leg alone (ADR-079).
 - `serverMode.ts`, `server/` — the `server` project: a real `jitpackd` in OIDC
   mode against the mock IdP in `server/mockIdp.mjs`, two browser contexts logged
-  in as two accounts. Its files land on two workers against one backend, so **an account a case changes, or whose
-  notification it clicks, is logged in by that file alone** (`mockIdp.mjs` names whose each one is): a notification is
-  addressed to the account, every notification toast opens at the top, and a parallel file's toast for the same
-  account lies over the button being clicked (E2E-M28-11).
+  in as two accounts. Its files land on two workers against one backend, so **an account a case changes is
+  logged in by that file alone, and one whose notification it waits for by that case alone** (`mockIdp.mjs` names
+  whose each one is): a notification is addressed to the account, the top of the screen shows one toast at a time
+  (G-23), and a notice nobody dismissed is shown again on the next load — so a parallel file's notice, or an earlier
+  case's, stands in front of the one waited for (E2E-M28-11, E2E-M6-37, E2E-G3-02). A waiting case also dismisses
+  its notices (`dismissNotice`, `server/fixtures.ts`), so that a repeated run does not meet its own.
 - `single/` — the `single` project: a real Single-User `jitpackd` behind the
   preview proxy, auth bypassed.
 - `smoke.spec.ts` — the backend-free floor: M19 mode selection plus the Local

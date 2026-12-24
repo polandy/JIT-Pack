@@ -13,23 +13,23 @@ test.describe('Sharing in the trip wizard (FR-4.5, FR-4.7) @server', () => {
   test.slow()
 
   /**
-   * E2E-M3-04: Alice shares with Bob (default role) and Carol (set to Admin)
+   * E2E-M3-04: Alice shares with Bob (default role) and Olga (set to Admin)
    * on step 2. The picker never offers Alice herself. After creation the roster carries
-   * both roles, Carol may manage members, and Bob sees the roster read-only.
+   * both roles, Olga may manage members, and Bob sees the roster read-only.
    */
   test('E2E-M3-04: a share made in the wizard grants its role, and the role decides the rights', async ({
     browser,
   }) => {
     const trip = `Engadin ${uniq()}`
 
-    // They log in first: the directory lists only accounts that have, and Dave
+    // They log in first: the directory lists only accounts that have, and Paul
     // stays a candidate so that an Admin's picker is non-empty.
-    const ctxDave = await browser.newContext()
-    await loginAs(ctxDave, 'dave')
+    const ctxPaul = await browser.newContext()
+    await loginAs(ctxPaul, 'paul')
     const ctxBob = await browser.newContext()
     const bob = await loginAs(ctxBob, 'bob')
-    const ctxCarol = await browser.newContext()
-    const carol = await loginAs(ctxCarol, 'carol')
+    const ctxOlga = await browser.newContext()
+    const olga = await loginAs(ctxOlga, 'olga')
     const ctxAlice = await browser.newContext()
     const alice = await loginAs(ctxAlice, 'alice')
 
@@ -46,19 +46,19 @@ test.describe('Sharing in the trip wizard (FR-4.5, FR-4.7) @server', () => {
     await expect(alice.locator('ion-popover')).toHaveCount(0)
 
     await alice.getByTestId('wizard-share-add').click()
-    await popoverItems.filter({ hasText: ACCOUNT_NAMES.carol }).click()
+    await popoverItems.filter({ hasText: ACCOUNT_NAMES.olga }).click()
     await expect(alice.locator('ion-popover')).toHaveCount(0)
 
-    const carolShare = alice.locator('ion-item[data-testid^="wizard-share-"]', {
-      hasText: ACCOUNT_NAMES.carol,
+    const olgaShare = alice.locator('ion-item[data-testid^="wizard-share-"]', {
+      hasText: ACCOUNT_NAMES.olga,
     })
-    await carolShare.locator('ion-select').click()
+    await olgaShare.locator('ion-select').click()
     await alice
       .locator('ion-popover ion-select-popover ion-item')
       .filter({ hasText: 'Admin' })
       .click()
     await expect(alice.locator('ion-popover')).toHaveCount(0)
-    await expect(carolShare.locator('ion-select')).toHaveJSProperty('value', 'admin')
+    await expect(olgaShare.locator('ion-select')).toHaveJSProperty('value', 'admin')
 
     await alice.getByTestId('wizard-next').click()
     await expect(alice.getByTestId('wizard-step-3')).toBeVisible()
@@ -75,19 +75,19 @@ test.describe('Sharing in the trip wizard (FR-4.5, FR-4.7) @server', () => {
       roster.getByTestId(`member-row-${ACCOUNT_NAMES.bob}`).locator('ion-select'),
     ).toHaveJSProperty('value', 'editor')
     await expect(
-      roster.getByTestId(`member-row-${ACCOUNT_NAMES.carol}`).locator('ion-select'),
+      roster.getByTestId(`member-row-${ACCOUNT_NAMES.olga}`).locator('ion-select'),
     ).toHaveJSProperty('value', 'admin')
 
-    await carol.goto(`${tripPath}/members`)
-    await expect(visiblePage(carol).getByTestId('members-add')).toBeVisible()
+    await olga.goto(`${tripPath}/members`)
+    await expect(visiblePage(olga).getByTestId('members-add')).toBeVisible()
 
     await bob.goto(`${tripPath}/members`)
-    await expect(visiblePage(bob).getByTestId(`member-row-${ACCOUNT_NAMES.carol}`)).toBeVisible()
+    await expect(visiblePage(bob).getByTestId(`member-row-${ACCOUNT_NAMES.olga}`)).toBeVisible()
     await expect(visiblePage(bob).getByTestId('members-add')).toHaveCount(0)
 
     await ctxAlice.close()
     await ctxBob.close()
-    await ctxCarol.close()
-    await ctxDave.close()
+    await ctxOlga.close()
+    await ctxPaul.close()
   })
 })

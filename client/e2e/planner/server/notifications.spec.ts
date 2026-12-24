@@ -1,9 +1,9 @@
 import { test, expect, createTripViaWizard, writesLanded } from '../../fixtures'
 import { fillIonic } from '../../helpers/ionic'
-import { addIdea, ideaDetail, moveIdea, openIdea, openIdeas } from '../helpers/m28'
+import { addIdea, ideaDetail, moveIdea, openIdeas } from '../helpers/m28'
 import { uniq, watchSubscribed } from '../../serverMode'
 
-import { ACCOUNT_NAMES, loginAs, shareWith } from '../../server/fixtures'
+import { ACCOUNT_NAMES, dismissNotice, loginAs, shareWith } from '../../server/fixtures'
 
 /**
  * FR-29.8 on two identities: the planner's three notifications as their
@@ -17,9 +17,9 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
   test.slow()
 
   /**
-   * E2E-M28-11: Alice puts up an idea; Erin is told, and the notice opens the
-   * idea. Erin writes about it; Alice, its author, is told — and was never told
-   * of her own idea. Alice moves it to the shortlist; Erin is told again.
+   * E2E-M28-11: Lena puts up an idea; Erin is told, and the notice opens the
+   * idea. Erin writes about it; Lena, its author, is told — and was never told
+   * of her own idea. Lena moves it to the shortlist; Erin is told again.
    */
   test('E2E-M28-11: a new idea, a word about it and the shortlist each tell the other traveller', async ({
     browser,
@@ -31,31 +31,31 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
 
     const ctxErin = await browser.newContext()
     const erin = await loginAs(ctxErin, 'erin')
-    const ctxAlice = await browser.newContext()
-    const alice = await loginAs(ctxAlice, 'alice')
+    const ctxLena = await browser.newContext()
+    const lena = await loginAs(ctxLena, 'lena')
 
-    const tripPath = await createTripViaWizard(alice, { name: trip })
-    await shareWith(alice, tripPath, ACCOUNT_NAMES.erin)
+    const tripPath = await createTripViaWizard(lena, { name: trip })
+    await shareWith(lena, tripPath, ACCOUNT_NAMES.erin)
 
     const subscribedErin = watchSubscribed(erin)
     await erin.goto(tripPath)
     await openIdeas(erin)
     await subscribedErin
 
-    const subscribedAlice = watchSubscribed(alice)
-    await alice.goto(tripPath)
-    await openIdeas(alice)
-    await subscribedAlice
-    await addIdea(alice, { title })
-    await writesLanded(alice)
+    const subscribedLena = watchSubscribed(lena)
+    await lena.goto(tripPath)
+    await openIdeas(lena)
+    await subscribedLena
+    await addIdea(lena, { title })
+    await writesLanded(lena)
 
-    // Erin is logged in by this case alone (mockIdp.mjs): a notification is
-    // addressed to the account, so a file on the other worker notifying the
-    // same account would hold the screen (G-23) ahead of the toast below.
+    // Erin and Lena are logged in by this case alone (mockIdp.mjs): a
+    // notification is addressed to the account, so another case notifying the
+    // same account would hold the screen (G-23) ahead of the toasts below.
     const suggested = erin.locator('ion-toast').filter({ hasText: title })
-    await expect(suggested).toContainText(`${ACCOUNT_NAMES.alice} suggested “${title}”`)
+    await expect(suggested).toContainText(`${ACCOUNT_NAMES.lena} suggested “${title}”`)
     // G-4: the notice opens the idea itself, asserted on the rendered detail.
-    await suggested.getByRole('button', { name: /open/i }).click()
+    await dismissNotice(erin, suggested)
     const erinsView = ideaDetail(erin)
     await expect(erinsView.getByTestId('idea-detail-title')).toHaveText(title)
 
@@ -63,23 +63,26 @@ test.describe('Idea notifications (FR-29.8) @server @planner', () => {
     await erinsView.getByTestId('idea-comment-send').click()
     await writesLanded(erin)
 
-    const commented = alice.locator('ion-toast').filter({ hasText: words })
+    const commented = lena.locator('ion-toast').filter({ hasText: words })
     await expect(commented).toContainText(`${ACCOUNT_NAMES.erin} on “${title}”: ${words}`)
-    // The comment's toast is the settled signal that Alice's notifications
+    // The comment's toast is the settled signal that Lena's notifications
     // have arrived — so her own idea's absence among them now means something.
     await expect(
-      alice.locator('ion-toast').filter({ hasText: `${ACCOUNT_NAMES.alice} suggested` }),
+      lena.locator('ion-toast').filter({ hasText: `${ACCOUNT_NAMES.lena} suggested` }),
     ).toHaveCount(0)
 
-    const alicesView = await openIdea(alice, title)
-    await moveIdea(alicesView, 'idea-act-shortlist', 'shortlisted')
-    await writesLanded(alice)
+    // Each notice is dismissed once read, so none is left for the next login.
+    await dismissNotice(lena, commented)
+    const lenasView = ideaDetail(lena)
+    await expect(lenasView.getByTestId('idea-detail-title')).toHaveText(title)
+    await moveIdea(lenasView, 'idea-act-shortlist', 'shortlisted')
+    await writesLanded(lena)
 
-    await expect(
-      erin.locator('ion-toast').filter({ hasText: `“${title}” on the shortlist` }),
-    ).toContainText(`${ACCOUNT_NAMES.alice} put “${title}” on the shortlist`)
+    const shortlisted = erin.locator('ion-toast').filter({ hasText: `“${title}” on the shortlist` })
+    await expect(shortlisted).toContainText(`${ACCOUNT_NAMES.lena} put “${title}” on the shortlist`)
+    await dismissNotice(erin, shortlisted)
 
-    await ctxAlice.close()
+    await ctxLena.close()
     await ctxErin.close()
   })
 })

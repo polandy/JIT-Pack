@@ -43,9 +43,10 @@
   is quiet, is `planner/__tests__/sync.spec.ts`; the routes' answers are planted, since a test page would be on
   loopback, which the server's fence refuses — the fetch and the fence are `internal/linkpreview`'s (`TestFetch_*`,
   `TestFetchImage_*`, `TestPublicOnly_FR29_16`).
-* **E2E-M28-11** `server` (FR-29.8) — **implemented** (`planner/server/notifications.spec.ts`): an idea Alice puts up
-  tells Bob, whose notice opens it; Bob's comment tells Alice, the idea's author, who is never told of her own idea;
-  Alice's move to the Shortlist tells Bob. Each sentence is asserted whole. Who each kind reaches — the participants
+* **E2E-M28-11** `server` (FR-29.8) — **implemented** (`planner/server/notifications.spec.ts`): an idea Lena puts up
+  tells Erin, whose notice opens it; Erin's comment tells Lena, the idea's author, who is never told of her own idea;
+  Lena's move to the Shortlist tells Erin. No other case notifies either account (G-23, as E2E-M6-37). Each sentence is
+  asserted whole. Who each kind reaches — the participants
   for a comment, nobody for a vote, another state or an edit — is
   `TestPlanNotifications_Ideas_FR29_8`'s; the three over HTTP are
   `TestNotifications_Ideas_NewCommentedAndShortlisted_FR29_8`'s.
