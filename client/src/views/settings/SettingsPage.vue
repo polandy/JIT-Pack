@@ -136,7 +136,7 @@ function addTraveler() {
 
 /** How far ahead the calendar reaches; identity documents run ten years. */
 const DOCUMENT_YEARS_AHEAD = 20
-const documentMax = `${new Date().getFullYear() + DOCUMENT_YEARS_AHEAD}-12-31`
+const documentMax = `${Number(orchestrator.today().slice(0, 4)) + DOCUMENT_YEARS_AHEAD}-12-31`
 
 const documentField = ref<InstanceType<typeof DateField>>()
 const documentIndex = ref(0)
