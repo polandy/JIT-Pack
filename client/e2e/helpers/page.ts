@@ -131,10 +131,14 @@ export async function writesLanded(page: Page) {
  * screen agrees with. Measured on `‹ back` out of M6 — with the URL already
  * at M4, the outlet still had M6 painted and M4 `ion-page-invisible`.
  *
+ * Two counts, because that very state has exactly one *painted* page: the
+ * outgoing one. Only the outlet holding a single page says it has left.
+ *
  * A menu gets this wait by accident, in `sheet.onDidDismiss()`; a control
  * that navigates directly needs it named.
  */
 export async function pageSettled(page: Page) {
+  await expect(visiblePage(page)).toHaveCount(1)
   await expect(
     page.locator('ion-router-outlet > .ion-page:not(.ion-page-hidden):not(.ion-page-invisible)'),
   ).toHaveCount(1)

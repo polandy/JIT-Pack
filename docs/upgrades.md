@@ -13,8 +13,8 @@ store: database schema is stale: /data/jitpack.db was built from a schema this b
 
 Two other refusals exist, and both leave the file untouched as well:
 
-- **A database from a newer version than the one you are starting.** Migrations only go forward; roll the image back to the version that wrote it.
-- **A database from the pre-0.15 migration era** (its schema level is between 1 and 23). Same two ways out as above.
+- **A database from a newer version than the one you are starting.** Migrations only go forward. Start the newer version again, or restore the snapshot taken before the upgrade ([how](backup.md#restoring)) — which loses everything entered since it was taken, so keep a copy of the refused file.
+- **A database from the pre-0.15 migration era** (its schema level is between 1 and 23). Same two ways out as in the message above.
 
 The refused file is never modified — not to "fix" it, not to stamp it. [Troubleshooting](troubleshooting.md#store-database-schema-is-stale) covers the message itself.
 
