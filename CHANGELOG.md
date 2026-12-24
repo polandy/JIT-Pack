@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.34.0](https://github.com/polandy/JIT-Pack/compare/v0.33.0...v0.34.0) (2026-12-24)
+
+
+### Features
+
+* **api:** a failed request and a refused change leave a line in the log ([90d8595](https://github.com/polandy/JIT-Pack/commit/90d8595e92dd22645ab1001465d86b687c7f9953))
+* **cli:** jitpackd backup writes a consistent snapshot of a running instance ([#1015](https://github.com/polandy/JIT-Pack/issues/1015)) ([a30f15b](https://github.com/polandy/JIT-Pack/commit/a30f15bec8643bb6dd4601e5d563a1eb48936311))
+* **sync:** a change that was not sent can be discarded (G-2) ([#1012](https://github.com/polandy/JIT-Pack/issues/1012)) ([2c10ab5](https://github.com/polandy/JIT-Pack/commit/2c10ab553cded904ff441f18c866904e202a2964))
+* **sync:** copy all, send all again, and the indicator warns with the number of unsent changes (G-2) ([cd979df](https://github.com/polandy/JIT-Pack/commit/cd979df77afb6d0d0972a2dfef652a6acebfc334))
+* **sync:** Server mode asks the browser to keep its storage ([#1034](https://github.com/polandy/JIT-Pack/issues/1034)) ([f9487e1](https://github.com/polandy/JIT-Pack/commit/f9487e1b92f9e9efd4caf2b92894bd574dea2701))
+
+
+### Bug Fixes
+
+* **api:** /health answers 503 when the database does not ([#1013](https://github.com/polandy/JIT-Pack/issues/1013)) ([64eb718](https://github.com/polandy/JIT-Pack/commit/64eb71843c9e4f3f2be9e72e25fc01b9c4c7bfcf))
+* **client:** a view tapped during a page change is shown, not an empty screen (G-9) ([#1024](https://github.com/polandy/JIT-Pack/issues/1024)) ([f45ba5f](https://github.com/polandy/JIT-Pack/commit/f45ba5f157e96df89ceaf41a24215932bdde01ba))
+* **deps:** bump pocket-id/pocket-id ([#1028](https://github.com/polandy/JIT-Pack/issues/1028)) ([e535f0e](https://github.com/polandy/JIT-Pack/commit/e535f0e0532d82ad0f8576f554560ee23de10b37))
+* **store:** the newer-database refusal points to the backup, not to rm (ADR-067) ([#1014](https://github.com/polandy/JIT-Pack/issues/1014)) ([cea7d63](https://github.com/polandy/JIT-Pack/commit/cea7d63ed27a4607e9f1fba4085f0c04a3a932e2))
+* **sync:** a corrected device date takes effect without a reload (C3) ([#1020](https://github.com/polandy/JIT-Pack/issues/1020)) ([829bcdc](https://github.com/polandy/JIT-Pack/commit/829bcdc988941995ba13d49807f1b61302320a42))
+* **sync:** every refusal before the store repairs the row on the device (ADR-031) ([02ec38c](https://github.com/polandy/JIT-Pack/commit/02ec38cb694651085b4b4abf2b3046902bad14cb))
+* **sync:** no change goes out under another login or counts as applied unconfirmed ([#1010](https://github.com/polandy/JIT-Pack/issues/1010)) ([426f494](https://github.com/polandy/JIT-Pack/commit/426f494302cb661ce5dc71c760facda39c8148a4))
+
 ## [0.33.0](https://github.com/polandy/JIT-Pack/compare/v0.32.2...v0.33.0) (2026-12-23)
 
 
