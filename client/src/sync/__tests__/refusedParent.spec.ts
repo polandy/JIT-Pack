@@ -700,11 +700,11 @@ describe('a refused parent and the rows that name it', () => {
   })
 
   it.each([
-    ['its answer was heard', false],
-    ['its answer was lost', true],
+    ['the next push never arrived', false],
+    ['the next answer was lost', true],
   ])(
     'still makes the trip again, with its edit, when the pull failed and %s',
-    async (_how, lost) => {
+    async (_how, arrived) => {
       server.takenNames.add('Bergün')
       client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
         server.push(path, body.mutations)
@@ -717,13 +717,11 @@ describe('a refused parent and the rows that name it', () => {
       client.get.mockRejectedValueOnce(new Error('offline'))
       await expect(outbox.drain('master', null)).rejects.toThrow('offline')
       queueMaster(outbox, row(TABLE.trips, TRIP, { name: 'Bergün im Schnee' }, 'upsert'))
-      if (lost) {
-        client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
-          server.push(path, body.mutations)
-          return Promise.reject(new Error('answer lost'))
-        })
-        await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
-      }
+      client.post.mockImplementationOnce((path: string, body: { mutations: Mutation[] }) => {
+        if (arrived) server.push(path, body.mutations)
+        return Promise.reject(new Error('answer lost'))
+      })
+      await expect(outbox.drain('master', null)).rejects.toThrow('answer lost')
 
       await outbox.drain('master', null)
       await outbox.whenPersisted()
