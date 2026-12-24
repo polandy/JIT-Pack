@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { HLCGenerator, parseHLC } from '../hlc'
+import { clockAfter, HLCGenerator, parseHLC } from '../hlc'
 
 describe('HLC format', () => {
   it('generates a valid HLC string', () => {
@@ -122,5 +122,22 @@ describe('HLCGenerator validation', () => {
     expect(() => new HLCGenerator(() => 0, 'short')).toThrow(/device id/)
     expect(() => new HLCGenerator(() => 0, 'ABCD1234')).toThrow(/device id/)
     expect(() => new HLCGenerator(() => 0, '12345678901')).toThrow(/device id/)
+  })
+})
+
+describe('clockAfter', () => {
+  it.each([
+    ['0000000005000-0003-abcd1234', '0000000005000-0003-abcd1235'],
+    ['0000000005000-0003-ffffffff', '0000000005000-0004-00000000'],
+    ['0000000005000-ffff-ffffffff', '0000000005001-0000-00000000'],
+  ])('names the next clock after %s, with nothing between the two', (hlc, next) => {
+    expect(clockAfter(hlc)).toBe(next)
+  })
+
+  it('stays below every clock made by a device that has seen the first one', () => {
+    const seen = '0000000005000-0003-abcd1234'
+    const behind = new HLCGenerator(() => 1000, '00000000')
+    behind.observe(seen)
+    expect(clockAfter(seen) < behind.next()).toBe(true)
   })
 })
