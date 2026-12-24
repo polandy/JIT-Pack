@@ -112,6 +112,8 @@ test.describe('M27 — a trip’s excursions (FR-31) @local @m27', () => {
     ]) {
       await openExcursions(page)
       await createExcursion(page, seed)
+      // An excursion's own list is in this view already, so its pill leads nowhere from there.
+      await openTripView(page, 'packing')
     }
 
     const m27 = await openExcursions(page)

@@ -106,6 +106,7 @@ declaration, radius or shadow elsewhere. This section says which token answers w
 | Danger | `--ct-ember` | `#ee7a6e` | `#b93a2e` | overdue, not saved, the destructive band, a field error |
 | Person | `--ct-heather`, `-lupine`, `-alpenrose` | | | avatars and per-person marks only |
 | Page / card / sunken | `--jp-surface-page` / `-card` / `-sunken` | `#131a1d` / `#1b2327` / `#0e1417` | `#f2f1ec` / `#ffffff` / `#e8e7df` | the three planes |
+| Due card | `--jp-surface-due` | 7 % `--ct-ember` over the card | same | the card of a „Fällig" section, edged in 40 % ember |
 | Ink | `--ct-text`, `--ct-subtext0`, `--ct-overlay1` | | | full, subordinate, recessive |
 | Line | `--jp-surface-border` | | | separators and card edges |
 
@@ -203,7 +204,7 @@ A and X by the rules of section 5; the table lists what is specific.
 | `ion-button` | every button | pill, 44 px, sentence case. Brand fill = the screen's one create action; action fill = a form's default action; outline = secondary; clear = tertiary; ember = confirms a destruction. Compact (32 px drawn, `.jp-hit`) only inside a row. **L**: label stays, dots lead, `aria-busy`, width unchanged |
 | FAB (`IonFab`) | the screen's create action below 1200 px | one per screen, anchor id from `lib/fabAnchors.ts`; hidden during a selection |
 | `.jp-card` | the raised plane | never `ion-card`; rows of a list live in a card; dashed = not yet |
-| `SectionHead`, `ListSection`, `ListGroup` | a section's name and count | count is tabular and one step smaller; a due section's name is ember *and* says „Fällig" |
+| `SectionHead`, `ListSection`, `ListGroup` | a section's name and count, its rows in a `ListCard` | count is tabular and one step smaller; a due section's name is ember *and* says „Fällig", its card `--jp-surface-due` |
 | List row (`ListRow`, `PackingRow`, `ion-item` in a card) | one line | min-height 52 px; name opens the detail, end control acts in place. States: selected (action wash), done (struck, recessive), locked (holder named, controls **X**), leaving (done wash, then collapse) |
 | `QuantityStepper` | packing progress (G-6) | quantity 1 is a checkbox; circles 28 px drawn, their centres and the figure's 44 px apart, so all three targets answer at 44 px without overlapping; `large` 44 px in a sheet; tap ±1, hold completes or clears; full = done colour |
 | `QuantityEditor`, `NeededStepper` | how many to bring, how many were needed | `QuantityEditor`: buttons and suggestion chips 44 px drawn, chips 8 px apart; `NeededStepper`: the geometry of a row's `QuantityStepper` |
@@ -349,8 +350,8 @@ Not fixed by the PR that introduced this concept. One line each; paths are below
 
 **Layout**
 
-- Page gutter differs per screen at 412 px: 16 px (M1, M17), 8 px (M4 cards), 0 (M6, M25 full-bleed rows).
-- M6 and M25 rows sit on the page, not in a card.
+- Page gutter differs per screen at 412 px: 16 px (M1, M6, M17, M25, M27's list), 8 px (M4 cards, and one excursion's
+  list, which is drawn with them).
 - M4's FAB covers the group count and the last visible row's control on a phone.
 - `--jp-card-list-inset` (8 px) puts card lists on a different edge than the 16 px page gutter (M7, M8).
 - Local content caps outside the two measures: 720 px (`views/trips/TripListPage.wide.css:23`), 560 px
@@ -404,7 +405,6 @@ Not fixed by the PR that introduced this concept. One line each; paths are below
 **Tag (light) flavour**
 
 - M17's „Add" and „Download" pills are pale blue on white; the backup warning is a dark amber block with white text.
-- M6's „Due" tint and its „Packing list" sub-heads are faint.
 
 **Copy and docs**
 

@@ -83,6 +83,8 @@ export async function expectRowsInCards(page: Page, host: Locator, cards: number
 
 /** Opens a fold and holds that what stood above it did not move. */
 export async function unfoldsInPlace(fold: Locator, above: Locator, unfolded: Locator) {
+  // A page still sliding in would be read as a row that moved.
+  await pageSettled(fold.page())
   const before = await above.boundingBox()
   await fold.click()
   await expect(unfolded).toBeVisible()

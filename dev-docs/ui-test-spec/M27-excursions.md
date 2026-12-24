@@ -97,3 +97,6 @@
   line each, both ticked; once Sia no longer goes, Sia's child row in the cluster says *nicht mehr dabei* with
   *Herausnehmen*, and Andy's — ticked too — says nothing. *Herausnehmen* takes Sia's line off the excursion and leaves
   Andy's. The child row's path through `PackingGroupList`'s `#facts` slot (`child`), which a plain row never takes.
+* **E2E-M27-24** `local` (ADR-116, FR-21.8) — **implemented** (`excursions.spec.ts`, at 360, 412, 744, 1024 and
+  1440 px): an excursion ahead, one without a day and a past one in the opened fold each stand in a card 16 px from both
+  edges under a head on the same edge; no element reaches past the page, and opening the fold moves no row above it.

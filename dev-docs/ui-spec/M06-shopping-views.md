@@ -17,12 +17,19 @@
 * **One set of components for M6 and M25**, so the two are uniform by construction. Both screens are drawn from
   `components/global/`: `ListComposer` (the card, the field and its ＋) with `ChipRow`s of `ChoiceChip`s and `DueChips`;
   `DueBlock` (*Fällig*, headed like a section — `ListSection`, its name in the overdue ink — on both, D5); `ListSection`
-  (a section's head and count); `ListGroup` (a tag's heading and drop frame); `ListRow` (leading slot, name, facts line,
-  trailing tick) inside `ListRows` (the open rows as one `TransitionGroup`, so a row put or pushed elsewhere glides to
-  its place on both lists); `FoldToggle` (*„› N erledigt"* / *„› N gekauft"*); `RestLine` (a section with nothing open,
-  at the end); `TagPicker` (the search-or-create tag mask, test ids `tag-pick-*`) and `EntrySheet` (name, day, tag,
-  *Entfernen*, the writing button). What remains per screen is what a line *is* — a task or a thing to buy — never how
-  it looks. The shopping module reaches these as kernel (ADR-066).
+  (a section's head and count, its rows in one `ListCard`); `ListGroup` (a tag's heading and drop frame, its rows in a
+  `ListCard` of its own); `ListCard` (the `.jp-card` rows stand in, on the page gutter); `ListRow` (leading slot, name,
+  facts line, trailing tick) inside `ListRows` (the open rows as one `TransitionGroup`, so a row put or pushed elsewhere
+  glides to its place on both lists); `FoldToggle` (*„› N erledigt"* / *„› N gekauft"*); `RestLine` (a section with
+  nothing open, at the end); `TagPicker` (the search-or-create tag mask, test ids `tag-pick-*`) and `EntrySheet` (name,
+  day, tag, *Entfernen*, the writing button). What remains per screen is what a line *is* — a task or a thing to buy —
+  never how it looks. The shopping module reaches these as kernel (ADR-066).
+* **Rows live in cards (ADR-116).** No row runs to the screen edge: the *Fällig* block, each tag group and each day of
+  the *gekauft* fold is a `.jp-card` 16 px from both edges, at every width; the composer, a closed list's line and every
+  heading share that edge. A section's head and a group's heading stand on the page above the card. The grip takes the
+  row's lead slot. The *Fällig* card is tinted 7 % ember (`--jp-surface-due`) with an ember edge, and an *Überfällig*
+  pill in it stands on the card plane inside an ember ring, since ember on its own tint there is under 4.5:1. A group a
+  row hangs over lights its card's edge, so nothing moves under the finger. (E2E-M6-47)
 * **Elements, top to bottom:**
   * **The composer** (`m6-composer`, a `jp-card`, M25's shape), **behind the FAB** (FR-21.24): closed at rest, so the
     list starts at the top; the FAB opens it, ✕ (`m6-composer-close`) or Escape closes it and empties the field and

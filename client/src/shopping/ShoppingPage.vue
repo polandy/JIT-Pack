@@ -917,12 +917,12 @@ setHeaderTitle(
 }
 
 .hint-wide {
-  margin: 4px 18px 8px;
+  margin: 4px 16px 8px;
 }
 
 /* M25's chip, at M25's inset. */
 .mine {
-  margin: 4px 14px 2px;
+  margin: 4px 16px 2px;
 }
 
 .select-hint {

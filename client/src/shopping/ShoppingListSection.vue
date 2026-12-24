@@ -147,12 +147,14 @@ function boughtStamp(line: ShoppingLine): string | null {
     :title="t(before ? 'shopping.beforeDeparture' : 'shopping.atDestination')"
     :count="count"
     :headless="headless"
+    grouped
     :testid="testid ?? (before ? 'm6-before' : 'm6-local')"
   >
     <IonList v-if="shelf.sections.length > 0" class="list-groups">
       <ListGroup
         v-for="section in shelf.sections"
         :key="section.key"
+        card
         :title="sectionTitle(section)"
         :drop-target="dropKey(section)"
         :drop-label="
@@ -192,6 +194,7 @@ function boughtStamp(line: ShoppingLine): string | null {
         <ListGroup
           v-for="day in boughtDays"
           :key="day.key"
+          card
           :title="dayTitle(day)"
           :note="dayNote(day)"
           :count="day.lines.length"

@@ -740,7 +740,7 @@ function onSheetRemove() {
 }
 
 .mine {
-  margin: 4px 14px 2px;
+  margin: 4px 16px 2px;
 }
 
 .groups {
@@ -749,7 +749,7 @@ function onSheetRemove() {
 }
 
 .hint-wide {
-  margin: 4px 18px 8px;
+  margin: 4px 16px 8px;
 }
 
 .bulk-done {

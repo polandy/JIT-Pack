@@ -32,13 +32,12 @@
     *Datum…*. The task is written in **one insert** with its phase, tag and day. Phase and tag stay chosen for the next
     task, as M6's tag does — the things for one errand are typed one after another; the day does not.
   * **The *Fällig* block** (`m25-due`), drawn only when something is pressing: every open task that is overdue, due
-    today or in the next two days (FR-7.11's *soon*), **from both phases and every tag**, earliest first, as one
-    `ListGroup` headed *Fällig* with its count and tinted faintly in the overdue ink. **A task in it leaves its group**
-    — listed twice, it would be ticked in one place and still open in the other. Its rows name their tag on the second
-    line, since they stand outside their group (an untagged row names nothing: a preparation's chip already says
-    where it came from). It is not a drop target:
-    what makes a task pressing is its day, not where it was put. A task left open in a closed *before* is history and
-    not in it (`domain/taskBoard.ts`).
+    today or in the next two days (FR-7.11's *soon*), **from both phases and every tag**, earliest first, under a
+    section head *Fällig* with its count, in a card tinted 7 % ember with an ember edge (M6's `DueBlock`). **A task in
+    it leaves its group** — listed twice, it would be ticked in one place and still open in the other. Its rows name
+    their tag on the second line, since they stand outside their group (an untagged row names nothing: a preparation's
+    chip already says where it came from). It is not a drop target: what makes a task pressing is its day, not where it
+    was put. A task left open in a closed *before* is history and not in it (`domain/taskBoard.ts`).
   * **Two sections**, *Vor der Reise* and *Während der Reise*, each a `SectionHead` whose count is **what stands under
     it** — a task up in the *Fällig* block is not counted twice. Sections are **not** a segment: the two phases of a
     trip are one thing read top to bottom (M6's lists read the same way, FR-30.11). **A phase with no open task
@@ -81,12 +80,12 @@
     task can never go to dims while it is in the air (*Aus Packliste* under a chore of the trip). (E2E-M25-20)
   * **The provenance line is not on the row:** *„erstellt von Andy · heute 14:32"* and
     *„erledigt von Sia · gestern 09:15"* are fact lines in the task's sheet.
-  * **The due pill (FR-7.11)**: *Überfällig* in the danger ink on its tint, *Heute* / *Morgen* / *In 2 Tagen* in the
-    action ink, a short date (*„Fr., 17.7."*) quiet on the sunken plane further out. It stays visible while
-    selecting — when a task is due is part of choosing it. Inside a group the dated open tasks lead, earliest first —
-    among the tasks never put in place by hand, which read before the placed ones (FR-7.17). A task with a reminder
-    time (FR-7.18) wears it after the day's word (*„Heute 14:00"*, *„Fr., 17.7. 14:00"*) and leads its day, earliest
-    time first; an overdue pill reads *Überfällig* alone.
+  * **The due pill (FR-7.11)**: *Überfällig* in the danger ink on its tint (in the *Fällig* card on the card plane,
+    ringed in ember), *Heute* / *Morgen* / *In 2 Tagen* in the action ink, a short date (*„Fr., 17.7."*) quiet on the
+    sunken plane further out. It stays visible while selecting — when a task is due is part of choosing it. Inside a
+    group the dated open tasks lead, earliest first — among the tasks never put in place by hand, which read before the
+    placed ones (FR-7.17). A task with a reminder time (FR-7.18) wears it after the day's word (*„Heute 14:00"*, *„Fr.,
+    17.7. 14:00"*) and leads its day, earliest time first; an overdue pill reads *Überfällig* alone.
 * **Before the trip, closed (FR-7.12, placed by FR-7.14).** Once the packing is finished, *Vor der Reise* is history,
   and history comes after the work: *Während der Reise* is the first section, and *Vor der Reise* is **one folded line
   at the end** (`m25-before-fold`, the same `RestLine` an empty phase folds to): *„Vor der Reise · N erledigt"*, or *„·
@@ -112,8 +111,9 @@
   one is), and the mode ends with the batch; a batch that changes nothing says so instead, with no undo. Switching
   views ends the mode. M4's window has no selection.
 * **The rows look like M6's.** Each tag group is a `ListGroup` — the heading and drop frame M6's tag
-  headings wear — and its rows are full-width list items with M6's separators, the task's words set in the row-name
-  role (`ion-label h3`'s size and weight).
+  headings wear — and its rows stand in a `.jp-card` 16 px from both edges with M6's separators between them, the task's
+  words set in the row-name role (`ion-label h3`'s size and weight). The *erledigt* fold's rows stand in a card of their
+  own (ADR-116; the rule is M6's *Rows live in cards*). (E2E-M25-25)
 * **The task sheet** opens by tapping a task's words, on this screen and on M4's window. **Ordered by how often each
   act is wanted (FR-7.14):**
   * **The head**: the task's words **are its title and are edited in place** (`task-sheet-title-input`, the title
