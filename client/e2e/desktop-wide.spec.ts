@@ -9,6 +9,7 @@ import {
   tripAction,
   visiblePage,
   WIDE_FRAME_MIN_WIDTH,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import { createItem, backToInventory } from './helpers/m9'
 import { startTrip } from './helpers/m4'
@@ -118,7 +119,7 @@ test.describe('the wide frame', () => {
         await expect.poll(async () => Math.round((await box(column(page))).width)).toBe(expected)
         const col = await box(column(page))
         expect(col.width).toBeGreaterThan(MEASURE)
-        expect(col.x + col.width).toBeLessThanOrEqual(size.width - GUTTER)
+        expect(col.x + col.width).toBeLessThanOrEqual(size.width - GUTTER + SUBPIXEL_NOISE_PX)
       }
       await page.getByTestId('rail-settings').click()
       await expect(visiblePage(page).getByTestId('settings-language')).toBeVisible()
@@ -208,7 +209,7 @@ test.describe('the wide frame', () => {
     const first = list.getByTestId('m4-group-Sommer')
     await expect
       .poll(async () => (await box(aside)).x + (await box(aside)).width)
-      .toBeLessThanOrEqual((await box(first)).x)
+      .toBeLessThanOrEqual((await box(first)).x + SUBPIXEL_NOISE_PX)
     await expectTop(aside, main)
 
     await page.getByTestId('m4-search').click()

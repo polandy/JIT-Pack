@@ -11,6 +11,7 @@ import {
   visiblePage as visible,
   useReducedMotion,
   chooseBarEntry,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -207,8 +208,8 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     // The field stands in for the card rather than beside it.
     await expect(visible(page).getByTestId('m4-progress-card')).toHaveCount(0)
     const open = await searchGeometry(page)
-    expect(open.field.top).toBeGreaterThanOrEqual(open.band.top)
-    expect(open.field.bottom).toBeLessThanOrEqual(open.band.bottom)
+    expect(open.field.top).toBeGreaterThanOrEqual(open.band.top - SUBPIXEL_NOISE_PX)
+    expect(open.field.bottom).toBeLessThanOrEqual(open.band.bottom + SUBPIXEL_NOISE_PX)
     expect(Math.abs(open.band.top - open.headBottom)).toBeLessThanOrEqual(1)
     expect(open.close.width).toBeCloseTo(open.roundControl, 0)
     expect(open.close.height).toBeCloseTo(open.roundControl, 0)
@@ -219,8 +220,8 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     await expect(band).not.toHaveClass(/collapsed/)
     const yielded = await searchGeometry(page)
     expect(yielded.headBottom).toBeLessThan(open.headBottom)
-    expect(yielded.field.top).toBeGreaterThanOrEqual(yielded.band.top)
-    expect(yielded.field.bottom).toBeLessThanOrEqual(yielded.band.bottom)
+    expect(yielded.field.top).toBeGreaterThanOrEqual(yielded.band.top - SUBPIXEL_NOISE_PX)
+    expect(yielded.field.bottom).toBeLessThanOrEqual(yielded.band.bottom + SUBPIXEL_NOISE_PX)
     expect(Math.abs(yielded.band.top - yielded.headBottom)).toBeLessThanOrEqual(1)
 
     // The ✕ closes it, and the card is back in its place.
@@ -458,7 +459,7 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     expect(column).toBeLessThan(VIEWPORT / 2 + 100)
     // The row is inside the column it is capped by — the positive signal
     // that the cap reached the rows rather than only the frame around them.
-    expect(await rowWidth()).toBeLessThanOrEqual(column)
+    expect(await rowWidth()).toBeLessThanOrEqual(column + SUBPIXEL_NOISE_PX)
 
     // Each step is pushed and popped before the next one, rather than
     // stacked: two pages deep leaves the outlet showing both, and the suite
@@ -555,7 +556,7 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     // pass: the column itself is one width.
     const perPersonLead = (await perPerson.locator('.row-lead').boundingBox())!
     const plainLead = (await plain.locator('.row-lead').boundingBox())!
-    expect(perPersonLead.width).toBe(plainLead.width)
+    expect(Math.abs(perPersonLead.width - plainLead.width)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
   })
 
   /*
@@ -1011,7 +1012,8 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
       (await box(jacket.locator('.cluster-faces'))).x - names.jacket.x,
       (await box(hat.locator('.mode-icon'))).x - names.hat.x,
     ]
-    for (const width of columns) expect(width).toBeGreaterThanOrEqual(KLEIDUNG_NAME_MIN_PX)
+    for (const width of columns)
+      expect(width).toBeGreaterThanOrEqual(KLEIDUNG_NAME_MIN_PX - SUBPIXEL_NOISE_PX)
     // The name starts one slot in from the card, not two.
     expect(names.socks.x - card.x).toBeLessThan(2 * LEAD_SLOT_PX + LEAD_SLOT_PX / 2)
   })

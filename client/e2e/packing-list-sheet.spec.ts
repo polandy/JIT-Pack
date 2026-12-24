@@ -7,6 +7,7 @@ import {
   addPosition,
   visiblePage as visible,
   useReducedMotion,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Locator } from '@playwright/test'
 import { PATH } from './routes'
@@ -321,7 +322,9 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     // it is the mark slot rather than the control that holds it open.
     const stepperLead = await stepperRow.locator('.row-lead').boundingBox()
     const checkboxLead = await checkboxRow.locator('.row-lead').boundingBox()
-    expect(stepperLead!.width).toBe(checkboxLead!.width)
+    expect(Math.abs(stepperLead!.width - checkboxLead!.width)).toBeLessThanOrEqual(
+      SUBPIXEL_NOISE_PX,
+    )
 
     // The other edge: whatever the control is, the thing you tap ends where
     // the row does. A stepper is wider than a checkbox, so this is only true
@@ -329,9 +332,9 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     const stepperControl = await stepperRow.locator('.row-control').boundingBox()
     const checkboxControl = await checkboxRow.locator('.row-control').boundingBox()
     expect(stepperControl!.width).toBeGreaterThan(checkboxControl!.width)
-    expect(stepperControl!.x + stepperControl!.width).toBe(
-      checkboxControl!.x + checkboxControl!.width,
-    )
+    const stepperEnd = stepperControl!.x + stepperControl!.width
+    const checkboxEnd = checkboxControl!.x + checkboxControl!.width
+    expect(Math.abs(stepperEnd - checkboxEnd)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
   })
 
   // E2E-M4-68 (FR-25.2): a done row keeps its place in the list and loses its

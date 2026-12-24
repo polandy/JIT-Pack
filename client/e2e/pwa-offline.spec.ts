@@ -5,6 +5,7 @@ import {
   createTripViaWizard,
   openQuickAdd,
   visiblePage,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -470,14 +471,16 @@ test.describe('app shell offline (NFR-4.13)', () => {
     // starts at or below the head's last pixel" rather than as an overlap
     // ratio, because a half-covered switcher was the defect.
     expect(headAfter).toEqual(headBefore)
-    expect(bannerBox.y).toBeGreaterThanOrEqual(headAfter.y + headAfter.height)
+    expect(bannerBox.y).toBeGreaterThanOrEqual(headAfter.y + headAfter.height - SUBPIXEL_NOISE_PX)
 
     // And it is the width of the column it covers. `visiblePage` is the
     // outlet's page, whose horizontal extent *is* the column's — so this
     // fails by 576 px at the default 1280 viewport against a layer spanning
     // the frame, and needs no second way of naming the measure.
-    expect(bannerBox.x).toBeGreaterThanOrEqual(before.x)
-    expect(bannerBox.x + bannerBox.width).toBeLessThanOrEqual(before.x + before.width)
+    expect(bannerBox.x).toBeGreaterThanOrEqual(before.x - SUBPIXEL_NOISE_PX)
+    expect(bannerBox.x + bannerBox.width).toBeLessThanOrEqual(
+      before.x + before.width + SUBPIXEL_NOISE_PX,
+    )
   })
 
   test('E2E-PWA-05b: "Later" hides the bar and keeps the offer everywhere else', async ({

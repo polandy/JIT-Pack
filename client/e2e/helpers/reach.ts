@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test'
+import { SUBPIXEL_NOISE_PX } from './page'
 
 /** A thumb's target (D8, G-6): a control answers a tap anywhere in this square around its centre. */
 export const THUMB = 44
@@ -33,9 +34,12 @@ export const EVERY_SIDE = ['above', 'below', 'left', 'right']
  */
 export async function fabShortfall(content: Locator, fab: Locator): Promise<number> {
   const top = (await fab.boundingBox())!.y
-  return content.evaluate((node, fabTop) => {
-    const scroller = (node.shadowRoot?.querySelector('.inner-scroll') ?? node) as HTMLElement
-    const room = parseFloat(getComputedStyle(scroller).paddingBottom)
-    return Math.max(0, Math.ceil(node.getBoundingClientRect().bottom - fabTop - room))
-  }, top)
+  return content.evaluate(
+    (node, { fabTop, noise }) => {
+      const scroller = (node.shadowRoot?.querySelector('.inner-scroll') ?? node) as HTMLElement
+      const room = parseFloat(getComputedStyle(scroller).paddingBottom)
+      return Math.max(0, Math.ceil(node.getBoundingClientRect().bottom - fabTop - room - noise))
+    },
+    { fabTop: top, noise: SUBPIXEL_NOISE_PX },
+  )
 }

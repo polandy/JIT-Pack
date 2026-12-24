@@ -10,6 +10,7 @@ import {
   openQuickAdd,
   visiblePage,
   useReducedMotion,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import { fillIonic } from './helpers/ionic'
 import { WIDE_PNG } from './helpers/images'
@@ -381,13 +382,14 @@ test.describe('§3.28 the item mark', () => {
 
     for (const name of names) {
       const box = await m9Row(page, name).locator('.row-mark').boundingBox()
-      expect([box?.width, box?.height], name).toEqual([40, 40])
+      expect(Math.abs(box!.width - 40), name).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
+      expect(Math.abs(box!.height - 40), name).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
     }
     const starts = await Promise.all(
       names.map(async (name) => (await m9Row(page, name).locator('h2').boundingBox())!.x),
     )
     expect(new Set(starts).size).toBe(1)
     const glyph = await m9Row(page, 'Zelt').getByTestId('item-mark').boundingBox()
-    expect(glyph!.height).toBeLessThanOrEqual(28)
+    expect(glyph!.height).toBeLessThanOrEqual(28 + SUBPIXEL_NOISE_PX)
   })
 })

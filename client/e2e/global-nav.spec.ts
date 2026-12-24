@@ -15,6 +15,7 @@ import {
   visiblePage,
   setClock,
   openLocalSyncDetail,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -680,8 +681,8 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await page.evaluate(() => document.fonts.ready)
 
     const box = (await paragraph.boundingBox())!
-    expect(box.x).toBeGreaterThanOrEqual(16)
-    expect(MOBILE.width - (box.x + box.width)).toBeGreaterThanOrEqual(16)
+    expect(box.x).toBeGreaterThanOrEqual(16 - SUBPIXEL_NOISE_PX)
+    expect(MOBILE.width - (box.x + box.width)).toBeGreaterThanOrEqual(16 - SUBPIXEL_NOISE_PX)
   })
 
   /*

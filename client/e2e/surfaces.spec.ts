@@ -7,6 +7,7 @@ import {
   createTripViaWizard,
   openQuickAdd,
   openLocalSyncDetail,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -319,7 +320,9 @@ for (const viewport of [MOBILE, { width: 1180, height: 820 }]) {
     await backToTemplateList(page)
     const templates = visiblePage(page).getByTestId('m7-scope-segment')
     await expect(templates).toBeVisible()
-    expect(await overhang(templates), "M7's segment runs past its column").toBeLessThanOrEqual(0)
+    expect(await overhang(templates), "M7's segment runs past its column").toBeLessThanOrEqual(
+      SUBPIXEL_NOISE_PX,
+    )
   })
 }
 

@@ -148,6 +148,19 @@ export function useReducedMotion(test: { use: (options: Record<string, unknown>)
   test.use({ reducedMotion: 'reduce' })
 }
 
+/**
+ * What a measured length may be off by without the box being any different:
+ * the slack for comparing one rendered box with another, or with a token, where
+ * the promise itself has no tolerance.
+ *
+ * A page or sheet still sliding in stands at an arbitrary fraction of a pixel,
+ * and an edge there is rounded to a 32-bit float: a `height` taken as
+ * bottom minus top then reads 33.99998 or 34.00001 for a box laid out at
+ * exactly 34. Browsers lay out in steps of 1/64 px, so half a step absorbs
+ * every such rounding and still fails on the smallest box that really differs.
+ */
+export const SUBPIXEL_NOISE_PX = 1 / 128
+
 /** How far two paired figures' lines may sit apart and still read as one level: sub-pixel rounding. */
 const PAIR_TOLERANCE_PX = 1
 
@@ -199,9 +212,9 @@ export async function expectFiguresPaired(pair: Locator): Promise<void> {
   })
   const near = (x: number, y: number) =>
     expect(Math.abs(x - y)).toBeLessThanOrEqual(PAIR_TOLERANCE_PX)
-  expect(a.ring.width).toBe(b.ring.width)
+  expect(Math.abs(a.ring.width - b.ring.width)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
   near(a.track.width, b.track.width)
-  if (b.ring.y >= a.ring.y + a.ring.height) {
+  if (b.ring.y >= a.ring.y + a.ring.height - SUBPIXEL_NOISE_PX) {
     near(a.ring.x, b.ring.x)
     near(a.track.x, b.track.x)
   } else {

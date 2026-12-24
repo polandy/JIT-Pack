@@ -5,6 +5,7 @@ import {
   fillIonic,
   visiblePage,
   writesLanded,
+  SUBPIXEL_NOISE_PX,
 } from '../fixtures'
 import { undoFromSnackbar } from '../helpers/m27'
 import { TALL_PNG, TALL_PNG_WIDTH, WIDE_PNG, WIDE_PNG_WIDTH } from '../helpers/images'
@@ -252,7 +253,7 @@ test.describe('M28 ideas @local @planner', () => {
     const viewport = page.viewportSize()
     if (!panelBox || !boardBox || !viewport) throw new Error('no box to measure')
     expect(Math.round(panelBox.x + panelBox.width)).toBe(viewport.width)
-    expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(panelBox.x)
+    expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(panelBox.x + SUBPIXEL_NOISE_PX)
 
     // The board stays operable: a sheet's backdrop would take this tap.
     await ideaCard(page, 'Lej da Staz').click()

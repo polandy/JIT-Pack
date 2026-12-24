@@ -8,6 +8,7 @@ import {
   openQuickAdd,
   createMasterItem,
   visiblePage as visible,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import { PATH } from './routes'
 import { writesLanded } from './helpers/page'
@@ -59,7 +60,7 @@ test.describe('M4 — the composer adds through the inventory @local @m4', () =>
     // of reach, so the offer cannot wait below it.
     const offerBox = (await offer.boundingBox())!
     const hitBox = (await hit.boundingBox())!
-    expect(offerBox.y + offerBox.height).toBeLessThanOrEqual(hitBox.y)
+    expect(offerBox.y + offerBox.height).toBeLessThanOrEqual(hitBox.y + SUBPIXEL_NOISE_PX)
 
     await list.getByTestId('quick-add-confirm').click()
     const sheet = createItemSheet(page)
@@ -187,7 +188,7 @@ test.describe('M4 — the composer adds through the inventory @local @m4', () =>
     // Above the partial hit, as on M9 and in the composer.
     const offerBox = (await sheet.getByTestId('browse-offer').boundingBox())!
     const hitBox = (await sheet.getByTestId('browse-row').boundingBox())!
-    expect(offerBox.y + offerBox.height).toBeLessThanOrEqual(hitBox.y)
+    expect(offerBox.y + offerBox.height).toBeLessThanOrEqual(hitBox.y + SUBPIXEL_NOISE_PX)
 
     // Enter opens the sheet on the query and writes nothing.
     await search.press('Enter')

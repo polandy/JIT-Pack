@@ -9,6 +9,7 @@ import {
   tripAction,
   expectTripActionOffered,
   visiblePage as visible,
+  SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import { FOR_WHOM_M5, openTripTasks } from './helpers/m4'
 
@@ -189,7 +190,7 @@ test.describe('M5 item detail @local @m5', () => {
     // sibling of the column in the frame, so it is bounded by the window.
     expect(Math.round(panelBox.x + panelBox.width)).toBe(viewport.width)
     // And the list is beside it rather than under it — the whole point.
-    expect(listBox.x + listBox.width).toBeLessThanOrEqual(panelBox.x)
+    expect(listBox.x + listBox.width).toBeLessThanOrEqual(panelBox.x + SUBPIXEL_NOISE_PX)
     // It starts below the app bar and spans the rest of the window.
     expect(panelBox.y).toBe(APP_BAR_H)
     expect(Math.round(panelBox.y + panelBox.height)).toBe(viewport.height)
@@ -374,8 +375,8 @@ test.describe('M5 item detail @local @m5', () => {
       const r = el.getBoundingClientRect()
       return { width: r.width, height: r.height }
     })
-    expect(box.width).toBeLessThanOrEqual(1)
-    expect(box.height).toBeLessThanOrEqual(1)
+    expect(box.width).toBeLessThanOrEqual(1 + SUBPIXEL_NOISE_PX)
+    expect(box.height).toBeLessThanOrEqual(1 + SUBPIXEL_NOISE_PX)
 
     // Now give it something to say. The in-flight wording is unit-tested;
     // racing it here would be a timing bet, so this reads the settled one.
