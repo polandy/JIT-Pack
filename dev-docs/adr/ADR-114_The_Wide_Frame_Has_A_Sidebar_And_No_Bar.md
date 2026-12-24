@@ -103,7 +103,7 @@ archived ones stay a list of rows.
 
 **Negative / accepted costs**
 - From 1200 px the trip's views and M2 are wider than settings and forms, so FR-21.26's one measure holds per band.
-- Screens other than M2 and M4 still float their FAB at wide until they register a primary action.
+- A screen floats its FAB at wide until it registers a primary action; the feature modules' screens still do.
 - The header has two shapes to keep in step; `AppHeader` holds both, from one list of registered actions.
 
 **Neutral**

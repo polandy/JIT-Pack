@@ -330,7 +330,7 @@ Not fixed by the PR that introduced this concept. One line each; paths are below
 - M2's head is clipped at the top in the wide frame; the page head's wash ends in a visible rectangle (M2, M17, M3).
 - M4's wide aside truncates names in the per-person chips („Le…") and wraps „To do while packing".
 - M1, M9, M7 and M17 keep the 600 px column at 1440 px; decide per screen whether a wide layout is owed.
-- From 900 px the FAB overlaps the last row's chevron (M9, M7) and the tile row (M25).
+- From 900 to 1199 px the FAB overlaps the last row's chevron (M9, M7) and the tile row (M25).
 
 **Components**
 
@@ -353,7 +353,7 @@ Not fixed by the PR that introduced this concept. One line each; paths are below
   `views/templates/TemplateEditorPage.vue:470`.
 - Close controls in three sizes: `RoundClose` 34, `RemoveButton` 30, `.picker-close` 28
   (`views/templates/TemplateEditorPage.vue:1183`).
-- `BulkBar` has no disabled style; `ContainerPage.vue:313`'s FAB has no anchor id.
+- `BulkBar` has no disabled style; `ContainerPage.vue:308`'s FAB has no anchor id.
 - The „add" job has five looks: M17's pale filled pill, M5's outline pill, the FAB, M2's filled pill, M10's bar.
 - The empty state's button is about 26 px tall (Ionic `size="small"`); Ionic's default button is 36 px, not 44.
 

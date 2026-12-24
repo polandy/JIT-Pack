@@ -5,6 +5,7 @@ import {
   createTripViaWizard,
   openTripView,
   openQuickAdd,
+  createControl,
   visiblePage,
   useReducedMotion,
   tripAction,
@@ -235,14 +236,14 @@ async function containers(page: Page) {
   await expect(page.getByTestId('quick-add-input')).toBeHidden()
 
   await openTripView(page, 'luggage')
-  await expect(visiblePage(page).getByTestId('m11-fab')).toBeVisible()
+  await expect(createControl(page, 'm11-fab')).toBeVisible()
   await expect(visiblePage(page).getByTestId('m4-header')).toHaveCount(0)
 
   for (const [name, limit] of [
     ['Links', '5.5'],
     ['Rechts', '9'],
   ] as const) {
-    await visiblePage(page).getByTestId('m11-fab').click()
+    await createControl(page, 'm11-fab').click()
     await expect(page.getByTestId('m11-sheet')).toBeVisible()
     await fillIonic(page.getByTestId('m11-name-input'), name)
     await page.getByTestId('m11-name-input').locator('input').press('Enter')

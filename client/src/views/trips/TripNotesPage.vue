@@ -11,25 +11,18 @@
  * its own thread view. Writing a new one is the FAB and a sheet, so it is
  * one tap away however long the list has grown.
  */
-import {
-  IonButton,
-  IonContent,
-  IonFab,
-  IonFabButton,
-  IonIcon,
-  IonInput,
-  IonPage,
-  IonTextarea,
-} from '@ionic/vue'
-import { addOutline } from 'ionicons/icons'
+import { IonButton, IonContent, IonInput, IonPage, IonTextarea } from '@ionic/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import CreateFab from '@/components/global/CreateFab.vue'
 import InlineHint from '@/components/global/InlineHint.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
 import NoteExcursionChips from '@/components/trips/NoteExcursionChips.vue'
 import TripNoteCard from '@/components/trips/TripNoteCard.vue'
+import { createAction } from '@/composables/shared/createAction'
+import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
@@ -114,6 +107,10 @@ setHeaderTitle(
   () => t('notes.title'),
   () => trip.value?.name,
 )
+
+setHeaderActions(() => [
+  createAction('m26-new', t('notes.newNote'), () => (composing.value = true)),
+])
 </script>
 
 <template>
@@ -137,15 +134,12 @@ setHeaderTitle(
         </section>
       </template>
 
-      <IonFab :id="FAB_ANCHOR.m26" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton
-          :aria-label="t('notes.newNote')"
-          data-testid="m26-fab"
-          @click="composing = true"
-        >
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        :anchor="FAB_ANCHOR.m26"
+        testid="m26-fab"
+        :label="t('notes.newNote')"
+        @create="composing = true"
+      />
 
       <SheetModal :is-open="composing" testid="m26-composer" @dismiss="closeComposer">
         <div class="sheet">

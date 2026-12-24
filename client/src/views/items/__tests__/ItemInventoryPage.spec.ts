@@ -282,7 +282,8 @@ describe('M9 inventory — the tools stay on the screen (FR-24.6)', () => {
     await flushPromises()
 
     const build = vi.mocked(setHeaderActions).mock.calls.at(-1)![0] as () => HeaderAction[]
-    const actions = build()
+    // The primary one is not on the bar: it is the wide head's button (ADR-114).
+    const actions = build().filter((action) => !action.primary)
     expect(actions.map((action) => action.id)).toEqual(['m9-manage-tags', 'm9-cleanup'])
     expect(actions.every((action) => action.overflow)).toBe(true)
   })
@@ -768,7 +769,8 @@ describe('M9 inventory — the selection mode (FR-24.9)', () => {
     // nothing is the same offer the sheets refuse to make.
     expect(page.find('[data-testid="m9-empty"]').exists()).toBe(true)
     const build = vi.mocked(setHeaderActions).mock.calls.at(-1)![0] as () => HeaderAction[]
-    expect(build()).toEqual([])
+    // What stays is the wide head's create button (ADR-114), which is not a ⋮ entry.
+    expect(build().map((action) => [action.id, action.primary])).toEqual([['m9-add', true]])
 
     seedItem('Sonnencreme', 'i1')
     await flushPromises()

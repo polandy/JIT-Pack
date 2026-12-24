@@ -22,8 +22,6 @@ import {
   IonItem,
   IonLabel,
   IonIcon,
-  IonFab,
-  IonFabButton,
   IonSegment,
   IonSegmentButton,
   IonButton,
@@ -31,7 +29,6 @@ import {
   actionSheetController,
 } from '@ionic/vue'
 import {
-  addOutline,
   briefcaseOutline,
   chevronForwardOutline,
   createOutline,
@@ -44,6 +41,7 @@ import {
 } from 'ionicons/icons'
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import { compositionFrom, serializeTemplate } from '@/domain/portable'
 import { safeFilename, saveText } from '@/lib/download'
@@ -58,6 +56,7 @@ import SearchRow from '@/components/global/SearchRow.vue'
 import SectionHead from '@/components/global/SectionHead.vue'
 import ItemMark from '@/components/items/ItemMark.vue'
 import { useContextSearch } from '@/composables/useContextSearch'
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useLongPress } from '@/composables/shared/useLongPress'
@@ -96,6 +95,7 @@ setHeaderActions(() => [
     overflow: true,
     onClick: () => router.push(PATH.importFile),
   },
+  createAction('m7-add', t('templates.new'), () => startCreate()),
 ])
 
 /** One row's worth of view model — the resolution is computed once per row. */
@@ -489,11 +489,12 @@ async function shareTemplate(tpl: Template) {
         </template>
       </template>
 
-      <IonFab :id="FAB_ANCHOR.m7" vertical="bottom" horizontal="end" slot="fixed">
-        <IonFabButton :aria-label="t('templates.new')" data-testid="m7-fab" @click="startCreate">
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        :anchor="FAB_ANCHOR.m7"
+        testid="m7-fab"
+        :label="t('templates.new')"
+        @create="startCreate"
+      />
 
       <!-- FR-27.6: the scope is declared at creation, so the FAB asks rather
            than defaulting — with one line each, because "Gruppe" alone does

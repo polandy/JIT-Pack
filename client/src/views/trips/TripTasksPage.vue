@@ -29,9 +29,8 @@
  * because a note is not work, and a place people write in earns its own tile
  * (ADR-111).
  */
-import { IonChip, IonContent, IonFab, IonFabButton, IonIcon, IonLabel, IonPage } from '@ionic/vue'
+import { IonChip, IonContent, IonIcon, IonLabel, IonPage } from '@ionic/vue'
 import {
-  addOutline,
   arrowBackOutline,
   arrowForwardOutline,
   calendarOutline,
@@ -43,6 +42,7 @@ import {
 } from 'ionicons/icons'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
+import CreateFab from '@/components/global/CreateFab.vue'
 import BulkBar from '@/components/global/BulkBar.vue'
 import DueChips from '@/components/global/DueChips.vue'
 import DueBlock from '@/components/global/DueBlock.vue'
@@ -55,6 +55,7 @@ import TaskPhaseSection from '@/views/trips/tasks/TaskPhaseSection.vue'
 import TaskTagPicker from '@/views/trips/tasks/TaskTagPicker.vue'
 import TripTaskSheet from '@/views/trips/tasks/TripTaskSheet.vue'
 import TripTaskList from '@/views/trips/tasks/TripTaskList.vue'
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
@@ -293,7 +294,10 @@ const selectIcon = offerSelection(selection, {
   testid: 'm25',
   keys: () => selectable.value.map((task) => task.id),
 })
-setHeaderActions(() => selectIcon('m25-select', t('tasks.select')))
+setHeaderActions(() => [
+  ...selectIcon('m25-select', t('tasks.select')),
+  createAction('m25-add', t('tasks.fab'), () => void openComposer()),
+])
 
 const bulkTagOpen = ref(false)
 const bulkDueOpen = ref(false)
@@ -717,18 +721,14 @@ function onSheetRemove() {
       <!-- FR-7.14: the add button every sibling list carries (M4, M6, M26);
            away while the composer it opens is open (FR-21.24) — hidden, not
            unmounted, as M6's: the snackbar is anchored on its box. -->
-      <IonFab
+      <CreateFab
         v-if="!selection.selecting.value"
         :class="{ 'fab-away': composerOpen }"
-        :id="FAB_ANCHOR.m25"
-        slot="fixed"
-        vertical="bottom"
-        horizontal="end"
-      >
-        <IonFabButton data-testid="m25-fab" :aria-label="t('tasks.fab')" @click="openComposer">
-          <IonIcon :icon="addOutline" aria-hidden="true" />
-        </IonFabButton>
-      </IonFab>
+        :anchor="FAB_ANCHOR.m25"
+        testid="m25-fab"
+        :label="t('tasks.fab')"
+        @create="openComposer"
+      />
     </IonContent>
   </IonPage>
 </template>

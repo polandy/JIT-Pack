@@ -12,17 +12,8 @@
  * under its name (`ExcursionFacts`); what the excursion needs done — edit it,
  * save it as a Gruppe, delete it — is in the bar's ⋮.
  */
+import { IonButton, IonContent, IonPage, actionSheetController } from '@ionic/vue'
 import {
-  IonButton,
-  IonContent,
-  IonFab,
-  IonFabButton,
-  IonIcon,
-  IonPage,
-  actionSheetController,
-} from '@ionic/vue'
-import {
-  addOutline,
   bagAddOutline,
   bagHandleOutline,
   cartOutline,
@@ -39,6 +30,7 @@ import {
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import FilterSheet from '@/components/global/FilterSheet.vue'
 import IdeaOrigin from '@/components/global/IdeaOrigin.vue'
@@ -68,6 +60,7 @@ import { useRowQuantity } from './packing/useRowQuantity'
 import { useRowSteps } from './packing/useRowSteps'
 import TravelerProgressStrip from '@/components/trips/TravelerProgressStrip.vue'
 import { useContextSearch } from '@/composables/useContextSearch'
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { useHeadScroll } from '@/composables/useHeadScroll'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
@@ -492,7 +485,6 @@ async function openLine(line: ExcursionLine) {
 // --- adding: M4's ＋ and quick-add, over the people going (FR-31.5) ---
 
 const quickAdd = ref<InstanceType<typeof QuickAddItem> | null>(null)
-const quickAddExpanded = computed(() => quickAdd.value?.expanded ?? false)
 /** M4's browse verbs over the lines — nobody holds a line, so none is locked (FR-25.13f). */
 const browse = useBrowseVerbs(port, () => null)
 /** FR-31.1: ⋮ *Löschen*, taking the day of the idea it was made from with it (FR-29.15). */
@@ -702,6 +694,7 @@ setHeaderActions(() =>
           overflow: true,
           onClick: () => void remove(excursion.value),
         },
+        createAction('m27-excursion-add', t('common.add'), () => void quickAdd.value?.open()),
       ]
     : [],
 )
@@ -1028,16 +1021,12 @@ setHeaderTitle(
         @reset="reset"
       />
 
-      <IonFab :id="FAB_ANCHOR.m27Excursion" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton
-          v-if="!quickAddExpanded"
-          data-testid="m27-add-fab"
-          :aria-label="t('common.add')"
-          @click="quickAdd?.open()"
-        >
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        :away="quickAdd?.expanded"
+        :anchor="FAB_ANCHOR.m27Excursion"
+        testid="m27-add-fab"
+        @create="quickAdd?.open()"
+      />
     </IonContent>
   </IonPage>
 </template>

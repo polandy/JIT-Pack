@@ -8,6 +8,8 @@ import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
 import { setDateRange } from './ionic'
+import { createControl, isWideFrame } from './create'
+import type { CreateFab } from './create'
 import { pageSettled, visiblePage, writesLanded } from './page'
 import { PATH } from '../routes'
 
@@ -109,9 +111,6 @@ export async function expectTripOpen(page: Page, name: string) {
   await expect(page.getByTestId('header-meta')).toHaveText(name)
 }
 
-/** G-9's wide frame (ADR-114): the sidebar and the head's labelled actions from this width. */
-export const WIDE_FRAME_MIN_WIDTH = 1200
-
 /**
  * Open the quick-add composer — clicking the ＋ only when it is closed.
  *
@@ -123,13 +122,11 @@ export const WIDE_FRAME_MIN_WIDTH = 1200
  */
 export async function openQuickAdd(
   page: Page,
-  fab: 'm4-fab' | 'm8-fab' | 'm27-add-fab' = 'm4-fab',
+  fab: Extract<CreateFab, 'm4-fab' | 'm8-fab' | 'm27-add-fab'> = 'm4-fab',
 ) {
   const input = visiblePage(page).getByTestId('quick-add-input')
   if (await input.isVisible().catch(() => false)) return
-  // ADR-114: from 1200px M4's ＋ is the head's labelled button, which the frame renders outside the page.
-  if (isWideFrame(page) && fab === 'm4-fab') await page.getByTestId('m4-add').click()
-  else await visiblePage(page).getByTestId(fab).click()
+  await createControl(page, fab).click()
   await expect(input).toBeVisible()
 }
 
@@ -269,11 +266,6 @@ async function openTripMenu(page: Page) {
 
 /** The M2 segment each lifecycle state is listed on (FR-2.8). */
 const SEGMENTS = ['planned', 'active', 'archived'] as const
-
-/** Whether the window is in G-9's wide frame (ADR-114). */
-function isWideFrame(page: Page): boolean {
-  return (page.viewportSize()?.width ?? 0) >= WIDE_FRAME_MIN_WIDTH
-}
 
 /** A trip's card on M2: its row, or the hero when it is the running trip. */
 function cardOf(scope: Locator, name: string): Locator {
