@@ -551,6 +551,7 @@ export async function expectTripActionAbsent(page: Page, action: keyof typeof TR
 export const TRIP_ROW_ACTION = {
   edit: 'm2-menu-edit',
   export: 'm2-menu-export',
+  calendar: 'm2-menu-calendar',
   share: 'm2-menu-share',
   clone: 'm2-menu-clone',
   start: 'm2-menu-start',

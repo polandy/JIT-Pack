@@ -137,6 +137,9 @@ export const tripsEn = {
   'trips.listUnknown': 'Loading trips …',
   'trips.new': 'New trip',
   'trips.actionExport': 'Export trip',
+  'trips.actionCalendar': 'Add to calendar',
+  'trips.calendarNotLoaded':
+    'This trip’s tasks are not on this device yet — try again when online.',
   'trips.actionShare': 'Share',
   'trips.actionClone': 'Copy trip',
   'trips.actionStart': 'Start trip',

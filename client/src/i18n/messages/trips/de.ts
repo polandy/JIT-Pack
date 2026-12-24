@@ -138,6 +138,9 @@ export const tripsDe: Record<keyof typeof tripsEn, string> = {
   'trips.listUnknown': 'Reisen werden geladen …',
   'trips.new': 'Neue Reise',
   'trips.actionExport': 'Reise exportieren',
+  'trips.actionCalendar': 'In Kalender',
+  'trips.calendarNotLoaded':
+    'Die Aufgaben dieser Reise sind noch nicht auf diesem Gerät – bitte online erneut versuchen.',
   'trips.actionShare': 'Teilen',
   'trips.actionClone': 'Reise kopieren',
   'trips.actionStart': 'Reise starten',

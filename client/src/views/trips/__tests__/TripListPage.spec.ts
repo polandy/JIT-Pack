@@ -98,6 +98,13 @@ vi.mock('@ionic/vue', async () => {
   }
 })
 
+const { saveText, presentToast } = vi.hoisted(() => ({ saveText: vi.fn(), presentToast: vi.fn() }))
+vi.mock('@/lib/download', async () => ({
+  ...(await vi.importActual<Record<string, unknown>>('@/lib/download')),
+  saveText,
+}))
+vi.mock('@/composables/shared/toast', () => ({ presentToast }))
+
 const master = masterDataStub()
 
 /** The day the hero is read on — the third of a 5–19 October trip. */
@@ -1073,5 +1080,44 @@ describe('TripListPage — the Local Mode chip', () => {
     const wrapper = mountPage()
     expect(wrapper.find('[data-testid="trips-filter-planned"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="m2-local-only"]').exists()).toBe(false)
+  })
+})
+
+describe('TripListPage — the calendar file (FR-2.9)', () => {
+  const DATES = { start_date: '2026-10-05', end_date: '2026-10-19' }
+
+  async function chooseCalendar() {
+    const page = mountPage()
+    await page.find('[data-testid="trip-row-Samedan"]').trigger('contextmenu')
+    await flushPromises()
+    sheets[0]!.buttons.find((b) => b.text === t('trips.actionCalendar'))!.handler!()
+    await flushPromises()
+  }
+
+  it('fetches the trip’s rows first, then saves the file under the trip’s name', async () => {
+    seedTrip('planning', DATES)
+    orchestratorFake.ensureTripData.mockImplementation(async () => {
+      orchestratorFake.loadedTrips.add('t1')
+    })
+
+    await chooseCalendar()
+
+    expect(saveText).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('SUMMARY:Samedan'),
+      'Samedan.ics',
+      'text/calendar;charset=utf-8',
+    )
+  })
+
+  it('writes no file while the tasks are not on the device, and says so', async () => {
+    seedTrip('planning', DATES)
+    orchestratorFake.ensureTripData.mockRejectedValue(new Error('offline'))
+
+    await chooseCalendar()
+
+    expect(presentToast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: t('trips.calendarNotLoaded') }),
+    )
+    expect(saveText).not.toHaveBeenCalled()
   })
 })

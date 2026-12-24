@@ -16,7 +16,8 @@ import {
   writesLanded,
 } from './fixtures'
 import { readFile } from 'node:fs/promises'
-import { expectSheetBands } from './helpers/ionic'
+import { expectSheetBands, fillIonic, setDateField } from './helpers/ionic'
+import { addOwnTask, openTasks } from './helpers/m4'
 import { setClock } from './helpers/page'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
@@ -230,6 +231,53 @@ test.describe('M2 row actions @local @m2', () => {
     // The same trip, the same row — and no record of anyone having packed it.
     expect(bare).toContain(`name: ${ITEM}`)
     expect(bare).not.toContain('packed_count')
+  })
+
+  // E2E-M2-38 (FR-2.9): the file holds the trip's days and its dated tasks,
+  // and only those; a trip with no dates has nothing to put in a calendar.
+  test('E2E-M2-38: a dated trip saves its days and dated tasks as a calendar file', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, { name: 'Undated' })
+    await createTripViaWizard(page, {
+      name: TRIP,
+      startDate: '2026-10-05',
+      endDate: '2026-10-19',
+    })
+    await addOwnTask(page, 'Renew the passport')
+    await addOwnTask(page, 'Buy a map')
+
+    const before = await openTasks(page, 'before')
+    await before.getByTestId('trip-task-open-Renew the passport').click()
+    const sheet = page.getByTestId('task-sheet')
+    await setDateField(page, 'task-sheet-due', '2026-10-02')
+    await expect(sheet.getByTestId('task-sheet-due-current')).toBeVisible()
+    await sheet.getByTestId('task-sheet-due-time').click()
+    const field = sheet.getByTestId('task-sheet-due-time-field')
+    await fillIonic(field, '14:00')
+    await field.locator('input').press('Enter')
+    await expect(sheet.getByTestId('task-sheet-due-time')).toHaveText('14:00')
+    await sheet.getByTestId('task-sheet-close').click()
+    await expect(sheet).toHaveCount(0)
+    await writesLanded(page)
+
+    await page.goto(PATH.trips)
+    const written = page.waitForEvent('download')
+    await chooseTripRowAction(page, TRIP, 'calendar')
+    const download = await written
+    expect(download.suggestedFilename()).toBe('Elba.ics')
+    const ics = await readFile((await download.path())!, 'utf8')
+
+    expect(ics).toContain(
+      'DTSTART;VALUE=DATE:20261005\r\nDTEND;VALUE=DATE:20261020\r\nSUMMARY:Elba\r\n',
+    )
+    expect(ics).toContain('DTSTART:20261002T140000\r\nSUMMARY:Renew the passport\r\n')
+    expect(ics).not.toContain('Buy a map')
+
+    await expect(page.locator('ion-action-sheet')).toHaveCount(0)
+    const offered = await tripRowMenuActions(page, 'Undated')
+    expect(offered).toContain('Export trip')
+    expect(offered).not.toContain('Add to calendar')
   })
 
   // E2E-M2-19 (FR-4.5/FR-9.1/FR-18.3): M2's row actions open the way M4's and

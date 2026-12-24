@@ -166,8 +166,23 @@ describe('tripRowActions (M2, FR-2.7/FR-4.5/FR-12.1/FR-18.3)', () => {
   ]
 
   it.each(cases)('$name', ({ status, ctx, want }) => {
-    expect(tripRowActions({ status }, ctx)).toEqual(want)
+    expect(tripRowActions({ status, start_date: null, end_date: null }, ctx)).toEqual(want)
   })
+
+  it.each([
+    { start_date: '2026-10-05', end_date: '2026-10-19', offered: true },
+    { start_date: '2026-10-05', end_date: null, offered: false },
+    { start_date: null, end_date: '2026-10-19', offered: false },
+  ])(
+    'offers the calendar file only with both dates (FR-2.9): $start_date – $end_date',
+    ({ start_date, end_date, offered }) => {
+      const actions = tripRowActions(
+        { status: TRIP_STATUS_PLANNING, start_date, end_date },
+        everything,
+      )
+      expect(actions.includes('calendar')).toBe(offered)
+    },
+  )
 })
 
 describe('isActive', () => {
