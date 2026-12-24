@@ -14,6 +14,12 @@ import (
 	"jitpack/internal/notify"
 )
 
+// The database's path is read by the server and by `jitpackd backup` (§4a).
+const (
+	envDBPath     = "JITPACK_DB_PATH"
+	defaultDBPath = "jitpack.db"
+)
+
 // currencyCodeLen is ISO 4217's alphabetic code length.
 const currencyCodeLen = 3
 
@@ -106,7 +112,7 @@ func LoadConfig() (Config, error) {
 func loadConfigFrom(getenv func(string) string) (Config, error) {
 	c := Config{
 		Listen:      envOr(getenv, "JITPACK_LISTEN", ":8080"),
-		DBPath:      envOr(getenv, "JITPACK_DB_PATH", "jitpack.db"),
+		DBPath:      envOr(getenv, envDBPath, defaultDBPath),
 		SingleUser:  getenv("JITPACK_SINGLE_USER") == envTrue,
 		LocalUserID: getenv("JITPACK_LOCAL_USER_ID"),
 

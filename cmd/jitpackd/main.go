@@ -44,6 +44,12 @@ func fatalMessage(step string, err error) string {
 }
 
 func main() {
+	// Before LoadConfig: a backup must not depend on the server's configuration
+	// being acceptable.
+	if len(os.Args) > 1 && os.Args[1] == cmdBackup {
+		os.Exit(runBackup(os.Args[2:], os.Stdout, os.Stderr))
+	}
+
 	cfg, err := LoadConfig()
 	if err != nil {
 		fatal("config", err)
