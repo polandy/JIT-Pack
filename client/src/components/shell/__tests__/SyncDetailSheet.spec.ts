@@ -354,6 +354,43 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(has(wrapper, 'sync-detail-pending-fragile')).toBe(false)
   })
 
+  // NFR-4.11: the browser may refuse to keep the storage the queue is saved in.
+  const evictable = 'sync-detail-pending-evictable'
+
+  it('Server mode with a refused request and pending changes shows the fragile line', () => {
+    const wrapper = mountSheet({ state: 'offline', pendingCount: 2, storageDurable: false })
+
+    expect(text(wrapper, evictable)).toContain('only as long as the browser allows')
+    expect(has(wrapper, 'sync-detail-pending-durable')).toBe(true)
+  })
+
+  it('shows no fragile line when nothing is pending', () => {
+    const wrapper = mountSheet({ state: 'synced', pendingCount: 0, storageDurable: false })
+
+    expect(has(wrapper, evictable)).toBe(false)
+  })
+
+  it('shows no fragile line when the request was granted, or not yet answered', () => {
+    for (const storageDurable of [true, null]) {
+      const wrapper = mountSheet({ state: 'offline', pendingCount: 2, storageDurable })
+
+      expect(has(wrapper, 'sync-detail-pending')).toBe(true)
+      expect(has(wrapper, evictable)).toBe(false)
+    }
+  })
+
+  it('says only that nothing was saved when the queue could not be written at all', () => {
+    const wrapper = mountSheet({
+      state: 'offline',
+      pendingCount: 2,
+      queueDurable: false,
+      storageDurable: false,
+    })
+
+    expect(has(wrapper, 'sync-detail-pending-fragile')).toBe(true)
+    expect(has(wrapper, evictable)).toBe(false)
+  })
+
   const unsent = (key: string): UnsentEntry => ({
     key,
     mutationId: key,
