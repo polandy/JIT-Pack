@@ -209,9 +209,6 @@ const {
 
 const quickAdd = ref<InstanceType<typeof QuickAddItem> | null>(null)
 
-/** Whether the composer is open — the ＋ has nothing to add while it is. */
-const quickAddExpanded = computed(() => quickAdd.value?.expanded ?? false)
-
 function openQuickAdd() {
   void quickAdd.value?.open()
 }
@@ -789,9 +786,11 @@ const mergeLines = computed(() =>
           </p>
         </button>
 
-        <!-- FR-25.13a: away while the quick-add it opens is open. -->
+        <!-- FR-25.13a: the ＋ opens the quick-add, so it
+             hides while the quick-add is open — there is nothing left for it to
+             do, and the composer needs the space more than the button does. -->
         <CreateFab
-          :away="quickAddExpanded"
+          :away="quickAdd?.expanded"
           :anchor="FAB_ANCHOR.m8"
           testid="m8-fab"
           :label="t('templates.addPosition')"

@@ -7,10 +7,12 @@ import { IonFab, IonFabButton, IonIcon } from '@ionic/vue'
 import { addOutline } from 'ionicons/icons'
 
 import { useWideLayout } from '@/composables/shared/useDesktopLayout'
+import { t } from '@/i18n'
 
 defineProps<{
   testid: string
-  label: string
+  /** The accessible name; plain "Add" where the screen says no more. */
+  label?: string
   anchor?: string
   /** Takes the button away while what it opens is open. */
   away?: boolean
@@ -25,7 +27,7 @@ const wide = useWideLayout()
     <IonFabButton
       v-if="!away && !wide"
       :data-testid="testid"
-      :aria-label="label"
+      :aria-label="label ?? t('common.add')"
       @click="emit('create')"
     >
       <IonIcon :icon="addOutline" aria-hidden="true" />

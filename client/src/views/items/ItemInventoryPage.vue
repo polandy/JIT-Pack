@@ -87,6 +87,7 @@ const {
 } = core
 
 useInventoryHeader(core, () => newItem())
+
 /** FR-24.12: how many findings M24 would list — the foot note's number. */
 const { report: hygiene } = useInventoryHygiene()
 

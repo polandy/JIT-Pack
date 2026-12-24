@@ -374,6 +374,7 @@ const openLineId = computed(() => {
 
 /** G-9: the detail as a bottom sheet, or as a side panel beside the list. */
 const isDesktop = useDesktopLayout()
+
 /**
  * M4's press-and-hold for a line's menu (`useLongPress`; `contextmenu` on a
  * desktop). While the menu lives, the tap its release lands as is ignored,
@@ -484,7 +485,6 @@ async function openLine(line: ExcursionLine) {
 // --- adding: M4's ＋ and quick-add, over the people going (FR-31.5) ---
 
 const quickAdd = ref<InstanceType<typeof QuickAddItem> | null>(null)
-const quickAddExpanded = computed(() => quickAdd.value?.expanded ?? false)
 /** M4's browse verbs over the lines — nobody holds a line, so none is locked (FR-25.13f). */
 const browse = useBrowseVerbs(port, () => null)
 /** FR-31.1: ⋮ *Löschen*, taking the day of the idea it was made from with it (FR-29.15). */
@@ -1022,10 +1022,9 @@ setHeaderTitle(
       />
 
       <CreateFab
-        :away="quickAddExpanded"
+        :away="quickAdd?.expanded"
         :anchor="FAB_ANCHOR.m27Excursion"
         testid="m27-add-fab"
-        :label="t('common.add')"
         @create="quickAdd?.open()"
       />
     </IonContent>

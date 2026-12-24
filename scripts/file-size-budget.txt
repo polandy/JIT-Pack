@@ -2,8 +2,8 @@
 # A ratchet: an entry is only ever lowered or deleted — the gate's header says why.
 1493 client/src/components/global/track/TrackEditor.vue
 1424 client/src/components/global/InventoryBrowseSheet.vue
-1294 client/src/views/templates/TemplateEditorPage.vue
-1160 client/src/views/trips/TripExcursionPage.vue
+1293 client/src/views/templates/TemplateEditorPage.vue
+1159 client/src/views/trips/TripExcursionPage.vue
 1140 client/src/views/trips/TripListPage.vue
 967 client/src/components/trips/ItemDetailSheet.vue
 939 client/src/planner/IdeaDetail.vue
