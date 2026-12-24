@@ -15,26 +15,29 @@
  * opens into a row of its own, so each day of the trip is a place to drop,
  * and the plan glides open and shut around it (`glide.ts`).
  */
-import { IonButton, IonContent, IonFab, IonFabButton, IonIcon, IonPage } from '@ionic/vue'
+import { IonButton, IonContent, IonIcon, IonPage } from '@ionic/vue'
 import { addOutline, cartOutline, restaurantOutline } from 'ionicons/icons'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import ChoiceChip from '@/components/global/ChoiceChip.vue'
+import CreateFab from '@/components/global/CreateFab.vue'
 import DragGrip from '@/components/global/DragGrip.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import ProgressRing from '@/components/global/ProgressRing.vue'
 import UserAvatar from '@/components/global/UserAvatar.vue'
 import { useDragToGroup } from '@/composables/shared/useDragToGroup'
+import { createAction } from '@/composables/shared/createAction'
+import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
-import { formatDate, t } from '@/i18n'
+import { t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
 import { MEAL_CONTEXT } from '@/kernel/mealContext'
 import { presentToast, TOAST_DURATION_MS } from '@/composables/shared/toast'
-import { localDay, shortDueDay } from '@/lib/taskDueText'
+import { shortDueDay } from '@/lib/taskDueText'
 import { tripSubPath } from '@/router/paths'
 import type { Meal, MealSlot } from './types'
 import { MEAL_KIND_OUT, MEAL_SLOT_DINNER, MEAL_SLOTS } from './types'
@@ -57,6 +60,7 @@ import {
   takesMeal,
 } from './domain/mealPlan'
 import { learnedFreshness } from './domain/ingredients'
+import { gapText } from './gapText'
 import { glide, GLIDE_ATTRIBUTE, snapshot } from './glide'
 import { FRESH_NOTE_TOAST_MS, freshNote } from './moveNote'
 import { useMealSheet } from './sheet'
@@ -125,19 +129,6 @@ const offered = computed(() =>
         '',
       ),
 )
-
-/** A run of free days in words: one day, or its first and last. */
-function gapText(run: readonly string[]): string {
-  const first = run[0]!
-  const last = run[run.length - 1]!
-  return run.length === 1
-    ? t('meals.gapOne', { day: shortDueDay(first) })
-    : t('meals.gapMany', { from: shortWeekday(first), to: shortDueDay(last) })
-}
-
-function shortWeekday(day: string): string {
-  return formatDate(localDay(day), { weekday: 'short' })
-}
 
 function openGap(run: readonly string[]) {
   openGaps.value = new Set([...openGaps.value, run[0]!])
@@ -311,6 +302,11 @@ function openNew() {
   const free = firstFreeSlot(meals.value, days.value, today.value)
   sheet.openNew(props.tripId, free.day, free.slot)
 }
+
+// Unlike the ＋, the head's button stays while a meal is in the air: it covers no drop words.
+setHeaderActions(() =>
+  days.value.length > 0 ? [createAction('m31-new', t('meals.fab'), openNew)] : [],
+)
 
 /** A day's own ＋ and a free day's: a new meal there, dinner first. */
 function planOn(day: string) {
@@ -511,17 +507,13 @@ function planOn(day: string) {
         </template>
       </template>
 
-      <IonFab
+      <CreateFab
         v-if="days.length > 0 && !lifted"
-        :id="FAB_ANCHOR.m31"
-        slot="fixed"
-        vertical="bottom"
-        horizontal="end"
-      >
-        <IonFabButton :aria-label="t('meals.fab')" data-testid="m31-fab" @click="openNew">
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+        :anchor="FAB_ANCHOR.m31"
+        testid="m31-fab"
+        :label="t('meals.fab')"
+        @create="openNew"
+      />
     </IonContent>
   </IonPage>
 </template>

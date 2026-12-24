@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
+import { createControl } from '../../helpers/create'
 import { fillIonic } from '../../helpers/ionic'
 import { visiblePage, writesLanded } from '../../helpers/page'
 import { openTripView } from '../../helpers/trips'
@@ -19,7 +20,7 @@ export function mealPlan(page: Page): Locator {
 export async function openMeals(page: Page): Promise<Locator> {
   await openTripView(page, 'meals')
   const plan = mealPlan(page)
-  await expect(plan.getByTestId('m31-fab')).toBeVisible()
+  await expect(createControl(page, 'm31-fab')).toBeVisible()
   return plan
 }
 
@@ -65,7 +66,7 @@ export async function openNewMeal(
   day: string,
   slot: MealSeed['slot'],
 ): Promise<Locator> {
-  await mealPlan(page).getByTestId('m31-fab').click()
+  await createControl(page, 'm31-fab').click()
   const sheet = mealSheet(page)
   await expect(sheet.getByTestId('meal-title')).toBeVisible()
   await sheet.getByTestId(`meal-day-${day}`).click()

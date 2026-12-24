@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
+import { createControl } from '../../helpers/create'
 import { fillIonic } from '../../helpers/ionic'
 import { setClock, visiblePage } from '../../helpers/page'
 import { openTripView } from '../../helpers/trips'
@@ -60,7 +61,7 @@ export async function addDayEntry(
   page: Page,
   entry: { title: string; note?: string; time?: string },
 ): Promise<void> {
-  await dayPlan(page).getByTestId('m29-fab').click()
+  await createControl(page, 'm29-fab').click()
   const sheet = page.getByTestId('day-entry')
   await fillIonic(sheet.getByTestId('day-entry-name'), entry.title)
   if (entry.note) await fillIonic(sheet.getByTestId('day-entry-note'), entry.note)
@@ -75,7 +76,7 @@ export async function addDayEntry(
  * first where one is given; ends with the step on screen.
  */
 export async function openConnectionStep(page: Page, title?: string): Promise<Locator> {
-  await dayPlan(page).getByTestId('m29-fab').click()
+  await createControl(page, 'm29-fab').click()
   const sheet = page.getByTestId('day-entry')
   if (title) await fillIonic(sheet.getByTestId('day-entry-name'), title)
   await sheet.getByTestId('day-entry-add-connection').click()

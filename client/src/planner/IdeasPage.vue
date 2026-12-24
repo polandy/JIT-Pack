@@ -15,8 +15,6 @@
  */
 import {
   IonContent,
-  IonFab,
-  IonFabButton,
   IonIcon,
   IonLabel,
   IonPage,
@@ -25,15 +23,17 @@ import {
   onIonViewDidEnter,
   onIonViewWillLeave,
 } from '@ionic/vue'
-import { addOutline, bulbOutline, swapVerticalOutline, umbrellaOutline } from 'ionicons/icons'
+import { bulbOutline, swapVerticalOutline, umbrellaOutline } from 'ionicons/icons'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import ChoiceChip from '@/components/global/ChoiceChip.vue'
+import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import InlineHint from '@/components/global/InlineHint.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
 import TrackEditor from '@/components/global/track/TrackEditor.vue'
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useDesktopLayout } from '@/composables/shared/useDesktopLayout'
@@ -151,8 +151,8 @@ setHeaderTitle(
   () => trip.value?.name,
 )
 
-setHeaderActions(() =>
-  othersShown.value
+setHeaderActions(() => [
+  ...(othersShown.value
     ? [
         {
           id: 'm28-order',
@@ -166,8 +166,9 @@ setHeaderActions(() =>
           },
         },
       ]
-    : [],
-)
+    : []),
+  createAction('m28-add', t('ideas.newTitle'), () => (editing.value = { idea: null })),
+])
 
 // --- writing an idea ---
 
@@ -448,15 +449,12 @@ const EMPTY_KEYS = {
         </div>
       </template>
 
-      <IonFab :id="FAB_ANCHOR.m28" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton
-          :aria-label="t('ideas.newTitle')"
-          data-testid="m28-fab"
-          @click="editing = { idea: null }"
-        >
-          <IonIcon :icon="addOutline" />
-        </IonFabButton>
-      </IonFab>
+      <CreateFab
+        :anchor="FAB_ANCHOR.m28"
+        testid="m28-fab"
+        :label="t('ideas.newTitle')"
+        @create="editing = { idea: null }"
+      />
 
       <IdeaEditSheet
         :open="editing !== null"

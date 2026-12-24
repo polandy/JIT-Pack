@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test'
 
-import { test, expect, createTripViaWizard, visiblePage, writesLanded } from '../fixtures'
+import {
+  test,
+  expect,
+  createTripViaWizard,
+  createsAtBothWidths,
+  visiblePage,
+  writesLanded,
+} from '../fixtures'
 import { PATH } from '../routes'
 import { createExcursion, openExcursions, undoFromSnackbar } from '../helpers/m27'
 import { addDayEntry, chooseDay, openDayPlan, timelineLines } from '../planner/helpers/m29'
@@ -837,6 +844,20 @@ test.describe('M31 meal plan — the ＋ opens the meal sheet (FR-21.24) @local 
     await fab.click()
     await expect(mealSheet(page).getByTestId('meal-sheet-title')).toHaveText(/^New: /)
     await expect(mealSheet(page).getByTestId('meal-title')).toBeVisible()
+  })
+
+  test('E2E-M31-19: from 1200 px the head plans a meal in place of the ＋ (ADR-114)', async ({
+    page,
+  }) => {
+    const day = await days(page, [30, 32])
+    await createTripViaWizard(page, {
+      name: 'Engadin Essen',
+      startDate: day(30),
+      endDate: day(32),
+      travelers: ['Andy'],
+    })
+    await openMeals(page)
+    await createsAtBothWidths(page, 'm31-fab', 'New meal', mealSheet(page))
   })
 })
 

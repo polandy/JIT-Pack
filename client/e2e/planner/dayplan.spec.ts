@@ -2,6 +2,7 @@ import {
   test,
   expect,
   createTripViaWizard,
+  createsAtBothWidths,
   visiblePage,
   writesLanded,
   SUBPIXEL_NOISE_PX,
@@ -552,5 +553,28 @@ test.describe('M29 day plan — the ＋ opens the day’s sheet (FR-21.24) @loca
     await expect(tasks.first().locator('[data-testid^="m29-time-"]')).toHaveText('14:00')
     await expect(tasks.last()).toContainText('Ohne Zeit')
     await expect(tasks.last().locator('[data-testid^="m29-time-"]')).toHaveCount(0)
+  })
+
+  test('E2E-M29-28: from 1200 px the head adds to the chosen day in place of the ＋ (ADR-114)', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, {
+      name: 'Engadin Tage',
+      startDate: FIRST,
+      endDate: LAST,
+      travelers: ['Andy'],
+    })
+    const plan = await openDayPlan(page)
+    const fab = plan.getByRole('button', { name: /^New on / })
+    await expect(fab).toBeVisible()
+    const firstDay = (await fab.getAttribute('aria-label'))!
+    await createsAtBothWidths(page, 'm29-fab', firstDay, page.getByTestId('day-entry'))
+    await page.getByTestId('day-entry-close').click()
+    await expect(page.getByTestId('day-entry-save')).toHaveCount(0)
+
+    // The head's button is named by the day in view, as the FAB is.
+    await chooseDay(page, SECOND)
+    await expect(page.getByTestId('m29-add')).not.toHaveAccessibleName(firstDay)
+    await expect(page.getByTestId('m29-add')).toHaveAccessibleName(/^New on /)
   })
 })

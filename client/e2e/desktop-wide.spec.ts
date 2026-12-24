@@ -11,10 +11,8 @@ import {
   visiblePage,
   WIDE_FRAME_MIN_WIDTH,
   SUBPIXEL_NOISE_PX,
-  createControl,
-  expectOneCreateControl,
+  createsAtBothWidths,
 } from './fixtures'
-import type { CreateFab } from './fixtures'
 import { createItem, backToInventory } from './helpers/m9'
 import { openNotes, startTrip } from './helpers/m4'
 import { addToExcursion, createExcursion, excursionLine, openExcursions } from './helpers/m27'
@@ -25,7 +23,6 @@ import { PATH } from './routes'
 
 /** The wide frame (ADR-114, G-9, M2, M4); each case also reads the 1100 px rail band as the positive signal. */
 
-const PHONE = { width: 390, height: 844 }
 const RAIL = { width: 1100, height: 900 }
 const DESKTOP = { width: 1280, height: 900 }
 const LARGE = { width: 1920, height: 900 }
@@ -55,19 +52,6 @@ function column(page: Page): Locator {
 
 async function expectTop(a: Locator, b: Locator) {
   await expect.poll(async () => Math.round((await box(a)).y)).toBe(Math.round((await box(b)).y))
-}
-
-/**
- * One control below the wide frame and one in it, each by the same name; the
- * head's is then pressed, so it is known to do the FAB's work.
- */
-async function createsAtBothWidths(page: Page, fab: CreateFab, name: string, opened: Locator) {
-  for (const size of [PHONE, DESKTOP]) {
-    await page.setViewportSize(size)
-    await expectOneCreateControl(page, fab, name)
-  }
-  await createControl(page, fab).click()
-  await expect(opened).toBeVisible()
 }
 
 test.describe('the wide frame', () => {
