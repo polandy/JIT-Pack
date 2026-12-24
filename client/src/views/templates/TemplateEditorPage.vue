@@ -1208,7 +1208,7 @@ const mergeLines = computed(() =>
 /* --- resolution footer --- */
 .resolution {
   display: block;
-  width: 100%;
+  width: calc(100% - 2 * var(--jp-card-list-inset));
   text-align: start;
   border: none;
   font: inherit;

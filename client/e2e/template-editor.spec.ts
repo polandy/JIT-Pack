@@ -1279,4 +1279,37 @@ test.describe('M8 — the group picker and a taken name (FR-1.6)', () => {
       await expectHeadMeetsCard(visiblePage(page).getByTestId(id))
     }
   })
+
+  // E2E-M8-30 (FR-27.14): the resolution footer is a button with side margins,
+  // so its width has to leave room for them or it runs off a phone screen.
+  test('E2E-M8-30: the resolution footer stays inside a phone screen, the page no wider than it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createTemplate(page, 'group', 'Makro')
+    await backToList(page)
+    await createTemplate(page, 'template', 'Fotoreise')
+    await includeGroup(page, 'Makro')
+
+    const footer = visiblePage(page).getByTestId('m8-resolution')
+    await expect(footer).toBeVisible()
+
+    // Measured on ion-content's own scroller: it clips what overflows, so the
+    // document's scrollWidth equals its clientWidth with the defect in place.
+    const box = await footer.evaluate((el) => {
+      const content = el.closest('ion-content')!
+      const scroller = content.shadowRoot!.querySelector('.inner-scroll')!
+      const frame = content.getBoundingClientRect()
+      const rect = el.getBoundingClientRect()
+      return {
+        overflow: scroller.scrollWidth - scroller.clientWidth,
+        left: rect.left - frame.left,
+        right: frame.right - rect.right,
+      }
+    })
+    expect(box.overflow).toBe(0)
+    // Set in by the same inset on both sides, and by some inset at all.
+    expect(box.left).toBeGreaterThan(0)
+    expect(box.right).toBeCloseTo(box.left, 0)
+  })
 })

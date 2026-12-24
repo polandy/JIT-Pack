@@ -414,6 +414,7 @@ Mode: `local` · File: [`colour-anchors.spec.ts`](../../client/e2e/colour-anchor
 - E2E-G11-04
 - E2E-G11-05
 - E2E-G11-06
+- E2E-G11-07 — FR-7.3 preparation badge ink
 
 ## Start animation (G-22, FR-21.29, since 2026-10-08)
 
@@ -545,6 +546,7 @@ Mode: `local` · File: [`template-editor.spec.ts`](../../client/e2e/template-edi
 - E2E-M8-27 — FR-24.11: an unknown name becomes a position only through the create sheet
 - E2E-M8-28 — FR-28.8 on the fold row and the quick-add card
 - E2E-M8-29 — FR-21.11 head inset
+- E2E-M8-30 — FR-27.14 footer inside a phone screen
 
 ## M6 shopping
 
