@@ -522,7 +522,8 @@ log names it (`snapshot written before the migration`). A start that changes not
   number, stays with it.
 - **Only its own files are deleted.** The server lists what it wrote, with a checksum, in `jitpack.db.snapshots`
   beside the database. A file that is not listed there, or no longer holds what was written, is never touched, whatever
-  its name. If you delete the list, nothing written before is deleted any more.
+  its name. If you delete the list, nothing written before is deleted any more. If it cannot be read, the upgrade goes
+  on with its snapshot and deletes nothing.
 - **If an upgrade fails halfway**, restore the snapshot the log named at the **first** start of that upgrade. A later
   start of the new version may write a further one of the half-changed database, which the older image refuses.
 - **It is not a backup.** It sits on the same disk as the database, holds every account and session, and takes about

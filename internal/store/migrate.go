@@ -269,14 +269,12 @@ func ensureSchema(db *sql.DB, dsn string, opts Options) error {
 	}
 
 	migrating := level < currentSchemaLevel()
-	var dbPath, snapshotPath string
-	if migrating {
-		dbPath, err = databaseFile(db)
-		if err != nil {
-			return err
-		}
+	dbPath, err := databaseFile(db)
+	if err != nil {
+		return err
 	}
-	if dbPath != "" && !opts.SkipMigrationSnapshot {
+	var snapshotPath string
+	if migrating && dbPath != "" && !opts.SkipMigrationSnapshot {
 		snapshotPath, err = snapshotBeforeMigration(dbPath, level)
 		if err != nil {
 			return err

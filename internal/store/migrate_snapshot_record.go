@@ -74,10 +74,12 @@ func appendSnapshotRecord(dbPath, line string) {
 
 func recordSnapshot(dbPath, name, sum string) { appendSnapshotRecord(dbPath, sum+" "+name) }
 
-// recordMigrated closes the upgrade. A database that never had a snapshot gets
-// no record.
+// recordMigrated closes the upgrade the record still has open, if any. Every
+// start at the current level calls it, so a mark that was lost to a kill is
+// written by the next one.
 func recordMigrated(dbPath string) {
-	if _, err := os.Stat(dbPath + snapshotRecordSuffix); err == nil {
+	record, err := readSnapshotRecord(dbPath)
+	if err == nil && len(record.pending) > 0 {
 		appendSnapshotRecord(dbPath, snapshotMigrated)
 	}
 }

@@ -18,8 +18,8 @@ A start with pending migrations copies the database beside itself before the fir
 start; `JITPACK_SKIP_MIGRATION_SNAPSHOT=true` overrides. A file already there counts only if it is identical to a copy
 taken now; otherwise it is kept and the new copy takes the next number. What the server writes it
 lists with a checksum in `<database>.snapshots`, and only such a file is ever deleted: a name alone cannot tell a
-hand-made copy apart. After a successful migration, snapshots beyond two are deleted, never the one from before this
-upgrade.
+hand-made copy apart. After a successful migration, snapshots beyond two are deleted; the one from before this
+upgrade stays (for the one exception see Consequences).
 
 **Pros**
 - A server that migrated has its way back, unless the operator said otherwise.
@@ -64,9 +64,12 @@ The server refuses to migrate without its snapshot unless told to, and keeps two
 **Negative / accepted costs**
 - A second upgrade after a rollback adds a numbered file, and the operator has to pick the newest.
 - A migration that fails halfway leaves, on the next start, a second snapshot at a level no release has.
-- A second file beside the database, the list of snapshots. Without it nothing is deleted, and copies pile up.
+- A second file beside the database, the list of snapshots. What it does not list is never deleted, so copies pile up
+  where it is lost. One that cannot be read is logged and the upgrade goes on without deleting anything.
 - A first step that fails on a v0.15 or v0.16 database leaves it stamped, so the next start adds one copy that those
-  releases refuse; the unnumbered file is the one they open.
+  releases refuse; the unnumbered file is the one they open. If the upgrade fails there a second time, at a later step,
+  and is then completed, the unnumbered file is deleted: the numbered copy holds the same rows, but those releases
+  refuse it.
 
 **Neutral**
 - Local Mode has no server and no file; nothing changes there.

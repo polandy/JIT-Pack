@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -378,6 +379,72 @@ func TestOpen_PrunesOnlyFilesItWroteItself_NFR45(t *testing.T) {
 		"jitpack.db.before-20261101.db", "jitpack.db.before-20261224.db", "jitpack.db.before-3.db",
 		"jitpack.db.before-5.db",
 	}
+	if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
+	}
+}
+
+// The list only allows deleting. One that cannot be read lists nothing and
+// costs the upgrade nothing else.
+func TestOpen_AnUnreadableListStillUpgradesAndPrunesNothing_NFR45(t *testing.T) {
+	dsn := seedPreChain(t)
+	writeFile(t, dsn+".before-1.db", "older")
+	writeFile(t, dsn+".before-2.db", "older")
+	if err := os.Mkdir(dsn+".snapshots", 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	openAndClose(t, dsn, Options{})
+
+	if n := itemsIn(t, snapshotName(dsn, 0)); n != 1 {
+		t.Errorf("snapshot items = %d, want 1", n)
+	}
+	for _, level := range []int{1, 2} {
+		if _, err := os.Stat(snapshotName(dsn, level)); err != nil {
+			t.Errorf("level %d snapshot: %v, want nothing pruned", level, err)
+		}
+	}
+}
+
+// A server killed between the last step and the mark leaves its upgrade looking
+// unfinished. The next start writes the mark, or the one after would protect the
+// snapshot of the upgrade before it.
+func TestOpen_AStartWithNothingToMigrateClosesTheLastUpgrade_NFR45(t *testing.T) {
+	dsn := seedPreChain(t)
+	openAndClose(t, dsn, Options{})
+	record, err := os.ReadFile(dsn + ".snapshots")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, dsn+".snapshots", strings.TrimSuffix(string(record), "migrated\n"))
+
+	openAndClose(t, dsn, Options{})
+
+	// The next upgrade starts at level 1 and stops halfway, at step 004.
+	for _, file := range []string{dsn, dsn + "-wal", dsn + "-shm"} {
+		if err := os.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	db := seedBaselineDatabase(t, dsn)
+	if err := stampBaseline(db, 0, "v0.15.0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyMigrations(db, migrationChain[:1]); err != nil {
+		t.Fatal(err)
+	}
+	mustExecDB(t, db, `CREATE TABLE note_acks (in_the_way TEXT)`)
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if s, err := Open(dsn); err == nil {
+		_ = s.Close()
+		t.Fatal("Open succeeded, want step 004 to fail")
+	}
+	execOn(t, dsn, `DROP TABLE note_acks`)
+	openAndClose(t, dsn, Options{})
+
+	want := []string{"jitpack.db", "jitpack.db.before-1.db", "jitpack.db.before-3.db"}
 	if got := filesIn(t, filepath.Dir(dsn)); !slices.Equal(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
 	}

@@ -135,9 +135,11 @@ func writeSnapshot(dbPath string, level int) (path string, err error) {
 	if err != nil {
 		return "", err
 	}
+	// The record only allows deleting, so losing it must not cost the start:
+	// what cannot be read lists nothing.
 	record, err := readSnapshotRecord(dbPath)
 	if err != nil {
-		return "", err
+		slog.Warn("the snapshot record cannot be read; nothing is listed", "error", err)
 	}
 	next := 1
 	for _, f := range existing {
