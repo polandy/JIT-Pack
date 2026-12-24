@@ -48,13 +48,15 @@ function append(html: string): HTMLElement {
 
 beforeEach(() => {
   current.path = '/tabs/trips'
+  // The calling page with its own field, in the document as a page is.
   page = mount(
     defineComponent({
       setup() {
         search = useContextSearch()
-        return () => h('div')
+        return () => h('div', { class: 'ion-page' }, [h('input', { 'data-search-field': '' })])
       },
     }),
+    { attachTo: document.body },
   )
 })
 
@@ -71,16 +73,27 @@ describe('"/" opens the search of the screen (G-12, FR-25.11k)', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  it('focuses the field that is already there, on the page on view, without closing it', () => {
-    field('ion-page ion-page-hidden')
-    const onView = field()
+  it('focuses the field that is already there, without closing it', () => {
     search.toggle()
 
     const event = press()
 
     expect(search.isOpen.value).toBe(true)
-    expect(document.activeElement).toBe(onView)
+    expect(document.activeElement).toBe(page.get('input').element)
     expect(event.defaultPrevented).toBe(true)
+  })
+
+  it.each([
+    ['not yet hidden, while the transition runs', 'ion-page'],
+    ['already hidden', 'ion-page ion-page-hidden'],
+  ])('focuses its own field, not that of the page left behind (%s)', (_, leftClass) => {
+    // Ionic keeps the left page earlier in the document.
+    document.body.prepend(field(leftClass).parentElement!)
+    search.toggle()
+
+    press()
+
+    expect(document.activeElement).toBe(page.get('input').element)
   })
 
   it('accepts Shift, which is how several layouts type "/"', () => {
