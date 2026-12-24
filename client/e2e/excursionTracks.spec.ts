@@ -190,7 +190,7 @@ test.describe('M27 — an excursion’s GPX tracks (FR-31.15) @local @m27 @plann
    * editor on that track's own file, and a moved point saved as a new track
    * stands beside it.
    */
-  test('E2E-M27-16: a route is drawn and edited on an excursion', async ({ page }) => {
+  test('E2E-M27-16: a route is drawn and edited on an excursion @webkit', async ({ page }) => {
     const asked = await stubRouting(page)
 
     await excursionMenu(page, 'm27-track-draw')
