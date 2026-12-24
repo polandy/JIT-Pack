@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"jitpack/internal/api"
-	"jitpack/internal/store"
 )
 
 // cmdToken is the subcommand's name, written here and matched in main (§4a).
@@ -59,7 +58,7 @@ func runTokenCreate(ctx context.Context, args []string, env tokenEnv) error {
 		return errors.New("API tokens need a server that signs sessions (JITPACK_SESSION_SECRET, multi-user mode)")
 	}
 
-	st, err := store.Open(env.cfg.DBPath)
+	st, err := openStore(env.cfg)
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
 	}

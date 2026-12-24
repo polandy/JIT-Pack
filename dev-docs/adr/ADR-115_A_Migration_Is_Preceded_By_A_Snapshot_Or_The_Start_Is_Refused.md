@@ -1,0 +1,70 @@
+# ADR-115: A migration is preceded by a snapshot — refuse the start vs. migrate anyway
+
+**Status:** Accepted
+**Related:** ADR-067, NFR-4.5, `internal/store/migrate_snapshot.go`
+
+**Decision Drivers (in priority order):**
+1. A rollback must not depend on the operator having taken a backup.
+2. An unattended upgrade stays unattended.
+3. The data volume does not fill up with copies.
+
+---
+
+## Considered Options
+
+### Option A — Write it, refuse the start if that fails, keep two *(recommended, accepted)*
+
+A start with pending migrations copies the database beside itself before the first change. A failed copy stops the
+start; `JITPACK_SKIP_MIGRATION_SNAPSHOT=true` overrides. After a successful migration, snapshots beyond two are deleted.
+
+**Pros**
+- A server that migrated has its way back, unless the operator said otherwise.
+- The disk holds at most two copies after a successful upgrade.
+
+**Cons**
+- A full disk now stops an upgrade the migration itself might have survived.
+- The server deletes files on start-up, which it did not before.
+
+### Option B — Write it where possible, migrate anyway, delete nothing
+
+**Pros**
+- No start is ever refused for it, and nothing is removed.
+
+**Cons**
+- The snapshot is missing exactly where the machine is already in trouble, and only a log line says so.
+- Every upgrade leaves a copy of the whole instance behind until somebody looks.
+
+---
+
+## Decision Matrix
+
+| Driver | Weight | Option A | Option B |
+|---|---|---|---|
+| Rollback without operator action | 3 | 5 — guaranteed or refused | 2 — usually |
+| Unattended upgrade | 2 | 3 — stops when the copy fails | 5 |
+| Disk use | 1 | 4 — two copies | 1 — unbounded |
+| **Total** | | **25** | 17 |
+
+---
+
+## Decision
+
+The server refuses to migrate without its snapshot unless told to, and keeps two snapshots per database.
+
+## Consequences
+
+**Positive**
+- Rolling back is restoring a file that is already there.
+
+**Negative / accepted costs**
+- An existing snapshot of the same name is kept, so after a rollback and a second upgrade it is the older state.
+- A migration that fails halfway leaves, on the next start, a second snapshot at a level no release has. Several such
+  starts at different levels could push the one from before the upgrade out at the first success.
+
+**Neutral**
+- Local Mode has no server and no file; nothing changes there.
+
+## Revisit Trigger
+
+An upgrade refused for want of disk space on the family's instance, or a release with more than one schema level
+failing halfway.

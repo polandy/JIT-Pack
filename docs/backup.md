@@ -448,7 +448,8 @@ job (a cron job or systemd timer around one of the commands above).
 ## Rolling back an upgrade
 
 An older image [refuses a database a newer one has changed](troubleshooting.md#store-database-schema-is-stale), so
-going back means the older image **and** the snapshot you took [before the upgrade](upgrades.md#before-you-pull).
+going back means the older image **and** a snapshot from before the upgrade: [the one the server wrote](#the-snapshot-an-upgrade-writes)
+or one you took yourself [before pulling](upgrades.md#before-you-pull).
 Everything entered since that snapshot is lost, which is why the first block below keeps a copy of the current file.
 
 1. **Stop the server and keep the current database:**
@@ -467,12 +468,47 @@ Everything entered since that snapshot is lost, which is why the first block bel
         docker cp jitpack:/data/jitpack.db /backups/before-rollback.db
         ```
 
-2. **Restore the snapshot** taken with [`jitpackd backup`](#online-snapshot-with-jitpackd-backup-recommended)
-   before the upgrade: step 3 of [Restoring](#restoring), with the snapshot's file name.
+2. **Restore the snapshot** from before the upgrade: step 3 of [Restoring](#restoring), with the snapshot's file name.
+   One you took with [`jitpackd backup`](#online-snapshot-with-jitpackd-backup-recommended) is already in
+   `/backups`. To use the server's own, list the data volume and copy the file out first (the server stays stopped;
+   put its number in place of `35`):
+
+    === "Shipped compose stacks (deploy/)"
+
+        ```bash
+        docker run --rm -v multi-user_data:/data alpine ls /data
+        docker compose cp app:/data/jitpack.db.before-35.db /backups/
+        ```
+
+    === "Quickstart (docker run)"
+
+        ```bash
+        docker run --rm -v jitpack-data:/data alpine ls /data
+        docker cp jitpack:/data/jitpack.db.before-35.db /backups/
+        ```
 3. **Start the older image.** In a compose stack, set the previous version in the `image:` line, then run
    `docker compose up -d app`. For the quickstart, remove the container with `docker rm jitpack` (the volume stays)
    and run the `docker run` command from the [quickstart](index.md#quickstart) again with the previous version.
 4. **Reload the app on every device** before anyone edits, as in step 6 of [Restoring](#restoring).
+
+### The snapshot an upgrade writes
+
+A server that finds it has to change the database's layout first writes a snapshot beside it, named after the database
+and the **schema level** the snapshot holds: `jitpack.db.before-35.db` is the database as it stood at level 35. The
+log names it (`snapshot written before the migration`). A start that changes nothing writes none.
+
+- **The newest two are kept.** Once an upgrade has gone through, the server **deletes** the older files of this name
+  pattern: the one it just wrote and the one with the highest level besides it stay. Files named otherwise are never
+  touched. Copy a snapshot elsewhere, or rename it, to keep it.
+- **An existing file of the name is kept, not refreshed.** After a rollback, move the old snapshot away before you
+  upgrade again; otherwise what you entered since is not in it.
+- **If an upgrade fails halfway** and you start the new version again, it may write a second snapshot at a level in
+  between, which the older image refuses. Restore the one with the lowest number of that upgrade.
+- **It is not a backup.** It sits on the same disk as the database, holds every account and session, and takes about
+  as much room as the database.
+- **If it cannot be written** (a full disk, a directory the server may not write to), the server does not start and
+  nothing is migrated. [`JITPACK_SKIP_MIGRATION_SNAPSHOT=true`](configuration.md) migrates without one; take a
+  backup yourself first.
 
 ## A phone was lost
 

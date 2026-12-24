@@ -43,6 +43,9 @@ type Options struct {
 	// production passes — the field exists so a test can assert an exact
 	// timestamp instead of asserting that one is non-empty.
 	Now Now
+	// SkipMigrationSnapshot migrates without first copying the database
+	// beside itself (NFR-4.5).
+	SkipMigrationSnapshot bool
 }
 
 // storeClock adapts the store's clock to the HLC generator's, so the
@@ -87,7 +90,7 @@ func OpenWith(dsn string, opts Options) (*Store, error) {
 	if _, err := db.Exec(`PRAGMA journal_mode = WAL`); err != nil {
 		return nil, fmt.Errorf("enable WAL: %w", err)
 	}
-	if err := ensureSchema(db, dsn); err != nil {
+	if err := ensureSchema(db, dsn, opts); err != nil {
 		return nil, err
 	}
 	now := opts.Now

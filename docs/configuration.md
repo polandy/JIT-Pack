@@ -12,6 +12,7 @@ This page is the full reference. For how the modes below differ and how to wire 
 |---|---|---|---|
 | `JITPACK_LISTEN` | no | `:8080` | Address the HTTP server binds to, in Go's `host:port` form. `:8080` listens on every interface; `127.0.0.1:8080` restricts it to loopback, which is what you want behind a reverse proxy. In single-user mode, any address beyond loopback logs a `WARN` at startup, because that mode authenticates nobody. |
 | `JITPACK_DB_PATH` | no | `jitpack.db` | Path to the embedded SQLite database file. Created if it does not exist. The default is **relative to the working directory** — always set an absolute path in a container or systemd unit. |
+| `JITPACK_SKIP_MIGRATION_SNAPSHOT` | no | `false` | The literal string `true` lets an upgrade change the database without first [writing a snapshot of it](backup.md#the-snapshot-an-upgrade-writes). Anything else — unset included — means the snapshot is written, and a start that cannot write it stops. |
 | `JITPACK_SINGLE_USER` | no | `false` | The literal string `true` selects [Single-User Mode](authentication.md#single-user-mode). Any other value — including `1`, `TRUE` and `yes` — leaves the server in multi-user mode. |
 | `JITPACK_LOCAL_USER_ID` | in single-user mode | — | The user id every request is attributed to in Single-User Mode. The row is seeded at startup so trip and membership foreign keys resolve. Ignored in multi-user mode. |
 | `JITPACK_SESSION_SECRET` | in multi-user mode | — | HMAC key signing the HS256 session tokens JIT-Pack issues for its own API. See [Generating the session secret](#generating-the-session-secret). Ignored in single-user mode. |
@@ -88,6 +89,7 @@ Leaving all three OIDC variables empty while setting `JITPACK_SESSION_SECRET` is
 | `JITPACK_ROUTING` is neither `true` nor `false` | `config: JITPACK_ROUTING must be true or false, or unset (on)` |
 | `JITPACK_ROUTING_URL` is not an `http(s)` address | `config: JITPACK_ROUTING_URL must be an http(s) address, got "…"` |
 | The database file cannot be opened or migrated | `store: …` |
+| The snapshot before a migration cannot be written | `store: store: no snapshot before the migration of … at schema level N: …`, followed by what to do |
 | Discovery document's `issuer` differs from the configured one | `oidc discovery: OIDC discovery issuer mismatch: document says "…", configured "…"` |
 | Discovery document missing an endpoint JIT-Pack needs | `oidc discovery: OIDC discovery document lacks authorization_endpoint` (likewise `token_endpoint`, `jwks_uri`, `userinfo_endpoint`) |
 

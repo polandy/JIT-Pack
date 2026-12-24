@@ -94,14 +94,17 @@ func currentSchemaLevel() int { return len(migrationChain) }
 // literal against the fixture.
 const baselineFingerprint int64 = 620367602
 
+// baseline is a released schema the chain can start from.
+type baseline struct {
+	level int
+	tag   string
+}
+
 // baselineLevels maps a *released* schema's fingerprint to the level a
 // database built from it stands at. It is a list that grows, not a rule that
 // derives: a fingerprint is a hash, and nothing about it says which release
 // it belonged to. Everything not in here is refused (ErrSchemaStale).
-var baselineLevels = map[int64]struct {
-	level int
-	tag   string
-}{
+var baselineLevels = map[int64]baseline{
 	// The *oldest* release carrying this schema, because that is the line an
 	// operator needs: everything from here on is carried forward. v0.16.0
 	// shares it and is covered by the same entry.
@@ -239,7 +242,11 @@ func fingerprintOf(ddl string) int64 {
 //     this build cannot name: a migration-era level, a fingerprint from a
 //     schema that was never released, or a hand-stamped value. Refused, with
 //     the file left exactly as it was.
-func ensureSchema(db *sql.DB, dsn string) error {
+//
+// A database the chain is about to change is first copied beside itself
+// (NFR-4.5) — before the bridge's stamp too, so that the copy is what the
+// older release wrote.
+func ensureSchema(db *sql.DB, dsn string, opts Options) error {
 	if migrationChainErr != nil {
 		return fmt.Errorf("migration chain: %w", migrationChainErr)
 	}
@@ -247,39 +254,57 @@ func ensureSchema(db *sql.DB, dsn string) error {
 	if err != nil {
 		return err
 	}
+	var bridge *baseline
 	if !known {
-		level, err = placeDatabase(db, dsn)
+		level, bridge, err = placeDatabase(db, dsn)
 		if err != nil {
 			return err
 		}
 	}
-	switch {
-	case level == currentSchemaLevel():
-		return nil
-	case level > currentSchemaLevel():
+	if level > currentSchemaLevel() {
 		return fmt.Errorf("%w: %s stands at schema level %d and this build knows %d\n"+
 			"\tit was written by a newer JIT-Pack; migrations only go forward\n"+
 			"\tStart the newer version again, or restore the snapshot taken before the upgrade (see the backup page of the manual)",
 			ErrSchemaStale, dsn, level, currentSchemaLevel())
 	}
-	return applyMigrations(db, migrationChain[level:])
+
+	var dbPath, snapshotPath string
+	if level < currentSchemaLevel() && !opts.SkipMigrationSnapshot {
+		dbPath, snapshotPath, err = snapshotBeforeMigration(db, level)
+		if err != nil {
+			return err
+		}
+	}
+	if bridge != nil {
+		if err := stampBaseline(db, bridge.level, bridge.tag); err != nil {
+			return err
+		}
+	}
+	if err := applyMigrations(db, migrationChain[level:]); err != nil {
+		return err
+	}
+	if snapshotPath != "" {
+		pruneSnapshots(dbPath, snapshotPath)
+	}
+	return nil
 }
 
-// placeDatabase decides what a database without `schema_meta` is, and leaves
-// it stamped with the level it turns out to stand at.
-func placeDatabase(db *sql.DB, dsn string) (int, error) {
+// placeDatabase decides what a database without `schema_meta` is and at which
+// level it stands. An empty one gets the schema here; one from a release the
+// chain starts at is returned with its baseline, for the caller to stamp.
+func placeDatabase(db *sql.DB, dsn string) (int, *baseline, error) {
 	var tables int
 	if err := db.QueryRow(
 		`SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'`).Scan(&tables); err != nil {
-		return 0, fmt.Errorf("inspect database: %w", err)
+		return 0, nil, fmt.Errorf("inspect database: %w", err)
 	}
 	if tables == 0 {
-		return currentSchemaLevel(), applySchema(db, schemaSQL, currentSchemaLevel())
+		return currentSchemaLevel(), nil, applySchema(db, schemaSQL, currentSchemaLevel())
 	}
 
 	var version int64
 	if err := db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
-		return 0, fmt.Errorf("read user_version: %w", err)
+		return 0, nil, fmt.Errorf("read user_version: %w", err)
 	}
 	// Before anything is looked up: a value the *old* migration era could have
 	// written is refused outright. It has to be a rule and not a consequence —
@@ -287,13 +312,13 @@ func placeDatabase(db *sql.DB, dsn string) (int, error) {
 	// baseline could otherwise land on a number that also means „migration-era
 	// level 5" and bridge a database that is twenty-three steps behind.
 	if version > 0 && version <= lastMigrationEraLevel {
-		return 0, fmt.Errorf("%w: %s stands at migration level %d, from the chain ADR-018 deleted\n"+
+		return 0, nil, fmt.Errorf("%w: %s stands at migration level %d, from the chain ADR-018 deleted\n"+
 			"\tthat era ended before %s, the oldest release this build carries forward\n"+
 			"\tto keep it:      run the JIT-Pack version that wrote it, export under Settings -> Data, then upgrade and import\n"+
 			"\tto discard it:   rm %s   and restart",
 			ErrSchemaStale, dsn, version, oldestBaselineTag(), dsn)
 	}
-	baseline, ok := baselineLevels[version]
+	found, ok := baselineLevels[version]
 	if !ok {
 		// The reader is either a developer whose scratch database is worth
 		// nothing or an operator whose database is worth everything, and the
@@ -301,16 +326,13 @@ func placeDatabase(db *sql.DB, dsn string) (int, error) {
 		// neither. A value at or below lastMigrationEraLevel is one of the
 		// deleted chain's levels, which is why it is not read as one of this
 		// chain's.
-		return 0, fmt.Errorf("%w: %s was built from a schema this build cannot place\n"+
+		return 0, nil, fmt.Errorf("%w: %s was built from a schema this build cannot place\n"+
 			"\tit predates %s, the oldest release this build carries forward\n"+
 			"\tto keep it:      run the JIT-Pack version that wrote it, export under Settings -> Data, then upgrade and import\n"+
 			"\tto discard it:   rm %s   and restart",
 			ErrSchemaStale, dsn, oldestBaselineTag(), dsn)
 	}
-	if err := stampBaseline(db, baseline.level, baseline.tag); err != nil {
-		return 0, err
-	}
-	return baseline.level, nil
+	return found.level, &found, nil
 }
 
 // oldestBaselineTag names the earliest release the chain can start from, for
