@@ -51,6 +51,7 @@ onMounted(() => {
       :data-testid="testid ?? 'search-input'"
       :placeholder="placeholder"
       autocomplete="off"
+      data-search-field
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       @keydown.enter="emit('submit')"
     />

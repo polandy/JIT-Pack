@@ -2,6 +2,7 @@ import { searchOutline } from 'ionicons/icons'
 import { ref } from 'vue'
 
 import type { HeaderAction } from '@/composables/shared/useHeaderActions'
+import { focusSearchField, useSlashKey } from '@/composables/useSlashKey'
 import { t } from '@/i18n'
 
 /**
@@ -18,6 +19,9 @@ import { t } from '@/i18n'
  * length, for something used occasionally. Closing it **closes** it
  * rather than only emptying it, or the row it just reclaimed is spent on
  * an empty box.
+ *
+ * "/" does what the magnifier does, except that it never closes: a field
+ * already there takes the focus.
  */
 export function useContextSearch(id = 'search') {
   const term = ref('')
@@ -45,6 +49,12 @@ export function useContextSearch(id = 'search') {
     if (needle === '') return true
     return fields.some((field) => (field ?? '').toLowerCase().includes(needle))
   }
+
+  useSlashKey(() => {
+    if (isOpen.value || term.value !== '') focusSearchField()
+    else isOpen.value = true
+    return true
+  })
 
   return { term, isOpen, toggle, action, matches }
 }
