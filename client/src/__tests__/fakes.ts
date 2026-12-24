@@ -34,6 +34,13 @@ export class MemoryOutboxStore implements OutboxStore {
     this.pending.push(owner ? { partition, mutation, owner } : { partition, mutation })
     return Promise.resolve()
   }
+  replace(replacedId: string, partition: string, mutation: Mutation, owner?: OutboxOwner) {
+    const at = this.pending.findIndex((p) => p.mutation.mutation_id === replacedId)
+    const entry = owner ? { partition, mutation, owner } : { partition, mutation }
+    if (at < 0) this.pending.push(entry)
+    else this.pending.splice(at, 1, entry)
+    return Promise.resolve()
+  }
   remove(ids: string[]) {
     this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
     return Promise.resolve()

@@ -105,6 +105,23 @@ describe('IndexedDBOutboxStore', () => {
     ])
   })
 
+  it('replaces a queued mutation in its place, and one it does not hold at the tail', async () => {
+    const owner = { origin: 'https://jitpack.example.com', subject: 'user-alice' }
+    const first = new IndexedDBOutboxStore()
+    await first.append('master', mutation('m1'), owner)
+    await first.append('master', mutation('m2'))
+
+    await first.replace('m1', 'master', mutation('m1-again'), owner)
+    await first.replace('unknown', 'master', mutation('m3'))
+
+    const pending = await new IndexedDBOutboxStore().loadPending()
+    expect(pending.map((p) => [p.mutation.mutation_id, p.owner])).toEqual([
+      ['m1-again', owner],
+      ['m2', undefined],
+      ['m3', undefined],
+    ])
+  })
+
   it('discards a parked mutation for good and keeps the others', async () => {
     const store = new IndexedDBOutboxStore()
     await store.park(refused('m1'))

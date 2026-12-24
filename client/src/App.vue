@@ -196,7 +196,8 @@ function showConflictToast(report: ConflictReport) {
  * One toast per push, like the conflict one beside it.
  */
 function showRejectionToast(report: RejectionReport) {
-  presentTopToast({ options: { message: rejectionToastMessage(report.count, report.reason) } })
+  const { count, reason, kept } = report
+  presentTopToast({ options: { message: rejectionToastMessage(count, reason, kept) } })
 }
 
 // FR-6.2 in-app channel: each notification is a toast; tapping Open

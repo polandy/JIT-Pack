@@ -90,6 +90,13 @@ export interface OutboxStore {
   loadPending(): Promise<PendingMutation[]>
   /** Adds one mutation to the tail of the queue, stamped with its owner. */
   append(partition: PartitionKey, mutation: Mutation, owner?: OutboxOwner): Promise<void>
+  /** Puts `mutation` in the place the pending `replacedId` holds in the queue; at the tail where it holds none. */
+  replace(
+    replacedId: string,
+    partition: PartitionKey,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+  ): Promise<void>
   /** Drops acknowledged mutations by id. Unknown ids are ignored. */
   remove(mutationIds: string[]): Promise<void>
   /** Moves a mutation out of the queue and into the parked list. */
@@ -212,6 +219,33 @@ export class IndexedDBOutboxStore implements OutboxStore {
       }
       await runWrite(db, [PENDING], (tx) => {
         tx.objectStore(PENDING).put(record)
+      })
+    })
+  }
+
+  replace(
+    replacedId: string,
+    partition: PartitionKey,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+  ): Promise<void> {
+    return this.enqueueWrite(async () => {
+      const db = await this.open()
+      const tail = this.seq++
+      await runWrite(db, [PENDING], (tx) => {
+        const store = tx.objectStore(PENDING)
+        const held = store.get(replacedId)
+        held.onsuccess = () => {
+          const record: PendingRecord = {
+            mutation_id: mutation.mutation_id,
+            seq: (held.result as PendingRecord | undefined)?.seq ?? tail,
+            partition,
+            mutation,
+            ...(owner && { owner }),
+          }
+          store.delete(replacedId)
+          store.put(record)
+        }
       })
     })
   }

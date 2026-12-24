@@ -673,6 +673,24 @@ untouched:
   under the user's hands, so the client says so: one toast per push naming
   how many changes were refused and, where it has a sentence for the reason,
   why. G-2's sheet keeps the standing record.
+* **A refused row does not take with it what only names it.** A row made offline can name another one made offline: a
+  trip its new series, a trip row its new item. When the insert of the named row is refused, the server refuses the
+  second row too, and then every row that hangs on that one. The device therefore does not park a change that was
+  refused for such a reference and can do without it: it sends the change again in the same drain, before the next
+  batch. An insert goes with the column empty; an edit goes without the column, so the server's value stands. Which
+  references may be empty comes from the schema: the nullable ones no delete cascades through (`OPTIONAL_PARENTS`,
+  `make wire`). What was refused only because it hangs on a row sent again (a member, a preparation, a later edit) goes
+  again as it was. Three details carry it:
+  * It gets a new `mutation_id`, because the refusal is recorded under the old one. A row that is created again also
+    gets a new HLC: its refusal left a tombstone with the old one, and §6 refuses an insert that is not newer. Later
+    queued changes of that row get new HLCs too, in their order, or they would lose to the insert.
+  * The change is replaced in its place in the stored queue in one transaction, so a closed app loses neither it nor its
+    order. The refused rows are known from the parked inserts, so this also holds for a change sent in a later batch or
+    session. A push whose answer was lost is answered `duplicate`; the pull then shows that the rows are missing, and
+    the same drain sends them again.
+  * A change is sent again only while another reference can be dropped, and otherwise once. A row that was refused for a
+    reason of its own is parked as before, and one deleted later in the queue is not sent again. The toast counts only
+    what was parked, and says how many entries were saved without it.
 * **A refusal is parked, never retried by itself.** A mutation answered `rejected`, and
   a whole batch refused with a 4xx that carries the server's error envelope
   (`error.code`) and that a retry cannot fix (anything but 401/408/425/429), is

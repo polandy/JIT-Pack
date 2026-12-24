@@ -43,6 +43,11 @@ const UNRECORDED: readonly string[] = [
   PARK_REASON.otherAccount,
 ]
 
+/** Whether a change refused for `reason` may be taken once something about it is changed: a clock that is wrong stays wrong. */
+export function isRepeatable(reason: string): boolean {
+  return !UNRECORDED.includes(reason)
+}
+
 /** The reasons that say by themselves that the server has recorded the mutation. */
 const RECORDED: readonly string[] = [
   ...Object.values(REJECTION_REASON).filter((reason) => !UNRECORDED.includes(reason)),
@@ -88,11 +93,12 @@ export function rejectionReasonKey(reason: string | null | undefined): MessageKe
 /**
  * The sentence the toast says when a push came back with refusals
  * (ADR-031). Composed here rather than in the view because it is the same
- * two halves everywhere: how many changes were undone, and — where this
- * build has a sentence for it — why.
+ * parts everywhere: how many changes were undone, where this build has a
+ * sentence for it why, and how many others were saved without what they named.
  */
-export function rejectionToastMessage(count: number, reason: string | null): string {
+export function rejectionToastMessage(count: number, reason: string | null, kept = 0): string {
   const headline = t('sync.rejectionToast', { n: count })
   const key = rejectionReasonKey(reason)
-  return key ? `${headline}. ${t(key)}` : `${headline}.`
+  const sentence = key ? `${headline}. ${t(key)}` : `${headline}.`
+  return kept > 0 ? `${sentence} ${t('sync.rejectionToastKept', { n: kept })}` : sentence
 }

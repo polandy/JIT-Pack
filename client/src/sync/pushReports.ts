@@ -13,6 +13,8 @@ export interface RejectionReport {
   count: number
   /** The reason of the last of them — the closed vocabulary of §5. */
   reason: string
+  /** How many changes were sent again without a refused row they named, and so are not undone. */
+  kept: number
   type: PartitionType
   id: string | null
 }

@@ -22,6 +22,22 @@ export class UnmovedRecords {
     this.records.delete(mutation.mutation_id)
   }
 
+  /** Replaces a queued change by one with a new id, which then answers for the record. */
+  async replace(
+    store: OutboxStore | null,
+    replacedId: string,
+    partition: PartitionKey,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+  ): Promise<void> {
+    const record = this.records.get(replacedId)
+    if (record) {
+      this.records.delete(replacedId)
+      this.records.set(mutation.mutation_id, record)
+    }
+    await store?.replace(replacedId, partition, mutation, owner)
+  }
+
   /** The parked changes without the records that are out of date. */
   current(parked: ParkedMutation[]): ParkedMutation[] {
     const stale = new Set(this.records.values())

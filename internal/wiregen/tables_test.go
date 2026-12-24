@@ -177,6 +177,28 @@ func TestGenerateTables_ASingleCascadeEdgeStaysOnOneLine(t *testing.T) {
 		"export const CASCADE_PARENTS = {\n  trip_items: [{ column: 'trip_id', table: 'trips' }],\n} as const")
 }
 
+// Sync-API §5.1: the client sends a row again without a parent the server
+// refused, which is only safe for a reference the schema lets be empty and that
+// does not take the row along when the parent goes.
+func TestGenerateTables_OptionalParentsAreTheReferencesARowCanDoWithout(t *testing.T) {
+	schema := strings.Replace(schemaSQL, "    note     TEXT,\n", `    note     TEXT,
+    parent_id TEXT REFERENCES trip_items(id) ON DELETE CASCADE,
+    owner_id  TEXT REFERENCES users(id),
+    origin_id TEXT REFERENCES trips(id) ON DELETE SET NULL,
+    pinned_id TEXT REFERENCES trips(id),
+    needed_id TEXT NOT NULL REFERENCES trips(id),
+`, 1)
+
+	out := generateTables(t, storeRegistry, schema)
+
+	wantContains(t, out, "export const OPTIONAL_PARENTS = {\n"+
+		"  trip_items: [\n"+
+		"    { column: 'origin_id', table: 'trips' },\n"+
+		"    { column: 'pinned_id', table: 'trips' },\n"+
+		"  ],\n"+
+		"} as const")
+}
+
 func TestGenerateTables_HeaderNamesBothSourcesAndForbidsEditing(t *testing.T) {
 	out := generateTables(t, storeRegistry, schemaSQL)
 

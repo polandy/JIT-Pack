@@ -58,6 +58,14 @@ describe('rejectionToastMessage (ADR-031)', () => {
     expect(message).toContain(de['sync.detail.rejected.notAuthorized'])
   })
 
+  it('says what was saved without the refused change it named', () => {
+    setLocale('en')
+    const message = rejectionToastMessage(1, REJECTION_REASON.constraintViolated, 1)
+
+    expect(message).toContain('1 entry that named it is saved without it.')
+    expect(rejectionToastMessage(1, REJECTION_REASON.constraintViolated)).not.toContain('saved')
+  })
+
   /**
    * A validation error names a column. It is a diagnostic, and pasting it
    * into a toast would be the app talking to itself — the count still has

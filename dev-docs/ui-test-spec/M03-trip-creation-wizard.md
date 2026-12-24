@@ -101,3 +101,6 @@
 * **E2E-M3-29** `single` (FR-13.1) — **implemented** (`single/series-picker.spec.ts`): a series made on a device whose
   pushes fail is refused, because another device took its name, while the series list is open. Its row stays and is
   disabled, a forced tap on it does nothing, and the trip made with its namesake is on the server.
+* **E2E-M3-30** `single` (FR-13.1) — **implemented** (`single/refused-series.spec.ts`): a trip made with a new series on
+  a device whose pushes fail keeps its row and its traveller when the server refuses the series, because another device
+  took its name. The toast says so, the trip survives a reload, and a second device opens it with both.
