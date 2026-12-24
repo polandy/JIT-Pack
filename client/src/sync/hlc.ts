@@ -84,6 +84,12 @@ export class HLCGenerator {
     return formatHLC(this.lastMillis, this.counter, this.deviceId)
   }
 
+  /** Forget every clock produced or observed, so the next one comes from the wall clock. */
+  resetToWallClock(): void {
+    this.lastMillis = 0
+    this.counter = 0
+  }
+
   /** Advance past a remote HLC seen in a pull or push response, unless it lies beyond the C3 horizon. */
   observe(remote: HLC): void {
     const { millis, counter } = parseHLC(remote)

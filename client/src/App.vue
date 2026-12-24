@@ -50,6 +50,7 @@ import {
 import { startNotificationMirror } from '@/notifications/mirror'
 import { useSyncOrchestrator } from '@/composables/useSyncOrchestrator'
 import { useHeaderSync } from '@/composables/useHeaderSync'
+import { useOutletRepair } from '@/composables/useOutletRepair'
 import { useTopToasts } from '@/composables/useTopToasts'
 import { BOOT_REQUEST_TIMEOUT_MS, useServerReach } from '@/composables/useServerReach'
 import { confirmForgetConnection } from '@/composables/forgetConnection'
@@ -94,6 +95,7 @@ import { LIVE_LOCATION, browserGeo, createLiveLocation } from '@/composables/sha
 import { useTripStore } from '@/stores/tripStore'
 
 const mode = ref(readMode())
+const outletStands = useOutletRepair()
 // FR-21.29: once per app start — not again on the reloads the app makes of itself.
 const splashing = ref(claimGreeting())
 // FR-19.8: only the switch off Local Mode sets this, so only a server client
@@ -561,7 +563,7 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
             />
           </div>
           <div class="app-outlet">
-            <IonRouterOutlet :inert="tripMissing" />
+            <IonRouterOutlet v-if="outletStands" :inert="tripMissing" />
             <TripMissing v-if="tripMissing" />
           </div>
         </main>

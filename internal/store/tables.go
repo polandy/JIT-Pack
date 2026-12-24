@@ -142,6 +142,12 @@ var (
 	blockingReferences = derivedBlockers()
 )
 
+// IsSyncTable reports whether table is one a push may name.
+func IsSyncTable(table string) bool {
+	_, ok := tableSpecs[table]
+	return ok
+}
+
 // TableHasMark reports whether table carries the FR-28.1 item mark. The API
 // layer asks rather than keeping a second list: the mark is a column, and
 // which tables have it is already stated once, above.

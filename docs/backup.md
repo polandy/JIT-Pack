@@ -165,8 +165,36 @@ them back into the main file.
 
 Pick one of these instead.
 
-### Online snapshot with the `sqlite3` CLI (recommended)
+### Online snapshot with `jitpackd backup` (recommended)
 
+The server binary takes a consistent snapshot of its own database while the server keeps
+running. With the shipped compose files:
+
+```bash
+docker compose exec app jitpackd backup /data/snapshots/jitpack-$(date +%F).db
+```
+
+It prints `snapshot written: <path>` and exits `0`. The result is a single self-contained file,
+compacted, with no sidecars to copy beside it.
+
+- The database it reads is the one `JITPACK_DB_PATH` names; inside the container that is already
+  set. Running the binary without Docker, set the variable to the same value the server has.
+- The path is the one the command sees, so in a container it lands on the data volume. Copy it
+  off — a backup on the same disk shares its fate:
+
+    ```bash
+    docker compose cp app:/data/snapshots/jitpack-$(date +%F).db /backups/
+    ```
+
+- A missing target directory is created. An existing file is **never overwritten**: the command
+  exits `1` and leaves it as it is (`2` means the command line was wrong).
+- A run that is killed midway can leave a partial file under the name you gave; delete it, it is
+  not a backup.
+- It only reads the database. A newer binary taking a snapshot does not upgrade it.
+
+### With the `sqlite3` CLI
+
+On a version without `jitpackd backup`, or from outside the container, `sqlite3` does the same.
 `.backup` takes a consistent snapshot of a live database and folds the WAL in for you, so
 the result is a single self-contained file:
 
@@ -228,8 +256,10 @@ has already laid out — stated once, tool-neutrally:
 
 ### Scheduling it
 
-A systemd timer on the host, daily at 03:30, keeping the last 14 snapshots — adjust the paths
-to where your database and backups live:
+A systemd timer on the host, daily at 03:30, keeping the last 14 snapshots. It takes the
+snapshot in the running container and copies it to `/backups` on the host. Set
+`WorkingDirectory` to the directory that holds your compose file. The first step removes the
+previous night's copy inside the container, which the command would otherwise refuse to overwrite:
 
 ```ini
 # /etc/systemd/system/jitpack-backup.service
@@ -238,7 +268,10 @@ Description=Snapshot the JIT-Pack database
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'sqlite3 /srv/jitpack/data/jitpack.db ".backup /backups/jitpack-$(date +%%F).db"'
+WorkingDirectory=/srv/jitpack
+ExecStart=/usr/bin/env docker compose exec -T app rm -f /data/snapshots/nightly.db
+ExecStart=/usr/bin/env docker compose exec -T app jitpackd backup /data/snapshots/nightly.db
+ExecStart=/bin/sh -c 'docker compose cp app:/data/snapshots/nightly.db /backups/jitpack-$(date +%%F).db'
 ExecStartPost=/bin/sh -c 'ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --'
 ```
 
@@ -262,7 +295,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now jitpack-backup.timer
 The same as a crontab line, for a host without systemd (`%` must be escaped in cron):
 
 ```
-30 3 * * * sqlite3 /srv/jitpack/data/jitpack.db ".backup /backups/jitpack-$(date +\%F).db" && ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --
+30 3 * * * cd /srv/jitpack && docker compose exec -T app rm -f /data/snapshots/nightly.db && docker compose exec -T app jitpackd backup /data/snapshots/nightly.db && docker compose cp app:/data/snapshots/nightly.db /backups/jitpack-$(date +\%F).db && ls -1t /backups/jitpack-*.db | tail -n +15 | xargs -r rm --
 ```
 
 Then copy `/backups` off the machine with whatever you already use for that.

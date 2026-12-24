@@ -131,7 +131,7 @@ func tripVisible(_ context.Context, table, _ string) (bool, bool, error) {
 // id.
 func (s *Store) PullMaster(ctx context.Context, userID string, cursor int64, limit int) (PullPage, error) {
 	filter := func(ctx context.Context, table, id string) (bool, bool, error) {
-		visible, err := s.masterVisible(ctx, userID, table, id)
+		visible, err := masterVisible(ctx, s.db, userID, table, id)
 		return visible, true, err
 	}
 	return s.pullPage(ctx, masterFeed, filter, cursor, limit)

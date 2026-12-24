@@ -7,6 +7,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"jitpack/internal/store"
@@ -15,7 +16,7 @@ import (
 func (s *Server) handleListConflicts(w http.ResponseWriter, r *http.Request) {
 	entries, err := s.store.ListConflicts(r.Context(), r.PathValue(PathTripID))
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "conflict log failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "conflict log failed", err)
 		return
 	}
 	writeConflicts(w, entries)
@@ -26,7 +27,7 @@ func (s *Server) handleListMasterConflicts(w http.ResponseWriter, r *http.Reques
 
 	entries, err := s.store.ListMasterConflicts(r.Context(), userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "conflict log failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "conflict log failed", err)
 		return
 	}
 	writeConflicts(w, entries)
@@ -51,7 +52,7 @@ func (s *Server) handleRevertConflict(w http.ResponseWriter, r *http.Request) {
 
 	seq, err := s.store.RevertTripConflict(r.Context(), tripID, userID, r.PathValue(PathConflictID))
 	if err != nil {
-		writeRevertError(w, err)
+		writeRevertError(r.Context(), w, err)
 		return
 	}
 	writeRevert(w, seq)
@@ -63,7 +64,7 @@ func (s *Server) handleRevertMasterConflict(w http.ResponseWriter, r *http.Reque
 
 	seq, err := s.store.RevertMasterConflict(r.Context(), userID, r.PathValue(PathConflictID))
 	if err != nil {
-		writeRevertError(w, err)
+		writeRevertError(r.Context(), w, err)
 		return
 	}
 	writeRevert(w, seq)
@@ -81,6 +82,6 @@ func writeRevert(w http.ResponseWriter, seq int64) {
 // writeRevertError gives every refusal its own code, because each is a
 // different sentence for the user: the entry is spent, the row is gone,
 // the merge rules outrank the revert, or it was never theirs to make.
-func writeRevertError(w http.ResponseWriter, err error) {
-	writeStoreError(w, err, "revert failed")
+func writeRevertError(ctx context.Context, w http.ResponseWriter, err error) {
+	writeStoreError(ctx, w, err, "revert failed")
 }

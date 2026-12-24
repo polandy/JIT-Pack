@@ -29,9 +29,13 @@ const label = (wrapper: ReturnType<typeof mount>, id: string) =>
   wrapper.get(`[data-testid="trip-view-${id}"]`).attributes('aria-label')
 
 const push = vi.fn()
+const replace = vi.fn()
+const HERE = '/trips/t1/shopping?item=i1'
 const navigate = vi.fn()
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push, replace, currentRoute: { value: { fullPath: HERE } } }),
+}))
 vi.mock('@ionic/vue', () => ({
   useIonRouter: () => ({ navigate }),
   IonIcon: { template: '<i class="icon" />' },
@@ -120,6 +124,7 @@ function mountNav(
 beforeEach(() => {
   installHarness()
   push.mockClear()
+  replace.mockClear()
   navigate.mockClear()
 })
 
@@ -240,10 +245,12 @@ describe('TripViewNav', () => {
     expect(navigate).toHaveBeenCalledWith(`/trips/${TRIP}`, 'back', 'replace')
   })
 
-  it('does nothing when the view you are on is tapped', async () => {
+  // The router takes the same route as 'stay here': it moves nothing and drops a change still on its way.
+  it('stays when the view you are on is tapped, a view still loading included', async () => {
     seed()
     const wrapper = mountNav('shopping')
     await wrapper.get('[data-testid="trip-view-shopping"]').trigger('click')
+    expect(replace).toHaveBeenCalledExactlyOnceWith(HERE)
     expect(push).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })

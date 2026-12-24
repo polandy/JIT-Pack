@@ -487,8 +487,9 @@ export class SyncOutbox {
       // whole queue rejected. `queue` is the snapshot this drain works
       // through; the live queue is what gets shortened, so a mutation
       // enqueued mid-drain is neither pushed twice nor dropped.
+      const drain = { clockReset: false }
       for (let offset = 0; offset < queue.length; offset += MAX_PUSH_BATCH) {
-        await this.pushChunk(key, partition, queue.slice(offset, offset + MAX_PUSH_BATCH))
+        await this.pushChunk(key, partition, queue.slice(offset, offset + MAX_PUSH_BATCH), drain)
       }
     }
 
@@ -559,6 +560,7 @@ export class SyncOutbox {
     key: PartitionKey,
     partition: PartitionRef,
     candidates: Mutation[],
+    drain: { clockReset: boolean },
   ): Promise<void> {
     const chunk = this.setAsideForeign(key, candidates)
     if (chunk.length === 0) return
@@ -577,7 +579,7 @@ export class SyncOutbox {
         const mine = this.setAsideForeign(key, chunk)
         // None is foreign to the login now stored, so only the token was: they wait for the next drain.
         if (mine.length === chunk.length) throw err
-        return this.pushChunk(key, partition, mine)
+        return this.pushChunk(key, partition, mine, drain)
       }
       if (!isPermanentRefusal(err)) throw err
       // The server has seen this envelope and will refuse it again.
@@ -590,6 +592,11 @@ export class SyncOutbox {
     // writes, and a device that died between them would have dropped a
     // refused mutation without leaving the evidence behind.
     const parked = this.parkRejected(key, chunk, resp)
+    // A date set ahead stays in the generator. Once per drain: a later chunk must not rewind it.
+    if (!drain.clockReset && resp.results.some((r) => r.error === REJECTION_REASON.clockAhead)) {
+      drain.clockReset = true
+      this.hlc.resetToWallClock()
+    }
     this.repairRejected(partition.type, partition.id, chunk, resp)
     this.reportConflicts(partition.type, partition.id, resp)
     // Drop what was pushed by id rather than by count: the chunk and

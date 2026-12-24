@@ -57,7 +57,7 @@ func (s *Server) putTrack(w http.ResponseWriter, r *http.Request, holderID strin
 			DistanceM: up.DistanceM, AscentM: up.AscentM, DescentM: up.DescentM, MaxEleM: up.MaxEleM,
 			PointCount: up.PointCount, Line: up.Line, GPX: []byte(up.GPX),
 		}); err != nil {
-		writeStoreError(w, err, "could not store the track")
+		writeStoreError(r.Context(), w, err, "could not store the track")
 		return
 	}
 	if seq, err := s.store.HeadSeq(r.Context(), tripID); err == nil && seq > 0 {
@@ -83,7 +83,7 @@ func (s *Server) handleGetExcursionTrack(w http.ResponseWriter, r *http.Request)
 func (s *Server) getTrack(w http.ResponseWriter, r *http.Request, holderID string, get trackGet) {
 	file, err := get(r.Context(), r.PathValue(PathTripID), holderID, r.PathValue(PathTrackID))
 	if err != nil {
-		writeStoreError(w, err, "could not read this track")
+		writeStoreError(r.Context(), w, err, "could not read this track")
 		return
 	}
 	if file == nil {

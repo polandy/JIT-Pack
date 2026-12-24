@@ -15,9 +15,9 @@ import (
 // Mutation-proved, and the proof corrected what this case is for: without the
 // call site the row still never lands and the result is still `rejected` per
 // mutation — the CHECK sees to that. What is lost is the **reason**. The
-// store's constraint failure arrives with an empty `error`, so a client is
-// told its mutation was refused and not why, on the one field where the
-// answer is a single sentence. That empty string is what the assertion below
+// store's constraint failure arrives as a bare `constraint_violated`, so a
+// client is told its mutation was refused and not for which field, where the
+// answer is a single sentence. The field's name is what the assertion below
 // is actually guarding.
 func TestMasterPush_CapsTheMark_PerMutation_FR28_9(t *testing.T) {
 	srv := newTestServer(t)
@@ -49,8 +49,8 @@ func TestMasterPush_CapsTheMark_PerMutation_FR28_9(t *testing.T) {
 	if len(out.Results) != 2 {
 		t.Fatalf("results = %+v, want two", out.Results)
 	}
-	if out.Results[0].Outcome != "rejected" || out.Results[0].Error == "" {
-		t.Errorf("over-long mark = %+v, want rejected with a reason", out.Results[0])
+	if out.Results[0].Outcome != "rejected" || !strings.Contains(out.Results[0].Error, "items."+store.MarkColumn) {
+		t.Errorf("over-long mark = %+v, want rejected naming items.%s", out.Results[0], store.MarkColumn)
 	}
 	// The positive half: the legal mark beside it is applied, which is what
 	// "per mutation" means and what a batch-level CHECK failure would break.
@@ -64,8 +64,9 @@ func TestMasterPush_CapsTheMark_PerMutation_FR28_9(t *testing.T) {
 	}
 	var pull struct {
 		Changes []struct {
-			ID  string         `json:"id"`
-			Row map[string]any `json:"row"`
+			ID      string         `json:"id"`
+			Deleted bool           `json:"deleted"`
+			Row     map[string]any `json:"row"`
 		} `json:"changes"`
 	}
 	if err := json.Unmarshal(raw, &pull); err != nil {
@@ -73,7 +74,10 @@ func TestMasterPush_CapsTheMark_PerMutation_FR28_9(t *testing.T) {
 	}
 	marks := map[string]any{}
 	for _, c := range pull.Changes {
-		marks[c.ID] = c.Row[store.MarkColumn]
+		// The refused insert's repair is a tombstone (ADR-031), not the row.
+		if !c.Deleted {
+			marks[c.ID] = c.Row[store.MarkColumn]
+		}
 	}
 	if _, present := marks["item-long"]; present {
 		t.Error("the refused row reached the feed")

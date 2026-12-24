@@ -29,21 +29,24 @@ seeing this at all means the file is one of the three it cannot place:
 - **From the pre-0.15 migration era**, whose schema level is between 1 and 23. Same message,
   naming the level.
 - **From a newer version than the one you started** — `stands at schema level N and this
-  build knows M`. Migrations only go forward; put the newer image back.
+  build knows M`. Migrations only go forward. Start the newer version again, or restore the
+  snapshot taken before the upgrade (see [Backup & Export](backup.md)).
 
 **The server changed nothing.** It refuses to start rather than touching a database it does
 not understand, so the file is exactly as it was and you can still go back.
 
-**To keep the data**, put the previous image back, start it, and export from
-**Settings → Data** (or with the API's export endpoints — see [Backup & Export](backup.md)).
+**To keep the data** of a database from before 0.15.0 or from the migration era, put the
+previous image back, start it, and export from **Settings → Data** (or with the API's export
+endpoints — see [Backup & Export](backup.md)).
 Then start the new image against an empty database and import the export. Portable YAML
 survives a schema change; a copy of the `.db` file does not.
 
-**To discard it**, stop the server, delete `jitpack.db` **and its `-wal` and `-shm`
+**To discard such a database**, stop the server, delete `jitpack.db` **and its `-wal` and `-shm`
 sidecars**, and start again. The server creates a fresh database on the next start.
 
-This goes away in a coming 0.x release, which is when the database starts being carried
-forward on start-up instead of refused — see [Upgrades](upgrades.md).
+**A database from a newer version is not one to discard.** Start the newer version again, or
+restore the snapshot taken before the upgrade (see [Restoring](backup.md#restoring)). The
+snapshot does not hold what was entered since it was taken, so keep a copy of the refused file.
 
 ### `config: JITPACK_SESSION_SECRET is required in multi-user mode`
 
@@ -122,8 +125,9 @@ keys up by itself — no restart is needed.
 
 **Symptom:** the login screen ends in *The server rejected the login*, and any device that
 was already signed in shows an empty app with the sync indicator on *offline*. JIT-Pack
-itself is healthy — `/health` answers, and the API answers `401 unauthorized` to a request
-without a token, which is correct.
+itself is healthy — `/health` answers `200`, so a read from the database succeeds (`503` means
+it does not; this is not an integrity check), and the API answers `401 unauthorized` to a request without a token, which
+is correct.
 
 **Cause:** the IdP is rate-limiting its token endpoint, and that endpoint serves two
 things — the login's authorization-code exchange *and* every session refresh. What fills
@@ -521,3 +525,17 @@ Something failed server-side — the message is deliberately generic on the wire
 in the server log. If it involves the database, check that the disk holding
 `JITPACK_DB_PATH` is not full and that the file is writable by the server's user; a
 read-only volume mount is a common cause after a deployment change.
+
+A failed request leaves one line, and so does every change the server refuses from a device. A request
+whose client hung up leaves none, and a failing `/health` check only warns, with
+`health: database did not answer`. The lines:
+
+```text
+2026/03/14 09:12:07 ERROR request failed method=POST route="POST /api/v1/trips/{tripID}/sync" request_id=9f2c4b1a7d3e5608 caller=local status=500 code=internal error="database or disk is full (13)"
+2026/03/14 09:15:41 WARN mutation refused method=POST route="POST /api/v1/trips/{tripID}/sync" request_id=1b7e0c95a4f2d386 caller=local table=trip_items reason=clock_ahead op=upsert
+```
+
+`reason=clock_ahead` means the device's clock is more than a day ahead: correct it. The refusal line
+holds nothing that was entered, no names and no row ids; a table or operation the server does not know
+reads `unknown`. The `error=` of a failed request is the server's own message: it can name a row id,
+and anything it had in quotes is cut to `"…"`, column names excepted.

@@ -20,7 +20,7 @@ func (s *Server) handlePullMaster(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 
 	page, err := s.store.PullMaster(r.Context(), userID, q.cursor, int(q.limit))
-	if !pullAnswered(w, err) {
+	if !pullAnswered(r.Context(), w, err) {
 		return
 	}
 	if q.device != "" {
@@ -33,6 +33,8 @@ func (s *Server) handlePushMaster(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 	out, _, ok := applyPushBatch(w, r, s.now(), func(m syncpkg.Mutation) (store.MutationResult, error) {
 		return s.store.ApplyMasterMutation(r.Context(), userID, m)
+	}, func(m syncpkg.Mutation) (int64, error) {
+		return s.store.RepairRefusedMaster(r.Context(), userID, m)
 	})
 	if !ok {
 		return

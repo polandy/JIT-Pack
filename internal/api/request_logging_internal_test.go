@@ -16,6 +16,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"jitpack/internal/store"
 )
 
 // decodeLogLine parses the one JSON record a test's handler produced.
@@ -146,5 +148,33 @@ func TestLogger_FallsBackToDefaultOutsideARequest(t *testing.T) {
 
 	if !strings.Contains(buf.String(), "background work") {
 		t.Errorf("logger(ctx) outside a request did not reach slog.Default(); got %q", buf.String())
+	}
+}
+
+// A 404 or a 422 is the caller's mistake and an ordinary day; an ERROR line for
+// each would bury the failures that are the server's.
+func Test4xx_AnswersAreNotLoggedAsErrors(t *testing.T) {
+	cases := map[string]struct {
+		err  error
+		want int
+	}{
+		"404": {store.ErrUserNotFound, http.StatusNotFound},
+		"422": {store.ErrInvalidDisplayName, http.StatusUnprocessableEntity},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			var buf bytes.Buffer
+			ctx := withLogger(context.Background(), slog.New(slog.NewJSONHandler(&buf, nil)))
+			rec := httptest.NewRecorder()
+
+			writeStoreError(ctx, rec, tc.err, "unused")
+
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d", rec.Code, tc.want)
+			}
+			if buf.Len() != 0 {
+				t.Errorf("a %d answer was logged: %s", tc.want, buf.String())
+			}
+		})
 	}
 }

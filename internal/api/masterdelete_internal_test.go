@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -31,7 +32,7 @@ func TestMasterDeleteWriters_NeverReportARefusalAsADeletion(t *testing.T) {
 
 	t.Run("a table with no delete endpoint is this server's bug, not the caller's", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		writeMasterDeleteError(rec, store.ErrMasterTableNotDeletable)
+		writeMasterDeleteError(context.Background(), rec, store.ErrMasterTableNotDeletable)
 
 		if rec.Code != http.StatusInternalServerError {
 			t.Errorf("status = %d, want 500 — a route wired to a table the store refuses is not a 4xx",
