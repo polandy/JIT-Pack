@@ -46,8 +46,8 @@ through `useDesktopLayout()` (900) and `useWideLayout()` (1200) or the same numb
 
 | Width | Frame | Navigation | Content column | Create action | Detail |
 |---|---|---|---|---|---|
-| < 600 px (phone, reference 412 px) | app bar 56 + page head | tab bar, 4 anchors | full width, gutter 16 | FAB | bottom sheet |
-| 600–899 px (tablet) | same | tab bar | `--jp-measure` = 92vw | FAB | bottom sheet |
+| < 600 px (phone, reference 412 px) | app bar 56 + page head | tab bar, 4 anchors; none inside a trip | full width, gutter 16 | FAB | bottom sheet |
+| 600–899 px (tablet) | same | same | `--jp-measure` = 92vw | FAB | bottom sheet |
 | 900–1199 px (desktop) | same | rail 80 px | `--jp-measure` = 600 px, centred | FAB | pane 400 px |
 | ≥ 1200 px (wide) | no bar; crumb + head | sidebar 232 px | list screens up to 1440 px | filled button in the head | pane 400 px |
 
@@ -60,11 +60,35 @@ through `useDesktopLayout()` (900) and `useWideLayout()` (1200) or the same numb
 - **Vertical rhythm:** 24 px between sections, 12 px between cards of one section, 8 px between a head and its card.
 - **A screen-local width is allowed only as a refinement inside the wide frame** (M4's second group column from
   1600 px) and lives in that screen's layout file.
-- **The frame is fixed, the column scrolls.** App bar, page head, tab bar and a pane never scroll with the content;
-  a list under a FAB ends with `--jp-fab-clear` so its last row is reachable.
+- **The bar is fixed, the page head scrolls.** App bar, tab bar, rail, sidebar and a pane never scroll with the
+  content. Below 1200 px the page head of a trip view scrolls away with it; on every other screen, and in the wide
+  frame, it stays. A list under a FAB ends with `--jp-fab-clear` so its last row is reachable.
 - **Safe areas.** The app is an installed PWA and owns the whole viewport: the tab bar, a sheet's foot and the FAB
   add `env(safe-area-inset-bottom)`, the app bar `env(safe-area-inset-top)`. There is no host UI and so no host
   variables; Ionic's own variables are fed from the token tables once, in `palette.css`.
+
+### The trip frame
+
+A trip view is every screen a trip's tiles or its ⋮ lead to. All of them share one frame.
+
+- **Height budget.** Below 1200 px, once a trip view has scrolled, its pinned chrome is one row of 56 px at the top and
+  nothing at the bottom, safe areas aside. At 390 × 844 px the list keeps 788 px. Whatever else a view wants to pin
+  (progress, filter chips, a day strip) scrolls with the content. An open search field takes the name's place in the
+  row. What appears for a moment (toast, banner, bulk bar) lies over the content and does not count.
+- **The compact row.** When the page head's name has scrolled under the app bar, the bar shows it: the view's name in
+  18.5 px, its one figure below („11 von 29 gepackt") and, on the packing list, the progress as a 3 px line in the done
+  colour on the bar's lower edge. The name is a button. It opens the trip's view tiles in a bottom sheet.
+- **Whole or gone.** The head is never left half visible by the reader's own scroll: a gesture that ends inside it is
+  finished in its direction. It returns only at the top of the list, never on an upward scroll further down, because
+  that would move every row under the thumb. A scroll nobody made (a focus, a control brought into view) finishes
+  nothing.
+- **Five rows.** After one swipe on the packing list at 390 × 844 px, at least five rows are fully visible and clear of
+  the FAB. The Playwright case measures it.
+- **No tab bar inside a trip.** Below 900 px the tab bar stands on every screen outside a trip and on none inside one.
+  ‹ leads out.
+- **Rows live in cards.** Every list in a trip view is a `.jp-card` on the 16 px gutter, with its section head on the
+  same edge. No row runs to the screen edge. A due section is a card too, tinted 7 % ember with an ember edge; its name
+  still says „Fällig". A drag grip takes the row's lead slot.
 
 ## 3. Tokens
 
@@ -173,16 +197,16 @@ A and X by the rules of section 5; the table lists what is specific.
 
 | Component | Job | Specific states and rules |
 |---|---|---|
-| `AppHeader`, `PageHead` | the frame's two bands; the bar names no page | at most 3 glyphs, 1 on a tab root; in the wide frame the glyphs become labelled pills |
-| `TabBar`, `NavRail`/sidebar | the four anchors | active = brand ink on a brand-tinted pill; one list (`router/anchors.ts`) |
-| Trip view tiles (`TripViewNav`) | switch between a trip's views | current tile in the action colour and inert; badge on the corner, count in the `aria-label` |
+| `AppHeader`, `PageHead` | the frame's two bands; the bar names no page while the head is in sight | at most 3 glyphs, 1 on a tab root; in a trip view the compact row (section 2) takes over once the head has scrolled away; in the wide frame the glyphs become labelled pills |
+| `TabBar`, `NavRail`/sidebar | the four anchors | active = brand ink on a brand-tinted pill; one list (`router/anchors.ts`); no tab bar inside a trip |
+| Trip view tiles (`TripViewNav`) | switch between a trip's views | in the page head, and in the sheet the compact row opens (68 px tall there); current tile in the action colour and inert; badge on the corner, count in the `aria-label` |
 | `ion-button` | every button | pill, 44 px, sentence case. Brand fill = the screen's one create action; action fill = a form's default action; outline = secondary; clear = tertiary; ember = confirms a destruction. Compact (32 px drawn, `.jp-hit`) only inside a row. **L**: label stays, dots lead, `aria-busy`, width unchanged |
 | FAB (`IonFab`) | the screen's create action below 1200 px | one per screen, anchor id from `lib/fabAnchors.ts`; hidden during a selection |
 | `.jp-card` | the raised plane | never `ion-card`; rows of a list live in a card; dashed = not yet |
 | `SectionHead`, `ListSection`, `ListGroup` | a section's name and count | count is tabular and one step smaller; a due section's name is ember *and* says „Fällig" |
 | List row (`ListRow`, `PackingRow`, `ion-item` in a card) | one line | min-height 52 px; name opens the detail, end control acts in place. States: selected (action wash), done (struck, recessive), locked (holder named, controls **X**), leaving (done wash, then collapse) |
-| `QuantityStepper` | packing progress (G-6) | quantity 1 is a checkbox; 28 px drawn / 44 answered, `large` 38 px in a sheet; tap ±1, hold completes or clears; full = done colour |
-| `QuantityEditor`, `NeededStepper` | how many to bring, how many were needed | same button geometry and `.jp-hit` as `QuantityStepper` |
+| `QuantityStepper` | packing progress (G-6) | quantity 1 is a checkbox; circles 28 px drawn, their centres and the figure's 44 px apart, so all three targets answer at 44 px without overlapping; `large` 44 px in a sheet; tap ±1, hold completes or clears; full = done colour |
+| `QuantityEditor`, `NeededStepper` | how many to bring, how many were needed | `QuantityEditor`: buttons and suggestion chips 44 px drawn, chips 8 px apart; `NeededStepper`: the geometry of a row's `QuantityStepper` |
 | `ion-checkbox`, `SelectBox` | tick, select | 24 px rounded square; done colour when ticking, action colour when selecting |
 | `ChoiceChip`, `ChipRow` | pick one or several | `aria-pressed`; on = action tint and edge; `add` = dashed; rows wrap, a word is never cut |
 | `FactChip`, `DueBadge` | report a fact | not focusable; tones default, done, caution, due |
@@ -203,6 +227,7 @@ A and X by the rules of section 5; the table lists what is specific.
 | `SyncIndicator` | the state of your data | synced / syncing / offline / local / **not saved** (ember, outranks all); while changes are **not sent**, a straw warning glyph with their number in ember on its corner; one footprint in every state |
 | `UserAvatar`, `PresenceFacepile`, `AssigneeSeat` | people | initials or photo; 2 faces + „+N" on a phone, 4 from 900 px |
 | `ProgressRing`, `ProgressFigure` | progress | moss → pine, never the brand |
+| `TravelerProgressStrip` | who has packed how much, and a filter by person | below 1200 px compact cards, three to a row, and a dashed *Gemeinsam* line; from 1200 px one card in the 300 px aside with one 52 px row per person (ring, name, „x von y") and *Gemeinsam* as its last row. A name is never cut for the figure's sake, the figure never wraps |
 | `ItemMark` | an item's emoji | fixed leading slot that keeps its width when empty; presentational |
 | Spinner (`IonSpinner name="dots"`) | waiting on the network | in place of the result it stands for; never over a whole screen |
 
@@ -212,8 +237,10 @@ screen shows the loading sentence, afterwards the content or the empty state. On
 
 ## 5. Interaction
 
-- **Touch targets.** Every control answers at least 44 × 44 px (`--jp-hit`); a control drawn smaller takes `.jp-hit`.
-  Neighbouring targets do not overlap. 40 px and 36 px targets are defects, not variants.
+- **Touch targets.** Every control answers at least 44 × 44 px (`--jp-hit`), and neighbouring targets do not overlap.
+  A control drawn smaller takes `.jp-hit`. It grows visibly instead in two cases: its hit area would reach into a
+  neighbour's, or it destroys something and is drawn too small to be recognised. Then it is 44 px in the layout and its
+  icon 22 px. 40 px and 36 px targets are defects, not variants.
 - **No hover-only action.** Hover is an enhancement under `(hover: hover) and (pointer: fine)`; whatever it reveals
   is also reachable by touch (the row menu on a hold) and by keyboard, and has a focus style.
 - **Gestures.** Tap acts. A hold selects on batch lists (M6, M25, M9, M23, M11) and opens the row menu on
@@ -290,7 +317,8 @@ Render the change at 412 px and at ≥ 1200 px, in Nacht and Tag. Then, for what
    z-index (read the diff). Roles over hues.
 2. **Reuse** — is every new element a component of section 4? A new look-alike is a finding.
 3. **Layout** — gutter 16 px shared by head and card; only 900 and 1200 as breakpoints; the right measure; the last
-   row clears the FAB.
+   row clears the FAB; a trip view keeps the trip frame of section 2 (56 px pinned once scrolled, no tab bar, rows in
+   cards).
 4. **States** — default, hover, focus, pressed, disabled, and where they apply loading, empty and error, all
    rendered. Empty and counts gated on hydration.
 5. **Interaction** — 44 px targets; nothing hover-only; keyboard path and Escape; nothing moves after an act; undo
