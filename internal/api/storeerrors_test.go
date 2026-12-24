@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -111,7 +112,7 @@ func TestWriteStoreError_AnswersEveryRowOnPurpose(t *testing.T) {
 	for _, row := range storeErrorResponses {
 		t.Run(names[row.err], func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			writeStoreError(rec, fmt.Errorf("wrapped: %w", row.err), "the fallback must not be reached")
+			writeStoreError(context.Background(), rec, fmt.Errorf("wrapped: %w", row.err), "the fallback must not be reached")
 			if rec.Code != row.status {
 				t.Fatalf("status = %d, want %d", rec.Code, row.status)
 			}
@@ -161,7 +162,7 @@ func TestStoreErrorResponses_OnlyTheLimitsAnswerWithTheStoresOwnSentence(t *test
 // parameter rather than one sentence for eight endpoints.
 func TestWriteStoreError_UnknownErrorTakesTheHandlersOwnSentence(t *testing.T) {
 	rec := httptest.NewRecorder()
-	writeStoreError(rec, errors.New("the disk melted"), "revert failed")
+	writeStoreError(context.Background(), rec, errors.New("the disk melted"), "revert failed")
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500", rec.Code)
 	}

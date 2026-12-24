@@ -10,14 +10,19 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"jitpack/internal/store"
+	syncpkg "jitpack/internal/sync"
 )
 
 // captureLogs redirects the default logger into a buffer for one test and
@@ -167,5 +172,223 @@ func TestEndSession_IsSilentWhenTheCleanupSucceeds(t *testing.T) {
 
 	if strings.Contains(logs.String(), msgSessionCleanupFailed) {
 		t.Errorf("a successful cleanup logged a failure; logs = %q", logs.String())
+	}
+}
+
+// pushThrough sends one push envelope through applyPushBatch behind the same
+// middleware every route has, with apply standing in for the store, and
+// returns the answer and the decoded log lines.
+func pushThrough(t *testing.T, mutations []Mutation, apply func(syncpkg.Mutation) (store.MutationResult, error)) (*httptest.ResponseRecorder, []map[string]any, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	s := &Server{
+		logger:   slog.New(slog.NewJSONHandler(&buf, nil)),
+		identity: singleUserIdentity{userID: "local-user"},
+	}
+	body, err := json.Marshal(PushRequest{Mutations: mutations})
+	if err != nil {
+		t.Fatalf("encode push: %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	s.withLogging(s.authed(func(w http.ResponseWriter, r *http.Request) {
+		if out, _, ok := applyPushBatch(w, r, pushNow, apply); ok {
+			writeJSON(w, out)
+		}
+	}))(rec, httptest.NewRequest(http.MethodPost, "/push", bytes.NewReader(body)))
+
+	return rec, logLines(t, &buf), buf.String()
+}
+
+var pushNow = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+
+// hlcAt is a well-formed clock reading dated offset from pushNow.
+func hlcAt(offset time.Duration) string {
+	return fmt.Sprintf("%013d-%04x-%s", pushNow.Add(offset).UnixMilli(), 0, "0123abcd")
+}
+
+func logLines(t *testing.T, buf *bytes.Buffer) []map[string]any {
+	t.Helper()
+	var lines []map[string]any
+	for _, raw := range bytes.Split(bytes.TrimSpace(buf.Bytes()), []byte("\n")) {
+		if len(raw) == 0 {
+			continue
+		}
+		var rec map[string]any
+		if err := json.Unmarshal(raw, &rec); err != nil {
+			t.Fatalf("decode log line: %v (raw: %s)", err, raw)
+		}
+		lines = append(lines, rec)
+	}
+	return lines
+}
+
+func namedMutation(id, name, hlc string) Mutation {
+	return Mutation{
+		MutationID: "m-" + id, Op: "upsert", Table: store.TableTripItems, ID: id,
+		Fields: map[string]any{"name": name}, HLC: hlc,
+	}
+}
+
+// NFR-4.14: the 500 a client reads is deliberately generic, so the log is the
+// only place the cause exists.
+func TestPush_AStoreFailureMidBatchLogsOneErrorLine(t *testing.T) {
+	calls := 0
+	rec, lines, _ := pushThrough(t,
+		[]Mutation{namedMutation("a", "Tent", hlcAt(0)), namedMutation("b", "Stove", hlcAt(0))},
+		func(m syncpkg.Mutation) (store.MutationResult, error) {
+			if calls++; calls == 2 {
+				return store.MutationResult{}, errors.New("the disk melted")
+			}
+			return store.MutationResult{MutationID: m.MutationID, Outcome: syncpkg.OutcomeApplied}, nil
+		})
+
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "push failed") {
+		t.Fatalf("answer = %d %s, want 500 \"push failed\"", rec.Code, rec.Body)
+	}
+	if len(lines) != 1 {
+		t.Fatalf("logged %d lines, want 1: %v", len(lines), lines)
+	}
+	line := lines[0]
+	if line["level"] != "ERROR" || line["msg"] != "request failed" || line["code"] != string(ErrInternal) ||
+		line["status"] != float64(http.StatusInternalServerError) {
+		t.Errorf("unexpected line: %v", line)
+	}
+	if id, _ := line["request_id"].(string); id == "" {
+		t.Error("the line has no request_id")
+	}
+	if cause, _ := line["error"].(string); !strings.Contains(cause, "the disk melted") {
+		t.Errorf("error = %q, want the store's message", cause)
+	}
+}
+
+// Sync-API §5: a refusal reaches only the client, which parks the change; the
+// operator needs to see it too.
+func TestPush_ARefusedMutationLogsOneWarnLine(t *testing.T) {
+	_, lines, _ := pushThrough(t,
+		[]Mutation{namedMutation("a", "Tent", hlcAt(48*time.Hour))},
+		func(syncpkg.Mutation) (store.MutationResult, error) {
+			t.Fatal("a clock_ahead mutation reached the store")
+			return store.MutationResult{}, nil
+		})
+
+	if len(lines) != 1 {
+		t.Fatalf("logged %d lines, want 1: %v", len(lines), lines)
+	}
+	line := lines[0]
+	if line["level"] != "WARN" || line["msg"] != "mutation refused" || line["table"] != store.TableTripItems ||
+		line["reason"] != string(store.ReasonClockAhead) || line["op"] != "upsert" || line["caller"] != "local-user" {
+		t.Errorf("unexpected line: %v", line)
+	}
+}
+
+// The log outlives the row and is read by someone who may not be on the trip.
+func TestPush_TheRefusalLineHoldsNoRowContent(t *testing.T) {
+	const name, rowID = "Geheimzelt-7731", "row-4f1c9a"
+	cases := map[string]struct {
+		hlc   string
+		apply func(syncpkg.Mutation) (store.MutationResult, error)
+	}{
+		"refused before the store": {hlc: hlcAt(48 * time.Hour)},
+		"refused by the store": {hlc: hlcAt(0), apply: func(m syncpkg.Mutation) (store.MutationResult, error) {
+			return store.MutationResult{
+				MutationID: m.MutationID, Outcome: syncpkg.OutcomeRejected, Reason: store.ReasonOutOfScope,
+			}, nil
+		}},
+		// The store's sentence names the column, which is whatever key the client sent.
+		"unknown column": {hlc: hlcAt(0), apply: func(syncpkg.Mutation) (store.MutationResult, error) {
+			return store.MutationResult{}, fmt.Errorf("%w: trip_items.%s", store.ErrUnknownColumn, name)
+		}},
+	}
+	for label, tc := range cases {
+		t.Run(label, func(t *testing.T) {
+			_, lines, raw := pushThrough(t, []Mutation{namedMutation(rowID, name, tc.hlc)}, tc.apply)
+
+			if len(lines) != 1 || lines[0]["msg"] != "mutation refused" {
+				t.Fatalf("want one refusal line, got: %v", lines)
+			}
+			if strings.Contains(raw, name) || strings.Contains(raw, rowID) {
+				t.Errorf("row content reached the log: %s", raw)
+			}
+		})
+	}
+}
+
+func TestWriteStoreError_TheFallbackLogsItsError(t *testing.T) {
+	var buf bytes.Buffer
+	ctx := withLogger(context.Background(), slog.New(slog.NewJSONHandler(&buf, nil)))
+
+	writeStoreError(ctx, httptest.NewRecorder(), errors.New("the disk melted"), "revert failed")
+
+	lines := logLines(t, &buf)
+	if len(lines) != 1 || lines[0]["level"] != "ERROR" || lines[0]["error"] != "the disk melted" {
+		t.Errorf("want one ERROR line carrying the error, got: %v", lines)
+	}
+}
+
+// A refused login or lookup whose cause is swallowed would log only the
+// sentence the client already reads.
+func TestAuthed_AFailedAccountLookupLogsItsCause(t *testing.T) {
+	var buf bytes.Buffer
+	s := &Server{
+		logger:   slog.New(slog.NewJSONHandler(&buf, nil)),
+		identity: failingIdentity{err: fmt.Errorf("%w: %w", errAccountLookup, errors.New("the disk melted"))},
+	}
+	rec := httptest.NewRecorder()
+
+	s.withLogging(s.authed(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("an unidentified request reached the handler")
+	}))(rec, httptest.NewRequest(http.MethodGet, "/me", nil))
+
+	lines := logLines(t, &buf)
+	if rec.Code != http.StatusInternalServerError || len(lines) != 1 ||
+		!strings.Contains(fmt.Sprint(lines[0]["error"]), "the disk melted") {
+		t.Errorf("answer %d, lines %v", rec.Code, lines)
+	}
+}
+
+type failingIdentity struct {
+	identity
+	err error
+}
+
+func (f failingIdentity) authenticate(*http.Request) (context.Context, error) { return nil, f.err }
+
+// A phone that loses its network mid-request is an ordinary day for an
+// offline-first client, not a failure of this server.
+func TestWriteFailure_AClientThatHungUpIsNotLogged(t *testing.T) {
+	var buf bytes.Buffer
+	ctx, cancel := context.WithCancel(withLogger(context.Background(), slog.New(slog.NewJSONHandler(&buf, nil))))
+	cancel()
+
+	writeStoreError(ctx, httptest.NewRecorder(), fmt.Errorf("feed horizon: %w", ctx.Err()), "pull failed")
+
+	if buf.Len() != 0 {
+		t.Errorf("a hung-up client was logged: %s", buf.String())
+	}
+}
+
+// A time limit of the server's own, with the client still waiting, is a failure.
+func TestWriteFailure_ATimeoutWithTheClientWaitingIsLogged(t *testing.T) {
+	var buf bytes.Buffer
+	ctx := withLogger(context.Background(), slog.New(slog.NewJSONHandler(&buf, nil)))
+
+	writeStoreError(ctx, httptest.NewRecorder(), context.DeadlineExceeded, "pull failed")
+
+	if lines := logLines(t, &buf); len(lines) != 1 {
+		t.Errorf("want one line, got: %v", lines)
+	}
+}
+
+// table and op are client strings: unchecked they are free text of any length.
+func TestPush_TheRefusalLineNamesOnlyKnownTablesAndOps(t *testing.T) {
+	junk := strings.Repeat("Geheimzelt-7731 ", 1000)
+	m := namedMutation("a", "Tent", hlcAt(48*time.Hour))
+	m.Table, m.Op = junk, MutationOp(junk)
+
+	_, lines, _ := pushThrough(t, []Mutation{m}, nil)
+
+	if len(lines) != 1 || lines[0]["table"] != "unknown" || lines[0]["op"] != "unknown" {
+		t.Errorf("want table and op \"unknown\", got: %v", lines)
 	}
 }

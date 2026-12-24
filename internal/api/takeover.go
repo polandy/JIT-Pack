@@ -7,6 +7,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 )
 
@@ -17,7 +18,7 @@ func (s *Server) handleTakeover(w http.ResponseWriter, r *http.Request) {
 
 	ev, err := s.store.TakeOverClaim(r.Context(), tripID, itemID, takerID)
 	if err != nil {
-		writeTakeoverError(w, err)
+		writeTakeoverError(r.Context(), w, err)
 		return
 	}
 
@@ -40,7 +41,7 @@ func (s *Server) handleTakeover(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleListLockEvents(w http.ResponseWriter, r *http.Request) {
 	events, err := s.store.ListLockEvents(r.Context(), r.PathValue(PathTripID))
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, ErrInternal, "lock events failed")
+		writeFailure(r.Context(), w, http.StatusInternalServerError, ErrInternal, "lock events failed", err)
 		return
 	}
 	out := LockEventListResponse{LockEvents: make([]LockEvent, 0, len(events))}
@@ -55,6 +56,6 @@ func (s *Server) handleListLockEvents(w http.ResponseWriter, r *http.Request) {
 
 // writeTakeoverError gives each refusal its own code: the row is gone,
 // nobody is holding it, or it is already the caller's.
-func writeTakeoverError(w http.ResponseWriter, err error) {
-	writeStoreError(w, err, "takeover failed")
+func writeTakeoverError(ctx context.Context, w http.ResponseWriter, err error) {
+	writeStoreError(ctx, w, err, "takeover failed")
 }

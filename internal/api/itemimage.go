@@ -17,7 +17,7 @@ func (s *Server) handleGetItemImage(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// A read that failed is not an item without a photo: 404 tells the
 		// client to stop asking, and the fault would be logged nowhere.
-		writeStoreError(w, err, "could not read this item's image")
+		writeStoreError(r.Context(), w, err, "could not read this item's image")
 		return
 	}
 	if data == nil {
@@ -57,7 +57,7 @@ func (s *Server) handlePutItemImage(w http.ResponseWriter, r *http.Request) {
 
 	userID := callerID(r.Context())
 	if _, err := s.store.SetItemImage(r.Context(), userID, r.PathValue(PathItemID), data); err != nil {
-		writeStoreError(w, err, "could not store item image")
+		writeStoreError(r.Context(), w, err, "could not store item image")
 		return
 	}
 	s.notifyMasterChangedToActor(r)
@@ -68,7 +68,7 @@ func (s *Server) handlePutItemImage(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleDeleteItemImage(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
 	if err := s.store.DeleteItemImage(r.Context(), userID, r.PathValue(PathItemID)); err != nil {
-		writeStoreError(w, err, "could not remove item image")
+		writeStoreError(r.Context(), w, err, "could not remove item image")
 		return
 	}
 	s.notifyMasterChangedToActor(r)

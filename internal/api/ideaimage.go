@@ -22,7 +22,7 @@ func (s *Server) handleGetIdeaImage(w http.ResponseWriter, r *http.Request) {
 	data, hash, err := s.store.GetIdeaImage(r.Context(),
 		r.PathValue(PathTripID), r.PathValue(PathIdeaID), r.PathValue(PathImageID))
 	if err != nil {
-		writeStoreError(w, err, "could not read this picture")
+		writeStoreError(r.Context(), w, err, "could not read this picture")
 		return
 	}
 	if data == nil {
@@ -61,7 +61,7 @@ func (s *Server) handlePutIdeaImage(w http.ResponseWriter, r *http.Request) {
 	tripID := r.PathValue(PathTripID)
 	userID := callerID(r.Context())
 	if _, err := s.store.AddIdeaImage(r.Context(), tripID, userID, r.PathValue(PathIdeaID), r.PathValue(PathImageID), data); err != nil {
-		writeStoreError(w, err, "could not store the picture")
+		writeStoreError(r.Context(), w, err, "could not store the picture")
 		return
 	}
 	if seq, err := s.store.HeadSeq(r.Context(), tripID); err == nil && seq > 0 {
