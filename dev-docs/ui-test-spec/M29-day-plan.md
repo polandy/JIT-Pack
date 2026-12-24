@@ -140,3 +140,6 @@
   sheet *Bestimmter Tag* replaces the lead chips with a date field; a step set to the entry's neighbouring day says
   *Bestimmter Tag* under its words and is listed on that day's plan, its second line naming the entry. What the
   mutations write and that the day stays put are `kernel/__tests__/entryPreparations.spec.ts`.
+* **E2E-M29-28** `local` (G-9, ADR-114) — **implemented** (`planner/dayplan.spec.ts`, at 390 and 1280 px):
+  exactly one control of the FAB's name is drawn, below and above; the head's button opens the
+  day's sheet, and its name follows the day chosen on the strip.

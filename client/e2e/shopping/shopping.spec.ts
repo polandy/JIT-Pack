@@ -8,6 +8,7 @@ import {
   expect,
   chooseInSelect,
   createTripViaWizard,
+  createsAtBothWidths,
   openTripView,
   tripAction,
   visiblePage as visible,
@@ -1311,5 +1312,23 @@ test.describe('M6 shopping — the ＋ bottom right, the one door to the compose
     await field.press('Escape')
     await expect(composer).toHaveCount(0)
     await expect(fab).toBeVisible()
+  })
+
+  test('E2E-M6-46: from 1200 px the head creates in place of the ＋ (ADR-114)', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await openTripView(page, 'shopping')
+    // An empty list finds its composer open (FR-21.24), and the FAB is away while it is.
+    await addEntry(page, 'Brot')
+    await m6(page).getByTestId('m6-composer-close').click()
+    await expect(m6(page).getByTestId('m6-fab')).toBeVisible()
+    await createsAtBothWidths(
+      page,
+      'm6-fab',
+      'Add something to buy',
+      m6(page).getByTestId('m6-composer'),
+    )
+    await expect(m6(page).getByTestId('m6-add-input').locator('input')).toBeFocused()
   })
 })

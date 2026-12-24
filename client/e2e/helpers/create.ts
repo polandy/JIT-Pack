@@ -7,6 +7,9 @@ import type { Locator, Page } from '@playwright/test'
 
 import { visiblePage } from './page'
 
+const PHONE = { width: 390, height: 844 }
+const DESKTOP = { width: 1280, height: 900 }
+
 /** G-9's wide frame (ADR-114): the sidebar and the head's labelled actions from this width. */
 export const WIDE_FRAME_MIN_WIDTH = 1200
 
@@ -27,6 +30,12 @@ const HEAD_ACTION = {
   'm26-fab': 'm26-new',
   'm27-fab': 'm27-add',
   'm27-add-fab': 'm27-excursion-add',
+  // `m6-add` is the composer's own form.
+  'm6-fab': 'm6-new',
+  'm28-fab': 'm28-add',
+  'm29-fab': 'm29-add',
+  // `m31-add-<day>` is a planned day's own ＋.
+  'm31-fab': 'm31-new',
 } as const
 
 export type CreateFab = keyof typeof HEAD_ACTION
@@ -48,4 +57,22 @@ export async function expectOneCreateControl(page: Page, fab: CreateFab, name: s
   await expect(shown).toBeVisible()
   await expect(gone).toHaveCount(0)
   await expect(page.getByRole('button', { name, exact: true })).toHaveCount(1)
+}
+
+/**
+ * One control below the wide frame and one in it, each by the same name; the
+ * head's is then pressed, so it is known to do the FAB's work.
+ */
+export async function createsAtBothWidths(
+  page: Page,
+  fab: CreateFab,
+  name: string,
+  opened: Locator,
+) {
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size)
+    await expectOneCreateControl(page, fab, name)
+  }
+  await createControl(page, fab).click()
+  await expect(opened).toBeVisible()
 }

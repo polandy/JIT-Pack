@@ -20,9 +20,8 @@
  * alone and counts towards no packing figure. Adding a packing row in a buy
  * mode is the packing list's job (M4), where the item and its mode are chosen.
  */
-import { IonPage, IonContent, IonIcon, IonFab, IonFabButton, IonChip, IonLabel } from '@ionic/vue'
+import { IonPage, IonContent, IonIcon, IonChip, IonLabel } from '@ionic/vue'
 import {
-  addOutline,
   bagHandleOutline,
   personAddOutline,
   personOutline,
@@ -34,6 +33,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import BulkBar from '@/components/global/BulkBar.vue'
 import ChipRow from '@/components/global/ChipRow.vue'
 import ChoiceChip from '@/components/global/ChoiceChip.vue'
+import CreateFab from '@/components/global/CreateFab.vue'
 import DueBlock from '@/components/global/DueBlock.vue'
 import DueChips from '@/components/global/DueChips.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
@@ -45,6 +45,7 @@ import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
 import { useDragToGroup, type DropPlace } from '@/composables/shared/useDragToGroup'
 import { usePhasedShelves } from '@/composables/shared/usePhasedShelves'
+import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
@@ -278,7 +279,10 @@ const selectIcon = offerSelection(selection, {
   testid: 'm6',
   keys: () => ownOpenLines.value.map((line) => line.key),
 })
-setHeaderActions(() => selectIcon('m6-select', t('shopping.select')))
+setHeaderActions(() => [
+  ...selectIcon('m6-select', t('shopping.select')),
+  createAction('m6-new', t('shopping.fab'), () => void openComposer()),
+])
 
 const { selectedLines, bulkSheetOpen, applyBulkTag, bulkAssign, bulkRemove } = useShoppingBatch({
   tripId: props.tripId,
@@ -882,18 +886,14 @@ setHeaderTitle(
       <!-- FR-30.6: M4's ＋, bottom right — the one door to the composer (FR-21.24), away while it is
            open: hidden rather than unmounted, because the toasts are anchored on its box and would
            otherwise drop onto the tab bar. Gone while selecting (FR-30.9, M9's own rule). -->
-      <IonFab
+      <CreateFab
         v-if="!selecting"
-        :id="FAB_ANCHOR.m6"
+        :anchor="FAB_ANCHOR.m6"
         :class="{ 'fab-away': composerOpen }"
-        slot="fixed"
-        vertical="bottom"
-        horizontal="end"
-      >
-        <IonFabButton data-testid="m6-fab" :aria-label="t('shopping.fab')" @click="openComposer">
-          <IonIcon :icon="addOutline" aria-hidden="true" />
-        </IonFabButton>
-      </IonFab>
+        testid="m6-fab"
+        :label="t('shopping.fab')"
+        @create="openComposer"
+      />
     </IonContent>
   </IonPage>
 </template>

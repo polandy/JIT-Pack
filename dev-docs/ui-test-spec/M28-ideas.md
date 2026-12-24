@@ -153,3 +153,6 @@
   its card is the frame's side panel (`m28-idea-panel`) flush with the window, the board ending where it begins, and no
   sheet; a second card tapped beside it swaps the panel to that idea and `?idea=` with it, on the same board; back
   returns to the first idea, ✕ closes the panel and both cards stay. Proved red with the width forced to a phone's.
+* **E2E-M28-31** `local` (G-9, ADR-114) — **implemented** (`planner/ideas.spec.ts`, at 390 and 1280 px):
+  exactly one control named *New idea* is drawn, the FAB below and the head's button above;
+  the head's button opens the sheet.

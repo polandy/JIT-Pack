@@ -2,6 +2,7 @@ import {
   test,
   expect,
   createTripViaWizard,
+  createsAtBothWidths,
   fillIonic,
   visiblePage,
   writesLanded,
@@ -496,5 +497,12 @@ test.describe('M28 ideas @local @planner', () => {
     await expect(name).toHaveValue('oeschinensee.ch')
     await sheet.getByTestId('idea-edit-save').click()
     await expect(ideaCard(page, 'oeschinensee.ch')).toBeVisible()
+  })
+
+  test('E2E-M28-31: from 1200 px the head writes an idea in place of the ＋ (ADR-114)', async ({
+    page,
+  }) => {
+    await openIdeas(page)
+    await createsAtBothWidths(page, 'm28-fab', 'New idea', page.getByTestId('idea-edit'))
   })
 })

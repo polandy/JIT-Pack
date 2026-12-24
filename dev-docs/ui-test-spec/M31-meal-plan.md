@@ -83,3 +83,6 @@
   412 px, and every line's label *Mahlzeit*; the dinner's sheet is titled *Abendessen* over the same four short chips;
   M1's *Heute essen* reads the same four words; neither M29's timeline nor M1's block holds *zw.* in any case. Fails on
   *früh · mittags · zw. · abends* in the column and on *Abendessen* as M29's label.
+* **E2E-M31-19** `local` (G-9, ADR-114) — **implemented** (`meals/mealplan.spec.ts`, at 390 and 1280 px):
+  exactly one control named *New meal* is drawn, the FAB below and the head's button above;
+  the head's button opens the meal sheet.
