@@ -190,6 +190,34 @@ ion-content.jp-fab-clear {
   top: calc(50% - max(100%, var(--jp-hit)) / 2);
 }
 
+/* --- The foot of a screen without a tab bar -------------------------- */
+
+/*
+ * G-1, ADR-116: the tab bar carries the bottom safe area where it stands. Below
+ * the G-9 breakpoint a screen without it hands the inset to whatever reaches the
+ * foot: a page's end and its FAB here, a footer or floating bar through
+ * `--jp-foot-inset` in its own rules. A bottom toast reads it from Ionic.
+ */
+@media (max-width: 899.98px) {
+  .app-no-tab-bar {
+    --jp-foot-inset: var(--ion-safe-area-bottom, 0px);
+  }
+
+  /* Inside the scroll, after the screen's own padding, so no strip stands empty while it scrolls. */
+  .app-no-tab-bar
+    ion-router-outlet
+    > .ion-page
+    > ion-content:not(:has(~ ion-footer))::part(scroll)::after {
+    display: block;
+    height: var(--jp-foot-inset);
+    content: '';
+  }
+
+  .app-no-tab-bar ion-fab.fab-vertical-bottom {
+    margin-bottom: var(--jp-foot-inset);
+  }
+}
+
 /* --- The card -------------------------------------------------------- */
 
 /*

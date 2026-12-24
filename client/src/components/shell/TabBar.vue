@@ -8,9 +8,8 @@
  * entries as `NavRail` from the same list, so the two presentations of one
  * idea cannot drift.
  *
- * **Hidden on the packing list** (§3.25): M4 is deliberately full-screen
- * to win list height, and its `‹ back` is what leads out of it. Nothing
- * else hides it — a screen you cannot leave is worse than a short list.
+ * **Hidden inside a trip and on the wizard** (ADR-116): the list gets the
+ * screen, and `‹ back` to the route's declared parent is what leads out.
  */
 import { IonIcon, IonLabel, useIonRouter } from '@ionic/vue'
 import { computed } from 'vue'
@@ -18,13 +17,13 @@ import { useRoute } from 'vue-router'
 
 import { NAV_ANCHORS, isAnchorActive } from '@/router/anchors'
 import { t } from '@/i18n'
+import { hidesTabBar } from '@/router/tabBar'
 import { TAB_BAR_ANCHOR_ID } from '@/composables/shared/toast'
 
 const route = useRoute()
 const ionRouter = useIonRouter()
 
-/** The trip screen and the wizard (`/trips/new`, same shape); the trip's children (M5, M6, M11) keep the bar. */
-const fullScreen = computed(() => /^\/trips\/[^/]+$/.test(route.path))
+const hidden = computed(() => hidesTabBar(route.meta))
 
 /* A bottom toast is positioned above this bar rather than onto it (FR-9.4). */
 /**
@@ -53,7 +52,7 @@ function go(href: string, event: MouseEvent): void {
 </script>
 
 <template>
-  <nav v-if="!fullScreen" :id="TAB_BAR_ANCHOR_ID" class="tab-bar">
+  <nav v-if="!hidden" :id="TAB_BAR_ANCHOR_ID" class="tab-bar">
     <a
       v-for="anchor in NAV_ANCHORS"
       :key="anchor.match"

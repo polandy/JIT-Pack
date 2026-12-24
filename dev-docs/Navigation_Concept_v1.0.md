@@ -99,10 +99,10 @@ bar additionally participates in a **collapsing-header** interaction: scrolling 
 sub-header, and scrolling up restores it (see Addendum §3.25 / UI-Spec M4). This collapse is M4-specific for now and may
 extend to other long lists later. Nothing migrates *into* the bar as the header goes: the G-12 cluster fills the bar,
 so M4 carries its name in its own header line and registers **no** app-bar title at all (G-9). **Full-screen packing:**
-on M4 the **bottom tab bar is hidden entirely** — packing runs full-screen for maximum vertical room. This is coherent
-with M4 being a drill-down (§Cross-cluster edges, point 1): the **‹ back** chevron is the return path to Reisen, so the
-four root anchors need not be shown. The ＋ FAB drops to the screen foot. Mobile only — the desktop left rail is
-unaffected.
+on M4, as on every screen inside a trip (ADR-116), the **bottom tab bar is hidden entirely** — for maximum vertical
+room. This is coherent with M4 being a drill-down (§Cross-cluster edges, point 1): the **‹ back** chevron is the return
+path to Reisen, so the four root anchors need not be shown. The ＋ FAB drops to the screen foot. Mobile only — the
+desktop left rail is unaffected.
 
 ### 1.3 "Everything else is context" — the three ways down
 

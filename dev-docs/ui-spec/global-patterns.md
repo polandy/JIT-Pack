@@ -6,6 +6,10 @@ These patterns apply to every screen and are specified once.
   is reached contextually (drill-down, bottom sheets, wizards). Settings via avatar in the top bar. In Single-User Mode
   (Addendum FR-17.2), there is no account to display, so the avatar is replaced by a plain settings-gear icon; it still
   opens M17.
+  **No screen inside a trip shows the tab bar, nor does the trip wizard (ADR-116)**: every trip view and every screen
+  under a trip (properties, copy, review, template, members, the two logs, one excursion, one thread) leaves by *‹* to
+  its declared parent, and every other screen keeps the bar. Where the bar is gone below 900 px, the bottom safe-area
+  inset it carried moves to what reaches the foot: the FAB, a composer or floating bar, and the end of a page.
 * **G-2 (Sync Indicator):** A persistent, unobtrusive status glyph in the top bar: synced / syncing / offline (queued
   changes count). Tapping it opens the sync detail incl. the conflict log (NFR-4.2a). A server connection asks the
   browser once per start to keep its storage (NFR-4.11); while changes wait and the answer is no, the detail adds that
@@ -140,7 +144,7 @@ These patterns apply to every screen and are specified once.
   it is not one (ADR-023). Every refusal is rendered **on its own row** rather than as a snackbar: the entry was already
   reverted, the row has since been deleted, the merge rules outrank the restore (an item packed meanwhile), or the
   caller may not write that row. The row is where the reader is already looking, and a sentence there stays readable —
-  unlike a snackbar, which on this app lands on the tab bar. Local Mode never shows the log at all, so the control
+  unlike a snackbar, which on this app lands at the foot of the screen. Local Mode never shows the log at all, so the control
   cannot appear there. **An entry is written for a reader:** the row names the *thing* — the trip, the item, the
   inventory article — and the *column* in the app's language, not the table and field of the schema; both values are
   rendered decoded, so a name arrives without the JSON quotes it is stored in and a flag reads as a word rather than as
@@ -151,7 +155,7 @@ These patterns apply to every screen and are specified once.
   with no word for it keeps its own name. **There are two logs, one per sync partition** — a single log reached from a
   trip would hide the other partition's losers behind nothing. The detail is reachable from the glyph on every screen,
   not only where a trip's log is open. The storage facts are read *before* the sheet opens, because an auto-height sheet
-  is measured once at presentation and a section arriving a tick later pushes its last line under the tab bar; and the
+  is measured once at presentation and a section arriving a tick later pushes its last line off its foot; and the
   backup age is clamped at zero, because the sheet captures `now` when it opens while the stamp is written when the user
   taps (*"Last backup -1 days ago"*). The tooltip is on the catalogue (NFR-4.12). **The glyph belongs to the *title*:**
   the two are centred on each other and the explanation is indented to the title's edge; the ✕ sits on the title's line,

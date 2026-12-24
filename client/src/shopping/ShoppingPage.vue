@@ -885,7 +885,7 @@ setHeaderTitle(
       </EntrySheet>
       <!-- FR-30.6: M4's ＋, bottom right — the one door to the composer (FR-21.24), away while it is
            open: hidden rather than unmounted, because the toasts are anchored on its box and would
-           otherwise drop onto the tab bar. Gone while selecting (FR-30.9, M9's own rule). -->
+           otherwise drop to the screen's foot. Gone while selecting (FR-30.9, M9's own rule). -->
       <CreateFab
         v-if="!selecting"
         :anchor="FAB_ANCHOR.m6"

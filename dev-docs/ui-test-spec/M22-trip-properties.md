@@ -39,12 +39,9 @@ below, and UI-Spec M22).
   `status` takes the trip off *every* M2 segment (M2 lists by status), with no pull in Local Mode to bring it back.
   Asserted on M2's planned list rather than on the trip screen, which the defect leaves looking perfectly correct.
   Mutation-proved.
-* **E2E-M22-09** `all` (FR-9.4): a bottom toast is presented **above** the tab bar, asserted as
-  geometry — the toast's bottom edge against the bar's top edge — because the question a screenshot cannot answer is
-  whether a live overlay is covered or merely translucent. Two guards make the comparison mean something: the viewport
-  is set to a phone (above 900 px G-9 hides the bar, and a `display: none` element measures as a zero-height box at the
-  origin, against which every overlap assertion resolves in both directions), and both boxes are asserted to have height
-  before they are compared.
+* **E2E-M22-09** `all` (FR-9.4): the screen has no tab bar (ADR-116), and its bottom toast stands on screen and above
+  the bottom safe-area inset, asserted as geometry once the toast is presented. A toast above a tab bar, on a screen
+  that has one, is E2E-G24-04's.
 * **E2E-M22-07** `all` (FR-2.7): the positive half — a **planning** trip renders one ✕ per traveller and no note.
   Without it, "no ✕ on a started trip" would pass just as well against a screen that never renders one at all.
 * **E2E-M22-10** `all` (FR-2.7/FR-27.4): the archived trip's editor. UI-Spec M22's *States* line promises that *„on an

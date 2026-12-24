@@ -15,6 +15,7 @@ import {
   visiblePage,
   setClock,
   openLocalSyncDetail,
+  pageSettled,
   SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Page } from '@playwright/test'
@@ -22,8 +23,9 @@ import { PATH } from './routes'
 import { holdAnimations, releaseAnimations, SLIDING } from './helpers/heldAnimation'
 import { navigateWhileWriting } from './helpers/navigation'
 import { backToInventory, createItem, openViewSheet } from './helpers/m9'
-import { addTripNote, openThread } from './helpers/m4'
+import { addOwnTask, addTripNote, openTasks, openThread } from './helpers/m4'
 import { openListComposer } from './helpers/composer'
+import { createExcursion, openExcursions } from './helpers/m27'
 
 /**
  * Global navigation and the app bar (UI-Test-Spec §3: G-1, G-9, G-12).
@@ -40,6 +42,16 @@ import { openListComposer } from './helpers/composer'
  */
 
 const TRIP = { name: 'Samedan Sommer', endDate: '2026-12-31' }
+
+/** A home indicator's height, set through Ionic's variable because a headless browser reports none. */
+const SAFE_AREA_BOTTOM = 34
+
+async function setSafeAreaBottom(page: Page) {
+  await page.evaluate(
+    (px) => document.documentElement.style.setProperty('--ion-safe-area-bottom', `${px}px`),
+    SAFE_AREA_BOTTOM,
+  )
+}
 
 /** Frames between two quick taps: before a page change is drawn, in the middle of it, and about where it ends. */
 const TAP_PACES = [1, 6, 11, 17]
@@ -243,17 +255,165 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await expect(page.getByTestId('tab-items')).toBeVisible()
   })
 
-  // E2E-G1-02 (§3.25): M4 is full-screen to win list height — and is the
-  // only screen that hides the bar, because `‹ back` is what leads out.
-  test('E2E-G1-02: the tab bar hides on the packing list and nowhere else', async ({ page }) => {
+  /*
+   * E2E-G1-02 (G-1, ADR-116): no screen inside a trip shows the tab bar, nor
+   * does the wizard — so every one of them owes a way out, taken here from a
+   * cold start on its own address.
+   */
+  test('E2E-G1-02: the tab bar hides on every trip view and the wizard, and nowhere else @shopping @planner @meals', async ({
+    page,
+  }) => {
+    test.slow()
+    await page.setViewportSize(MOBILE)
+    const trip = await createTripViaWizard(page, TRIP)
+    await openExcursions(page)
+    await createExcursion(page, { name: 'Muottas Muragl' })
+    const excursion = new URL(page.url()).pathname
+    await page.goto(trip)
+    await addTripNote(page, 'Der Schlüssel liegt beim Nachbarn', 'Schlüsselbox')
+    await openThread(page, 'Schlüsselbox')
+    await expect(page).toHaveURL(/\/notes\/[^/]+$/)
+    const thread = new URL(page.url()).pathname
+
+    const live = visiblePage(page)
+    const bar = page.locator('nav.tab-bar')
+    const back = page.getByTestId('header-back')
+    const m4 = { path: trip, shows: 'm4-header' }
+    const m2 = { path: PATH.trips, shows: 'trips-filter-planned' }
+    const screens = [
+      { path: trip, parent: m2 },
+      ...[
+        'excursions',
+        'shopping',
+        'tasks',
+        'notes',
+        'ideas',
+        'dayplan',
+        'meals',
+        'containers',
+        'analytics',
+        'edit',
+        'clone',
+        'review',
+        'template',
+        'members',
+        'conflicts',
+      ].map((view) => ({ path: `${trip}/${view}`, parent: m4 })),
+      { path: excursion, parent: { path: `${trip}/excursions`, shows: 'm27-page' } },
+      { path: thread, parent: { path: `${trip}/notes`, shows: 'm26-page' } },
+      { path: PATH.newTrip, parent: m2 },
+    ]
+
+    for (const { path, parent } of screens) {
+      await test.step(path.replace(trip, '/trips/:tripId'), async () => {
+        await page.goto(path)
+        // The bar's back first: an absent tab bar means nothing before the frame stands.
+        await expect(back).toBeVisible()
+        await expect(bar).toHaveCount(0)
+        await back.click()
+        await expect(live.getByTestId(parent.shows)).toBeVisible()
+        expect(new URL(page.url()).pathname).toBe(parent.path)
+        // Out of the trip the bar is back at once, not only after a reload.
+        if (parent === m2) await expect(bar).toBeVisible()
+      })
+    }
+
+    for (const path of [PATH.dashboard, PATH.trips, PATH.templates, PATH.items, PATH.settings]) {
+      await page.goto(path)
+      await expect(bar).toBeVisible()
+    }
+  })
+
+  // E2E-G1-08 (G-1, FR-9.4): with no bar to stand on, a bottom toast still clears the device's edge.
+  test('E2E-G1-08: a bottom toast on a trip view stands on screen and above the safe area', async ({
+    page,
+  }) => {
     await page.setViewportSize(MOBILE)
     await createTripViaWizard(page, TRIP)
+    await openExcursions(page)
+    await setSafeAreaBottom(page)
+    await createExcursion(page, { name: 'Muottas Muragl' })
 
-    await expect(page.getByTestId('m4-header')).toBeVisible()
-    await expect(page.getByTestId('tab-trips')).toBeHidden()
+    const toast = page.locator('ion-toast')
+    await expect(toast).toHaveAttribute('data-presented', 'true')
+    await expect(page.locator('nav.tab-bar')).toHaveCount(0)
+    const box = await toast.evaluate((el) => {
+      const rect = el.shadowRoot!.querySelector('.toast-wrapper')!.getBoundingClientRect()
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, screen: innerHeight }
+    })
+    expect(box.height).toBeGreaterThan(0)
+    expect(box.top).toBeGreaterThan(box.screen / 2)
+    expect(box.bottom).toBeLessThanOrEqual(box.screen - SAFE_AREA_BOTTOM + SUBPIXEL_NOISE_PX)
+  })
 
-    await page.getByTestId('header-back').click()
-    await expect(page.getByTestId('tab-trips')).toBeVisible()
+  /*
+   * E2E-G1-09 (G-1, ADR-116): the bar carried the bottom safe area; without it
+   * the FAB, the thread's composer, the selection bar, the wizard's footer and a
+   * page's end carry it themselves, and no strip is left empty under a footer.
+   */
+  test('E2E-G1-09: without a tab bar the foot of the screen keeps clear of the safe area', async ({
+    page,
+  }) => {
+    const height = 600
+    await page.setViewportSize({ width: MOBILE.width, height })
+    const trip = await createTripViaWizard(page, TRIP)
+    await addOwnTask(page, 'Wasser abstellen')
+    await addTripNote(page, 'Der Schlüssel liegt beim Nachbarn', 'Schlüsselbox')
+    const floor = height - SAFE_AREA_BOTTOM + SUBPIXEL_NOISE_PX
+    const live = visiblePage(page)
+
+    await page.goto(`${trip}/excursions`)
+    await expect(live.getByTestId('m27-page')).toBeVisible()
+    await setSafeAreaBottom(page)
+    const fab = live.getByTestId('m27-fab')
+    await expect
+      .poll(async () => fab.evaluate((el) => el.getBoundingClientRect().bottom))
+      .toBeLessThanOrEqual(floor)
+
+    const before = await openTasks(page, 'before')
+    await pageSettled(page)
+    await before.getByTestId('trip-task-open-Wasser abstellen').click({ button: 'right' })
+    const selection = await live.getByTestId('m25-bulkbar').boundingBox()
+    expect(selection!.y).toBeGreaterThan(height / 2)
+    expect(selection!.y + selection!.height).toBeLessThanOrEqual(floor)
+
+    await openTripView(page, 'notes')
+    await openThread(page, 'Schlüsselbox')
+    await pageSettled(page)
+    const composer = await live.getByTestId('note-thread-composer').evaluate((el) => ({
+      bottom: el.getBoundingClientRect().bottom,
+      send: el.querySelector('ion-button')!.getBoundingClientRect().bottom,
+    }))
+    expect(composer.send).toBeLessThanOrEqual(floor)
+    expect(Math.abs(composer.bottom - height)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
+
+    await page.goto(PATH.newTrip)
+    await expect(page.getByTestId('wizard-step-1')).toBeVisible()
+    await setSafeAreaBottom(page)
+    const footer = await page.getByTestId('wizard-footer').evaluate((el) => ({
+      bottom: el.getBoundingClientRect().bottom,
+      next: el.querySelector('ion-button')!.getBoundingClientRect().bottom,
+    }))
+    expect(footer.next).toBeLessThanOrEqual(floor)
+    expect(Math.abs(footer.bottom - height)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
+
+    await page.goto(`${trip}/edit`)
+    await expect(live.getByTestId('trip-edit-name')).toBeVisible()
+    await setSafeAreaBottom(page)
+    const end = await live.locator('ion-content').evaluate(async (el) => {
+      const content = el as HTMLElement & {
+        getScrollElement: () => Promise<HTMLElement>
+        scrollToBottom: (ms: number) => Promise<void>
+      }
+      await content.scrollToBottom(0)
+      const scroller = await content.getScrollElement()
+      return {
+        scrolled: scroller.scrollTop,
+        last: Math.max(...[...el.children].map((child) => child.getBoundingClientRect().bottom)),
+      }
+    })
+    expect(end.scrolled).toBeGreaterThan(0)
+    expect(end.last).toBeLessThanOrEqual(floor)
   })
 
   // E2E-G9-10 (ADR-011): back is the way out of a drill-down, so it has
