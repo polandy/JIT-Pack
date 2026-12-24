@@ -79,7 +79,8 @@ test.describe('M17 device settings @local @m17', () => {
     await page.reload()
     await expect(control).toHaveText(dated)
 
-    const row = settings.locator('ion-item', { has: control })
+    // `has` is resolved inside the row, so its locator starts from the page.
+    const row = settings.locator('ion-item', { has: page.getByTestId('traveler-document-Mia') })
     const fits = () => row.evaluate((el) => el.scrollWidth <= el.clientWidth)
     expect(await fits()).toBe(true)
     await page.setViewportSize({ width: 744, height: 1133 })
