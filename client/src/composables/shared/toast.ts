@@ -34,8 +34,8 @@ export const TOAST_DURATION_MS = 3000
 /**
  * The bottom navigation, but only while it is actually laid out.
  *
- * Two states have to read as "no bar": M4 is full-screen and does not render
- * it at all, and above 900 px it is `display: none` because G-9 hands the job
+ * Two states have to read as "no bar": inside a trip and on the wizard it is not
+ * rendered at all (ADR-116), and above 900 px it is `display: none` because G-9 hands the job
  * to the rail. The second is the dangerous one — Ionic measures a hidden
  * anchor as a zeroed box and subtracts a whole viewport height from the
  * offset, which throws the toast off screen entirely. A zero-height bar is

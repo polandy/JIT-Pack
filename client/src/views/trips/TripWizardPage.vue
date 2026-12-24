@@ -102,7 +102,7 @@ setHeaderTitle(
 .wizard-nav {
   display: flex;
   gap: 10px;
-  padding: 10px 16px 12px;
+  padding: 10px 16px calc(12px + var(--jp-foot-inset, 0px));
   background: var(--jp-surface-page);
   border-top: 1px solid var(--jp-surface-border);
 }

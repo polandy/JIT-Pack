@@ -100,7 +100,8 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: PATH.newTrip,
-    meta: { parent: PATH.trips, titleKey: 'trips.new' },
+    // A flow left by its back: anchors under its footer were a second way out of a half-made trip (D10b).
+    meta: { parent: PATH.trips, titleKey: 'trips.new', noTabBar: true },
     name: 'trip-wizard',
     component: () => import('@/views/trips/TripWizardPage.vue'),
   },
@@ -145,28 +146,28 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: tripSubPath(TRIP_ID_PARAM, 'edit'),
-    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'tripEdit.title' },
+    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'tripEdit.title', noTabBar: true },
     name: 'trip-edit',
     component: () => import('@/views/trips/TripEditPage.vue'),
     props: true,
   },
   {
     path: tripSubPath(TRIP_ID_PARAM, 'clone'),
-    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'trips.actionClone' },
+    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'trips.actionClone', noTabBar: true },
     name: 'trip-clone',
     component: () => import('@/views/trips/ClonePage.vue'),
     props: true,
   },
   {
     path: tripSubPath(TRIP_ID_PARAM, 'review'),
-    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'review.title' },
+    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'review.title', noTabBar: true },
     name: 'trip-review',
     component: () => import('@/views/trips/ReviewPage.vue'),
     props: true,
   },
   {
     path: tripSubPath(TRIP_ID_PARAM, 'template'),
-    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'templateFromTrip.title' },
+    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'templateFromTrip.title', noTabBar: true },
     name: 'trip-template',
     component: () => import('@/views/trips/TemplateFromTripPage.vue'),
     props: true,
@@ -205,7 +206,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: tripSubPath(TRIP_ID_PARAM, 'conflicts'),
-    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'conflicts.title' },
+    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'conflicts.title', noTabBar: true },
     name: 'trip-conflicts',
     component: () => import('@/views/trips/ConflictLogPage.vue'),
     props: true,
@@ -213,7 +214,7 @@ export const routes: RouteRecordRaw[] = [
   {
     // M30 (FR-32.2): reached from M4's ⋮, and only where a server keeps the log.
     path: tripSubPath(TRIP_ID_PARAM, 'activity'),
-    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'activity.title' },
+    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'activity.title', noTabBar: true },
     name: 'trip-activity',
     beforeEnter: serverOnly,
     props: true,
@@ -221,7 +222,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: tripSubPath(TRIP_ID_PARAM, 'members'),
-    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'members.title' },
+    meta: { parent: tripPath(TRIP_ID_PARAM), titleKey: 'members.title', noTabBar: true },
     name: 'trip-members',
     component: () => import('@/views/trips/TripMembersPage.vue'),
     props: true,
@@ -325,7 +326,7 @@ export const routes: RouteRecordRaw[] = [
   {
     // M26's thread view (FR-7.13): one conversation, returning to the list.
     path: tripNotesPath(TRIP_ID_PARAM, THREAD_ID_PARAM),
-    meta: { parent: tripNotesPath(TRIP_ID_PARAM) },
+    meta: { parent: tripNotesPath(TRIP_ID_PARAM), noTabBar: true },
     name: 'trip-note-thread',
     component: () => import('@/views/trips/TripNoteThreadPage.vue'),
     props: true,

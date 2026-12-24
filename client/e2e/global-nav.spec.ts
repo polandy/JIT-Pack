@@ -15,6 +15,7 @@ import {
   visiblePage,
   setClock,
   openLocalSyncDetail,
+  pageSettled,
   SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Page } from '@playwright/test'
@@ -368,6 +369,7 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
 
     await openTripView(page, 'notes')
     await openThread(page, 'Schlüsselbox')
+    await pageSettled(page)
     const composer = await live.getByTestId('note-thread-composer').evaluate((el) => ({
       bottom: el.getBoundingClientRect().bottom,
       send: el.querySelector('ion-button')!.getBoundingClientRect().bottom,

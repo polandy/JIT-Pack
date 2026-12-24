@@ -19,7 +19,7 @@
   position: absolute;
   left: 10px;
   right: 10px;
-  bottom: 10px;
+  bottom: calc(10px + var(--jp-foot-inset, 0px));
   display: flex;
   gap: 8px;
   padding: 8px;

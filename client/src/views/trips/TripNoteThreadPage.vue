@@ -352,7 +352,7 @@ setHeaderTitle(
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 8px 12px calc(8px + var(--jp-foot-inset, 0px));
   border-top: 1px solid var(--jp-surface-border);
   background: var(--jp-surface-page);
 }

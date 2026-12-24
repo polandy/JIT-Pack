@@ -62,6 +62,8 @@ declare module 'vue-router' {
      * being listed in the route table rather than by remembering to.
      */
     tripView?: TripViewId
+    /** G-1: no tab bar, on a screen that is not a trip view and still stands without it (`tabBar.ts`). */
+    noTabBar?: true
     /** ADR-114: a list screen that takes the wide measure from 1200px rather than the 600px column. */
     wideMeasure?: boolean
   }

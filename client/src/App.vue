@@ -26,6 +26,7 @@ import SyncIndicator from '@/components/shell/SyncIndicator.vue'
 import SyncDetailPanel from '@/components/shell/SyncDetailPanel.vue'
 import { useWideLayout } from '@/composables/shared/useDesktopLayout'
 import TabBar from '@/components/shell/TabBar.vue'
+import { hidesTabBar } from '@/router/tabBar'
 import MigrationBanner from '@/components/shell/MigrationBanner.vue'
 import UpdateBanner from '@/components/shell/UpdateBanner.vue'
 import UnreachableBanner from '@/components/shell/UnreachableBanner.vue'
@@ -424,6 +425,7 @@ const pageHead = computed(() => resolveHead(route.path, route.meta.titleKey))
  * capped by the frame and not by the views.
  */
 const tripView = computed(() => route.meta.tripView)
+const noTabBar = computed(() => hidesTabBar(route.meta))
 const wide = useWideLayout()
 // ADR-114: the trip's views share one measure (ADR-111), so all of them take the wide one with M2.
 const wideMeasure = computed(() => !!route.meta.wideMeasure || !!route.meta.tripView)
@@ -505,7 +507,7 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
         @restore="restoreMigration"
         @skip="skipMigration"
       />
-      <div class="app-body" :class="{ wide }">
+      <div class="app-body" :class="{ wide, 'app-no-tab-bar': noTabBar }">
         <NavRail :wide="wide">
           <template #foot>
             <SyncIndicator
