@@ -50,8 +50,8 @@ export function useContextSearch(id = 'search') {
     return fields.some((field) => (field ?? '').toLowerCase().includes(needle))
   }
 
-  useSlashKey(() => {
-    if (isOpen.value || term.value !== '') focusSearchField()
+  useSlashKey((page) => {
+    if (isOpen.value || term.value !== '') focusSearchField(page)
     else isOpen.value = true
     return true
   })
