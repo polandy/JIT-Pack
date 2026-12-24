@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { SyncOutbox, type SyncOutboxOptions } from '../outbox'
+import { SyncOutbox } from '../outbox'
+import type { SyncOutboxOptions } from '../outboxOptions'
 import { fixedClock } from '@/__tests__/fixedClock'
 import type {
   APIErrorBody,
@@ -370,6 +371,9 @@ describe('SyncOutbox durability', () => {
       return Promise.resolve([...this.parked])
     }
     requeue() {
+      return Promise.resolve()
+    }
+    replace() {
       return Promise.resolve()
     }
     discard() {

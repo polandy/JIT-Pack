@@ -4,7 +4,13 @@ import { vi } from 'vitest'
 import type { Mutation } from '@/api/types'
 import { fixedClock } from '@/__tests__/fixedClock'
 import { APIClient } from '@/sync/apiClient'
-import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
+import type {
+  OutboxOwner,
+  OutboxStore,
+  ParkedMutation,
+  PendingMutation,
+  QueueMarks,
+} from '@/sync/outboxStore'
 
 /** A real {@link APIClient} whose every transport method is a mock that answers nothing until a spec says so. */
 export function fakeApiClient() {
@@ -34,6 +40,19 @@ export class MemoryOutboxStore implements OutboxStore {
     this.pending.push(owner ? { partition, mutation, owner } : { partition, mutation })
     return Promise.resolve()
   }
+  replace(
+    replacedId: string,
+    partition: string,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+    marks?: QueueMarks,
+  ) {
+    const at = this.pending.findIndex((p) => p.mutation.mutation_id === replacedId)
+    const entry = { partition, mutation, ...(owner && { owner }), ...marks }
+    if (at < 0) this.pending.push(entry)
+    else this.pending.splice(at, 1, entry)
+    return Promise.resolve()
+  }
   remove(ids: string[]) {
     this.pending = this.pending.filter((p) => !ids.includes(p.mutation.mutation_id))
     return Promise.resolve()
@@ -44,9 +63,15 @@ export class MemoryOutboxStore implements OutboxStore {
     this.parked.push(entry)
     return Promise.resolve()
   }
-  requeue(parkedId: string, partition: string, mutation: Mutation, owner?: OutboxOwner) {
+  requeue(
+    parkedId: string,
+    partition: string,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+    marks?: QueueMarks,
+  ) {
     void this.discard([parkedId])
-    return this.append(partition, mutation, owner)
+    return this.replace('', partition, mutation, owner, marks)
   }
   discard(ids: string[]) {
     this.parked = this.parked.filter((p) => !ids.includes(p.mutation.mutation_id))

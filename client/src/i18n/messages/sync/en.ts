@@ -120,6 +120,8 @@ export const syncEn = {
   'sync.detail.unsent.reasonUnknown': 'The server refused it and gave no reason this app knows.',
   'sync.rejectionToast':
     'The server refused {n} change — it has been undone | The server refused {n} changes — they have been undone',
+  'sync.rejectionToastKept':
+    '{n} entry is saved, without its link to something the server did not take. | {n} entries are saved, without their link to something the server did not take.',
   'sync.detail.rejected.notAuthorized': 'You are not allowed to make that change.',
   'sync.detail.rejected.outOfScope': 'It named a trip other than the one it was sent for.',
   'sync.detail.rejected.stillReferenced':
@@ -127,7 +129,7 @@ export const syncEn = {
   'sync.detail.rejected.templateScope':
     'It would break the rule that a Vorlage contains groups and a group contains items.',
   'sync.detail.rejected.constraintViolated':
-    'Something it refers to no longer exists on the server.',
+    'Its name is already taken, or something it refers to is not on the server.',
   'sync.detail.rejected.malformedHlc':
     'The change carried an unusable timestamp — this device produced it wrongly.',
   'sync.detail.rejected.clockAhead':

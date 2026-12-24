@@ -123,6 +123,8 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
     'Der Server hat sie abgelehnt, ohne einen Grund, den diese App kennt.',
   'sync.rejectionToast':
     'Der Server hat {n} Änderung abgelehnt — sie wurde zurückgenommen | Der Server hat {n} Änderungen abgelehnt — sie wurden zurückgenommen',
+  'sync.rejectionToastKept':
+    '{n} Eintrag ist gespeichert, aber ohne den Bezug auf etwas, das der Server nicht angenommen hat. | {n} Einträge sind gespeichert, aber ohne den Bezug auf etwas, das der Server nicht angenommen hat.',
   'sync.detail.rejected.notAuthorized': 'Du darfst diese Änderung nicht machen.',
   'sync.detail.rejected.outOfScope':
     'Sie nannte eine andere Reise als die, für die sie gesendet wurde.',
@@ -131,7 +133,7 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
   'sync.detail.rejected.templateScope':
     'Das würde die Regel brechen, dass eine Vorlage Gruppen enthält und eine Gruppe Artikel.',
   'sync.detail.rejected.constraintViolated':
-    'Etwas, worauf sie sich bezieht, gibt es auf dem Server nicht mehr.',
+    'Der Name ist schon vergeben, oder etwas, worauf sie sich bezieht, gibt es auf dem Server nicht.',
   'sync.detail.rejected.malformedHlc':
     'Der Zeitstempel dieser Änderung war unbrauchbar — dieses Gerät hat sie fehlerhaft erzeugt.',
   'sync.detail.rejected.clockAhead':

@@ -100,6 +100,11 @@ describe('SyncOutbox answered `duplicate`', () => {
       { fields: { is_task: true } },
       [row({ is_task: 1, updated_hlc: at(5) })],
     ],
+    [
+      'the new row is there, whatever another device has written to it since',
+      { op: 'insert' },
+      [row({ quantity: 1, updated_hlc: at(5) })],
+    ],
     ['the deleted row is gone', { op: 'delete', fields: undefined }, [gone()]],
     ['the deleted row was not there to pull', { op: 'delete', fields: undefined }, []],
     [
@@ -121,6 +126,16 @@ describe('SyncOutbox answered `duplicate`', () => {
     })
 
     expect(setAside()).toEqual([])
+  })
+
+  it('takes a new row as applied that an earlier pull had brought', async () => {
+    client.get.mockResolvedValue(page([row({ quantity: 1, updated_hlc: at(5) })]))
+    await outbox.drain('trip', 't1')
+
+    await sendTwice([change('m1', { op: 'insert' })], [])
+
+    expect(setAside()).toEqual([])
+    expect(outbox.totalPending()).toBe(0)
   })
 
   it('does not miss a value that a later change of this device replaced', async () => {

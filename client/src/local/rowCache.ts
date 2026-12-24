@@ -3,7 +3,7 @@
 import type { PullChange } from '@/api/types'
 import type { IndexedDBPersistence } from '@/local/persistence'
 import type { OutboxOwner } from '@/sync/outboxStore'
-import type { PartitionState } from '@/sync/outbox'
+import type { PartitionState } from '@/sync/outboxOptions'
 import { MASTER_PARTITION, tripPartition, type PartitionRef } from '@/sync/partition'
 
 /** The cache's database, apart from Local Mode's `jitpack-local`. */

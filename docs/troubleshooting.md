@@ -222,6 +222,12 @@ two buttons act on the whole list:
   send it to whoever runs the instance. Read it before posting it anywhere public: it names
   your trips and items.
 
+**An entry lost its series, item or tag:** something made offline can be refused when the
+connection returns, most often because another device took its name first. What you had linked
+to it is kept without the link: a trip made together with a new series is saved without a
+series. A message says so as soon as the server has
+saved it. Open the trip's properties to file it under the series that has the name.
+
 ## One device shows no data and a permanent "offline" glyph
 
 **Symptom:** the app on one phone, tablet or browser has no trips in it and the sync glyph

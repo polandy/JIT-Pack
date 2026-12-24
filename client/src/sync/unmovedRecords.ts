@@ -4,7 +4,13 @@
  * is hidden, and dropped once its change was answered.
  */
 import type { Mutation } from '@/api/types'
-import type { OutboxOwner, OutboxStore, ParkedMutation, PartitionKey } from '@/sync/outboxStore'
+import type {
+  OutboxOwner,
+  OutboxStore,
+  ParkedMutation,
+  PartitionKey,
+  QueueMarks,
+} from '@/sync/outboxStore'
 
 export class UnmovedRecords {
   /** The queued mutation's id to the parked record's, which differs where a resend took a new one. */
@@ -16,10 +22,28 @@ export class UnmovedRecords {
     partition: PartitionKey,
     mutation: Mutation,
     owner?: OutboxOwner,
+    marks?: QueueMarks,
   ): Promise<void> {
     this.records.set(mutation.mutation_id, parkedId)
-    await store?.requeue(parkedId, partition, mutation, owner)
+    await store?.requeue(parkedId, partition, mutation, owner, marks)
     this.records.delete(mutation.mutation_id)
+  }
+
+  /** Replaces a queued change by one with a new id, which then answers for the record. */
+  async replace(
+    store: OutboxStore | null,
+    replacedId: string,
+    partition: PartitionKey,
+    mutation: Mutation,
+    owner?: OutboxOwner,
+    marks?: QueueMarks,
+  ): Promise<void> {
+    const record = this.records.get(replacedId)
+    if (record) {
+      this.records.delete(replacedId)
+      this.records.set(mutation.mutation_id, record)
+    }
+    await store?.replace(replacedId, partition, mutation, owner, marks)
   }
 
   /** The parked changes without the records that are out of date. */

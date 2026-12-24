@@ -5,7 +5,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { SyncOutbox, type PartitionState } from '../outbox'
+import { SyncOutbox } from '../outbox'
+import type { PartitionState } from '../outboxOptions'
 import { APIRequestError } from '@/sync/apiClient'
 import { HLCGenerator } from '@/sync/hlc'
 import type { OutboxOwner, ParkedMutation } from '@/sync/outboxStore'

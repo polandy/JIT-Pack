@@ -182,6 +182,15 @@ reason vocabulary.
 - The merge rules are untouched. This is about a mutation the server never applied; NFR-4.2a still decides what happens
   to one it did.
 
+- **2026-12-24 — a refusal is still not retried, but it no longer spreads.** The repair took a trip off the device when
+  the series it was created with was refused, and with it everything the person had put into the trip. A change that was
+  refused only for naming a refused row is now sent again without that reference (Sync-API §5.1). Driver 4 stands: what
+  goes out is a different change, at most once per reference, so nothing can wedge the queue. Weighed against it:
+  attaching the trip to the existing row of the same name, which the device often does not hold (a series is visible to
+  its owner only) and which FR-13.1 leaves to the person; and a server that empties the column itself, which would drop
+  a reference silently for every client. **Accepted:** the link is lost, and only the toast and the parked change say
+  so. The toast therefore comes at the end of the drain instead of after each push, when it is known what the server took.
+
 ## Revisit Trigger
 
 **A refusal becomes ordinary rather than exceptional.** The accepted cost above is priced on rarity — one shared-feed

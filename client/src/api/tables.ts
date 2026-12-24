@@ -4,9 +4,9 @@
  *
  * The per-table half of the contract (ARCH-11, ADR-026): which tables travel
  * the sync protocol and on which feed (`tableSpecs`), every column each
- * table has, the text vocabularies its CHECK lists close and the references
- * that cascade a delete (the schema), and the columns a push may set (the
- * whitelist). `make wire` regenerates it, and the CI gate refuses a
+ * table has, the text vocabularies its CHECK lists close, the references that
+ * cascade a delete and those a row can do without (the schema), and the
+ * columns a push may set (the whitelist). `make wire` regenerates it, and the CI gate refuses a
  * copy that has fallen behind either source.
  */
 
@@ -915,4 +915,38 @@ export const CASCADE_PARENTS = {
     { column: 'idea_id', table: 'ideas' },
   ],
   trip_generated_positions: [{ column: 'trip_id', table: 'trips' }],
+} as const
+
+/**
+ * Per table, the rows it names but can do without: its nullable references
+ * between synced tables that no delete cascades through, in the schema's order.
+ */
+export const OPTIONAL_PARENTS = {
+  items: [{ column: 'merged_into_id', table: 'items' }],
+  trips: [{ column: 'series_id', table: 'trip_series' }],
+  trip_items: [
+    { column: 'source_item_id', table: 'items' },
+    { column: 'source_template_id', table: 'templates' },
+    { column: 'assigned_traveler_id', table: 'travelers' },
+    { column: 'container_id', table: 'containers' },
+  ],
+  containers: [
+    { column: 'carrier_traveler_id', table: 'travelers' },
+    { column: 'paired_container_id', table: 'containers' },
+  ],
+  comments: [
+    { column: 'task_tag_id', table: 'task_tags' },
+    { column: 'excursion_id', table: 'excursions' },
+    { column: 'idea_id', table: 'ideas' },
+    { column: 'day_entry_id', table: 'day_entries' },
+    { column: 'destination_task_id', table: 'destination_tasks' },
+  ],
+  shopping_entries: [{ column: 'idea_id', table: 'ideas' }],
+  excursions: [{ column: 'idea_id', table: 'ideas' }],
+  excursion_items: [
+    { column: 'trip_item_id', table: 'trip_items' },
+    { column: 'source_item_id', table: 'items' },
+  ],
+  day_entries: [{ column: 'excursion_id', table: 'excursions' }],
+  meals: [{ column: 'excursion_id', table: 'excursions' }],
 } as const
