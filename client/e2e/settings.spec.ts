@@ -12,6 +12,7 @@ import type { Page } from '@playwright/test'
 import { PATH } from './routes'
 import { expectValueInABox } from './helpers/ionic'
 import { openLocalSyncDetail } from './helpers/trips'
+import { switchToGerman } from './helpers/page'
 
 /**
  * M17 — the settings a device keeps to itself (UI-Test-Spec §4, unit
@@ -50,8 +51,7 @@ test.describe('M17 device settings @local @m17', () => {
     await expect(sentence).toContainText('items no trip or template uses')
     expect(await fits()).toBe(true)
 
-    await page.addInitScript(() => localStorage.setItem('jitpack_locale', 'de'))
-    await page.reload()
+    await switchToGerman(page)
     await expect(sentence).toContainText('Artikel, die keine Reise und keine Vorlage verwendet')
     expect(await fits()).toBe(true)
   })

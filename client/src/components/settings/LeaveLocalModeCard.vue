@@ -59,9 +59,16 @@ const lastBackupText = computed(() =>
       <span>{{ t('settings.move.title') }}</span>
     </h3>
     <p class="intro">{{ t('settings.move.intro') }}</p>
-    <p class="intro" data-testid="settings-move-left-behind">
-      {{ t('settings.move.leftBehind') }}
-    </p>
+    <div class="left-behind" data-testid="settings-move-left-behind">
+      <p class="intro">{{ t('settings.move.leftBehind') }}</p>
+      <ul>
+        <li>{{ t('settings.move.leftItems') }}</li>
+        <li>{{ t('settings.move.leftItemDetails') }}</li>
+        <li>{{ t('settings.move.leftTripDetails') }}</li>
+        <li>{{ t('settings.move.leftTripContent') }}</li>
+        <li>{{ t('settings.move.leftPlans') }}</li>
+      </ul>
+    </div>
 
     <ol class="steps">
       <li>
@@ -133,6 +140,20 @@ const lastBackupText = computed(() =>
 .intro {
   margin: 0 0 10px;
   font-size: var(--jp-text-sm);
+}
+
+.left-behind {
+  margin: 0 0 10px;
+  font-size: var(--jp-text-sm);
+}
+
+.left-behind .intro {
+  margin-bottom: 4px;
+}
+
+.left-behind ul {
+  margin: 0;
+  padding-left: 20px;
 }
 
 .steps {

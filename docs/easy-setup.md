@@ -11,7 +11,7 @@ JIT-Pack's own login is brokered from an OIDC identity provider. If you do not r
 | A household, each with their own account, no identity provider yet | **Multi-user with Pocket ID** | This page. |
 | You already run an identity provider | **Multi-user, your own provider** | [`deploy/multi-user/`](https://github.com/polandy/JIT-Pack/tree/main/deploy/multi-user) with [Authentication](authentication.md) |
 
-If others are going to join, start with accounts. A Local Mode device can [move to a server](backup.md#moving-to-a-server) later, but the move carries trips, templates and the items they use — not the rest of the inventory, item photos, trip tasks, notes or the planner ([what stays behind](backup.md#moving-to-a-server)).
+If others are going to join, start with accounts. A Local Mode device can [move to a server](backup.md#moving-to-a-server) later, but the move carries trips, templates and the items they use — not the rest of the inventory, item photos, a trip’s season, transport and accommodation, trip tasks, notes or the planner with its day plan ([what stays behind](backup.md#moving-to-a-server)).
 
 ## What you need
 
