@@ -237,9 +237,11 @@ test.describe('FR-2.7 — a trip can be edited after it is created', () => {
     await expect(page.locator('nav.tab-bar')).toHaveCount(0)
     const box = await toast.evaluate((el) => {
       const rect = el.shadowRoot!.querySelector('.toast-wrapper')!.getBoundingClientRect()
-      return { bottom: rect.bottom, height: rect.height, screen: innerHeight }
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, screen: innerHeight }
     })
     expect(box.height).toBeGreaterThan(0)
+    // Off the top of the screen would clear the edge too (see `laidOutTabBar` in toast.ts).
+    expect(box.top).toBeGreaterThan(box.screen / 2)
     expect(box.bottom).toBeLessThanOrEqual(box.screen - 34 + SUBPIXEL_NOISE_PX)
   })
 

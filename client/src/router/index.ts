@@ -289,11 +289,12 @@ export const routes: RouteRecordRaw[] = [
     props: true,
   },
   {
-    // FR-29.7: the trip opened on the view its dates decide. Never rendered —
+    // FR-29.7: the trip opened on the view its dates decide. Inside the app
     // `installTripOpening` redirects it before it matches a page; the
-    // component is only what a router with no guard installed would show.
+    // component is what a router with no guard installed shows.
     path: tripOpenPath(TRIP_ID_PARAM),
-    meta: { parent: PATH.trips },
+    // A cold start on this address does render it: the first navigation runs before the guard is there.
+    meta: { parent: PATH.trips, noTabBar: true },
     name: TRIP_OPEN_ROUTE,
     component: () => import('@/views/trips/PackingListPage.vue'),
     props: true,

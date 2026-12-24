@@ -99,7 +99,7 @@ Mode: `local` · File: [`global-nav.spec.ts`](../../client/e2e/global-nav.spec.t
 - E2E-G1-01 — partial
 - E2E-G1-02 — no tab bar on any screen inside a trip or on the wizard, each left by *‹* from a cold start (ADR-116)
 - **E2E-G1-08** — a bottom toast on a trip view stands above the safe area — since 2026-12-25
-- **E2E-G1-09** — FAB, thread composer and page end clear the safe area without a tab bar — since 2026-12-25
+- **E2E-G1-09** — FAB, thread composer, selection bar, wizard footer and page end clear the safe area without a tab bar — since 2026-12-25
 - ~~E2E-G1-03~~ — retired by D10b → E2E-M3-27
 - E2E-G1-04
 - E2E-G1-05

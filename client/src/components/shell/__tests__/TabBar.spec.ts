@@ -10,7 +10,6 @@ import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-rout
 import TabBar from '../TabBar.vue'
 import { routes } from '@/router'
 import { PATH, TRIP_ID_PARAM, tripPath } from '@/router/paths'
-import { TRIP_OPEN_ROUTE } from '@/router/tripOpening'
 import { UNKNOWN_ROUTE_PATH } from '@/router/unknownRoute'
 
 const resolver = createRouter({ history: createMemoryHistory(), routes })
@@ -31,10 +30,9 @@ function showsBar(path: string): boolean {
   return mount(TabBar).find('nav').exists()
 }
 
-// A redirect renders no page, and the trip-opening route is redirected before it matches one.
+// A redirect renders no page.
 const screens = routes.filter(
-  (route: RouteRecordRaw) =>
-    route.component && route.name !== TRIP_OPEN_ROUTE && route.path !== UNKNOWN_ROUTE_PATH,
+  (route: RouteRecordRaw) => route.component && route.path !== UNKNOWN_ROUTE_PATH,
 )
 const tripViews = screens.filter((route) => route.meta?.tripView)
 const inTrip = (route: RouteRecordRaw) => route.path.startsWith(tripPath(TRIP_ID_PARAM))

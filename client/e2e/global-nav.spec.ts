@@ -23,7 +23,7 @@ import { PATH } from './routes'
 import { holdAnimations, releaseAnimations, SLIDING } from './helpers/heldAnimation'
 import { navigateWhileWriting } from './helpers/navigation'
 import { backToInventory, createItem, openViewSheet } from './helpers/m9'
-import { addTripNote, openThread } from './helpers/m4'
+import { addOwnTask, addTripNote, openTasks, openThread } from './helpers/m4'
 import { openListComposer } from './helpers/composer'
 import { createExcursion, openExcursions } from './helpers/m27'
 
@@ -313,6 +313,8 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
         await back.click()
         await expect(live.getByTestId(parent.shows)).toBeVisible()
         expect(new URL(page.url()).pathname).toBe(parent.path)
+        // Out of the trip the bar is back at once, not only after a reload.
+        if (parent === m2) await expect(bar).toBeVisible()
       })
     }
 
@@ -346,15 +348,16 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
 
   /*
    * E2E-G1-09 (G-1, ADR-116): the bar carried the bottom safe area; without it
-   * the FAB, the thread's composer and a page's end carry it themselves, and no
-   * strip is left empty under the composer.
+   * the FAB, the thread's composer, the selection bar, the wizard's footer and a
+   * page's end carry it themselves, and no strip is left empty under a footer.
    */
-  test('E2E-G1-09: inside a trip the foot of the screen keeps clear of the safe area', async ({
+  test('E2E-G1-09: without a tab bar the foot of the screen keeps clear of the safe area', async ({
     page,
   }) => {
     const height = 600
     await page.setViewportSize({ width: MOBILE.width, height })
     const trip = await createTripViaWizard(page, TRIP)
+    await addOwnTask(page, 'Wasser abstellen')
     await addTripNote(page, 'Der Schlüssel liegt beim Nachbarn', 'Schlüsselbox')
     const floor = height - SAFE_AREA_BOTTOM + SUBPIXEL_NOISE_PX
     const live = visiblePage(page)
@@ -367,6 +370,13 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
       .poll(async () => fab.evaluate((el) => el.getBoundingClientRect().bottom))
       .toBeLessThanOrEqual(floor)
 
+    const before = await openTasks(page, 'before')
+    await pageSettled(page)
+    await before.getByTestId('trip-task-open-Wasser abstellen').click({ button: 'right' })
+    const selection = await live.getByTestId('m25-bulkbar').boundingBox()
+    expect(selection!.y).toBeGreaterThan(height / 2)
+    expect(selection!.y + selection!.height).toBeLessThanOrEqual(floor)
+
     await openTripView(page, 'notes')
     await openThread(page, 'Schlüsselbox')
     await pageSettled(page)
@@ -376,6 +386,16 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     }))
     expect(composer.send).toBeLessThanOrEqual(floor)
     expect(Math.abs(composer.bottom - height)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
+
+    await page.goto(PATH.newTrip)
+    await expect(page.getByTestId('wizard-step-1')).toBeVisible()
+    await setSafeAreaBottom(page)
+    const footer = await page.getByTestId('wizard-footer').evaluate((el) => ({
+      bottom: el.getBoundingClientRect().bottom,
+      next: el.querySelector('ion-button')!.getBoundingClientRect().bottom,
+    }))
+    expect(footer.next).toBeLessThanOrEqual(floor)
+    expect(Math.abs(footer.bottom - height)).toBeLessThanOrEqual(SUBPIXEL_NOISE_PX)
 
     await page.goto(`${trip}/edit`)
     await expect(live.getByTestId('trip-edit-name')).toBeVisible()
