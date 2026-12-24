@@ -11,7 +11,8 @@ import type {
 } from '@/api/types'
 import { APIRequestError } from '@/sync/apiClient'
 import { fakeApiClient, type FakeApiClient } from '@/__tests__/fakes'
-import type { HLCGenerator } from '@/sync/hlc'
+import { HLCGenerator, parseHLC } from '@/sync/hlc'
+import { REJECTION_REASON } from '@/sync/rejectionReasons'
 import type { OutboxOwner, OutboxStore, ParkedMutation, PendingMutation } from '@/sync/outboxStore'
 import { PARK_REASON } from '@/sync/parkReasons'
 
@@ -20,6 +21,7 @@ function mockHLC(): HLCGenerator {
   return {
     next: vi.fn(() => `0000000001000-${String(counter++).padStart(4, '0')}-abcd1234`),
     observe: vi.fn(),
+    resetToWallClock: vi.fn(),
     deviceId: 'abcd1234',
   } as unknown as HLCGenerator
 }
@@ -169,6 +171,53 @@ describe('SyncOutbox', () => {
 
       expect(outbox.totalPending()).toBe(0)
       expect(outbox.parkedCount()).toBe(0)
+    })
+  })
+
+  describe('the clock after a refusal (§3, C3)', () => {
+    const T = 1783862400000
+    const AHEAD = 48 * 60 * 60 * 1000
+
+    function refusing(error: string) {
+      client.post.mockImplementation(async (_path, body) => ({
+        results: (body as { mutations: Mutation[] }).mutations.map((m) => ({
+          mutation_id: m.mutation_id,
+          outcome: 'rejected',
+          error,
+        })),
+        pull_hint: { next_cursor: 0 },
+      }))
+    }
+
+    /** A device whose date was ahead while it queued, and is right by the time the answer comes. */
+    async function refusedWithDateSetAhead(error: string, queued = 1) {
+      let now = T + AHEAD
+      const real = new HLCGenerator(() => now, 'abcd1234')
+      const outbox = new SyncOutbox(client, real, onChanges, { now: fixedClock })
+      for (let i = 0; i < queued; i++) {
+        outbox.enqueue('trip', 'trip-1', makeMutation({ hlc: real.next() }))
+      }
+      now = T
+      refusing(error)
+      const reset = vi.spyOn(real, 'resetToWallClock')
+      await outbox.drain('trip', 'trip-1')
+      return { real, reset }
+    }
+
+    it('a clock_ahead refusal resets the generator once', async () => {
+      // More than one push batch, so the drain sees the refusal twice.
+      const { real, reset } = await refusedWithDateSetAhead(REJECTION_REASON.clockAhead, 201)
+
+      expect(client.post).toHaveBeenCalledTimes(2)
+      expect(reset).toHaveBeenCalledTimes(1)
+      expect(parseHLC(real.next()).millis).toBe(T)
+    })
+
+    it('another refusal does not reset the generator', async () => {
+      const { real, reset } = await refusedWithDateSetAhead(REJECTION_REASON.malformedHlc)
+
+      expect(reset).not.toHaveBeenCalled()
+      expect(parseHLC(real.next()).millis).toBe(T + AHEAD)
     })
   })
 

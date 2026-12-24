@@ -54,6 +54,34 @@ describe('HLC monotonicity', () => {
   })
 })
 
+describe('HLC reset after a clock_ahead refusal', () => {
+  const T = 1783862400000
+  const AHEAD = 48 * 60 * 60 * 1000
+
+  it('after resetToWallClock the next stamp is taken from the wall clock', () => {
+    let now = T + AHEAD
+    const gen = new HLCGenerator(() => now, 'abcd1234')
+    gen.next()
+    gen.next()
+    now = T
+
+    gen.resetToWallClock()
+
+    expect(gen.next()).toBe('1783862400000-0000-abcd1234')
+  })
+
+  it('a reset generator is monotonic again', () => {
+    const gen = new HLCGenerator(() => T, 'abcd1234')
+    gen.next()
+    gen.resetToWallClock()
+
+    const first = gen.next()
+    const second = gen.next()
+
+    expect(second > first).toBe(true)
+  })
+})
+
 describe('HLC observe', () => {
   it('advances past a remote HLC', () => {
     const gen = new HLCGenerator(() => 1000, 'abcd1234')

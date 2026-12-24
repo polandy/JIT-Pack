@@ -110,7 +110,10 @@ is what runs.
 * **A clock more than 24 h past the server's now is refused** with `clock_ahead` (§5, C3). A well-formed clock from a
   device whose date is set ahead would otherwise outrank every honest write to that field until the date arrives. The
   client applies the same horizon to what it observes: a remote clock beyond its own now + 24 h is not adopted, so one
-  misdated device cannot drag the others' clocks along.
+  misdated device cannot drag the others' clocks along. After such a refusal the device resets its own generator once
+  per drain, so the next change is stamped from the wall clock again without a reload; queued changes keep their stamps,
+  and if the date is still wrong nothing changes. The cost: the generator also forgets a remote clock it had observed up
+  to 24 h ahead, until it observes it again.
 
 ## 4. Pull Protocol
 
