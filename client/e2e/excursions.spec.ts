@@ -23,7 +23,8 @@ import {
   undoFromSnackbar,
 } from './helpers/m27'
 import { holdOpensOneMenu, packRow, startTrip, tripWithRows } from './helpers/m4'
-import { setClock, writesLanded } from './helpers/page'
+import { expectRowsInCards, unfoldsInPlace } from './helpers/cards'
+import { browserDay, setClock, writesLanded } from './helpers/page'
 import { PATH } from './routes'
 
 /**
@@ -92,6 +93,34 @@ test.describe('M27 — a trip’s excursions (FR-31) @local @m27', () => {
     await openExcursions(page)
     await expect(visible(page).getByTestId('m27-excursion-Hüttentour Supramonte')).toBeVisible()
     await expect(visible(page).getByTestId('m27-count-Hüttentour Supramonte')).toHaveText('0/2')
+  })
+
+  /**
+   * E2E-M27-24: the three places the list has — *Kommende*, *Ohne Datum* and
+   * the fold of past ones — each hold their rows in a card on the 16 px gutter
+   * (ADR-116), at every width; opening the fold moves no row above it.
+   */
+  test('E2E-M27-24: every excursion stands in a card on the 16 px gutter, and nothing reaches past the page', async ({
+    page,
+  }) => {
+    await tripWithRows(page, ['Stirnlampe'], 'Sardinien')
+    const [past, soon] = [await browserDay(page, -3), await browserDay(page, 1)]
+    for (const seed of [
+      { name: 'Bootsausflug mit Übernachtung in der Gletscherhütte Sardinien' },
+      { name: 'Stadtbummel', days: { start: past, end: past } },
+      { name: 'Hüttentour', days: { start: soon, end: soon } },
+    ]) {
+      await openExcursions(page)
+      await createExcursion(page, seed)
+    }
+
+    const m27 = await openExcursions(page)
+    await unfoldsInPlace(
+      m27.getByTestId('m27-past-toggle'),
+      m27.getByTestId('m27-excursion-Hüttentour'),
+      m27.getByTestId('m27-excursion-Stadtbummel'),
+    )
+    await expectRowsInCards(page, m27.getByTestId('m27-page'), 3)
   })
 
   /**

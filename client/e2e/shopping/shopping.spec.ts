@@ -11,6 +11,7 @@ import {
   createsAtBothWidths,
   openTripView,
   tripAction,
+  useReducedMotion,
   visiblePage as visible,
   SUBPIXEL_NOISE_PX,
 } from '../fixtures'
@@ -21,6 +22,7 @@ import { setDateField } from '../helpers/ionic'
 import { dropBeside } from '../helpers/drag'
 import { setClock } from '../helpers/page'
 import { openListComposer } from '../helpers/composer'
+import { expectRowsInCards, unfoldsInPlace } from '../helpers/cards'
 
 /**
  * M6 — the shopping list (UI-Test-Spec §6, FR-30).
@@ -1236,6 +1238,54 @@ test.describe('M6 shopping — the two lists and their counts @local @m6 @shoppi
  * composer is behind it, opened at the top of a long, scrolled list — and the
  * list scrolls clear of it (E2E-M6-15, FR-25.11h's rule for M6's half).
  */
+test.describe('M6 shopping — the rows live in cards (ADR-116) @local @m6 @shopping', () => {
+  // A ticked row's neighbours glide for 0.3 s; these cases measure where they stand.
+  useReducedMotion(test)
+
+  test.beforeEach(async ({ seedMode }) => {
+    await seedMode({ mode: 'local' })
+  })
+
+  /**
+   * E2E-M6-47: the due block, a group of each list and the bought fold each
+   * hold their rows in a card on the 16 px gutter, at every width, with a name
+   * longer than a phone among them. Unfolding what was bought moves no row.
+   */
+  test('E2E-M6-47: every row stands in a card on the 16 px gutter, and nothing reaches past the page', async ({
+    page,
+  }) => {
+    await createTripViaWizard(page, TRIP)
+    await openTripView(page, 'shopping')
+    await addEntry(page, 'Brot', 'before')
+    await addEntry(page, 'Milch', 'before')
+    await addEntry(page, 'Pasta', 'before')
+    await addEntry(page, 'Sonnenschutzcreme mit Lichtschutzfaktor fünfzig für die Kinder', 'local')
+    await m6(page)
+      .getByTestId('m6-row')
+      .filter({ hasText: 'Pasta' })
+      .getByTestId('m6-row-label')
+      .click()
+    await expect(sheet(page)).toHaveAttribute('data-presented', 'true')
+    await setDateField(page, 'm6-entry-due', await browserDay(page, 1))
+    await page.getByTestId('m6-entry-confirm').click()
+    await expect(sheet(page)).not.toHaveAttribute('data-presented', 'true')
+    await expect(m6(page).getByTestId('m6-due').locator('h3')).toHaveText(['Pasta'])
+    await m6(page).getByTestId('m6-composer-close').click()
+
+    const milk = m6(page).getByTestId('m6-row').filter({ hasText: 'Milch' })
+    await milk.locator('ion-checkbox').click()
+    await expect(milk).toHaveCount(0)
+    await unfoldsInPlace(
+      list(page, 'before').getByTestId('m6-bought-bar'),
+      m6(page).getByTestId('m6-row').filter({ hasText: 'Brot' }),
+      m6(page).getByTestId('m6-bought-row'),
+    )
+
+    // Due, before, its bought fold, at the destination.
+    await expectRowsInCards(page, m6(page), 4)
+  })
+})
+
 test.describe('M6 shopping — the ＋ bottom right, the one door to the composer @local @m6 @shopping', () => {
   test.beforeEach(async ({ seedMode }) => {
     await seedMode({ mode: 'local' })

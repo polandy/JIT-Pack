@@ -1,9 +1,12 @@
+import type { Locator } from '@playwright/test'
+
 import {
   test,
   expect,
   setClock,
   setDateRange,
   tripAction,
+  useReducedMotion,
   visiblePage as visible,
 } from './fixtures'
 import {
@@ -18,6 +21,7 @@ import {
   tripWithRows,
 } from './helpers/m4'
 import { createTripViaWizard, openTripView } from './helpers/trips'
+import { expectRowsInCards, unfoldsInPlace } from './helpers/cards'
 import { openListComposer } from './helpers/composer'
 import { EVERY_SIDE, reach } from './helpers/reach'
 import { browserDay, expectFiguresPaired, writesLanded } from './helpers/page'
@@ -1204,6 +1208,64 @@ test.describe('M25 — a trip’s tasks in two phases (FR-7.7) @local @m25', () 
     await openTripView(page, 'shopping')
     await openListComposer(page, 'm6')
     await expect(visible(page).getByTestId('m6-composer-list')).toHaveCount(0)
+  })
+})
+
+test.describe('M25 — the rows live in cards (ADR-116) @local @m25', () => {
+  // A ticked row's neighbours glide for 0.3 s; these cases measure where they stand.
+  useReducedMotion(test)
+
+  test.beforeEach(async ({ seedMode }) => {
+    await seedMode({ mode: 'local' })
+  })
+
+  /**
+   * E2E-M25-25: M6's case on M25 — due block, a group of each phase and the
+   * finished fold — and what only a rendered pixel says: the due card is
+   * painted in its own plane with an ember edge, not in the other cards'.
+   */
+  test('E2E-M25-25: every row stands in a card on the 16 px gutter, the due card in its own tint', async ({
+    page,
+  }) => {
+    await tripWithRows(page, ['Zelt'], 'Samedan')
+    await addOwnTask(page, 'Pflanzen giessen')
+    await addOwnTask(page, 'Post abbestellen')
+    await addOwnTask(page, 'Pass verlängern')
+    await addOwnTask(
+      page,
+      'Am Bahnhof die Zugverbindung und die Reservationsbestätigung abklären',
+      'during',
+    )
+
+    const before = await openTasks(page, 'before')
+    await before.getByTestId('trip-task-open-Pass verlängern').click()
+    await setDateField(page, 'task-sheet-due', await browserDay(page, 1))
+    await page.getByTestId('task-sheet-close').click()
+    await expect(page.getByTestId('task-sheet')).toHaveCount(0)
+    const due = visible(page).getByTestId('m25-due')
+    await expect(due.getByTestId('trip-task-Pass verlängern')).toBeVisible()
+
+    await before.getByTestId('trip-task-Post abbestellen').locator('ion-checkbox').click()
+    await unfoldsInPlace(
+      before.getByTestId('trip-tasks-resolved'),
+      before.getByTestId('trip-task-Pflanzen giessen'),
+      before.getByTestId('trip-task-Post abbestellen'),
+    )
+
+    // Due, before, its finished fold, during.
+    await expectRowsInCards(page, visible(page).getByTestId('m25-page'), 4)
+
+    const paint = (section: Locator) =>
+      section
+        .locator('.jp-card')
+        .first()
+        .evaluate((card) => {
+          const { backgroundColor, borderTopColor } = getComputedStyle(card)
+          return { backgroundColor, borderTopColor }
+        })
+    const [pressing, plain] = [await paint(due), await paint(before)]
+    expect(pressing.backgroundColor).not.toBe(plain.backgroundColor)
+    expect(pressing.borderTopColor).not.toBe(plain.borderTopColor)
   })
 })
 

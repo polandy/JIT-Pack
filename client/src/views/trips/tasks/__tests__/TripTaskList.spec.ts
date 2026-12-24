@@ -401,6 +401,17 @@ describe('TripTaskList — M25’s two-line rows (FR-7.14)', () => {
     expect(rows.findAll('[data-drop-index]')).toHaveLength(2)
   })
 
+  it('puts M25’s finished rows in a card of their own under the fold (ADR-116)', () => {
+    const wrapper = list([ownTask('Post', 'resolved')], { unfolded: true })
+    expect(wrapper.get('.jp-card').find('[data-testid="trip-task-Post"]').exists()).toBe(true)
+  })
+
+  it('adds no card to M4’s window, which stands in one already', () => {
+    const wrapper = mountList([ownTask('Post', 'resolved')], true, { unfolded: true })
+    expect(wrapper.find('[data-testid="trip-task-Post"]').exists()).toBe(true)
+    expect(wrapper.find('.jp-card').exists()).toBe(false)
+  })
+
   it('draws no second line for a task with nothing to say, even with a seat to offer', () => {
     const wrapper = list([ownTask('Blumen', 'open', 'u-sia')])
     expect(wrapper.find('[data-testid="trip-task-facts-Blumen"]').exists()).toBe(false)
