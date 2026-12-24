@@ -81,9 +81,19 @@ describe('LeaveLocalModeCard', () => {
       'excursions',
       'ideas',
       'meals',
+      'day plan',
+      'season',
+      'transport',
+      'accommodation',
     ]) {
       expect(text).toContain(omission)
     }
+  })
+
+  it('lists what stays behind as bullets, not as one sentence', () => {
+    const list = byId(mountCard(), 'settings-move-left-behind')
+
+    expect(list.findAll('li')).toHaveLength(5)
   })
 
   it('emits the backup and the switch as two different things', async () => {
