@@ -146,6 +146,9 @@ const orchestrator = mode.value
       rowCache: isLocalMode(mode.value)
         ? undefined
         : createRowCache(new IndexedDBPersistence({ name: SERVER_CACHE_DB })),
+      requestDurability: isLocalMode(mode.value)
+        ? undefined
+        : () => new IndexedDBPersistence({ name: SERVER_CACHE_DB }).requestDurability(),
       onNotifications: showNotificationToasts,
       onConflicts: showConflictToast,
       onRejections: showRejectionToast,

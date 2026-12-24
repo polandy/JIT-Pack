@@ -68,6 +68,8 @@ export const syncDe: Record<keyof typeof syncEn, string> = {
     'Sie sind auf diesem Gerät gespeichert und gehen raus, sobald es wieder online ist.',
   'sync.detail.pendingFragile':
     'Dieses Gerät konnte sie nicht speichern — die App jetzt zu schließen würde sie verlieren.',
+  'sync.detail.pendingFragileServer':
+    'Der Browser hat nicht zugesagt, den Speicher dieser App zu behalten — sie bleiben nur, solange er es zulässt.',
   'sync.conflictToast':
     'Ein anderes Gerät hat {n} Feld deiner Änderung überschrieben | Ein anderes Gerät hat {n} Felder deiner Änderungen überschrieben',
   'sync.conflictToastOpen': 'Ansehen',

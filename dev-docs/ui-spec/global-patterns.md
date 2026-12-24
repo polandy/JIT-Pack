@@ -7,7 +7,9 @@ These patterns apply to every screen and are specified once.
   (Addendum FR-17.2), there is no account to display, so the avatar is replaced by a plain settings-gear icon; it still
   opens M17.
 * **G-2 (Sync Indicator):** A persistent, unobtrusive status glyph in the top bar: synced / syncing / offline (queued
-  changes count). Tapping it opens the sync detail incl. the conflict log (NFR-4.2a). **Local Mode (Addendum 3.19):**
+  changes count). Tapping it opens the sync detail incl. the conflict log (NFR-4.2a). A server connection asks the
+  browser once per start to keep its storage (NFR-4.11); while changes wait and the answer is no, the detail adds that
+  they are kept only as long as the browser allows. **Local Mode (Addendum 3.19):**
   the glyph shows a distinct *local* state (device icon) instead of the three network states — but it reports *syncing*
   while a write to IndexedDB is still open: FR-19.2 calls an applied change durable, and saying "on this device" before
   the transaction closed would be a promise made before it was kept, which a reload in that window turns into apparent

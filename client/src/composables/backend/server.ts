@@ -37,6 +37,8 @@ export interface ServerBackendDeps {
   owner: () => OutboxOwner
   /** The rows kept on the device for a start without network (ADR-112); omitted, nothing is kept. */
   rowCache?: RowCache
+  /** Asks the browser to keep this device's storage (NFR-4.11); resolves whether it will. */
+  requestDurability?: () => Promise<boolean>
 }
 
 /** A `server` client (Single-User Mode included): an outbox, a socket and the REST client. */
@@ -252,6 +254,11 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     capturePending: computed(() => uncaptured.value + caching.value > 0),
 
     async connect() {
+      // Not awaited: a browser may answer with a permission prompt.
+      void deps.requestDurability?.().then(
+        (granted) => syncStatus.setStorageDurable(granted),
+        () => syncStatus.setStorageDurable(false),
+      )
       // B2: whatever an earlier session could not send is replayed *before*
       // the first pull, so a server change never overwrites a local one that
       // simply had not left the device yet. Awaited rather than fired off:
