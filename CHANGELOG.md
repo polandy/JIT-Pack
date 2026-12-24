@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.35.0](https://github.com/polandy/JIT-Pack/compare/v0.34.0...v0.35.0) (2026-12-24)
+
+
+### Features
+
+* **search:** "/" opens the search of the screen ([#1044](https://github.com/polandy/JIT-Pack/issues/1044)) ([2f2e803](https://github.com/polandy/JIT-Pack/commit/2f2e803f36059e3ee15af3d6fc6438bc2a7f70d1))
+* **settings:** a default traveller keeps the expiry date of their document (FR-2.5c) ([#1046](https://github.com/polandy/JIT-Pack/issues/1046)) ([ab434ed](https://github.com/polandy/JIT-Pack/commit/ab434ed11df0ff7f8a6ac76393f526a09e667393))
+* **store:** a snapshot is written before a migration runs (NFR-4.5) ([e9604a4](https://github.com/polandy/JIT-Pack/commit/e9604a4db29a8491f40f5eca42b549651a22d5aa))
+* **trips:** a calendar file for the trip (FR-2.9) ([#1045](https://github.com/polandy/JIT-Pack/issues/1045)) ([952f425](https://github.com/polandy/JIT-Pack/commit/952f4259b7bed0ac46b8d3afce6a5f8b8fc7a4bd))
+
+
+### Bug Fixes
+
+* **client:** the template editor does not scroll sideways and the preparation badge is readable ([#1041](https://github.com/polandy/JIT-Pack/issues/1041)) ([811fb6e](https://github.com/polandy/JIT-Pack/commit/811fb6e17a6ea0c360dce44814061c22360434b4))
+* **review:** the review says why it has nothing to propose (FR-9.2) ([#1043](https://github.com/polandy/JIT-Pack/issues/1043)) ([db1f92c](https://github.com/polandy/JIT-Pack/commit/db1f92cba922814e392ba11f0ec6e12d716898d5))
+* **search:** "/" focuses the field of its own screen while the last one is still leaving (G-12) ([#1048](https://github.com/polandy/JIT-Pack/issues/1048)) ([2d2a9c5](https://github.com/polandy/JIT-Pack/commit/2d2a9c58ad03686909e4a43d230716363be1394e))
+* **settings:** the move from Local mode names what it leaves behind ([#1037](https://github.com/polandy/JIT-Pack/issues/1037)) ([34ca861](https://github.com/polandy/JIT-Pack/commit/34ca8617cf7c94850c8b7efa84988bde707f39ef))
+* **trips:** a series arriving under the open list no longer changes the choice (FR-13.1) ([#1047](https://github.com/polandy/JIT-Pack/issues/1047)) ([cc13331](https://github.com/polandy/JIT-Pack/commit/cc133313476ebf29c051ab50834b77ebb2399031))
+
 ## [0.34.0](https://github.com/polandy/JIT-Pack/compare/v0.33.0...v0.34.0) (2026-12-24)
 
 
