@@ -38,7 +38,10 @@
 * **Nothing to propose says why (FR-9.2).** *No row judged* — „nichts zu prüfen, keine Merkmale gesetzt". *Judged, but
   no row of the trip comes from a group* — it says that, adds that the change can be made in the inventory by hand, and
   offers *Zum Inventar* (M9; `m14-open-inventory`). *Judged, groups in play, nothing to change* (already applied,
-  already contained) — „an deinen Gruppen gibt es dafür nichts zu ändern". M4's closing card gives the same sentence.
+  already contained, *Nie mehr fragen*) — „für deine Gruppen ist keine Änderung offen". M4's closing card gives the
+  same sentence and names no dismissed proposal.
+* **No answer before the data (G-7).** Until the trip's rows and the groups are on the device, M14 shows the loading
+  notice (`m14-loading`) and M4's closing card leaves the teaser out.
 * **Navigation:** Auto-launch on archive from M4/M2 — and only when something was flagged; with no flags the archive
   stops on M4 with the *„nichts zu prüfen"* toast. Afterwards from the **closing card at the top of M4 on the archived
   trip**, which links to the full list **and teases the first two proposals**: a card that read no proposal would say

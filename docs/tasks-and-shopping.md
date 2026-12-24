@@ -305,7 +305,7 @@ are ordinary comments on the row. They appear in the item's **Kommentare aus Rei
 **Letztes Mal vergessen** card.
 
 Suggestions always change a group, so a trip whose rows come from no group gets none, whatever you judged. The
-**Rückblick** says so and takes you to the inventory, where you can make the change yourself.
+**Rückblick** says so and takes you to the inventory, where you can record it yourself.
 
 ## Single-User and Local Mode
 

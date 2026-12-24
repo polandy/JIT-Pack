@@ -27,7 +27,7 @@ export async function seedSampleData(orchestrator: Orchestrator): Promise<SeedOu
   const master = seedSampleMaster(orchestrator, useIdentityStore().myUserId)
   const tripId = seedSampleTrip(orchestrator, master.items)
   // FR-27.4 needs a trip that follows something; the one above is imported
-  // (and active on purpose, for the FR-9.1 flags), so it follows nothing.
+  // (and active on purpose, for the FR-9.1 flags), so it has no open question.
   const plannedTripId = seedPlannedTrip(orchestrator, master.vacationTemplateId)
   // Accepted outright: the seed exists to hand a fresh device a trip that
   // already has its groups' items.

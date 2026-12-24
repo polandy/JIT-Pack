@@ -305,10 +305,10 @@ export const packingDe: Record<keyof typeof packingEn, string> = {
     '{n} Änderung in die Gruppen geschrieben. Reisen, die den Gruppen folgen, werden beim nächsten Öffnen gefragt. | {n} Änderungen in die Gruppen geschrieben. Reisen, die den Gruppen folgen, werden beim nächsten Öffnen gefragt.',
   'review.empty': 'Nichts zu prüfen — keine Merkmale gesetzt.',
   'review.emptyNoGroup': 'Nichts vorzuschlagen — keine Zeile dieser Reise stammt aus einer Gruppe.',
-  'review.emptyNoChange':
-    'Nichts vorzuschlagen — an deinen Gruppen gibt es dafür nichts zu ändern.',
+  'review.emptyNoChange': 'Nichts vorzuschlagen — für deine Gruppen ist keine Änderung offen.',
   'review.inventoryHint': 'Was fehlte oder unnötig war, kannst du im Inventar selbst nachtragen.',
   'review.openInventory': 'Zum Inventar',
+  'review.listUnknown': 'Rückblick wird geladen …',
   'review.done': 'Durchgesehen — alle Vorschläge erledigt.',
   'review.snackUnused': 'Menge von „{item}“ in Gruppe „{group}“ auf 0 gesetzt',
   'review.snackMissing': '„{item}“ in Gruppe „{group}“ aufgenommen',

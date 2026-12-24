@@ -73,8 +73,9 @@ arrives here, that the row's controls write, and that the group is read back fro
   zeroed*, *skips items the default group already contains*), which is the arithmetic an applied proposal produces.
 * **E2E-M14-10** `local` (FR-9.2) — **implemented** (`review.spec.ts`): a trip with no group, one row flagged
   *missing*; the screen says no row comes from a group (not that no flags were set), the closing card says the same, and
-  *Open inventory* lands on the inventory. The third reason (groups in play, nothing to change) is the component's and
-  the domain's (`ReviewPage.spec.ts`, `reviewEmptyReason`).
+  *Open inventory* lands on the inventory. The third reason (groups in play, nothing to change, dismissal included),
+  the G-7 wait and the card's silence about dismissed proposals are unit-owned (`ReviewPage.spec.ts`,
+  `usePackingHead.spec.ts`, `reviewEmptyReason`).
 * **E2E-M14-09** `all` (FR-9.6) — **implemented** (`trip-verdicts.spec.ts`): a row from a group, judged *zu viel*
   in the closing pass („gebraucht 2 von 4") with a reason, arrives in M14 as a *weniger* proposal naming the change
   (*4 → 2*) and quoting the reason; *Übernehmen* writes the line, read back in M8's group editor as 2. The arithmetic

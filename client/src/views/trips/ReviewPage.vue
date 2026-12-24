@@ -47,6 +47,7 @@ import { useTripIdentity } from '@/composables/shared/useTripIdentity'
 import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import SectionHead from '@/components/global/SectionHead.vue'
+import EmptyState from '@/components/global/EmptyState.vue'
 
 const props = defineProps<{ tripId: string }>()
 
@@ -63,7 +64,7 @@ function groupName(templateId: string): string {
 }
 const orchestrator = useOrchestrator()
 
-const { trip } = useTripScreen(props.tripId, orchestrator)
+const { trip, loaded: rowsLoaded } = useTripScreen(props.tripId, orchestrator)
 // FR-9.6's m14-reason names who wrote a row's comment — the FR-27.9 rule
 // (named on a server, omitted where there is nobody to name).
 const { nameOf, load: loadIdentity } = useTripIdentity(props.tripId, orchestrator.identity)
@@ -156,6 +157,9 @@ watchEffect(() => {
 const openRows = computed(() => rows.value.filter((r) => r.state === null))
 const handledRows = computed(() => rows.value.filter((r) => r.state !== null))
 const appliedCount = computed(() => rows.value.filter((r) => r.state === 'applied').length)
+
+/** G-7: without the rows and the groups an empty list says nothing yet. */
+const known = computed(() => rowsLoaded.value && orchestrator.masterDataLoaded())
 
 /** Why nothing is open, where no pass was made either (FR-9.2). */
 const emptyReason = computed(() =>
@@ -353,6 +357,12 @@ setHeaderTitle(
           </div>
         </article>
       </template>
+
+      <EmptyState
+        v-else-if="!known && handledRows.length === 0"
+        :title="t('review.listUnknown')"
+        testid="m14-loading"
+      />
 
       <div v-else class="done-note" data-testid="m14-empty">
         <IonIcon :icon="checkmarkCircleOutline" class="done-icon" />

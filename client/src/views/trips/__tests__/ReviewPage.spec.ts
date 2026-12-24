@@ -13,6 +13,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
+import { ref } from 'vue'
 
 import ReviewPage from '../ReviewPage.vue'
 import { useMasterStore } from '@/stores/masterStore'
@@ -32,8 +33,14 @@ const TODAY = '2026-01-15'
 /** FR-27.9: empty by default — a trip's reason quotes no author nobody named. */
 let directoryUsers: DirectoryUser[] = []
 
+/** Whether the master partition is on the device (G-7). */
+const masterLoaded = ref(true)
+
+const screen = tripScreenStub()
+
 const orchestratorFake = {
-  ...tripScreenStub(),
+  ...screen,
+  masterDataLoaded: () => masterLoaded.value,
   identity: { ...identityStub(), fetchUsers: vi.fn(() => Promise.resolve(directoryUsers)) },
   postTrip: {
     applyReviewProposal: vi.fn(() => 'g1'),
@@ -194,6 +201,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   directoryUsers = []
+  masterLoaded.value = true
+  screen.loadedTrips.add('t1')
 })
 
 describe('ReviewPage (M14, FR-27.11)', () => {
@@ -606,5 +615,38 @@ describe('M14 — why there is nothing to propose (FR-9.2)', () => {
     seedJudged({ flag_unused: 1, source_template_id: 'g1', source_item_id: 'item9' })
 
     expect(emptyText().text()).toContain(t('review.emptyNoChange'))
+  })
+
+  it.each([
+    ['the trip rows', () => screen.loadedTrips.clear()],
+    ['the groups', () => (masterLoaded.value = false)],
+  ])('gives no reason while %s are not on the device (G-7)', async (_what, unload) => {
+    seedMaster()
+    seedJudged({ flag_missing: 1 })
+    unload()
+
+    const wrapper = mountPage()
+
+    expect(wrapper.find('[data-testid="m14-loading"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="m14-empty"]').exists()).toBe(false)
+
+    screen.loadedTrips.add('t1')
+    masterLoaded.value = true
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="m14-loading"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="m14-empty"]').exists()).toBe(true)
+  })
+
+  it('does not claim the groups need no change after "Never ask again"', async () => {
+    seedMaster()
+    seedJudged({ flag_unused: 1, source_template_id: 'g1', source_item_id: 'item1' })
+    const wrapper = mountPage()
+
+    await wrapper.get('[data-testid="m14-never"]').trigger('click')
+
+    expect(wrapper.get('[data-testid="m14-empty"]').text()).toContain(
+      'no change to your groups is open',
+    )
   })
 })
