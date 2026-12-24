@@ -137,3 +137,6 @@ ids and M8's tests; the entries stay where they are so no id is defined twice.
 * **E2E-M8-29** `local` (FR-21.11, UX-16) — **implemented** (`template-editor.spec.ts`): on a Vorlage with one included
   Gruppe and one own position, the *Gruppen*, *Eigene Positionen* and *Aufgaben für die Reise* heads each end on their
   card's right edge and start on its left edge.
+* **E2E-M8-30** `local` (FR-27.14) — **implemented** (`template-editor.spec.ts`): at 390 px the resolution footer of a
+  Vorlage with an included Gruppe is set in by the same inset on both sides, and the editor's content scroller is no
+  wider than the screen. The scroller is measured, not the document: `ion-content` clips what overflows it.

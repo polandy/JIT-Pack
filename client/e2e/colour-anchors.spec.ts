@@ -1,4 +1,5 @@
 import { addInComposer, test, expect, createTripViaWizard } from './fixtures'
+import { addPrepTask } from './helpers/m4'
 import type { Locator, Page } from '@playwright/test'
 
 /**
@@ -204,4 +205,52 @@ test('E2E-G11-06: a trip’s travellers wear the palette in roster order, never 
     ['--ct-glacier', '--ct-heather', '--ct-larch'].map((token) => rolePainted(page, token)),
   )
   expect(painted).toEqual(palette)
+})
+
+/** WCAG 2 contrast ratio of two painted colours. */
+async function contrast(page: Page, ink: string, ground: string): Promise<number> {
+  const luminance = async (value: string) => {
+    const [r, g, b] = (await toBytes(page, value)).map((byte) => {
+      const s = byte / 255
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const [dark, light] = [await luminance(ink), await luminance(ground)].sort((a, b) => a - b)
+  return (light! + 0.05) / (dark! + 0.05)
+}
+
+/** WCAG AA for text of this size. */
+const AA_TEXT = 4.5
+
+// E2E-G11-07 (G-11/FR-21.7, FR-7.3): a brand fill carries the brand's own
+// ink. M4's preparation badge once overrode it with another token and was
+// all but invisible on the fill, in Tag above all.
+test('E2E-G11-07: the preparation badge is inked to read on its brand fill, in both flavours @local @g11', async ({
+  page,
+  seedMode,
+}) => {
+  await seedMode({ mode: 'local' })
+  await page.setViewportSize(MOBILE)
+  await createTripViaWizard(page, { name: 'Farbtest', travelers: ['Andy'] })
+  await page.getByTestId('m4-fab').click()
+  await addInComposer(page, 'Zelt')
+  await page.getByTestId('quick-add-close').click()
+  await addPrepTask(page, 'Zelt', 'Heringe zählen')
+
+  for (const theme of ['night', 'day'] as const) {
+    await seedMode({ mode: 'local', theme })
+    await page.reload()
+    await expect(page.locator('html')).toHaveClass(
+      theme === 'day' ? /jitpack-day/ : /^(?!.*jitpack-day).*$/,
+    )
+
+    const badge = page.getByTestId('m4-prep-badge-Zelt')
+    await expect(badge).toBeVisible()
+    const ink = await computed(badge, 'color')
+    const ground = await computed(badge, 'background-color')
+    expect(ground, theme).toBe(await rolePainted(page, '--jp-brand'))
+    expect(ink, theme).toBe(await rolePainted(page, '--jp-brand-contrast'))
+    expect(await contrast(page, ink, ground), theme).toBeGreaterThanOrEqual(AA_TEXT)
+  }
 })
