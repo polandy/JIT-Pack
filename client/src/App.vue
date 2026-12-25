@@ -137,8 +137,14 @@ const clock = defaultNowMs
 // (Single-User servers, Local Mode) it stays inert and hands out null.
 const refresher = isServerMode(mode.value) ? createAuthRefresher(serverBaseUrl(), clock) : null
 
-// C2: another tab signing in with another account restarts this page as that account.
-const account = refresher ? createPageAccount(() => window.location.reload()) : null
+// C2: another tab signing in with another account restarts this page as that account, once its queue is on the device.
+const account = refresher
+  ? createPageAccount(() => {
+      void (orchestrator?.outbox?.whenPersisted() ?? Promise.resolve()).finally(() =>
+        window.location.reload(),
+      )
+    })
+  : null
 const stopAccountWatch = account?.listen(window)
 
 // G-23: notices, sync conflicts and refused changes share one queue.

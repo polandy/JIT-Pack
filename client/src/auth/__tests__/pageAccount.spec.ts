@@ -68,6 +68,17 @@ describe('the account a page started under (C2)', () => {
     expect(account.subject()).toBe('alice')
   })
 
+  it('does not restart while it stamps a change, so the change is queued before the page goes', () => {
+    signIn('alice')
+    const restart = vi.fn()
+    const account = createPageAccount(restart)
+
+    signIn('bob')
+    account.subject()
+
+    expect(restart).not.toHaveBeenCalled()
+  })
+
   it('changes nothing for a token refresh or the same account signing in again', () => {
     signIn('alice')
     const restart = vi.fn()

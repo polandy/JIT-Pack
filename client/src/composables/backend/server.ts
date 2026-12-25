@@ -35,6 +35,8 @@ export interface ServerBackendDeps {
   outboxStore?: OutboxStore
   /** The instance and account queued changes are stamped with (C2). */
   owner: () => OutboxOwner
+  /** Whether another account signed in since this page started (C2); then the cache is not claimed. */
+  ownerChanged?: () => boolean
   /** The rows kept on the device for a start without network (ADR-112); omitted, nothing is kept. */
   rowCache?: RowCache
   /** Asks the browser to keep this device's storage (NFR-4.11); resolves whether it will. */
@@ -91,6 +93,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
 
   /** Shows what an earlier session of this owner pulled, and takes each partition up from its cursor. */
   async function hydrate(): Promise<void> {
+    if (deps.ownerChanged?.()) return
     const cached = await deps.rowCache?.open(deps.owner())
     if (!cached) return
     observePulledClocks(hlc, cached.changes)

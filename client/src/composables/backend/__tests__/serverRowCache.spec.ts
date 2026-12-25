@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createServerBackend } from '../server'
+import { createServerBackend, type ServerBackendDeps } from '../server'
 import { installHarness } from '@/__tests__/harness'
 import { fixedClock } from '@/__tests__/fixedClock'
 import { createRowCache, SERVER_CACHE_DB, type RowCache } from '@/local/rowCache'
@@ -52,7 +52,12 @@ async function earlierSession(): Promise<void> {
   ])
 }
 
-function build(get: APIClient['get'], rowCache?: RowCache, outboxStore?: OutboxStore) {
+function build(
+  get: APIClient['get'],
+  rowCache?: RowCache,
+  outboxStore?: OutboxStore,
+  extra: Partial<ServerBackendDeps> = {},
+) {
   const applied: PullChange[][] = []
   const hlc = new HLCGenerator(fixedClock, 'abcd1234')
   const client = fakeApiClient()
@@ -74,6 +79,7 @@ function build(get: APIClient['get'], rowCache?: RowCache, outboxStore?: OutboxS
     owner: () => owner,
     rowCache,
     outboxStore,
+    ...extra,
   })
   return { backend, applied, hlc }
 }
@@ -86,6 +92,22 @@ const empty = (cursor: number): PullResponse => ({
 })
 
 describe('server backend with a row cache (ADR-112, A1)', () => {
+  it('neither claims nor clears the cache on a start whose account another tab has already replaced (C2)', async () => {
+    const bob = { ...owner, subject: 'bob' }
+    const bobPage = createRowCache(persistence())
+    await bobPage.open(bob)
+    await bobPage.saveRows([tripRow])
+    const { backend, applied } = build(offline(), createRowCache(persistence()), undefined, {
+      ownerChanged: () => true,
+    })
+
+    await backend.connect()
+
+    expect(applied.flat()).toEqual([])
+    const kept = await createRowCache(persistence()).open(bob)
+    expect(kept?.changes.map((c) => c.id)).toEqual(['t1'])
+  })
+
   it('shows the cached master and trip rows on a cold start without network', async () => {
     await earlierSession()
     const { backend, applied } = build(offline(), createRowCache(persistence()))

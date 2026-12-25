@@ -103,6 +103,22 @@ describe('server-mode row cache (ADR-112)', () => {
     expect(loaded?.partitions).toEqual([[MASTER_PARTITION, { cursor: 2, held: ['trips/b1'] }]])
   })
 
+  it('refuses a cursor of that page too where no row came before it, so the new account’s cursor stands (C2)', async () => {
+    const alicePage = createRowCache(store())
+    await alicePage.open(alice)
+    const bob = { origin: ORIGIN, subject: 'bob' }
+    const bobPage = createRowCache(store())
+    await bobPage.open(bob)
+    await bobPage.savePartition(MASTER_PARTITION, { cursor: 2, held: [] })
+
+    const kept = await alicePage.savePartition(MASTER_PARTITION, { cursor: 40, held: [] })
+    await alicePage.whenSaved()
+
+    expect(kept).toBe(false)
+    const loaded = await createRowCache(store()).open(bob)
+    expect(loaded?.partitions).toEqual([[MASTER_PARTITION, { cursor: 2, held: [] }]])
+  })
+
   it('keeps writing for the same account signing in again on another page', async () => {
     const first = createRowCache(store())
     await first.open(alice)

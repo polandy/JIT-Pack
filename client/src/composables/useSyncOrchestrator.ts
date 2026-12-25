@@ -299,6 +299,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         onRejections: config.onRejections,
         outboxStore: config.outboxStore,
         rowCache: config.rowCache,
+        ownerChanged: config.account?.changed,
         requestDurability: config.requestDurability,
         owner: () => ({
           origin: instanceUrl(config.baseUrl),

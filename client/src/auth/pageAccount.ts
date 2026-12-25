@@ -10,7 +10,7 @@ import { loadTokens, subjectOf, TOKENS_KEY } from './tokens'
 export interface PageAccount {
   /** Whether another account's login is stored than the one this page started under; the first true restarts it. */
   changed(): boolean
-  /** The account this page's changes belong to: its own once another signed in, else the stored login's. */
+  /** The account this page's changes belong to: its own once another signed in, else the stored login's; never restarts. */
   subject(): string | null
   /** Whether a request may carry `token`: never one of another account's. */
   maySend(token: string | null): boolean
@@ -20,14 +20,17 @@ export interface PageAccount {
 
 const storedSubject = () => subjectOf(loadTokens()?.access_token ?? null)
 
-/** Pins the stored login's account now; `restart` is called once, when it is found to be another. */
+/** Pins the stored login's account now; `restart` is called once, when it is found to be another (it may wait for writes). */
 export function createPageAccount(restart: () => void): PageAccount {
   const started = storedSubject()
   let restarting = false
 
   // A sign-out (no subject) and a page that started without one are no change: both keep today's behaviour.
-  function isOther(subject: string | null): boolean {
-    const other = started !== null && subject !== null && subject !== started
+  const isOther = (subject: string | null) =>
+    started !== null && subject !== null && subject !== started
+
+  /** Restarts the page the first time `other` is true; a check made while stamping a change never does (`subject`). */
+  function notice(other: boolean): boolean {
     if (other && !restarting) {
       restarting = true
       restart()
@@ -35,12 +38,15 @@ export function createPageAccount(restart: () => void): PageAccount {
     return other
   }
 
-  const changed = () => isOther(storedSubject())
+  const changed = () => notice(isOther(storedSubject()))
 
   return {
     changed,
-    subject: () => (changed() ? started : storedSubject()),
-    maySend: (token) => !isOther(subjectOf(token)) && !changed(),
+    subject: () => {
+      const stored = storedSubject()
+      return isOther(stored) ? started : stored
+    },
+    maySend: (token) => !notice(isOther(subjectOf(token))) && !changed(),
     listen(target) {
       const onStorage = (event: StorageEvent) => {
         if (event.key === TOKENS_KEY || event.key === null) changed()
