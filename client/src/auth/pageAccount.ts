@@ -56,3 +56,11 @@ export function createPageAccount(restart: () => void): PageAccount {
     },
   }
 }
+
+/** The restart `createPageAccount` takes: `reload` runs once the queue written so far is on the device (Sync-API §5.1). */
+export function restartWhenPersisted(
+  whenPersisted: () => Promise<void>,
+  reload: () => void,
+): () => void {
+  return () => void whenPersisted().finally(reload)
+}

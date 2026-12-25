@@ -39,7 +39,7 @@ import { PANEL_HOST_ID } from '@/lib/frameSlots'
 import ModeSelectionPage from '@/views/ModeSelectionPage.vue'
 import { createAuthRefresher } from '@/auth/refresh'
 import { clearOnSessionEnd } from '@/auth/sessionEnd'
-import { createPageAccount } from '@/auth/pageAccount'
+import { createPageAccount, restartWhenPersisted } from '@/auth/pageAccount'
 import { useIdentityStore } from '@/stores/identityStore'
 import { rosterOrder } from '@/lib/avatarRoster'
 import { loadTokens } from '@/auth/tokens'
@@ -139,11 +139,12 @@ const refresher = isServerMode(mode.value) ? createAuthRefresher(serverBaseUrl()
 
 // C2: another tab signing in with another account restarts this page as that account, once its queue is on the device.
 const account = refresher
-  ? createPageAccount(() => {
-      void (orchestrator?.outbox?.whenPersisted() ?? Promise.resolve()).finally(() =>
-        window.location.reload(),
-      )
-    })
+  ? createPageAccount(
+      restartWhenPersisted(
+        (): Promise<void> => orchestrator?.outbox?.whenPersisted() ?? Promise.resolve(),
+        () => window.location.reload(),
+      ),
+    )
   : null
 const stopAccountWatch = account?.listen(window)
 

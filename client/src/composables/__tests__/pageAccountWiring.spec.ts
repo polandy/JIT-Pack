@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 /** C2: the orchestrator hands the page's own account to its requests and its queue, so another login reaches neither. */
 import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useSyncOrchestrator } from '../useSyncOrchestrator'
-import { createPageAccount } from '@/auth/pageAccount'
+import { createPageAccount, restartWhenPersisted } from '@/auth/pageAccount'
 import { loadTokens, saveTokens } from '@/auth/tokens'
-import type { Mutation } from '@/api/types'
+import type { Mutation, PullChange } from '@/api/types'
+import { IndexedDBPersistence } from '@/local/persistence'
+import { createRowCache, SERVER_CACHE_DB } from '@/local/rowCache'
+import { useMasterStore } from '@/stores/masterStore'
+import { MASTER_PARTITION } from '@/sync/partition'
+import type { OutboxOwner } from '@/sync/outboxStore'
 import { MemoryOutboxStore } from '@/__tests__/fakes'
 import { fixedClock } from '@/__tests__/fixedClock'
 import { installHarness } from '@/__tests__/harness'
@@ -75,5 +81,71 @@ describe("the orchestrator under a page's own account (C2)", () => {
     await outbox.whenPersisted()
 
     expect(store.pending.map((p) => p.owner?.subject)).toEqual(['alice'])
+  })
+
+  it('restarts only once the change being written is on the device, not while its write is open', async () => {
+    let finishWrite!: () => void
+    const held = new (class extends MemoryOutboxStore {
+      append(partition: string, m: Mutation, owner?: OutboxOwner) {
+        return new Promise<void>((resolve) => {
+          finishWrite = () => void super.append(partition, m, owner).then(resolve)
+        })
+      }
+    })()
+    signIn('alice')
+    const reload = vi.fn()
+    const orch = useSyncOrchestrator({
+      baseUrl: 'https://pack.example',
+      getToken: () => loadTokens()?.access_token ?? null,
+      account: createPageAccount(restartWhenPersisted(() => orch.outbox!.whenPersisted(), reload)),
+      outboxStore: held,
+      now: fixedClock,
+    })
+    orch.outbox!.enqueue('master', null, mutation)
+    signIn('bob')
+
+    await orch.drainMaster()
+    expect(reload).not.toHaveBeenCalled()
+
+    finishWrite()
+    await orch.outbox!.whenPersisted()
+    expect(held.pending.map((p) => p.mutation.mutation_id)).toEqual(['m1'])
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves the new account's cached rows and cursor alone when it connects after the login changed", async () => {
+    globalThis.indexedDB = new IDBFactory()
+    const persistence = () => new IndexedDBPersistence({ name: SERVER_CACHE_DB })
+    const bob = { origin: 'https://pack.example', subject: 'bob' }
+    const bobTag: PullChange = {
+      seq: 3,
+      table: 'tags',
+      id: 'tag-bob',
+      deleted: false,
+      row: { name: 'Bob' },
+    }
+    const bobPage = createRowCache(persistence())
+    await bobPage.open(bob)
+    await bobPage.saveRows([bobTag])
+    await bobPage.savePartition(MASTER_PARTITION, { cursor: 3, held: ['tags/tag-bob'] })
+    await bobPage.whenSaved()
+
+    signIn('alice')
+    const orch = useSyncOrchestrator({
+      baseUrl: 'https://pack.example',
+      getToken: () => loadTokens()?.access_token ?? null,
+      account: createPageAccount(vi.fn()),
+      outboxStore: store,
+      rowCache: createRowCache(persistence()),
+      now: fixedClock,
+    })
+    signIn('bob')
+
+    await orch.connect()
+
+    const kept = await createRowCache(persistence()).open(bob)
+    expect(kept?.changes.map((c) => c.id)).toEqual(['tag-bob'])
+    expect(kept?.partitions).toEqual([[MASTER_PARTITION, { cursor: 3, held: ['tags/tag-bob'] }]])
+    expect(useMasterStore().tags.size).toBe(0)
   })
 })
