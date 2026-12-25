@@ -83,6 +83,38 @@ describe('server-mode row cache (ADR-112)', () => {
     expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
   })
 
+  it('refuses a write of a page whose account another login has since claimed the cache for, leaving it as claimed (C2)', async () => {
+    const alicePage = createRowCache(store())
+    await alicePage.open(alice)
+    const bob = { origin: ORIGIN, subject: 'bob' }
+    const bobPage = createRowCache(store())
+    await bobPage.open(bob)
+    bobPage.saveRows([{ ...trip, id: 'b1' }])
+    bobPage.savePartition(MASTER_PARTITION, { cursor: 2, held: ['trips/b1'] })
+    await bobPage.whenSaved()
+
+    await alicePage.saveRows([{ ...trip, id: 'a1' }])
+    const kept = await alicePage.savePartition(MASTER_PARTITION, { cursor: 4, held: ['trips/a1'] })
+    await alicePage.whenSaved()
+
+    expect(kept).toBe(false)
+    const loaded = await createRowCache(store()).open(bob)
+    expect(loaded?.changes.map((c) => c.id)).toEqual(['b1'])
+    expect(loaded?.partitions).toEqual([[MASTER_PARTITION, { cursor: 2, held: ['trips/b1'] }]])
+  })
+
+  it('keeps writing for the same account signing in again on another page', async () => {
+    const first = createRowCache(store())
+    await first.open(alice)
+    await createRowCache(store()).open(alice)
+
+    await first.saveRows([trip])
+    expect(await first.savePartition(MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] })).toBe(
+      true,
+    )
+    expect((await createRowCache(store()).open(alice))?.changes.map((c) => c.id)).toEqual(['t1'])
+  })
+
   it('keeps a Single-User instance’s rows, whose owner never has a subject', async () => {
     const single = { origin: ORIGIN, subject: null }
     const first = createRowCache(store())

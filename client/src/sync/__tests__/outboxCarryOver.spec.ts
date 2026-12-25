@@ -15,6 +15,8 @@ import type { Mutation, PullResponse, PushResponse } from '@/api/types'
 import { fakeApiClient, MemoryOutboxStore, type FakeApiClient } from '@/__tests__/fakes'
 import { fixedClock } from '@/__tests__/fixedClock'
 import { installHarness } from '@/__tests__/harness'
+import { createPageAccount } from '@/auth/pageAccount'
+import { saveTokens } from '@/auth/tokens'
 
 const ALICE: OutboxOwner = { origin: 'https://jitpack.example.com', subject: 'alice' }
 const BOB: OutboxOwner = { ...ALICE, subject: 'bob' }
@@ -151,6 +153,45 @@ describe('SyncOutbox carrying a queue over', () => {
       await outbox.whenPersisted()
 
       expect(store.parked.map((p) => p.owner)).toEqual([ALICE])
+    })
+
+    it("keeps what the first account's open page queued after the switch for that account, until it signs in again", async () => {
+      const signIn = (sub: string) =>
+        saveTokens(
+          {
+            access_token: `h.${btoa(JSON.stringify({ sub }))}.s`,
+            refresh_token: sub,
+            expires_in: 300,
+          },
+          fixedClock,
+        )
+      signIn('alice')
+      const page = createPageAccount(() => {})
+      account = ALICE
+      const alicePage = new SyncOutbox(client, new HLCGenerator(fixedClock, 'abcd1234'), () => {}, {
+        store,
+        now: fixedClock,
+        owner: () => ({ ...ALICE, subject: page.subject() }),
+      })
+
+      signIn('bob')
+      alicePage.enqueue('trip', 't1', mutation('m1'))
+      await alicePage.whenPersisted()
+
+      account = BOB
+      const bobPage = makeOutbox()
+      await bobPage.restore()
+      await bobPage.drain('trip', 't1')
+      await bobPage.whenPersisted()
+      expect(sentIds()).toEqual([])
+      expect(parkedAs()).toEqual([['m1', PARK_REASON.otherAccount, ALICE]])
+
+      account = ALICE
+      const aliceAgain = makeOutbox()
+      await aliceAgain.restore()
+      await aliceAgain.requeue(['m1'])
+      await aliceAgain.drain('trip', 't1')
+      expect(sentIds()).toEqual(['m1'])
     })
 
     describe('during the request', () => {
