@@ -6,7 +6,8 @@
   `6b148419`).
 * **Where it lives:** the sixth tile of the G-9 switcher, after *Notizen*, glyph `trailSignOutline` — a signpost, which
   fits a hike, a boat and a town trip alike (`/trips/:id/excursions`, `meta.tripView: 'excursions'`). Its badge counts
-  the upcoming excursions that still have something open (FR-31.10), grey. No ⋮ on the list. Back is M4.
+  the upcoming excursions that still have something open (FR-31.10), grey, and scrolled below 1200 px the app bar says
+  that number under the name (*„1 offen"*, G-1). No ⋮ on the list. Back is M4.
 * **The list:** *Kommende* — by first day, a row per excursion: its days (*„So., 27.9. – Mo., 28.9."*, one day for a day
   hike), its name in the heading weight, the participants' names where not everybody goes, and `done/total` at the end
   with a chevron, and under the name, where it carries GPX tracks, the first one's kind glyph, distance and climb with
@@ -31,8 +32,9 @@
   pills stay): named by the excursion, with *„So., 27.9. – Mo., 28.9. · Sia, Andy"* (or *Alle*, or *Ohne Datum*) as the
   meta line. **It is M4, smaller, built from M4's own parts**, so it reads and works like the packing list: M4's
   **header line** (`m27-header`) — the progress card (*„2/6 gepackt"*, with *„1 vor Ort besorgen"* as its detail while
-  *vor Ort* lines are unbought, *„Noch nichts auf der Liste"* on an empty one), sticky, yielding to the list on the way
-  down with the page head and back on an upward gesture (FR-21.17, the same `useHeadScroll`) — and, where two or more
+  *vor Ort* lines are unbought, *„Noch nichts auf der Liste"* on an empty one), scrolling away with the page head
+  below 1200 px, where the app bar's compact row says the excursion's name over *„2 von 6 gepackt"* (G-1) — and, where
+  two or more
   go, its **Pro Person** strip over the participants, whose cards toggle people in the person filter as on M4 (FR-25.29:
   several at once, each an active chip). Then M4's **chip row** (`m27-filter-bar`: the active filter values, removable,
   or *„Gruppiert nach Kategorie"*), and the lines **by category** — or by person or state, the filter sheet's grouping,

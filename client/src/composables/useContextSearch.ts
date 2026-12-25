@@ -2,6 +2,7 @@ import { searchOutline } from 'ionicons/icons'
 import { ref } from 'vue'
 
 import type { HeaderAction } from '@/composables/shared/useHeaderActions'
+import type { TripFrameSearch } from '@/composables/shared/useTripFrame'
 import { focusSearchField, useSlashKey } from '@/composables/useSlashKey'
 import { t } from '@/i18n'
 
@@ -43,6 +44,19 @@ export function useContextSearch(id = 'search') {
     }
   }
 
+  /** The open field as a trip view's bar draws it in the name's place (ADR-116); null while closed. */
+  function inBar(placeholder: string): TripFrameSearch | null {
+    if (!isOpen.value && term.value === '') return null
+    return {
+      action: id,
+      testid: `${id}-input`,
+      placeholder,
+      term: term.value,
+      update: (next) => (term.value = next),
+      close: toggle,
+    }
+  }
+
   /** Case-insensitive, trimmed; an all-whitespace term narrows nothing. */
   function matches(...fields: (string | null | undefined)[]): boolean {
     const needle = term.value.trim().toLowerCase()
@@ -56,5 +70,5 @@ export function useContextSearch(id = 'search') {
     return true
   })
 
-  return { term, isOpen, toggle, action, matches }
+  return { term, isOpen, toggle, action, inBar, matches }
 }

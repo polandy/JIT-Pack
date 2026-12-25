@@ -1,5 +1,5 @@
 /* M4's scroll container and its columns: the scrollbar, the FAB's clearance and ADR-114's wide layout. */
-/* The header line collapses by giving up its own height in the scrolled
+/* In the wide frame the header line collapses by giving up its own height in the scrolled
    content, and the browser answers that with a scroll-anchoring adjustment
    of the same size. Read back through @ion-scroll it is an upward scroll,
    which re-opens the line, which grows the content again — the line then

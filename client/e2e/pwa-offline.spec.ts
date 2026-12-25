@@ -8,7 +8,11 @@ import {
   SUBPIXEL_NOISE_PX,
 } from './fixtures'
 import type { Page } from '@playwright/test'
+import { HEAD_GONE, HEAD_WHOLE, lengthen, swipe, tripContent } from './helpers/tripFrame'
 import { PATH } from './routes'
+
+/** What the banner may stand clear of the head or the bar by: its own margin, never a row of the page. */
+const MAX_BANNER_INSET_PX = 24
 
 /**
  * The app shell survives losing the network (E2E-PWA-01, NFR-4.13).
@@ -47,6 +51,21 @@ async function serviceWorkerControlsPage(page: Page) {
       }),
     )
   })
+}
+
+/** Installs a second worker, `n` telling it from every other, until it waits — which is what the banner announces. */
+async function announceUpdate(page: Page, n: number) {
+  await page.evaluate(async (update) => {
+    const reg = await navigator.serviceWorker.register(`/sw.js?e2e-update=${update}`)
+    await new Promise<void>((resolve) => {
+      if (reg.waiting) return resolve()
+      const installing = reg.installing
+      if (!installing) return resolve()
+      installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed') resolve()
+      })
+    })
+  }, n)
 }
 
 test.describe('app shell offline (NFR-4.13)', () => {
@@ -441,17 +460,7 @@ test.describe('app shell offline (NFR-4.13)', () => {
     await expect(head).toBeVisible()
     const headBefore = await head.boundingBox()
 
-    await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.register('/sw.js?e2e-update=6')
-      await new Promise<void>((resolve) => {
-        if (reg.waiting) return resolve()
-        const installing = reg.installing
-        if (!installing) return resolve()
-        installing.addEventListener('statechange', () => {
-          if (installing.state === 'installed') resolve()
-        })
-      })
-    })
+    await announceUpdate(page, 6)
 
     // The provocation worked — without this the box comparison below would be
     // green against a banner that never rendered.
@@ -483,23 +492,53 @@ test.describe('app shell offline (NFR-4.13)', () => {
     )
   })
 
+  /**
+   * E2E-PWA-09 (G-19, ADR-060, ADR-116) — on a trip view the head stands in
+   * the page and not above the layer, so the layer's place is worked out: at
+   * the whole head's foot, and at the bar's once the head has scrolled away.
+   */
+  test('E2E-PWA-09: on a trip view the banner clears the whole head, and rises to the bar once that is gone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(PATH.dashboard)
+    await serviceWorkerControlsPage(page)
+    await createTripViaWizard(page, { name: 'Samedan', travelers: ['Andy'] })
+    const content = tripContent(page)
+    await lengthen(content)
+    await expect(content).toHaveAttribute('data-head', HEAD_WHOLE)
+
+    await announceUpdate(page, 9)
+    const banner = page.getByTestId('update-banner')
+    await expect(banner).toBeVisible()
+    const boxes = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+        return {
+          bar: box('ion-header').bottom,
+          head: box('[data-testid="page-head"]').bottom,
+          banner: box('[data-testid="update-banner"]').top,
+        }
+      })
+    const whole = await boxes()
+    expect(whole.head).toBeGreaterThan(whole.bar + 100)
+    const inset = whole.banner - whole.head
+    expect(inset).toBeGreaterThanOrEqual(-SUBPIXEL_NOISE_PX)
+    expect(inset).toBeLessThan(MAX_BANNER_INSET_PX)
+
+    await swipe(page, content, 900)
+    await expect(content).toHaveAttribute('data-head', HEAD_GONE)
+    const gone = await boxes()
+    expect(gone.banner - gone.bar).toBeCloseTo(inset, 0)
+  })
+
   test('E2E-PWA-05b: "Later" hides the bar and keeps the offer everywhere else', async ({
     page,
   }) => {
     await page.goto(PATH.dashboard)
     await serviceWorkerControlsPage(page)
 
-    await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.register('/sw.js?e2e-update=3')
-      await new Promise<void>((resolve) => {
-        if (reg.waiting) return resolve()
-        const installing = reg.installing
-        if (!installing) return resolve()
-        installing.addEventListener('statechange', () => {
-          if (installing.state === 'installed') resolve()
-        })
-      })
-    })
+    await announceUpdate(page, 3)
 
     await expect(page.getByTestId('update-banner')).toBeVisible()
     await page.getByTestId('update-banner-later').click()

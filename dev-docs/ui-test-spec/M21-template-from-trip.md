@@ -81,16 +81,9 @@ needs a trip that follows the group (E2E-M21-03c).
   count done rows passing the filter, not the trip's packed **units**. The bar is absent while a term is typed
   (FR-25.32), so the search does not separate the two through the bar; the searched row appearing is the positive
   signal that the narrowing landed before the switch is read.
-* **E2E-M4-70** `all` (FR-21.17) — **implemented** (`e2e/packing-list-shape.spec.ts`): the G-9 page head
-  yields to the list on a downward scroll, together with M4's own header line, and both come back on an upward one. Read
-  as rendered height, not as a class alone: the standing head is measured first, so "gone" is a change rather than an
-  element that never had a size. The bottom of the list is where the case earns its keep — the head's own collapse
-  shortens the scrollable range, the browser clamps `scrollTop`, and that clamp reads as an upward scroll. The order
-  matters and is written into the case: reaching the bottom with the head **already** down changes no height and stays
-  green against the unguarded build. Heights are **polled** rather than read once — the collapse travels over a
-  transition, and a single read lands on whatever frame it finds (mid-flight heights such as 28 px or 53 px). The rule
-  itself also has a unit (`lib/__tests__/headScroll.spec.ts`), which is where the one-pixel tolerance around the bottom
-  is pinned.
+* **E2E-M4-70** `all` (FR-21.17, ADR-116) — **implemented** (`e2e/packing-list-shape.spec.ts`): at 390 px the page head
+  and M4's header line leave with the list, all the way to its end; an upward swipe in the middle brings neither back;
+  at the top both stand whole. The rule's arithmetic has its unit (`lib/__tests__/tripFrame.spec.ts`).
 * **E2E-M4-71** `all` (FR-21.26) — **implemented**
   (`e2e/packing-list-shape.spec.ts`): on a 1100 px window — the rail band, below ADR-114's wide frame — the content
   column is narrower than the room it is given, a row sits inside it, and the width does not change when the reader
@@ -137,14 +130,14 @@ needs a trip that follows the group (E2E-M21-03c).
   Picking *„Luggage"* lands on the rendered M11, reached by role as well as by id. The last step is what separates the
   menu from a decoration: an entry that opens nothing would satisfy every assertion above it.
 * **E2E-M4-45** `all` (UI-Spec M4 / ADR-012's overlay, ADR-046): M4
-  scrolled mid-list, an item opened and closed again — the list is at the same offset **and** the header line is still
-  folded, which is the other half of the position. Asserted on the rendered scroll offset of `ion-content`, never on the
+  scrolled mid-list, an item opened and closed again — the list is at the same offset **and** the page head is still gone.
+  Asserted on the rendered scroll offset of `ion-content`, never on the
   URL, and read once the sheet is gone: the list's page is never replaced — `?item=` is a state of it — so there is no
   restore and no signal to wait on. The row it opens is chosen for being wholly
   inside the content's box: Playwright scrolls whatever it is told to click into view, and a row sitting under the app
   bar is on the page without being on screen — asking for that one scrolls the list back to the top on WebKit and makes
-  the case measure nothing. Runs with motion reduced, deliberately: the header's max-height transition also
-  changes the height of the scrolled content, so with it animating the screen spends a few hundred ms in a layout
+  the case measure nothing. Runs with motion reduced, deliberately: a swipe that ends inside the head is finished by one
+  more scroll, and while that travels there is an offset
   nothing can measure, and the app honours the preference itself. Mutation-proved — a remount on open reddens it on
   WebKit.
 * **E2E-M4-58** `all` (FR-25.8) — **implemented** (`e2e/membership.spec.ts`, with E2E-M4-12): a

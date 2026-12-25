@@ -34,7 +34,7 @@
   up, and a press aimed at that band during its arrival hits the banner, which is visible under the pointer when it is
   hit. What it must **not** cover is the frame's own head: the screen's name (G-9) and whatever the screen hangs beside
   it, M4's view switcher above all, because half a control still reads as a control and takes the press that the banner
-  then swallows. On a screen that collapses its head the layer rises with it, and the band it covers is the content's.
+  then swallows. On a trip view the layer rises to the bar once the head has scrolled away.
   A banner that can only ever be present **from the first paint** — FR-19.8's migration bar,
   whose flag is read at boot after a reload — stays in the column, where it costs nothing and reflows nothing that was
   already on screen. The same rule is why M5's desktop panel is fixed beside the list rather than squeezing it.

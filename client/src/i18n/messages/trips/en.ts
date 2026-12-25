@@ -208,6 +208,7 @@ export const tripsEn = {
   'notes.title': 'Notes',
   'notes.note': 'Note',
   'notes.viewCount': 'Notes · {n} new',
+  'notes.newFigure': '{n} new',
   'notes.empty': 'No notes for this trip yet.',
   'notes.newNote': 'New note',
   'notes.addPlaceholder': 'A note for everyone — a code, a number…',

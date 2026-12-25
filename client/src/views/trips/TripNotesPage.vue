@@ -11,7 +11,7 @@
  * its own thread view. Writing a new one is the FAB and a sheet, so it is
  * one tap away however long the list has grown.
  */
-import { IonButton, IonContent, IonInput, IonPage, IonTextarea } from '@ionic/vue'
+import { IonButton, IonInput, IonPage, IonTextarea } from '@ionic/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -19,13 +19,14 @@ import CreateFab from '@/components/global/CreateFab.vue'
 import InlineHint from '@/components/global/InlineHint.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import NoteExcursionChips from '@/components/trips/NoteExcursionChips.vue'
 import TripNoteCard from '@/components/trips/TripNoteCard.vue'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { noteExcursion, noteThreads } from '@/domain/tripNotes'
 import { t } from '@/i18n'
@@ -103,10 +104,11 @@ onMounted(async () => {
   await loadIdentity()
 })
 
-setHeaderTitle(
-  () => t('notes.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({
+  title: () => t('notes.title'),
+  meta: () => trip.value?.name,
+  figure: (news) => (othersRead.value ? t('notes.newFigure', { n: news }) : null),
+})
 
 setHeaderActions(() => [
   createAction('m26-new', t('notes.newNote'), () => (composing.value = true)),
@@ -115,7 +117,7 @@ setHeaderActions(() => [
 
 <template>
   <IonPage>
-    <IonContent class="notes-content" data-testid="m26-page">
+    <TripContent :frame="frame" class="notes-content" data-testid="m26-page">
       <template v-if="loaded">
         <InlineHint v-if="threads.length === 0" class="hint-wide" data-testid="m26-empty">
           {{ t('notes.empty') }}
@@ -183,7 +185,7 @@ setHeaderActions(() => [
           </div>
         </div>
       </SheetModal>
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 

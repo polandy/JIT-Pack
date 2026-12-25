@@ -36,16 +36,6 @@ export interface PageHeadEntry {
   title: string
   /** The line under it — the trip a sub-screen belongs to, a wizard's step, what is due. */
   meta: HeadMeta | null
-  /**
-   * Whether the head is yielding its space to the content under it.
-   *
-   * A screen whose whole job is a long list drives this from its own scroll
-   * (M4). It lives on the entry rather than in the page, because since
-   * ADR-050 the element is the frame's — held in the page, the rule that
-   * scrolling down takes the trip's name with the line under it would not
-   * reach the name at all.
-   */
-  collapsed: boolean
 }
 
 const heads = reactive(new Map<string, PageHeadEntry>())
@@ -56,13 +46,8 @@ export function headFor(path: string): PageHeadEntry | null {
 }
 
 /** setHeadFor registers a page's head. Exported for tests and the composable. */
-export function setHeadFor(
-  path: string,
-  title: string | null,
-  meta: HeadMeta | null,
-  collapsed = false,
-): void {
-  if (title) heads.set(path, { title, meta, collapsed })
+export function setHeadFor(path: string, title: string | null, meta: HeadMeta | null): void {
+  if (title) heads.set(path, { title, meta })
   else heads.delete(path)
 }
 
@@ -84,7 +69,6 @@ export function clearHeadFor(path: string): void {
 export function setHeaderTitle(
   title: () => string | null | undefined,
   meta?: () => HeadMeta | null | undefined,
-  collapsed?: () => boolean,
 ): void {
   // The path is captured once, at setup, deliberately. `useRoute()`
   // returns the *global* reactive route, so reading it inside the effect
@@ -97,7 +81,7 @@ export function setHeaderTitle(
   // falls back to `meta.titleKey`. That degrades to a generic title,
   // never a wrong one, and no route reaches a sibling directly today.
   const path = useRoute().path
-  watchEffect(() => setHeadFor(path, title() || null, metaOrNull(meta?.()), collapsed?.() ?? false))
+  watchEffect(() => setHeadFor(path, title() || null, metaOrNull(meta?.())))
   onUnmounted(() => clearHeadFor(path))
 }
 
@@ -117,5 +101,5 @@ function metaOrNull(meta: HeadMeta | null | undefined): HeadMeta | null {
 export function resolveHead(path: string, titleKey?: MessageKey): PageHeadEntry | null {
   const registered = headFor(path)
   if (registered) return registered
-  return titleKey ? { title: t(titleKey), meta: null, collapsed: false } : null
+  return titleKey ? { title: t(titleKey), meta: null } : null
 }

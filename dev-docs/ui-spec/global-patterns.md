@@ -10,6 +10,19 @@ These patterns apply to every screen and are specified once.
   under a trip (properties, copy, review, template, members, the two logs, one excursion, one thread) leaves by *‹* to
   its declared parent, and every other screen keeps the bar. Where the bar is gone below 900 px, the bottom safe-area
   inset it carried moves to what reaches the foot: the FAB, a composer or floating bar, and the end of a page.
+  **The trip frame (ADR-116).** The measures are `dev-docs/design-concept.md` section 2, *The trip frame*; here is what
+  a screen does with them. Below 1200 px a trip view's page head (G-9) stands at the top of the view's own content and
+  scrolls away with it. Once the name is under the app bar, the bar shows the **compact row** in its place: the view's
+  name, under it the one figure the view already states elsewhere (its tile's count, its progress card), and on the
+  packing list alone the progress as a line on the bar's lower edge. A view without such a figure has the name alone.
+  **The name is a button** (its label ends in *Ansicht wechseln*): it opens the trip's view tiles in a bottom sheet, and
+  a tile leads to its view once the sheet is gone. An open search field stands in the name's place (G-12).
+  The reader's own scroll leaves the head whole or gone: a gesture that ends inside it is finished in its direction, at
+  once under `prefers-reduced-motion`. It comes back at the top only. A scroll nobody made (a focus, a control brought
+  into view) is not finished. A page that does not scroll keeps its head; one that scrolls by less than its head is lent
+  the missing length at its end until it is at the top again. Nothing else in a trip view is pinned under the bar. A
+  view joins with `useTripFrame` and a `TripContent` around its content. Shopping, ideas, day plan and meals have not
+  joined yet: their head still stands.
 * **G-2 (Sync Indicator):** A persistent, unobtrusive status glyph in the top bar: synced / syncing / offline (queued
   changes count). Tapping it opens the sync detail incl. the conflict log (NFR-4.2a). A server connection asks the
   browser once per start to keep its storage (NFR-4.11); while changes wait and the answer is no, the detail adds that
@@ -299,10 +312,11 @@ These patterns apply to every screen and are specified once.
   have one; a screen that registers nothing gets no head. **Every screen registers one (FR-21.27)**, M1 included, so no
   screen's title sits lower or smaller than its neighbour's. A title in the bar's `ion-title` would render "Samedan
   Sommer" as "S…" at 390 px beside M4's cluster, and an `h1` each screen writes into its own content by hand drifts from
-  the others. Accepted cost: the head is a fixed band rather than part of the scroller, so it does not scroll away; the
-  revisit trigger is in ADR-116.
+  the others. On a trip view below 1200 px the head
+  is part of the scroller and the bar takes the name over (G-1, *The trip frame*). Everywhere else it is a fixed band;
+  the revisit trigger for that is in ADR-116.
 * **A trip's screen names the trip's other screens (FR-21.21, ADR-111).** Under the page
-  head, and inside it — so it yields with the name where a screen collapses its head (FR-21.17) — the views a trip is
+  head, and inside it — so it scrolls away with the name on a trip view (G-1) — the views a trip is
   *worked* in are **labelled tiles in two rows**: *Ideen*, *Packliste*, *Einkaufen*, *Aufgaben*, *Notizen* (FR-7.13),
   *Ausflüge* (FR-31), *Tagesplan* (FR-29.15) and *Essen* (§3.33) — the last two only while the trip has both dates —
   plus the view being looked at when it is none of them, so the bar always marks where you are. Each tile is its G-12
@@ -372,7 +386,7 @@ These patterns apply to every screen and are specified once.
   E2E-G9-24).
 * **G-10 (Trip Presence & Group Sync):** Distinct from G-2, which reflects only *your own* device's connection state,
   this pattern shows who else is currently on the same trip and whether the *group* is caught up. It lives in the
-  trip-level header (M4's sticky header, not the global app header of G-9), since presence is meaningless outside a
+  trip-level header (M4's header line, not the global app header of G-9), since presence is meaningless outside a
   specific trip — **and only there**: M2's trip rows carry no facepile. Presence is scoped to a subscribed trip on the
   wire as well, so M2 would have to subscribe every listed trip to draw circles. **Everything the pattern knows is on
   screen** (E2E-G10-01):
@@ -484,15 +498,16 @@ These patterns apply to every screen and are specified once.
     screen except M17 itself, because G-9's "back returns to where the gear was tapped" only works if the gear can be
     tapped anywhere. The cost — M4's bar carrying the cluster
     *and* the gear — is a known crowding finding (UX-13) and is decided there, not here. A tab root shows the magnifier
-    at most (see the size above). Rationale beyond tidiness: M4's sub-header **collapses on scroll** (Addendum §3.25),
-    so a cluster living in that sub-header would slide away mid-task — in the app bar the actions stay reachable while
-    packing.
+    at most (see the size above). Rationale beyond tidiness: M4's figures
+    **scroll away with the list** (G-1), so a cluster beside them would leave mid-task — in the app bar the actions stay
+    reachable while packing.
   * **Order and meaning:** 🔍 **search**, collapsed — the field appears below only when the icon is tapped, and its ✕
     *closes* it rather than merely emptying it, since an empty open field gives back the row the icon just reclaimed.
-    **Where it appears is the top of what the screen holds still**, never down in the list's flow: on M4 it stands in
-    the progress card's place in the sticky band, directly under the page head, and keeps that place while the head
-    yields to the list (FR-21.17) — a field opened 500 px below its glyph, which then scrolls away with the rows it
-    narrows, is a field the reader has to hunt for twice (UX-18). Its ✕ is the round close control (G-14).
+    **Where it appears is the top of what the screen holds still**, never down in the list's flow: a field opened 500 px
+    below its glyph, which then scrolls away with the rows it narrows, is a field the reader has to hunt for twice
+    (UX-18). On a trip view below 1200 px (M4, one excursion) that is the app bar: the field stands in the place of the
+    view's name, its own magnifier gives way while it is open, and its ✕ gives the place back. In the wide frame it
+    stands above the list. Its ✕ is the round close control (G-14).
   * **One screen is exempt: M9 (FR-24.6).** The inventory's field is part of the screen, permanently, and the magnifier
     is not in its cluster at all. The collapse is paid for by the row it reclaims, and that trade only holds where
     searching is occasional; on a 184-row database the lookup *is* the screen's purpose, and a tap before every one of

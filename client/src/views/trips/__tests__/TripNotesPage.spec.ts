@@ -19,13 +19,22 @@ import TripNotesPage from '../TripNotesPage.vue'
 import { identityStub } from '@/composables/shared/__tests__/identityStub'
 import { tripScreenStub } from '@/composables/shared/__tests__/tripScreenStub'
 import { ORCHESTRATOR } from '@/composables/shared/useOrchestrator'
+import { frameFor } from '@/composables/shared/useTripFrame'
+import { TRIP_VIEW_COUNTS } from '@/kernel/tripViewCounts'
 import { useTripStore } from '@/stores/tripStore'
 import { TABLE } from '@/api/tables'
 
 vi.mock('@/composables/shared/useHeaderTitle', () => ({ setHeaderTitle: vi.fn() }))
 
 const router = { push: vi.fn() }
-vi.mock('vue-router', () => ({ useRouter: () => router }))
+vi.mock('vue-router', () => ({
+  useRouter: () => router,
+  useRoute: () => ({
+    path: '/trips/t1/notes',
+    meta: { tripView: 'notes' },
+    params: { tripId: 't1' },
+  }),
+}))
 vi.mock('@/composables/shared/useHeaderActions', () => ({ setHeaderActions: vi.fn() }))
 
 const tripScreen = tripScreenStub()
@@ -64,6 +73,7 @@ function mountPage() {
           ...tripScreen,
           ...acts,
         },
+        [TRIP_VIEW_COUNTS]: { notes: () => 2 },
       },
       // The real `ion-modal` renders an empty element under jsdom.
       stubs: { RouterLink: RouterLinkStub, SheetModal: { template: '<div><slot /></div>' } },
@@ -156,6 +166,19 @@ describe('M26 — the list of threads (FR-7.13)', () => {
     seedTrip()
     const page = await mounted()
     expect(page.find('[data-testid="m26-empty"]').exists()).toBe(true)
+  })
+
+  it('names the tile’s count of new notes in the app bar, where others read the trip (ADR-116)', async () => {
+    seedTrip()
+    await mounted()
+    expect(frameFor('/trips/t1/notes')?.figure).toBe('2 new')
+  })
+
+  it('leaves the app bar the name alone where nobody else reads the trip (G-8)', async () => {
+    meAnswer = null
+    seedTrip()
+    await mounted()
+    expect(frameFor('/trips/t1/notes')?.figure).toBeNull()
   })
 
   it('orders threads by latest activity and names each by its title or first line', async () => {

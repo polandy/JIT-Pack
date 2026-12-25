@@ -173,6 +173,9 @@ export const packingEn = {
   'packing.luggage': 'Luggage',
   'packing.analytics': 'Analytics',
   'packing.tripViews': "This trip's views",
+  // ADR-116: the compact row's figure, and the sheet its name opens.
+  'packing.packedOf': '{packed} of {total} packed',
+  'packing.switchView': 'Switch view',
 
   // FR-5.10 — finishing the packing: whatever stays open is a decision.
   'packing.closeAction': 'Finish packing',

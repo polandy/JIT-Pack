@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** The trip's views under the page's name, each a labelled tile in two rows (FR-21.21, ADR-111). */
-import { IonIcon, useIonRouter } from '@ionic/vue'
+import { IonIcon } from '@ionic/vue'
 import { computed, inject } from 'vue'
-import { useRouter } from 'vue-router'
+import { useTripViewSwitch } from '@/composables/shared/useTripViewSwitch'
 import { t } from '@/i18n'
 import { useTripStore } from '@/stores/tripStore'
 import {
@@ -19,10 +19,11 @@ const props = defineProps<{
   tripId: string
   /** Which view this screen is; its tile renders as the current one. */
   current: TripViewId
+  /** In the compact row's sheet (ADR-116): taller tiles, and the choice is the sheet's to carry out. */
+  sheet?: boolean
 }>()
+const emit = defineEmits<{ choose: [view: TripViewEntry] }>()
 
-const router = useRouter()
-const ionRouter = useIonRouter()
 // FR-30.3: the composition root provides the counts, so the frame imports no module.
 const counts = inject(TRIP_VIEW_COUNTS, {})
 
@@ -36,21 +37,18 @@ const views = computed(() =>
 
 const columns = computed(() => tripViewColumns(views.value.length))
 
-/** The packing list is the others' parent (ADR-011), so reaching it is a return, not a push (ADR-046). */
-function go(view: TripViewEntry) {
-  if (view.id === props.current) {
-    // Staying is an answer too: it drops a view tapped just before that is still loading.
-    void router.replace(router.currentRoute.value.fullPath)
-    return
-  }
-  if (view.id === 'packing') ionRouter.navigate(view.path, 'back', 'replace')
-  else router.push(view.path)
+const switchTo = useTripViewSwitch(() => props.current)
+
+function choose(view: TripViewEntry) {
+  if (props.sheet) emit('choose', view)
+  else switchTo(view)
 }
 </script>
 
 <template>
   <nav
     class="trip-views"
+    :class="{ sheet }"
     :aria-label="t('packing.tripViews')"
     data-testid="trip-views"
     :style="{ '--trip-view-columns': columns, '--trip-view-count': views.length }"
@@ -63,7 +61,7 @@ function go(view: TripViewEntry) {
       :data-testid="view.testid"
       :aria-current="view.id === props.current ? 'page' : undefined"
       :aria-label="view.label"
-      @click="go(view)"
+      @click="choose(view)"
     >
       <IonIcon :icon="view.icon" aria-hidden="true" />
       <span class="name" aria-hidden="true">{{ view.name }}</span>
@@ -116,6 +114,24 @@ function go(view: TripViewEntry) {
   line-height: 1.15;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+.trip-views.sheet {
+  gap: 10px 8px;
+  margin-top: 14px;
+}
+
+.sheet .view {
+  gap: 5px;
+  min-height: 68px;
+}
+
+.sheet .view ion-icon {
+  font-size: var(--jp-icon-md);
+}
+
+.sheet .name {
+  font-size: var(--jp-text-sm);
 }
 
 /* Where you are, in the action role a chosen thing wears everywhere (G-11). */

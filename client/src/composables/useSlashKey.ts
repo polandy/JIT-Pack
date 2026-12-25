@@ -4,6 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 /** The key that opens a screen's search (G-12). */
 const SEARCH_KEY = '/'
 
+/** What `SearchRow` marks its input with. */
+const SEARCH_FIELD = '[data-search-field]'
+
 /** Where a typed "/" is text. */
 const TEXT_ENTRY = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
 
@@ -19,10 +22,14 @@ const OPEN_OVERLAY = ['ion-modal', 'ion-popover', 'ion-alert', 'ion-action-sheet
  *
  * Within the calling page only, never the document: during a transition the
  * page being left is not yet marked hidden and stands first, and its field
- * would take the focus only to lose it as the page goes.
+ * would take the focus only to lose it as the page goes. The app bar is the
+ * one other place, where a trip view's field stands (ADR-116): it is always
+ * the current route's.
  */
 export function focusSearchField(page: ParentNode): boolean {
-  const field = page.querySelector<HTMLInputElement>('[data-search-field]')
+  const field =
+    page.querySelector<HTMLInputElement>(SEARCH_FIELD) ??
+    document.querySelector<HTMLInputElement>(`ion-header ${SEARCH_FIELD}`)
   field?.focus()
   return field !== null
 }

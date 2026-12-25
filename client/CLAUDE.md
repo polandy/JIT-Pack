@@ -12,7 +12,9 @@ their own colours (ADR-021; confined by FR-28.5/G-15 and `markRendering.spec.ts`
 anchors** (`--jp-brand`, `--jp-action`, `--jp-done`, G-11/FR-21.7): a component asks for the role. **Type comes from
 `client/src/theme/typography.css`** (`--jp-text-*` scale, `.jp-*` role classes): a view never sets its own
 `font-family`, `font-size`, `font-weight` or `letter-spacing`. **A screen's name is a role too** — `.jp-page-title`,
-rendered once by the frame's `PageHead` from the head each screen registers (G-9, ADR-050); the app bar names no page.
+rendered once by the frame's `PageHead` from the head each screen registers (G-9, ADR-050); the app bar names no page
+except on a scrolled trip view (G-1, ADR-116): there a view registers through `useTripFrame` and wraps its content in
+`TripContent`, never `setHeaderTitle` and a bare `IonContent`.
 **Icons have their own scale** (`--jp-icon-*`): `font-size` on an `ion-icon` is a glyph box, not a text size (G-13,
 FR-21.5/21.6). How a screen is laid out and behaves is decided in `dev-docs/design-concept.md`; read the section of the
 component you change.

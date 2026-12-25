@@ -652,10 +652,10 @@ test.describe('M27 — a trip’s excursions (FR-31) @local @m27', () => {
     const list = visible(page)
 
     await page.getByTestId('m27-search').click()
-    await list.getByTestId('m27-search-input').fill('Kar')
+    await page.getByTestId('m27-search-input').fill('Kar')
     await expect(excursionLine(page, 'Karte')).toBeVisible()
     await expect(list.getByTestId('m27-cluster-Schlafsack')).toHaveCount(0)
-    await list.getByTestId('m27-search-input').fill('Zelt')
+    await page.getByTestId('m27-search-input').fill('Zelt')
     await expect(list.getByTestId('m27-empty-list')).toContainText('No matches')
     await list.getByTestId('m27-reset').click()
     await expect(excursionLine(page, 'Karte')).toBeVisible()

@@ -13,15 +13,7 @@
  * series' packed weight over the years and its most-flagged items, with
  * whatever history is synced.
  */
-import {
-  IonPage,
-  IonContent,
-  IonSegment,
-  IonSegmentButton,
-  IonLabel,
-  IonNote,
-  IonButton,
-} from '@ionic/vue'
+import { IonPage, IonSegment, IonSegmentButton, IonLabel, IonNote, IonButton } from '@ionic/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -36,12 +28,13 @@ import { t } from '@/i18n'
 import { formatValue, formatWeight } from '@/lib/format'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { setStoredFacet, setStoredGroupBy } from '@/composables/usePackingFilter'
 import { tripPath } from '@/router/paths'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import SectionHead from '@/components/global/SectionHead.vue'
+import TripContent from '@/components/global/TripContent.vue'
 
 const props = defineProps<{ tripId: string }>()
 
@@ -140,15 +133,15 @@ function yearOf(date: string | null): string {
 }
 
 // ADR-050: the frame renders this page head, above the outlet.
-setHeaderTitle(
-  () => t('packing.analytics'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({
+  title: () => t('packing.analytics'),
+  meta: () => trip.value?.name,
+})
 </script>
 
 <template>
   <IonPage>
-    <IonContent class="ion-padding">
+    <TripContent :frame="frame" class="ion-padding">
       <!-- ADR-011: a view switcher is page content, not header chrome. -->
       <IonSegment :value="dimension" @ionChange="(e: CustomEvent) => (dimension = e.detail.value)">
         <IonSegmentButton value="person" data-testid="analytics-dim-person"
@@ -273,7 +266,7 @@ setHeaderTitle(
         </div>
         <IonNote class="history-note">{{ t('analytics.historyNote') }}</IonNote>
       </template>
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 

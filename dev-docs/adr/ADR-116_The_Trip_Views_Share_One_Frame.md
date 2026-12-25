@@ -110,11 +110,9 @@ ADR-111 stays valid: the tiles keep their words and their two rows.
   own and test.
 
 **Neutral**
-- The code and the lower sources still describe the old frame; each is corrected by the change that builds its part.
-  They are FR-21.10, FR-21.17, FR-25.29, PRD §3.25 (the search field, the scroll behaviour, *Vollbild*, *Global top app
-  bar*), G-1, G-9, G-12 (the search field, *What stays out of the cluster*), M4, M27, `client/CLAUDE.md`,
-  `lib/headScroll.ts`, `composables/useHeadScroll.ts`, `components/shell/TabBar.vue` and
-  `design-concept/index.html`.
+- The frame is built for the views the kernel owns; shopping, ideas, day plan and meals still have the fixed head and
+  join with `useTripFrame` and `TripContent`. `design-concept/index.html` still draws the old frame.
+- In the wide frame M4's header line keeps FR-21.17's yield, so `lib/headScroll.ts` stays.
 
 ## Revisit Trigger
 

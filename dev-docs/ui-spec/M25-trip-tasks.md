@@ -5,6 +5,8 @@
   outgrew the packing list: they are returned to across a whole trip, and half of them have nothing to do with packing.
 * **Where it lives:** the fourth tile of the trip's view switcher (G-11/FR-21.21), after *Packliste* and *Einkauf*,
   at `/trips/{id}/tasks`. The page head names it *Aufgaben* with the trip's name as its meta (G-9).
+* **Scrolled below 1200 px**, the app bar says *Aufgaben* over *„7 offen"* (G-1): every open task of the trip, the
+  number M1 states for it.
 * **One list in the data, two windows on it (ADR-071).** This screen shows **all** of a trip's tasks — both a
   preparation declared on a packing row (FR-7.3) and a chore of the trip itself (FR-7.4), which FR-7.6 already made one
   list. M4 shows a *window* of the same list. Nothing is filed twice, which is what gives the phase its meaning: moving

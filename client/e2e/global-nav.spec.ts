@@ -527,7 +527,7 @@ test.describe('Global navigation @local @g9 @g1 @g12', () => {
     await page.getByTestId('rail-trips').click()
     await createTripViaWizard(page, TRIP)
     await page.keyboard.press('/')
-    await expect(onVisibleScreen(page, 'm4-search-input')).toBeFocused()
+    await expect(page.getByTestId('m4-search-input')).toBeFocused()
   })
 
   // E2E-G12-02: the same mechanism on a second screen, so "current

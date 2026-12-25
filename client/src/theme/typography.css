@@ -235,6 +235,15 @@ body {
   line-height: var(--jp-leading-display);
 }
 
+/* A trip view's name in the app bar, once its page title has scrolled away (ADR-116). */
+.jp-bar-title {
+  font-family: var(--jp-font-display);
+  font-weight: var(--jp-weight-semibold);
+  font-size: var(--jp-text-display-xs);
+  letter-spacing: var(--jp-tracking-display);
+  line-height: var(--jp-leading-tight);
+}
+
 .jp-hero-title {
   font-family: var(--jp-font-display);
   font-weight: var(--jp-weight-semibold);

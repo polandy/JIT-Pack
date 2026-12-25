@@ -2,7 +2,7 @@
 
 * **E2E-M4-01** `all` (FR-8.1/7.3): the single header line shows packed/total, weight and the open-prep count (the
   latter only when todos exist), and stays **unfiltered** while a filter narrows the list below it (an open search
-  stands in the card's place instead, E2E-M4-155). Analytics
+  narrows the list and never the figures, E2E-M4-155). Analytics
   is reached from the 📊 icon on the trip line, not from the header (the KPI-tile entry is gone, G-12).
 * **E2E-M4-29** `all` (trip screen) — **implemented**, and one clause retired. Landing **directly** in M4 from M2 or M1
   is asserted by `expectTripOpen` at every caller in the suite; the archived trip's closing card, *Vorlage aus dieser
@@ -176,21 +176,17 @@
 * **E2E-M4-125** `local` (FR-25.31 with FR-5.5 and G-3) — **implemented**
   (`e2e/undo-every-act.spec.ts`): *Doch einpacken* on a skipped row, undone, leaves it skipped again (the reveal bar is
   back); *Packen* (the claim), undone, takes the row's own-claim note away.
-* **E2E-M4-129** `local` (FR-21.17) — **implemented** (`packing-list-sheet.spec.ts`): on a 390 px
-  phone, a search's few hits overflow their screen by 150 px — past the yield threshold, short of what yielding frees.
-  Scrolled to the end, the header line never changes state and the offset stays at the end. Red before the guard: two
-  class changes and an offset back near the top.
-* **E2E-M4-135** `all` (FR-21.17) — **implemented** (`packing-list-shape.spec.ts`): with the head
-  yielded by a reader's own flick, the list carried to its end **and that flick over** — the screen says so, and a
-  scroll is only nobody's once it is — a row that has gone off the top is brought back into view the way the browser
-  does it, `scrollIntoView`, which nobody asked for. The header line does not change state once (counted, not sampled),
-  and the row moves by the scroll and by nothing else. Red before the rule on both engines: one class change, and the
-  row 162 px down on a 60 px scroll.
-* **E2E-M4-150** `all` (FR-21.17) — **implemented** (`packing-list-shape.spec.ts`): the list at its top and at
-  rest, an upward wheel that cannot scroll — the gesture window is asserted open, and nothing will close it — then a
-  focus moved to the last row's first control, which the browser scrolls into view. The scroll is asserted (well past
-  the yield threshold), the window is closed, and the header line does not change state once. Red before the rule on
-  both engines: one class change, the head yielded under a focus.
+* **E2E-M4-129** `local` (ADR-116) — **implemented** (`packing-list-sheet.spec.ts`): on a 390 px phone, a search's few
+  hits overflow their screen by 150 px, less than the head is tall. One swipe down leaves the head gone, the last hit on
+  screen and the list at rest; back at the top the page is as long as before.
+* **E2E-M4-135** `all` (ADR-116) — **implemented** (`packing-list-shape.spec.ts`): with the list carried to its end by
+  the reader's own flick **and that flick over**, a row that has gone off the top is brought back into view the way the
+  browser does it, `scrollIntoView`, which nobody asked for. No second scroll follows, the row moves by the scroll and
+  by nothing else, and the head stays gone.
+* **E2E-M4-150** `all` (ADR-116) — **implemented** (`packing-list-shape.spec.ts`): the list at its top and at rest, an
+  upward wheel that cannot scroll — the gesture window is asserted open, and nothing will close it — then a focus moved
+  to the first control below the fold and brought in by the shortest scroll. The window is closed, and the list rests
+  where that scroll left it, inside the head, which is where a reader's own scroll would have been finished.
 * **E2E-M4-153** `local` (UX-03, FR-25.28, FR-21.19) — **implemented** (`packing-list-shape.spec.ts`): at 412 px, the
   sample trip's *Kleidung* group imported as the seed writes it (a shared stepper row, a three- and a two-person
   cluster, three travelers) and a lone per-person row in another group. Every item row and head carries its seat; the
@@ -201,10 +197,10 @@
 * **E2E-M4-154** `local` (FR-25.28, UX-03) — **implemented** (`packing-list-shape.spec.ts`): *For whom …* in a shared
   row's press-and-hold menu opens its strip under it and lights its seat; the same entry in a cluster head's menu moves
   the one strip under the head.
-* **E2E-M4-155** `local` (G-12, FR-25.11k, UX-18) — **implemented** (`packing-list-shape.spec.ts`): at 390 px the
-  magnifier opens the field focused, in the progress card's place: the field's box lies within the sticky line's, the
-  line starts at the page head's foot, and the ✕ measures `--jp-control-round`. Scrolled down, the head yields, the
-  line does not, and the same three relations hold; the ✕ closes the field and the card returns.
+* **E2E-M4-155** `local` (G-12, FR-25.11k, UX-18, ADR-116) — **implemented** (`packing-list-shape.spec.ts`): at 390 px
+  the magnifier opens the field focused, inside the app bar and in the place of the view's name, and gives way to it
+  while the filter beside it stays; the ✕ measures `--jp-control-round`. Scrolled down, the field has not moved by a
+  pixel; the ✕ closes it, and the name and the magnifier stand there.
 * **E2E-M4-127** `local` (FR-25.2) — **implemented** (`packing-list-sheet.spec.ts`): tapping the words
   of the *Erledigte* switch turns it on and it stays on — the regression it guards is a tick that comes and goes, the
   label forwarding the tap to a checkbox that has already toggled itself. Closing the sheet shows the packed row.
@@ -313,6 +309,9 @@
   ring, per person) stands left of the first group and level with it; the head's *Hinzufügen* opens the composer and
   no `m4-fab` is drawn; the search opens above the list, not in the summary. At 1920 px with two categories the groups
   stand side by side, and opening an item in M5's pane puts them back in one column.
+* **E2E-M4-165** `local` (ADR-116) — **implemented** (`e2e/trip-frame.spec.ts`): sixteen rows at 390×844, one packed.
+  After one swipe down the app bar says *„1 of 16 packed"*, its line is a sixteenth of the bar's width on the bar's
+  lower edge, and at least five rows are fully visible and clear of the FAB, measured on rendered boxes.
 * **E2E-M4-108** `local` (FR-24.11, FR-24.7) — **implemented** (`packing-list-adding.spec.ts`): an
   inventory item typed in the other umlaut spelling („guertel" for *Gürtel*) shows no offer, and ✓ adds it directly — no
   sheet. Typed again once it is on the list, the composer says *„‚Gürtel' ist schon drin"* and ✓ is disabled.

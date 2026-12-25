@@ -6,8 +6,9 @@
  * — sync indicator (G-2) and settings (G-1) — is on every screen, inside a
  * trip's ⋮ where it has one (ADR-111), which keeps the conflict log reachable.
  * The left slot switches: the logo on a tab root, `‹ back` everywhere
- * else. The page's *name* is not here — it is in the page, at a
- * size a bar cannot give it (PageHead, ADR-050).
+ * else. The page's *name* is in the page, at a size a bar cannot give it
+ * (PageHead, ADR-050); a trip view's compact row says it here once that head
+ * has scrolled away (TripCompactRow, ADR-116).
  */
 import {
   IonHeader,
@@ -29,11 +30,14 @@ import {
 import { computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SyncIndicator from './SyncIndicator.vue'
+import TripCompactRow from './TripCompactRow.vue'
 import BrandMark from '@/components/global/BrandMark.vue'
 import { backTarget, settingsHref as settingsHrefOf } from '@/router/backTarget'
 import { actionsFor, type HeaderAction } from '@/composables/shared/useHeaderActions'
 import { selectionFor } from '@/composables/shared/useHeaderSelection'
 import { backHandlerFor } from '@/composables/shared/useHeaderBack'
+import { resolveHead } from '@/composables/shared/useHeaderTitle'
+import { frameFor } from '@/composables/shared/useTripFrame'
 import { selectionLabel } from '@/lib/selectionLabel'
 import { tripViewEntry, tripViewMenu } from '@/lib/tripViews'
 import { TRIP_VIEW_COUNTS } from '@/kernel/tripViewCounts'
@@ -104,7 +108,21 @@ const primaryActions = computed(() =>
   props.inline ? registered.value.filter((a) => a.primary) : [],
 )
 
-const pageActions = computed(() => glyphActions.value.slice(0, barBudget.value))
+/** ADR-116: what the bar says of a trip view whose head has scrolled away. */
+const compactRow = computed(() => {
+  const frame = props.inline || props.pageGone ? null : frameFor(route.path)
+  const current = route.meta.tripView
+  const tripId = route.params.tripId
+  if (!frame || !current || typeof tripId !== 'string') return null
+  return { frame, current, tripId, name: resolveHead(route.path, route.meta.titleKey)?.title ?? '' }
+})
+
+// The magnifier gives its room to the field it opened, whose ✕ closes it.
+const pageActions = computed(() =>
+  glyphActions.value
+    .slice(0, barBudget.value)
+    .filter((a) => a.id !== compactRow.value?.frame.search?.action),
+)
 
 // FR-30.3: a view's count belongs to the module behind it, not to the frame.
 const counts = inject(TRIP_VIEW_COUNTS, {})
@@ -384,6 +402,8 @@ function goBack() {
           <span class="logo-wordmark">JIT<i class="logo-dot">·</i>Pack</span>
         </span>
       </IonTitle>
+
+      <TripCompactRow v-if="compactRow" v-bind="compactRow" />
 
       <!-- The current page's G-12 cluster (useHeaderActions). A group of its
            own because on desktop it is the page's and stands over the column,

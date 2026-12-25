@@ -5,7 +5,8 @@
   `dev-docs/trip-note-threads-concept.md` (§7b is the UX rework); the interactive mockup is
   `UI_Concept_TripNoteThreads_variants.html` at `6b148419`.
 * **Where it lives:** the fifth tile of the G-9 switcher, after *Aufgaben*, glyph `chatbubblesOutline`
-  (`/trips/:id/notes`, `meta.tripView: 'notes'`). Its badge is the number of entries new for me, in the action colour.
+  (`/trips/:id/notes`, `meta.tripView: 'notes'`). Its badge is the number of entries new for me, in the action colour;
+  scrolled below 1200 px, the app bar says *Notizen* over the same number (*„2 neu"*) where others read the trip (G-1).
   No ⋮ (ADR-111): nothing here is packing's. Back is M4.
 * **The list:** the threads, the one with the latest activity first — a reply lifts its thread (question 1). Each is one
   card (`.jp-card`), itself a button into the thread: the first note's author's avatar; **its name** — the title in the

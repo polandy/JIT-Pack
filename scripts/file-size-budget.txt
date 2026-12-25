@@ -3,13 +3,13 @@
 1493 client/src/components/global/track/TrackEditor.vue
 1424 client/src/components/global/InventoryBrowseSheet.vue
 1293 client/src/views/templates/TemplateEditorPage.vue
-1159 client/src/views/trips/TripExcursionPage.vue
+1097 client/src/views/trips/TripExcursionPage.vue
 1140 client/src/views/trips/TripListPage.vue
 967 client/src/components/trips/ItemDetailSheet.vue
 939 client/src/planner/IdeaDetail.vue
 1080 client/src/planner/DayEntrySheet.vue
 1068 client/src/components/global/QuickAddItem.vue
-962 client/src/views/trips/PackingListPage.vue
+889 client/src/views/trips/PackingListPage.vue
 1008 client/src/meals/MealSheetBody.vue
 982 client/src/views/dashboard/DashboardPage.vue
 933 client/src/shopping/ShoppingPage.vue
