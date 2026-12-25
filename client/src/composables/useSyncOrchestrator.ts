@@ -24,6 +24,7 @@ import { ref } from 'vue'
 
 import { APIClient, type TokenProvider } from '@/sync/apiClient'
 import { loadTokens, subjectOf } from '@/auth/tokens'
+import type { PageAccount } from '@/auth/pageAccount'
 import { HLCGenerator } from '@/sync/hlc'
 import type { ConflictReport, RejectionReport } from '@/sync/pushReports'
 import { MASTER_PARTITION, tripPartition } from '@/sync/partition'
@@ -114,6 +115,8 @@ export interface SyncOrchestratorConfig {
    * forces a token refresh, and the request is retried once (Sync-API §2).
    */
   onUnauthorized?: () => Promise<string | null>
+  /** The account this page started under (C2); omitted where no login can change under it. */
+  account?: PageAccount
   /**
    * Local Mode (Addendum 3.19, FR-19.2): when set, mutations persist to
    * this store instead of the sync outbox, and no network or WebSocket
@@ -253,6 +256,7 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
 
   const client = new APIClient(config.baseUrl, config.getToken, {
     onUnauthorized: config.onUnauthorized,
+    maySend: config.account?.maySend,
     // FR-19.6: the glyph says *offline* for every reason there is, so the
     // sheet behind it names the last request that actually failed.
     onFailure: (failure) => syncStatus.setLastFailure(failure),
@@ -296,7 +300,10 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         outboxStore: config.outboxStore,
         rowCache: config.rowCache,
         requestDurability: config.requestDurability,
-        owner: () => ({ origin: instanceUrl(config.baseUrl), subject: currentUserId() }),
+        owner: () => ({
+          origin: instanceUrl(config.baseUrl),
+          subject: config.account ? config.account.subject() : currentUserId(),
+        }),
       })
   const { outbox, capturePending } = backend
 

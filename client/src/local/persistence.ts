@@ -23,6 +23,29 @@ const STORE_REPLACED = 'the device store was replaced by a restore'
 /** Why a restore the browser stopped part way failed. */
 const STORE_REPLACE_ABORTED = 'the restore was aborted'
 
+/** Why a guarded write was refused. */
+const GUARD_REFUSED = 'the guarded value no longer holds'
+
+/** A write that lands only while a named value still holds what its writer claimed (C2). */
+export interface MetaGuard {
+  key: string
+  holds: (value: unknown) => boolean
+}
+
+/** Runs `work` in `tx` once `guard` holds, and aborts `tx` where it does not: the check and the write are one transaction. */
+function guarded(tx: IDBTransaction, guard: MetaGuard | undefined, work: () => void): void {
+  if (!guard) return work()
+  const req = tx.objectStore(META).get(guard.key)
+  req.onsuccess = () => (guard.holds(req.result) ? work() : tx.abort())
+}
+
+/** Settles with the transaction; an abort without an error is a refused guard. */
+function settle(tx: IDBTransaction, resolve: () => void, reject: (err: unknown) => void): void {
+  tx.oncomplete = () => resolve()
+  tx.onerror = () => reject(tx.error)
+  tx.onabort = () => reject(tx.error ?? new Error(GUARD_REFUSED))
+}
+
 /** One stored row, as the row store keeps it. */
 export interface StoredRow {
   table: string
@@ -108,9 +131,9 @@ export class IndexedDBPersistence {
    * that has nowhere else to keep the data. The caller still learns
    * about its own failure through the returned promise.
    */
-  save(changes: PullChange[]): Promise<void> {
+  save(changes: PullChange[], guard?: MetaGuard): Promise<void> {
     if (changes.length === 0) return this.settled
-    return this.queue(() => this.write(changes))
+    return this.queue(() => this.write(changes, guard))
   }
 
   /** Runs `work` after every earlier write, and refuses it once a restore has replaced the store. */
@@ -123,23 +146,23 @@ export class IndexedDBPersistence {
     return done
   }
 
-  private async write(changes: PullChange[]): Promise<void> {
+  private async write(changes: PullChange[], guard?: MetaGuard): Promise<void> {
     const db = await this.open()
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite')
+      const tx = db.transaction(guard ? [STORE, META] : STORE, 'readwrite')
       const store = tx.objectStore(STORE)
-      for (const c of changes) {
-        const key = `${c.table}/${c.id}`
-        if (c.deleted) {
-          store.delete(key)
-        } else if (c.row) {
-          const stored: StoredRow = { table: c.table, id: c.id, row: c.row }
-          store.put(stored, key)
+      guarded(tx, guard, () => {
+        for (const c of changes) {
+          const key = `${c.table}/${c.id}`
+          if (c.deleted) {
+            store.delete(key)
+          } else if (c.row) {
+            const stored: StoredRow = { table: c.table, id: c.id, row: c.row }
+            store.put(stored, key)
+          }
         }
-      }
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error)
+      })
+      settle(tx, resolve, reject)
     })
   }
 
@@ -164,16 +187,14 @@ export class IndexedDBPersistence {
     })
   }
 
-  /** putMeta stores a named value, behind every write queued before it. */
-  putMeta(key: string, value: unknown): Promise<void> {
+  /** putMeta stores a named value, behind every write queued before it, and only while `guard` holds. */
+  putMeta(key: string, value: unknown, guard?: MetaGuard): Promise<void> {
     return this.queue(async () => {
       const db = await this.open()
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(META, 'readwrite')
-        tx.objectStore(META).put(value, key)
-        tx.oncomplete = () => resolve()
-        tx.onerror = () => reject(tx.error)
-        tx.onabort = () => reject(tx.error)
+        guarded(tx, guard, () => tx.objectStore(META).put(value, key))
+        settle(tx, resolve, reject)
       })
     })
   }

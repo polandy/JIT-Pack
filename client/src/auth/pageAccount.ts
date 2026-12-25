@@ -1,0 +1,52 @@
+/**
+ * The account a page started under, and what it may still do once another tab signs in with another one (C2,
+ * Sync-API §5.1): nothing for the new account. The page restarts as it; until then no request leaves with its token
+ * and every change made here is stamped with the old account.
+ */
+
+import { loadTokens, subjectOf, TOKENS_KEY } from './tokens'
+
+/** The page's own account, read against the login stored now. */
+export interface PageAccount {
+  /** Whether another account's login is stored than the one this page started under; the first true restarts it. */
+  changed(): boolean
+  /** The account this page's changes belong to: its own once another signed in, else the stored login's. */
+  subject(): string | null
+  /** Whether a request may carry `token`: never one of another account's. */
+  maySend(token: string | null): boolean
+  /** Checks again whenever another tab stores or drops the session; returns the disposer. */
+  listen(target: Window): () => void
+}
+
+const storedSubject = () => subjectOf(loadTokens()?.access_token ?? null)
+
+/** Pins the stored login's account now; `restart` is called once, when it is found to be another. */
+export function createPageAccount(restart: () => void): PageAccount {
+  const started = storedSubject()
+  let restarting = false
+
+  // A sign-out (no subject) and a page that started without one are no change: both keep today's behaviour.
+  function isOther(subject: string | null): boolean {
+    const other = started !== null && subject !== null && subject !== started
+    if (other && !restarting) {
+      restarting = true
+      restart()
+    }
+    return other
+  }
+
+  const changed = () => isOther(storedSubject())
+
+  return {
+    changed,
+    subject: () => (changed() ? started : storedSubject()),
+    maySend: (token) => !isOther(subjectOf(token)) && !changed(),
+    listen(target) {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === TOKENS_KEY || event.key === null) changed()
+      }
+      target.addEventListener('storage', onStorage)
+      return () => target.removeEventListener('storage', onStorage)
+    },
+  }
+}

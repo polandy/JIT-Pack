@@ -123,7 +123,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-19.6 | E2E | G2-02, NFR-03 |
 | FR-19.8 | E2E+UNIT | M17-14 (the move, end to end, read back from the server), M17-14b (the guard, both directions), M17-14c (skip is not restore), M17-21 (the card names what stays behind); the guard's rule and the card's absence outside Local Mode are unit-owned |
 | FR-19.7 | E2E | PWA-05 (a waiting version applied now), PWA-05b (*Später* leaves the old worker in control), PWA-06 (the announcement does not move the page), PWA-09 (on a trip view it clears the head, and rises to the bar once that is gone) |
-| FR-19.9 | E2E | M17-15, M17-16 (logging out and resetting the connection), M17-19 (another account's queued change is parked) |
+| FR-19.9 | E2E+UNIT | M17-15, M17-16 (logging out and resetting the connection), M17-19 (another account's queued change is parked), M17-23 (a page left open restarts as the account another tab signed in); `pageAccount`, `apiClient`, `outboxCarryOver` specs |
 | FR-19.10 | E2E+UNIT | G2-18 (the full copy from G-2), M17-20 (the restore replaces the device's contents, a wrong file is refused); the file's codec and the store's dump and replace are unit-owned |
 | FR-19.11 | E2E+UNIT | G2-20 (a refused write shows *not saved*, and the change is gone after a reload); the sticky rule in `useSyncStatus.spec.ts`, `syncBackend.spec.ts`; a refused file in `blobBackend.spec.ts` |
 | FR-19.12 | E2E+UNIT | G2-19 (a second tab waits, then takes over); the lock's fallback without Web Locks and the shared open's blocked and timed-out paths are unit-owned |
@@ -336,7 +336,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-33.15 | E2E+UNIT | M31-11 (dragged onto a free day, undone, the sheet's day chips), M31-12 (scrolled at the edge), M31-13 (another slot, its time gone), M31-14 (bought fresh ingredients asked after); `mealPlan.spec.ts` (`canMove`, `takesMeal`, `movedMeal`, `freshBoughtTooEarly`), `meals/__tests__/moveNote.spec.ts`, `meals/__tests__/glide.spec.ts` |
 | FR-32.3 | E2E+UNIT+SERVER | M30-02; G12-07 and `ItemInventoryPage.spec.ts` (hidden in Local Mode); Go: `TestActivity_Inventory_FollowsMasterVisibility_FR32_1` |
 | NFR-4.1 | E2E | NFR-01, FLOW-06 |
-| NFR-4.1b | E2E+UNIT | PWA-08 (a server-mode cold start offline from the row cache); `rowCache`, `serverRowCache`, `outbox` specs |
+| NFR-4.1b | E2E+UNIT | PWA-08 (a server-mode cold start offline from the row cache), M17-23 (no write after another login claimed it); `rowCache`, `serverRowCache`, `outbox` specs |
 | NFR-4.2 | E2E | FLOW-06 (silent background sync) |
 | NFR-4.2a | E2E+UNIT | FLOW-08, NFR-04; sync merge tests |
 | NFR-4.3 | SERVER | resource footprint — docker/Go, no UI |

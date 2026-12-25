@@ -39,6 +39,7 @@ import { PANEL_HOST_ID } from '@/lib/frameSlots'
 import ModeSelectionPage from '@/views/ModeSelectionPage.vue'
 import { createAuthRefresher } from '@/auth/refresh'
 import { clearOnSessionEnd } from '@/auth/sessionEnd'
+import { createPageAccount } from '@/auth/pageAccount'
 import { useIdentityStore } from '@/stores/identityStore'
 import { rosterOrder } from '@/lib/avatarRoster'
 import { loadTokens } from '@/auth/tokens'
@@ -136,6 +137,10 @@ const clock = defaultNowMs
 // (Single-User servers, Local Mode) it stays inert and hands out null.
 const refresher = isServerMode(mode.value) ? createAuthRefresher(serverBaseUrl(), clock) : null
 
+// C2: another tab signing in with another account restarts this page as that account.
+const account = refresher ? createPageAccount(() => window.location.reload()) : null
+const stopAccountWatch = account?.listen(window)
+
 // G-23: notices, sync conflicts and refused changes share one queue.
 const { presentTopToast } = useTopToasts()
 
@@ -144,6 +149,7 @@ const orchestrator = mode.value
       baseUrl: serverBaseUrl(),
       getToken: refresher ? () => refresher.freshToken() : () => loadTokens()?.access_token ?? null,
       onUnauthorized: refresher ? () => refresher.refresh() : undefined,
+      account: account ?? undefined,
       local: isLocalMode(mode.value) ? new IndexedDBPersistence() : undefined,
       rowCache: isLocalMode(mode.value)
         ? undefined
@@ -392,6 +398,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   stopSessionEnd()
+  stopAccountWatch?.()
   stopUnknownRouteNotice()
   for (const type of RESUME_EVENTS) window.removeEventListener(type, onResume)
   orchestrator?.disconnect()
