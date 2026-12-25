@@ -278,10 +278,13 @@ in one go, and **Rückgängig** takes back both. **Nur starten** starts the trip
 
 ## Moving between a trip's lists
 
-Under the trip's name is a row of buttons for its lists: the packing list, the shopping list, the tasks, the
-[notes](trip-notes.md) and the [excursions](excursions.md). The list you are on shows its name; the others show only their icon, with a small number when
-something is open there — on the notes, in blue, what is new for you. Tap an icon to go there. Not sure which icon is
-which? Hold it (on a computer, point at it) and its name appears.
+Under the trip's name are the buttons for its lists: the packing list, the shopping list, the tasks, the
+[notes](trip-notes.md), the [excursions](excursions.md) and the others, each with its icon and its name. A small number
+says that something is open there — on the notes, in blue, what is new for you. Tap one to go there.
+
+On a phone or tablet the buttons scroll away with the list, and the bar at the top then says which list you are on and
+how far it has got (*11 von 31 gepackt*). Tap that name to get the same buttons at the bottom of the screen, from
+anywhere in the list. Shopping, ideas, the day plan and the meal plan still keep their buttons in place.
 
 ## Which menu holds what
 

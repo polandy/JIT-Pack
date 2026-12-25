@@ -100,6 +100,9 @@ Mode: `local` · File: [`global-nav.spec.ts`](../../client/e2e/global-nav.spec.t
 - E2E-G1-02 — no tab bar on any screen inside a trip or on the wizard, each left by *‹* from a cold start (ADR-116)
 - **E2E-G1-08** — a bottom toast on a trip view stands above the safe area — since 2026-12-25
 - **E2E-G1-09** — FAB, thread composer, selection bar, wizard footer and page end clear the safe area without a tab bar — since 2026-12-25
+- **E2E-G1-10** — every joined trip view at 390×844: one row of 56 px, the head whole or gone — since 2026-12-25
+- **E2E-G1-11** — the name in the bar opens the view tiles — since 2026-12-25
+- **E2E-G1-12** — a page that does not scroll keeps its head, one that barely does lets it go whole — since 2026-12-25
 - ~~E2E-G1-03~~ — retired by D10b → E2E-M3-27
 - E2E-G1-04
 - E2E-G1-05
@@ -243,9 +246,9 @@ which is what defeated every attempt to balance the CI legs:
 - **E2E-G6-04** — G-6/D8: the stepper's − and ＋ answer a 44 px square — since 2026-12-03
 - E2E-M4-66 — FR-20.4: the quick-add names the companions it pulled
 - E2E-M4-67 — FR-25.4a: only the unusual mode is drawn
-- E2E-M4-70 — FR-21.17: the page head yields with the header line, and holds at the bottom of the list
-- E2E-M4-135 — FR-21.17: a scroll nobody made moves neither the head nor the rows under it
-- **E2E-M4-150** — FR-21.17: a focus ends the gesture, so the scroll it brings leaves the head — since 2026-09-26
+- E2E-M4-70 — ADR-116: the page head leaves with the list and is back at its top only
+- E2E-M4-135 — ADR-116: a scroll nobody made moves neither the head nor the rows under it
+- **E2E-M4-150** — ADR-116: a focus ends the gesture, so the scroll it brings is not finished — since 2026-09-26
 - E2E-M4-71 — FR-21.26: one content measure, kept by every screen the reader steps to; UX-14: the bar's cluster ends
   at the column's right edge, pane shut and open — since 2026-10-07; at 1100 px since ADR-114, which has no bar from
   1200 px
@@ -254,8 +257,9 @@ which is what defeated every attempt to balance the CI legs:
   column measured — since 2026-10-06
 - **E2E-M4-154** — UX-03/FR-25.28: *For whom …* in the row's and the head's menu opens the strip — since
   2026-10-06
-- **E2E-M4-155** — UX-18/FR-25.11k: the search opens in the progress card's place in the sticky band and holds there
-  while the head yields; its ✕ is the round control — since 2026-10-08
+- **E2E-M4-155** — UX-18/FR-25.11k: the search opens in the app bar in the name's place and holds there while the list
+  scrolls; its ✕ is the round control — since 2026-10-08, in the bar since 2026-12-25
+- **E2E-M4-165** — ADR-116: five whole rows after one swipe, the share and its line in the bar — since 2026-12-25
 - E2E-M4-73 — FR-21.20: a cluster head stands in the name column and its people step in
 - E2E-M4-74 — FR-21.22: the reveal bar wears a button's edge and says which way it goes
 - E2E-M4-75 — FR-21.23: the header line as a ring, a sentence and a track

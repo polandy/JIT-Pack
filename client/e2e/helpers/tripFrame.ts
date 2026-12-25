@@ -11,6 +11,9 @@ import { visiblePage } from './page'
 export const HEAD_WHOLE = 'whole'
 export const HEAD_GONE = 'gone'
 
+/** All of an element in view: WebKit clips at a whole pixel, so a ratio of 1 is more than it can answer. */
+export const NEARLY_ALL = 0.99
+
 /** The scrolling content of the trip view on screen. */
 export function tripContent(page: Page): Locator {
   return visiblePage(page).locator('ion-content[data-head]')

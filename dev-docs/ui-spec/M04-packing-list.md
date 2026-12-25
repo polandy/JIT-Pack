@@ -18,30 +18,29 @@
     allows for it). **The figures are a card** (`.jp-card`, G-14): the line itself is page-coloured with the page's
     gutter, so the card has the same radius and width as the cards below it rather than being one full-width,
     square-cornered band. A tap unfolds *Aufgaben für die Reise* and scrolls it into view. Nothing else. It stays
-    **unfiltered**, so real progress is visible whatever the current view shows. On scroll-**down** the whole line hides
-    and any upward scroll brings it back — and so does a list the hiding itself made fit its screen: with nothing left
-    to scroll, no upward gesture could, and the view switcher above would stay gone.
+    **unfiltered**, so real progress is visible whatever the current view shows. Below 1200 px it scrolls away with the
+    list like everything else, and the app bar's compact row keeps the figure (*„11 von 31 gepackt"*) and its line
+    (G-1). In the wide frame it stays above the list, hides on the way down and returns on any upward scroll — and in a
+    list the hiding itself made fit its screen, where no upward gesture could bring it back.
   * **The page head reads *Packliste* over the trip's name, at every width (ADR-050)** — the same two lines every
     other view of the trip has, so a switch between views changes the title and never moves the head.
     **"S…" names nothing:** with search, filter, fold-all, the FR-27.5 lifecycle step, the sync glyph and
     the settings gear beside it, 54 px are left at 390 px and "Samedan 2026" renders as **"S…"** in the bar — measured
     off the visual baseline, and weighed on a rendered four-way round (`UI_Concept_M4Title_variants.html` at
-    `6b148419`). On scroll, *you generally know which packing list you are on*, so identity does not migrate into the
-    app bar. The head collapses on the same gesture as the line (FR-21.17), which is 89 px of a 390×844 phone returned
-    to the list — on the reader's *gesture* and on nothing else: a wheel, a touch drag, a key or the scrollbar. A scroll
-    the browser makes to bring a control into view leaves both standing, because answering it moves every row by the
-    head's height under a finger already on its way to one (E2E-M4-135).
+        `6b148419`). With the list scrolled the bar has the room, because the compact row (G-1) says the *view's* name and
+    its figure: *Packliste* over *„11 von 31 gepackt"*. After one swipe at 390×844 at least five rows stand fully
+    visible and clear of the FAB (E2E-M4-165). Only the reader's *gesture* is finished: a wheel, a touch drag, a key or
+    the scrollbar. A scroll the browser makes to bring a control into view moves the list and nothing else, because
+    answering it would move every row under a finger already on its way to one (E2E-M4-135).
   * **The line draws the trip as a figure, not as a fraction** (FR-21.23): a ring, the share in words (*„1/4 gepackt"*)
     and a track, with the weight on the second line under it. It is the same `ProgressFigure` M1's and M2's hero cards
     carry, from the same percentage — the screen where the progress is made carries it too. Measured on a 390×844 phone:
-    59 px while it stands, and it still yields entirely on the way down (FR-21.17).
+    59 px.
   * **The list stays where it was left.** Opening an item is a state of the list's own page (ADR-046), so the list never
-    leaves the screen and keeps its offset and its folded header line by simply staying — a remount would put a
-    forty-row list back at the top mid-pack, the screen's most expensive small failure. The line also stops travelling
-    entirely under `prefers-reduced-motion`: it is the largest movement on the screen and it happens while the list is
-    moving too.
+    leaves the screen and keeps its offset by simply staying — a remount would put a forty-row list back at the top
+    mid-pack, the screen's most expensive small failure.
   * **Actions live in the app bar (G-12), not in the header:** search (collapsed behind its icon; opened, its field
-    takes the progress card's place in the sticky line and holds it while the head yields — UX-18), filter (badge =
+    takes the name's place in the app bar, and in the wide frame a row above the list — UX-18), filter (badge =
     active facet count) — the two tapped while packing. *Alle zuklappen* and *Einstellungen* are words at the foot of
     the ⋮ (ADR-111): one is tapped once a session, the other belongs to no trip. The trip's *other views* are the
     **G-9 switcher under the page head** (FR-21.21, ADR-111): *Einkaufen* is a tile carrying its open count — things to
@@ -169,7 +168,7 @@
     trip presence facepile and group-sync badge per G-10. The trip's name is the page head's second line (G-9) and
     the trip's other views are the switcher and the ⋮, so the line states figures alone. There is no KPI tile strip:
     Analytics is a named entry rather than a tap on a tile, which testing found undiscoverable.
-  * **Per person (FR-25.29):** under the sticky line, not in it, so it scrolls away with the list — one compact card per
+  * **Per person (FR-25.29):** under the header line, so it scrolls away with the list — one compact card per
     traveler with their face inside a `--jp-done` ring (the ProgressRing construction) and, beside it, the name over *„x
     von y"* / *„fertig ✓"* / *„nichts zu packen"*, three to a row (M27 draws the same); a dashed *Gemeinsam* line with a
     track under the cards when any row is for nobody. A tap toggles the traveler in the person facet (pressed card, chip

@@ -22,7 +22,7 @@ import {
   scrollPackList,
 } from './helpers/m4'
 import { writesLanded } from './helpers/page'
-import { HEAD_GONE, HEAD_WHOLE } from './helpers/tripFrame'
+import { HEAD_GONE, HEAD_WHOLE, NEARLY_ALL } from './helpers/tripFrame'
 
 /**
  * M4 — the list while M5's sheet is over it, and what stays rendered behind
@@ -449,7 +449,7 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     const down = await scrollPackList(page, 400)
     expect(down).toBeGreaterThanOrEqual(150)
     await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
-    await expect(visible(page).getByTestId('m4-row-Socke 6')).toBeInViewport({ ratio: 1 })
+    await expect(visible(page).getByTestId('m4-row-Socke 6')).toBeInViewport({ ratio: NEARLY_ALL })
 
     // Upward to the top again: the length that was lent is taken back.
     await scrollPackList(page, -600)

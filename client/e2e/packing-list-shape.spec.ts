@@ -28,7 +28,7 @@ import {
   quickAddRows,
   scrollPackList,
 } from './helpers/m4'
-import { HEAD_GONE, HEAD_WHOLE } from './helpers/tripFrame'
+import { HEAD_GONE, HEAD_WHOLE, NEARLY_ALL } from './helpers/tripFrame'
 import { backToInventory, createItem } from './helpers/m9'
 
 /**
@@ -116,8 +116,8 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
 
     await scrollPackList(page, -back - 200)
     await expect(list).toHaveAttribute('data-head', HEAD_WHOLE)
-    await expect(head).toBeInViewport({ ratio: 1 })
-    await expect(visible(page).getByTestId('m4-header')).toBeInViewport({ ratio: 1 })
+    await expect(head).toBeInViewport({ ratio: NEARLY_ALL })
+    await expect(visible(page).getByTestId('m4-header')).toBeInViewport({ ratio: NEARLY_ALL })
   })
 
   /*
