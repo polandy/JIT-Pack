@@ -433,7 +433,7 @@ describe('SyncDetailSheet — the durable queue', () => {
   })
 
   it('does not let the pending line come and go with a send that runs', async () => {
-    const wrapper = mountSheet({ pendingCount: 0 })
+    const wrapper = mountSheet({ pendingCount: 0, lastSyncedAt: 1 })
 
     await wrapper.setProps({ pendingCount: 1, state: 'syncing' })
     expect(has(wrapper, 'sync-detail-pending')).toBe(false)
@@ -452,6 +452,14 @@ describe('SyncDetailSheet — the durable queue', () => {
     expect(
       text(mountSheet({ pendingCount: 2, state: 'syncing' }), 'sync-detail-pending'),
     ).toContain('2')
+  })
+
+  it('follows the queue while the first cycle runs: no send has left a number yet (G-2)', async () => {
+    const wrapper = mountSheet({ pendingCount: 0, state: 'syncing' })
+
+    await wrapper.setProps({ pendingCount: 3 })
+
+    expect(text(wrapper, 'sync-detail-pending')).toContain('3')
   })
 
   it('passes a resend on', async () => {

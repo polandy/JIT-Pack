@@ -6,7 +6,6 @@ One line per item, newest at the end. A finished item is deleted.
 
 - Wide frame (ADR-114) follow-ups: a desktop pass over the trip views other than M4; the mockup's `/` shortcut that opens the search.
 - After a login change in another tab, the open page still shows the first account's rows, pulls with the new account's token, and its row cache stays active, so it can write into the cache the new login has claimed.
-- G-2: the indicator says *Synced* at start until the first drain, for as long as a hanging storage open takes (8 s deadline).
 - Sync push: the server answers `duplicate` for a replay whose recorded outcome was a refusal; the answer should carry the recorded outcome and reason. Until then the client judges by the pulled row and sets aside what that does not show (Sync-API §5.1).
 - Unconfirmed changes (Sync-API §5.1), two rare cases in `client/src/sync/unconfirmedChanges.ts` (`note`, `judgeRest`): an edit answered `duplicate` is forgotten once a later delete of the row is queued instead of accepted; a delete refused as `out_of_scope` with a lost answer, of a row the trip never held, is taken as applied.
 - G-2: the app-wide toast helper stacks toasts, so one can cover a standing Undo (FR-9.4); only the sync sheet shows one at a time.

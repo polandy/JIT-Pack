@@ -25,7 +25,9 @@ These patterns apply to every screen and are specified once.
 * **G-2 (Sync Indicator):** A persistent, unobtrusive status glyph in the top bar: synced / syncing / offline (queued
   changes count). Tapping it opens the sync detail incl. the conflict log (NFR-4.2a). A server connection asks the
   browser once per start to keep its storage (NFR-4.11); while changes wait and the answer is no, the detail adds that
-  they are kept only as long as the browser allows. **Local Mode (Addendum 3.19):**
+  they are kept only as long as the browser allows. **At the start of a server session**, Single-User included, the
+  state is *syncing* until the first cycle ends in *synced* or *offline*: *synced* speaks for every change, and nothing
+  has answered yet. **Local Mode (Addendum 3.19):**
   the glyph shows a distinct *local* state (device icon) instead of the three network states — but it reports *syncing*
   while a write to IndexedDB is still open: FR-19.2 calls an applied change durable, and saying "on this device" before
   the transaction closed would be a promise made before it was kept, which a reload in that window turns into apparent
@@ -81,6 +83,7 @@ These patterns apply to every screen and are specified once.
   whether the change is there before sending it again, and is never marked as refused again.
   **The pending line stands still while a send runs:** it keeps the number the last send left, so a change that is sent
   at once does not make it come and go; a sheet opened during a send shows the number of that moment.
+  Until a first cycle has completed the line follows the queue.
   **Each card offers *Send again*** first in its row of acts. Where it cannot work the button is disabled, not hidden,
   and one sentence under the reason says why: another account made the change (*Only that account can send it*); its
   timestamp is unusable, so the server would refuse it every time; or it is dated more than a day ahead, with the date and time from which it can be sent. From the press

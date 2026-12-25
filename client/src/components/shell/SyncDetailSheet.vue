@@ -209,7 +209,8 @@ const waiting = computed(() => props.pendingCount - props.unsent.filter((e) => e
 /** That count as the last send left it: while one runs the number is on its way to another. */
 const settledWaiting = ref(waiting.value)
 watch([waiting, () => props.state], ([count, state]) => {
-  if (state !== 'syncing') settledWaiting.value = count
+  // Before the first completed cycle no send has left a number to keep.
+  if (state !== 'syncing' || props.lastSyncedAt === null) settledWaiting.value = count
 })
 /** The queue is only a story while something is in it. */
 const showPending = computed(() => hasQueue.value && settledWaiting.value > 0)

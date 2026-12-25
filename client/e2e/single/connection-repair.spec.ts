@@ -66,6 +66,37 @@ test('E2E-G2-16: the sync detail says when the last sync completed', async ({ pa
   await expect(sheet.getByTestId('sync-detail-last-failure')).toHaveCount(0)
 })
 
+test('E2E-G2-31: before the first pull is answered the indicator says syncing, not synced', async ({
+  page,
+}) => {
+  await seed(page, { mode: 'server' })
+
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let asked = 0
+  // The socket's ticket, which `connect()` awaits ahead of the first drain: no cycle has started.
+  await page.route('**/api/v1/me/ws-ticket', async (route) => {
+    asked += 1
+    await held
+    await route.continue()
+  })
+
+  await page.goto(PATH.trips)
+  await expect.poll(() => asked).toBeGreaterThan(0)
+
+  const indicator = page.getByTestId('sync-indicator')
+  await expect(indicator).toHaveAttribute('data-state', 'syncing')
+  await indicator.click()
+  const sheet = page.getByTestId('sync-detail-sheet')
+  await expect(sheet).toContainText('Syncing…')
+  await expect(sheet.getByTestId('sync-detail-last-synced')).toHaveCount(0)
+
+  release()
+
+  await expect(indicator).toHaveAttribute('data-state', 'synced')
+  await expect(sheet.getByTestId('sync-detail-last-synced')).toContainText(/\d/)
+})
+
 /**
  * Deliberately **not** seeded through `bootPage`: `seed()` writes the mode with
  * `addInitScript`, which runs before *every* navigation, so the reload after the

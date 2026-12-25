@@ -76,6 +76,17 @@ describe('drainAll and the G-2 status (C-1)', () => {
     expect(orch.syncStatus.state.value).toBe('offline')
   })
 
+  it('says syncing, not synced, before the first cycle has answered (G-2)', async () => {
+    answerEmpty()
+    const orch = orchestrator()
+
+    expect(orch.syncStatus.state.value).toBe('syncing')
+
+    await orch.drainMaster()
+
+    expect(orch.syncStatus.state.value).toBe('synced')
+  })
+
   it('ends synced when every partition drained', async () => {
     const orch = orchestrator()
     answerEmpty()
