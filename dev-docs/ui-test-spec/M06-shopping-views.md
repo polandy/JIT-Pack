@@ -247,6 +247,10 @@ added on M4, its mode chosen in M5 (`addBuyRowOnM4`) — because M6 writes no pa
   1440 px): with a due entry, one open and one bought before the trip and one with a long name for the destination,
   every row stands in a card, every card and section head is 16 px from both edges, and no element reaches past the
   page. Unfolding what was bought moves no row above it.
+* **E2E-M6-48** `local` (G-1, ADR-116) — **implemented** (`shopping/shopping.spec.ts`, at 390 px): with two entries
+  before the trip, one of them bought, and one for the destination, the scrolled bar says *Shopping* over *2 open*, the
+  count in the tile's name. The ＋ then opens the composer with the cursor in its field, and the page head stands whole
+  above it, the bar without the name.
 * ~~**E2E-M6-09** `all` (FR-25.12)~~ — **REMOVED by decision** (issue #908): not built; M6 stays the focused procurement
   checklist it is, and *„Andy kauft das"* is an own entry's seat (FR-30.12, E2E-M6-37). The id stays so an old reference
   finds what became of it. *The promise as written:* tapping a shopping row opens its sheet with *Zugewiesen an* and

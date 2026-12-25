@@ -21,8 +21,7 @@ These patterns apply to every screen and are specified once.
   once under `prefers-reduced-motion`. It comes back at the top only. A scroll nobody made (a focus, a control brought
   into view) is not finished. A page that does not scroll keeps its head; one that scrolls by less than its head is lent
   the missing length at its end until it is at the top again. Nothing else in a trip view is pinned under the bar. A
-  view joins with `useTripFrame` and a `TripContent` around its content. Shopping, ideas, day plan and meals have not
-  joined yet: their head still stands.
+  view joins with `useTripFrame` and a `TripContent` around its content, a feature module's view like the kernel's.
 * **G-2 (Sync Indicator):** A persistent, unobtrusive status glyph in the top bar: synced / syncing / offline (queued
   changes count). Tapping it opens the sync detail incl. the conflict log (NFR-4.2a). A server connection asks the
   browser once per start to keep its storage (NFR-4.11); while changes wait and the answer is no, the detail adds that

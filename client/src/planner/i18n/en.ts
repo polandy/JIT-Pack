@@ -177,6 +177,7 @@ export const plannerEn = {
   'ideas.state.shortlisted': 'Shortlist',
   'ideas.state.done': 'Done',
   'ideas.state.dropped': 'Dropped',
+  'ideas.undecided': '{n} undecided',
   'ideas.stateLabel': 'Where the idea stands',
   'ideas.tag.hiking': 'Hiking',
   'ideas.tag.swimming': 'Swimming',

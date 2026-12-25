@@ -20,7 +20,7 @@
  * alone and counts towards no packing figure. Adding a packing row in a buy
  * mode is the packing list's job (M4), where the item and its mode are chosen.
  */
-import { IonPage, IonContent, IonIcon, IonChip, IonLabel } from '@ionic/vue'
+import { IonPage, IonIcon, IonChip, IonLabel } from '@ionic/vue'
 import {
   bagHandleOutline,
   personAddOutline,
@@ -43,13 +43,14 @@ import ListComposer from '@/components/global/ListComposer.vue'
 import RestLine from '@/components/global/RestLine.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import { useDragToGroup, type DropPlace } from '@/composables/shared/useDragToGroup'
 import { usePhasedShelves } from '@/composables/shared/usePhasedShelves'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { offerSelection, useRowSelection } from '@/composables/shared/useRowSelection'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { useIdeaSeed } from '@/composables/shared/useIdeaSeed'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
@@ -60,8 +61,8 @@ import { collapseRow } from '@/lib/rowCollapse'
 import { pickAssignee as pickAssigneeFrom } from '@/composables/shared/pickAssignee'
 import { presentToast } from '@/composables/shared/toast'
 import { SHOPPING_SOURCES, type ShoppingLine } from '@/kernel/shoppingSources'
-import type { ShoppingMode } from '@/types/domain'
 import {
+  type ShoppingMode,
   ITEM_MODE_BUY_BEFORE,
   ITEM_MODE_BUY_LOCAL,
   SHOPPING_MODES,
@@ -327,7 +328,7 @@ function liveOwnLine(key: string): ShoppingLine | undefined {
 
 const draft = ref('')
 
-const content = ref<InstanceType<typeof IonContent> | null>(null)
+const content = ref<InstanceType<typeof TripContent> | null>(null)
 const composer = ref<InstanceType<typeof ListComposer> | null>(null)
 const composerOpen = computed(() => composer.value?.expanded ?? false)
 
@@ -339,10 +340,8 @@ const composerOpen = computed(() => composer.value?.expanded ?? false)
  * target is the list and the section's key (`usePhasedShelves`'s `dropKey`).
  * What a drop writes is `planDrop`'s.
  *
- * The retag goes through `bulkSetTag`, not `line.edit` — a drop is exactly a
- * batch of one, and `bulkSetTag`'s undo diffs against the entry as the write
- * actually left it rather than the pre-write snapshot (see its own doc
- * comment).
+ * The retag goes through `bulkSetTag`, not `line.edit` — a drop is a batch of one,
+ * and its undo diffs against the entry as the write left it, not as it was before.
  */
 function placeOf(place: DropPlace): { list: ShoppingMode; section: ShoppingSection } | null {
   const { shelf: list, key } = shelves.readDropKey(place.target)
@@ -592,16 +591,17 @@ function removeFromSheet() {
   entrySheet.value = null
 }
 
-// ADR-050: the frame renders this page head, above the outlet.
-setHeaderTitle(
-  () => t('shopping.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({
+  title: () => t('shopping.title'),
+  meta: () => trip.value?.name,
+  figure: (n) => t('shopping.openCount', { n }),
+})
 </script>
 
 <template>
   <IonPage>
-    <IonContent
+    <TripContent
+      :frame="frame"
       ref="content"
       class="shop-content"
       data-testid="m6-page"
@@ -894,7 +894,7 @@ setHeaderTitle(
         :label="t('shopping.fab')"
         @create="openComposer"
       />
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 

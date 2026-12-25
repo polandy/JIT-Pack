@@ -7,6 +7,7 @@
   (`/trips/:id/meals`, `meta.tripView: 'meals'`, `trip-view-meals`), **drawn only while the trip has both dates**, as
   the day plan's (`absentViews`). The page's name is *Essen*, its meta line the trip's name. Back is M4. A trip without
   both dates opened on the route says *„Der Essensplan braucht Start- und Enddatum der Reise."* (`m31-no-dates`).
+  Scrolled below 1200 px, the app bar says *Essen* alone (G-1).
 * **The shopping bar** (`m31-shop`), at the top while any ingredient is open: *„🛒 7 Zutaten noch zu kaufen"* over
   *„3 davon für heute"* (*„nichts davon für heute"*), and *Einkaufen ›* at its end; a tap opens M6.
 * **Only what is planned.** Meals are planned now and then, not for every day, so the plan shows the planned days and

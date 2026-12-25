@@ -9,6 +9,7 @@ import {
   SUBPIXEL_NOISE_PX,
 } from '../fixtures'
 import { undoFromSnackbar } from '../helpers/m27'
+import { HEAD_GONE, lengthen, swipe, tripContent } from '../helpers/tripFrame'
 import { TALL_PNG, TALL_PNG_WIDTH, WIDE_PNG, WIDE_PNG_WIDTH } from '../helpers/images'
 import {
   addIdea,
@@ -497,6 +498,31 @@ test.describe('M28 ideas @local @planner', () => {
     await expect(name).toHaveValue('oeschinensee.ch')
     await sheet.getByTestId('idea-edit-save').click()
     await expect(ideaCard(page, 'oeschinensee.ch')).toBeVisible()
+  })
+
+  /**
+   * E2E-M28-32 (G-1, ADR-116): scrolled, the bar says how many ideas nobody
+   * has decided on, the number of the tile, whichever segment is shown.
+   */
+  test('E2E-M28-32: scrolled, the bar says how many ideas are undecided, on every segment', async ({
+    page,
+  }) => {
+    const board = await openIdeas(page)
+    for (const title of ['Segantini-Museum', 'Lej da Staz', 'Muottas Muragl'])
+      await addIdea(page, { title })
+    const detail = await openIdea(page, 'Lej da Staz')
+    await moveIdea(detail, 'idea-act-shortlist', 'shortlisted')
+    await detail.getByTestId('idea-detail-close').click()
+    await expect(detail).toBeHidden()
+    await showSegment(page, 'shortlisted')
+    await expect(page.getByTestId('trip-view-ideas')).toHaveAccessibleName('Ideas (2)')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await lengthen(board)
+    await swipe(page, tripContent(page), 600)
+    await expect(board).toHaveAttribute('data-head', HEAD_GONE)
+    await expect(page.getByTestId('trip-compact-name')).toContainText('Ideas')
+    await expect(page.getByTestId('trip-compact-figure')).toHaveText('2 undecided')
   })
 
   test('E2E-M28-31: from 1200 px the head writes an idea in place of the ＋ (ADR-114)', async ({

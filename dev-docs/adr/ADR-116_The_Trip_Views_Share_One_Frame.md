@@ -110,8 +110,8 @@ ADR-111 stays valid: the tiles keep their words and their two rows.
   own and test.
 
 **Neutral**
-- The frame is built for the views the kernel owns; shopping, ideas, day plan and meals still have the fixed head and
-  join with `useTripFrame` and `TripContent`. `design-concept/index.html` still draws the old frame.
+- Every trip view joins with `useTripFrame` and `TripContent`, the feature modules' views like the kernel's; both are
+  shared parts a module may import (ADR-066). `design-concept/index.html` still draws the old frame.
 - In the wide frame M4's header line keeps FR-21.17's yield, so `lib/headScroll.ts` stays.
 
 ## Revisit Trigger

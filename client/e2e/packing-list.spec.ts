@@ -24,6 +24,7 @@ import {
 } from './helpers/m4'
 import { createItem } from './helpers/m9'
 import { EVERY_SIDE, reach } from './helpers/reach'
+import { tripContent } from './helpers/tripFrame'
 
 /**
  * M4 — the packing list itself (UI-Test-Spec §4, unit "M4 packing list").
@@ -1019,6 +1020,8 @@ test.describe('M4 packing list @local @m4', () => {
     await openTripView(page, 'shopping')
     await expect(page.getByTestId('header-title')).toHaveText('Shopping')
     await expect(page.getByTestId('header-meta')).toHaveText(M4_TRIP.name)
+    // The head arrives with its page (ADR-116): it stands once the view before it has left.
+    await expect(tripContent(page)).toHaveCount(1)
     expect(await metaTop()).toBe(onPacking)
     await page.getByTestId('header-back').click()
     await expect(page.getByTestId('header-title')).toHaveText('Packing list')

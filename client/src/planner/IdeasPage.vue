@@ -14,7 +14,6 @@
  * (G-8), and the board is a list of one's own plans.
  */
 import {
-  IonContent,
   IonIcon,
   IonLabel,
   IonPage,
@@ -32,14 +31,15 @@ import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import InlineHint from '@/components/global/InlineHint.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import TrackEditor from '@/components/global/track/TrackEditor.vue'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useDesktopLayout } from '@/composables/shared/useDesktopLayout'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
 import { useTrackOwner } from '@/composables/shared/useTrackOwner'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { orderTracks } from '@/domain/shared/track'
 import { t } from '@/i18n'
@@ -146,10 +146,11 @@ function chooseTag(next: IdeaTag | null) {
   tag.value = tagInForce.value === next ? null : next
 }
 
-setHeaderTitle(
-  () => t('ideas.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({
+  title: () => t('ideas.title'),
+  meta: () => trip.value?.name,
+  figure: (n) => t('ideas.undecided', { n }),
+})
 
 setHeaderActions(() => [
   ...(othersShown.value
@@ -370,7 +371,7 @@ const EMPTY_KEYS = {
 
 <template>
   <IonPage>
-    <IonContent class="ideas-content" data-testid="m28-page">
+    <TripContent :frame="frame" class="ideas-content" data-testid="m28-page">
       <div class="head">
         <IonSegment :value="segment" data-testid="m28-segments" @ionChange="onSegment">
           <IonSegmentButton
@@ -552,7 +553,7 @@ const EMPTY_KEYS = {
         @close="tracks.closeEditor"
         @save="tracks.save"
       />
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 
