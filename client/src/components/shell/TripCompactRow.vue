@@ -202,6 +202,13 @@ function onDismiss() {
       min(100% - var(--jp-nav-rail-w) - var(--jp-frame-pane-w), var(--jp-measure)) - 176px
     );
   }
+
+  /* The magnifier, which gives way to the field but not to the name, takes its room off it too. */
+  .view-name {
+    width: calc(
+      min(100% - var(--jp-nav-rail-w) - var(--jp-frame-pane-w), var(--jp-measure)) - 208px
+    );
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -139,8 +139,12 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     const field = page.getByTestId('m4-search-input')
     const name = page.getByTestId('trip-compact-name')
     await expect(field).toHaveCount(0)
-    await page.getByTestId('m4-search').click()
+    const magnifier = page.getByTestId('m4-search')
+    await magnifier.click()
     await expect(field).toBeFocused()
+    // It gives its room to the field; the filter beside it stays.
+    await expect(magnifier).toHaveCount(0)
+    await expect(page.getByTestId('m4-filter')).toBeVisible()
     const geometry = () =>
       page.evaluate(() => {
         const box = (selector: string) => {
@@ -171,6 +175,7 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     await page.getByTestId('search-close').click()
     await expect(field).toHaveCount(0)
     await expect(name).toBeVisible()
+    await expect(magnifier).toBeVisible()
   })
 
   /*

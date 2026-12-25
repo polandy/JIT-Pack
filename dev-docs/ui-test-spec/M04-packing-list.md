@@ -198,8 +198,9 @@
   row's press-and-hold menu opens its strip under it and lights its seat; the same entry in a cluster head's menu moves
   the one strip under the head.
 * **E2E-M4-155** `local` (G-12, FR-25.11k, UX-18, ADR-116) — **implemented** (`packing-list-shape.spec.ts`): at 390 px
-  the magnifier opens the field focused, inside the app bar and in the place of the view's name; the ✕ measures
-  `--jp-control-round`. Scrolled down, the field has not moved by a pixel; the ✕ closes it and the name stands there.
+  the magnifier opens the field focused, inside the app bar and in the place of the view's name, and gives way to it
+  while the filter beside it stays; the ✕ measures `--jp-control-round`. Scrolled down, the field has not moved by a
+  pixel; the ✕ closes it, and the name and the magnifier stand there.
 * **E2E-M4-127** `local` (FR-25.2) — **implemented** (`packing-list-sheet.spec.ts`): tapping the words
   of the *Erledigte* switch turns it on and it stays on — the regression it guards is a tick that comes and goes, the
   label forwarding the tap to a checkbox that has already toggled itself. Closing the sheet shows the packed row.

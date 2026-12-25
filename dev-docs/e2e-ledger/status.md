@@ -103,6 +103,8 @@ Mode: `local` · File: [`global-nav.spec.ts`](../../client/e2e/global-nav.spec.t
 - **E2E-G1-10** — every joined trip view at 390×844: one row of 56 px, the head whole or gone — since 2026-12-25
 - **E2E-G1-11** — the name in the bar opens the view tiles — since 2026-12-25
 - **E2E-G1-12** — a page that does not scroll keeps its head, one that barely does lets it go whole — since 2026-12-25
+- **E2E-G1-13** — the bar's figure on the tasks and the excursions — since 2026-12-25
+- **E2E-G1-14** — a long name in the bar ends before the glyphs at 1000 px — since 2026-12-25
 - ~~E2E-G1-03~~ — retired by D10b → E2E-M3-27
 - E2E-G1-04
 - E2E-G1-05
@@ -1017,6 +1019,7 @@ Mode: `local` · File: [`pwa-offline.spec.ts`](../../client/e2e/pwa-offline.spec
 - **E2E-PWA-04** — the update policy, new 2026-09-01
 - **E2E-PWA-05 / E2E-PWA-05b** — FR-19.7 — applying it now, and *Später*, new 2026-09-02
 - **E2E-PWA-07** — no module preload under the worker — the start that stayed blank, since 2026-10-02
+- **E2E-PWA-09** — on a trip view the banner clears the head, and rises to the bar once that is gone — since 2026-12-25
 - **E2E-NFR-01** — the offline *write*, 2026-09-01
 - **E2E-PWA-08** — server-mode cold start offline from the row cache, ADR-112, `single` —
   `single/server-sync.spec.ts`, new 2026-12-03

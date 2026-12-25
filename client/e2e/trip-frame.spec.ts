@@ -9,9 +9,17 @@ import {
   visiblePage,
   SUBPIXEL_NOISE_PX,
 } from './fixtures'
-import { scrollPackList, SCROLL_ROWS, tripWithRows } from './helpers/m4'
-import { createExcursion, openExcursions } from './helpers/m27'
-import { contentOffset, HEAD_GONE, HEAD_WHOLE, swipe, tripContent } from './helpers/tripFrame'
+import { browserDay } from './helpers/page'
+import { addOwnTask, openTasks, scrollPackList, SCROLL_ROWS, tripWithRows } from './helpers/m4'
+import { addToExcursion, createExcursion, openExcursions } from './helpers/m27'
+import {
+  contentOffset,
+  HEAD_GONE,
+  HEAD_WHOLE,
+  lengthen,
+  swipe,
+  tripContent,
+} from './helpers/tripFrame'
 
 /**
  * The trip frame (ADR-116, UI-Spec G-1): below 1200 px a trip view's head
@@ -42,15 +50,6 @@ async function tripViewRoutes(page: Page): Promise<{ path: string; view: string 
       .getRoutes()
       .filter((route) => route.meta.tripView !== undefined)
       .map((route) => ({ path: route.path, view: route.meta.tripView! }))
-  })
-}
-
-/** Makes a page longer than any screen, whatever it holds: the frame is under test, not the view's rows. */
-async function lengthen(content: Locator) {
-  await content.evaluate((host) => {
-    const filler = document.createElement('div')
-    filler.style.height = '3000px'
-    host.append(filler)
   })
 }
 
@@ -212,6 +211,54 @@ test.describe('The trip frame @local @m4', () => {
     await swipe(page, content, -400)
     await expect(content).toHaveAttribute('data-head', HEAD_WHOLE)
     await expect.poll(async () => (await contentOffset(content)).slack).toBeCloseTo(60, 0)
+  })
+
+  // E2E-G1-13 (G-1, ADR-116): the bar's figure is the one the view states elsewhere, never one of its own.
+  test('E2E-G1-13: the bar says how many tasks are open, and how many excursions have something open', async ({
+    page,
+  }) => {
+    test.slow()
+    await createTripViaWizard(page, { name: TRIP.name })
+    await addOwnTask(page, 'Pass verlängern')
+    await addOwnTask(page, 'Schlüssel abgeben')
+    await openTasks(page, 'before')
+    await expect(tripContent(page), 'the view before it has left').toHaveCount(1)
+    await lengthen(tripContent(page))
+    await swipe(page, tripContent(page), 600)
+    await expect(page.getByTestId('trip-compact-figure')).toHaveText('2 open')
+
+    await tripContent(page).evaluate((host: HTMLIonContentElement) => host.scrollToTop(0))
+    await expect(tripContent(page)).toHaveAttribute('data-head', HEAD_WHOLE)
+    await openExcursions(page)
+    const soon = await browserDay(page, 1)
+    await createExcursion(page, { name: 'Muottas Muragl', days: { start: soon, end: soon } })
+    await addToExcursion(page, 'Karte')
+    await page.getByTestId('header-back').click()
+    await expect(visiblePage(page).getByTestId('m27-page')).toBeVisible()
+    await expect(tripContent(page), 'the view before it has left').toHaveCount(1)
+    await lengthen(tripContent(page))
+    await swipe(page, tripContent(page), 600)
+    await expect(page.getByTestId('trip-compact-figure')).toHaveText('1 open')
+  })
+
+  // E2E-G1-14 (G-1, G-12): the rail band sets the name over the column, where the cluster's full three glyphs end it.
+  test('E2E-G1-14: a long name in the bar ends before the glyphs, its chevron in sight', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await createTripViaWizard(page, TRIP)
+    await openExcursions(page)
+    await createExcursion(page, {
+      name: 'Von Muottas Muragl über die Segantinihütte bis zur Alp Languard und zurück nach Pontresina',
+    })
+    await expect(tripContent(page), 'the view before it has left').toHaveCount(1)
+    await lengthen(tripContent(page))
+    await swipe(page, tripContent(page), 600)
+    await expect(row(page)).toBeVisible()
+    const box = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().toJSON())
+    const search = await box(page.getByTestId('m27-search'))
+    expect((await box(row(page))).right).toBeLessThanOrEqual(search.left)
+    expect((await box(row(page).locator('ion-icon'))).right).toBeLessThanOrEqual(search.left)
   })
 
   // E2E-M4-165 (ADR-116, M4): what the budget is for, rows, and what the bar keeps saying over them.

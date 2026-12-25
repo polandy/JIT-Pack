@@ -282,8 +282,9 @@ Under the trip's name are the buttons for its lists: the packing list, the shopp
 [notes](trip-notes.md), the [excursions](excursions.md) and the others, each with its icon and its name. A small number
 says that something is open there — on the notes, in blue, what is new for you. Tap one to go there.
 
-On a phone or tablet the buttons scroll away with the list, and the bar at the top then says which list you are on and
-how far it has got (*11 von 31 gepackt*). Tap that name to get the same buttons at the bottom of the screen, from
+On a phone or tablet the buttons scroll away with the list, and the bar at the top then says which list you are on. The
+packing list, an excursion, the excursions and the tasks add how far they have got (*11 von 31 gepackt*, *7 offen*), and
+the notes of a trip you share add what is new; the luggage and the analytics show their name alone. Tap that name to get the same buttons at the bottom of the screen, from
 anywhere in the list. Shopping, ideas, the day plan and the meal plan still keep their buttons in place.
 
 ## Which menu holds what

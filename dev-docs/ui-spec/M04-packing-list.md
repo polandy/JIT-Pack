@@ -164,10 +164,11 @@
   And **each group is its own block** — a bordered card carrying its rows — because with nothing but a gap between
   them, two categories run into each other on a long list.
 * **Elements:**
-  * Sticky header: **one row at every width (ADR-050)** — packed/total, weight (FR-8.1), the task figure (FR-7.6),
-    trip presence facepile and group-sync badge per G-10. The trip's name is the page head's second line (G-9) and
-    the trip's other views are the switcher and the ⋮, so the line states figures alone. There is no KPI tile strip:
-    Analytics is a named entry rather than a tap on a tile, which testing found undiscoverable.
+  * Header line: **one row at every width (ADR-050)**, scrolling with the list below 1200 px and standing over it from
+    there up (ADR-116) — packed/total, weight (FR-8.1), the task figure (FR-7.6), trip presence facepile and group-sync
+    badge per G-10. The trip's name is the page head's second line (G-9) and the trip's other views are the switcher
+    and the ⋮, so the line states figures alone. There is no KPI tile strip: Analytics is a named entry rather than a
+    tap on a tile, which testing found undiscoverable.
   * **Per person (FR-25.29):** under the header line, so it scrolls away with the list — one compact card per
     traveler with their face inside a `--jp-done` ring (the ProgressRing construction) and, beside it, the name over *„x
     von y"* / *„fertig ✓"* / *„nichts zu packen"*, three to a row (M27 draws the same); a dashed *Gemeinsam* line with a

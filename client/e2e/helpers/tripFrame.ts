@@ -80,3 +80,12 @@ export async function contentOffset(content: Locator): Promise<{ top: number; sl
     return { top: el.scrollTop, slack: el.scrollHeight - el.clientHeight }
   })
 }
+
+/** Makes a page longer than any screen, whatever it holds: the frame is under test, not the view's rows. */
+export async function lengthen(content: Locator) {
+  await content.evaluate((host) => {
+    const filler = document.createElement('div')
+    filler.style.height = '3000px'
+    host.append(filler)
+  })
+}

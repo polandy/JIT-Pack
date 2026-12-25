@@ -55,6 +55,9 @@
   **Two more measurements** (ADR-060), both read off the same settled state: the banner starts at or below
   the page head's last pixel, and its box lies inside the content column's. A layer drawn over the head and across the
   full width fails the first by 80 px and the second by 288 px on either side at the default 1280 viewport.
+* **E2E-PWA-09** `local` (FR-19.7, G-19, ADR-060, ADR-116): below 1200 px a trip view's head stands in the page, not
+  above the banner's layer. The banner starts at the whole head's foot, and once a swipe has taken the head away it
+  starts at the app bar's, by the same inset.
 
 * **E2E-PWA-07** `local` (NFR-4.13, ADR-019): a start under the worker carries no `modulepreload` hint — neither in
   the document after a reload under the worker nor once a lazy route (M7, reached from the rail) has rendered, since

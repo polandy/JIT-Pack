@@ -94,11 +94,11 @@ Left → right (G-9, ADR-011):
 
 **Height & style:** the top bar is deliberately **low** — a **short, single-line title with
 no subtitle**, a compact status area, and small logo/gear targets — so it never steals room from content. The **logo is
-a lightweight line mark** (a suitcase, tinted with the brand accent), not a filled tile. On **M4 (packing list)** the
-bar additionally participates in a **collapsing-header** interaction: scrolling the list down hides the packing
-sub-header, and scrolling up restores it (see Addendum §3.25 / UI-Spec M4). This collapse is M4-specific for now and may
-extend to other long lists later. Nothing migrates *into* the bar as the header goes: the G-12 cluster fills the bar,
-so M4 carries its name in its own header line and registers **no** app-bar title at all (G-9). **Full-screen packing:**
+a lightweight line mark** (a suitcase, tinted with the brand accent), not a filled tile. On a **trip
+view** below 1200 px the bar takes part in the **trip frame** (ADR-116, G-1): the page head scrolls away with the
+content and comes back at the top only, and once the view's name is under the bar, the bar says it, with the view's one
+figure. The name opens the trip's other views. The views of the shopping, planner and meals modules join in a second
+step. From 1200 px up the head stands and the bar names nothing. **Full-screen packing:**
 on M4, as on every screen inside a trip (ADR-116), the **bottom tab bar is hidden entirely** — for maximum vertical
 room. This is coherent with M4 being a drill-down (§Cross-cluster edges, point 1): the **‹ back** chevron is the return
 path to Reisen, so the four root anchors need not be shown. The ＋ FAB drops to the screen foot. Mobile only — the

@@ -386,7 +386,7 @@ These patterns apply to every screen and are specified once.
   E2E-G9-24).
 * **G-10 (Trip Presence & Group Sync):** Distinct from G-2, which reflects only *your own* device's connection state,
   this pattern shows who else is currently on the same trip and whether the *group* is caught up. It lives in the
-  trip-level header (M4's sticky header, not the global app header of G-9), since presence is meaningless outside a
+  trip-level header (M4's header line, not the global app header of G-9), since presence is meaningless outside a
   specific trip — **and only there**: M2's trip rows carry no facepile. Presence is scoped to a subscribed trip on the
   wire as well, so M2 would have to subscribe every listed trip to draw circles. **Everything the pattern knows is on
   screen** (E2E-G10-01):
