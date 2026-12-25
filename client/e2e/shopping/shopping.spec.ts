@@ -23,6 +23,7 @@ import { dropBeside } from '../helpers/drag'
 import { setClock } from '../helpers/page'
 import { openListComposer } from '../helpers/composer'
 import { expectRowsInCards, unfoldsInPlace } from '../helpers/cards'
+import { HEAD_GONE, HEAD_WHOLE, lengthen, swipe, tripContent } from '../helpers/tripFrame'
 
 /**
  * M6 — the shopping list (UI-Test-Spec §6, FR-30).
@@ -1380,5 +1381,44 @@ test.describe('M6 shopping — the ＋ bottom right, the one door to the compose
       m6(page).getByTestId('m6-composer'),
     )
     await expect(m6(page).getByTestId('m6-add-input').locator('input')).toBeFocused()
+  })
+})
+
+test.describe('M6 shopping — in the trip frame @local @m6 @shopping', () => {
+  useReducedMotion(test)
+
+  test.beforeEach(async ({ seedMode }) => {
+    await seedMode({ mode: 'local' })
+  })
+
+  /**
+   * E2E-M6-48 (G-1, ADR-116): scrolled, the bar says what is still to buy on
+   * both lists, the number of the tile. The ＋ then leads back to the top, and
+   * the head comes back with it.
+   */
+  test('E2E-M6-48: scrolled, the bar says how much is to buy, and the ＋ brings the head back with the composer', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createTripViaWizard(page, TRIP)
+    await openTripView(page, 'shopping')
+    await addEntry(page, 'Brot')
+    await addEntry(page, 'Milch')
+    await addEntry(page, 'Käse', 'local')
+    await m6(page).getByTestId('m6-composer-close').click()
+    await m6(page).getByTestId('m6-row').filter({ hasText: 'Brot' }).locator('ion-checkbox').click()
+    await expect(page.getByTestId('trip-view-shopping')).toHaveAccessibleName('Shopping (2)')
+
+    await lengthen(m6(page))
+    await swipe(page, tripContent(page), 600)
+    await expect(m6(page)).toHaveAttribute('data-head', HEAD_GONE)
+    await expect(page.getByTestId('trip-compact-name')).toContainText('Shopping')
+    await expect(page.getByTestId('trip-compact-figure')).toHaveText('2 open')
+
+    await m6(page).getByTestId('m6-fab').click()
+    await expect(m6(page).getByTestId('m6-add-input').locator('input')).toBeFocused()
+    await expect(m6(page)).toHaveAttribute('data-head', HEAD_WHOLE)
+    await expect(page.getByTestId('page-head')).toBeInViewport()
+    await expect(page.getByTestId('trip-compact-name')).toBeHidden()
   })
 })

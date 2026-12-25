@@ -33,9 +33,6 @@ const PHONE = { width: 390, height: 844 }
 const APP_BAR = 56
 const TRIP = { name: 'Samedan Sommer', endDate: '2026-12-31' }
 
-/** The views the feature modules own, which join the frame in part 2; that change empties this list. */
-const PART_TWO = ['shopping', 'ideas', 'dayplan', 'meals']
-
 const row = (page: Page) => page.getByTestId('trip-compact-name')
 const head = (page: Page) => page.getByTestId('page-head')
 
@@ -97,7 +94,8 @@ test.describe('The trip frame @local @m4', () => {
   })
 
   // E2E-G1-10 (G-1, ADR-116): the walk is the route table's, so a trip view added later is measured unasked.
-  test('E2E-G1-10: every trip view leaves one row of 56 px once it is scrolled, and its head is whole or gone', async ({
+  // The modules' own views are among them, so a change to one module alone runs it too (ADR-079).
+  test('E2E-G1-10: every trip view leaves one row of 56 px once it is scrolled, and its head is whole or gone @shopping @planner @meals', async ({
     page,
   }) => {
     test.slow()
@@ -110,14 +108,9 @@ test.describe('The trip frame @local @m4', () => {
     }
 
     const routes = await tripViewRoutes(page)
-    const waiting = routes.filter(({ view }) => PART_TWO.includes(view))
-    const joined = routes.filter(({ view }) => !PART_TWO.includes(view))
-    expect(waiting.map(({ view }) => view).sort(), 'every exception is a real view').toEqual(
-      [...PART_TWO].sort(),
-    )
-    expect(joined.length).toBeGreaterThanOrEqual(7)
+    expect(routes.length).toBeGreaterThanOrEqual(11)
 
-    for (const { path } of joined) {
+    for (const { path } of routes) {
       await test.step(path, async () => {
         await page.goto(path.replace(/:[A-Za-z]+/g, (param) => ids[param]!))
         const content = tripContent(page)
