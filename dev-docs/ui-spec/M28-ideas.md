@@ -6,6 +6,8 @@
   the planner module's (`client/src/planner/`, FR-29.9).
 * **Where it lives:** the first tile of the G-9 switcher, before *Packliste*, glyph `bulbOutline` (`/trips/:id/ideas`,
   `meta.tripView: 'ideas'`). Its badge counts the ideas in *Ideen* — nobody has decided on them yet — grey. Back is M4.
+  Scrolled below 1200 px, the app bar says *Ideen* over the same number (*„4 unentschieden"*), whichever segment is
+  shown (G-1, E2E-M28-32); the segments and the chips scroll away with the head.
 * **The board:** four segments, each with its count — *Ideen · Shortlist · Gemacht · Verworfen* (`m28-segment-<state>`,
   the count `m28-count-<state>`), *Ideen* first. Under them a chip row (`m28-chips`), drawn only where the segment
   carries a tag or a rain-proof idea: *Alle*, a chip per tag the segment carries in the set's order (*Wandern · Baden ·

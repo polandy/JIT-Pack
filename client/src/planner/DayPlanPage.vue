@@ -11,7 +11,7 @@
  * imports them (FR-29.9). A connection (FR-29.18) is an entry of its own kind,
  * read from a pasted link through the server's page read where there is one.
  */
-import { IonContent, IonIcon, IonPage } from '@ionic/vue'
+import { IonIcon, IonPage } from '@ionic/vue'
 import { calendarOutline, chevronForward } from 'ionicons/icons'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -21,12 +21,13 @@ import CreateFab from '@/components/global/CreateFab.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useIdeaSeed } from '@/composables/shared/useIdeaSeed'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { t } from '@/i18n'
 import { confirmDestructive } from '@/composables/shared/confirm'
@@ -124,10 +125,7 @@ function narrowed(lines: DayLine[]): { lines: DayLine[]; hidden: number } {
   return { lines: shown, hidden: lines.length - shown.length }
 }
 
-setHeaderTitle(
-  () => t('dayPlan.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({ title: () => t('dayPlan.title'), meta: () => trip.value?.name })
 
 // --- the days ---
 
@@ -325,7 +323,7 @@ async function onRemove() {
 
 <template>
   <IonPage>
-    <IonContent class="plan-content" data-testid="m29-page">
+    <TripContent :frame="frame" class="plan-content" data-testid="m29-page">
       <template v-if="loaded">
         <EmptyState
           v-if="days.length === 0"
@@ -522,7 +520,7 @@ async function onRemove() {
           </div>
         </section>
       </SheetModal>
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 

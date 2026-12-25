@@ -24,6 +24,8 @@
   nothing open, at the end); `TagPicker` (the search-or-create tag mask, test ids `tag-pick-*`) and `EntrySheet` (name,
   day, tag, *Entfernen*, the writing button). What remains per screen is what a line *is* — a task or a thing to buy —
   never how it looks. The shopping module reaches these as kernel (ADR-066).
+* **Scrolled below 1200 px**, the app bar says *Einkaufen* over *„5 offen"* (G-1): what is open on both lists, the count
+  of the view's tile. The ＋ leads back to the top, and the page head is there again. (E2E-M6-48)
 * **Rows live in cards (ADR-116).** No row runs to the screen edge: the *Fällig* block, each tag group and each day of
   the *gekauft* fold is a `.jp-card` 16 px from both edges, at every width; the composer, a closed list's line and every
   heading share that edge. A section's head and a group's heading stand on the page above the card. The grip takes the

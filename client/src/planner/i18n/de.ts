@@ -175,6 +175,7 @@ export const plannerDe: Record<keyof typeof plannerEn, string> = {
   'ideas.state.shortlisted': 'Shortlist',
   'ideas.state.done': 'Gemacht',
   'ideas.state.dropped': 'Verworfen',
+  'ideas.undecided': '{n} unentschieden',
   'ideas.stateLabel': 'Wo die Idee steht',
   'ideas.tag.hiking': 'Wandern',
   'ideas.tag.swimming': 'Baden',

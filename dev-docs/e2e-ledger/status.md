@@ -100,7 +100,7 @@ Mode: `local` · File: [`global-nav.spec.ts`](../../client/e2e/global-nav.spec.t
 - E2E-G1-02 — no tab bar on any screen inside a trip or on the wizard, each left by *‹* from a cold start (ADR-116)
 - **E2E-G1-08** — a bottom toast on a trip view stands above the safe area — since 2026-12-25
 - **E2E-G1-09** — FAB, thread composer, selection bar, wizard footer and page end clear the safe area without a tab bar — since 2026-12-25
-- **E2E-G1-10** — every joined trip view at 390×844: one row of 56 px, the head whole or gone — since 2026-12-25
+- **E2E-G1-10** — every trip view, the modules' included, at 390×844: one row of 56 px, the head whole or gone — since 2026-12-25
 - **E2E-G1-11** — the name in the bar opens the view tiles — since 2026-12-25
 - **E2E-G1-12** — a page that does not scroll keeps its head, one that barely does lets it go whole — since 2026-12-25
 - **E2E-G1-13** — the bar's figure on the tasks and the excursions — since 2026-12-25
@@ -598,6 +598,7 @@ Mode: `local` · File: [`shopping/shopping.spec.ts`](../../client/e2e/shopping/s
 - **E2E-M6-42** — FR-30.15: purchases on three days filed under *Today*, *Yesterday* and a date, the latest first, the
   stamp the time alone — since 2026-10-05
 - **E2E-M6-46** — from 1200 px the head creates in place of M6's FAB
+- **E2E-M6-48** — G-1/ADR-116: the bar's figure, and the ＋ brings the head back with the composer — since 2026-12-25
 - **E2E-M6-47** — ADR-116: every row in a card on the 16 px gutter, nothing past the page's edge, at five widths — since
   2026-12-24
 - **E2E-M6-45** — FR-30.9: a batch that writes nothing says so, with no Undo — since 2026-10-28
@@ -1188,6 +1189,7 @@ Mode: `local` · File: [`planner/ideas.spec.ts`](../../client/e2e/planner/ideas.
 - **E2E-M28-30** — at 1280 px the frame's side panel beside the board, swapped by a second card, back to the first,
   ✕ — since 2026-10-26
 - **E2E-M28-31** — from 1200 px the head creates in place of the FAB
+- **E2E-M28-32** — G-1/ADR-116: the bar's figure, the same on every segment — since 2026-12-25
 
 ## M28 votes across identities (FR-29.3, since 2026-09-27)
 

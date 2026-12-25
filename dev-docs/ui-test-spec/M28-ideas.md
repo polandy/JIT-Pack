@@ -156,3 +156,6 @@
 * **E2E-M28-31** `local` (G-9, ADR-114) — **implemented** (`planner/ideas.spec.ts`, at 390 and 1280 px):
   exactly one control named *New idea* is drawn, the FAB below and the head's button above;
   the head's button opens the sheet.
+* **E2E-M28-32** `local` (G-1, ADR-116) — **implemented** (`planner/ideas.spec.ts`, at 390 px): with three ideas, one
+  of them on the shortlist, the scrolled bar says *Ideas* over *2 undecided* while the *Shortlist* segment is shown,
+  the count in the tile's name.

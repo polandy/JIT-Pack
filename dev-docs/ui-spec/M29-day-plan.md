@@ -17,7 +17,8 @@
   list. Back from the opened view is its declared parent, as from any trip view (ADR-011).
 * **The day strip** (`m29-strip`): one tile per day of the trip (`m29-day-<YYYY-MM-DD>`, `role="tab"`) — the weekday
   small over the date, up to three dots for what stands on it — scrolled sideways; today chosen during the trip, the
-  first day otherwise. Days before today are dimmed. A tile chooses its day. Under the strip the chosen day in words,
+  first day otherwise. Days before today are dimmed. A tile chooses its day. Below 1200 px the strip scrolls away with
+  the page head, and the app bar says *Tagesplan* alone (G-1). Under the strip the chosen day in words,
   *„Mi., 15.7. · Tag 4 von 8"* (`m29-day-heading`).
 * **The timeline** of the chosen day (`m29-timeline`), one card: timed entries first by their time, untimed ones after,
   each line (`m29-line-<key>`, `data-kind`) with its time column (`m29-time-<key>`), a coloured left edge, a small

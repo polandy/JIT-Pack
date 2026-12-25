@@ -15,7 +15,7 @@
  * opens into a row of its own, so each day of the trip is a place to drop,
  * and the plan glides open and shut around it (`glide.ts`).
  */
-import { IonButton, IonContent, IonIcon, IonPage } from '@ionic/vue'
+import { IonButton, IonIcon, IonPage } from '@ionic/vue'
 import { addOutline, cartOutline, restaurantOutline } from 'ionicons/icons'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -25,13 +25,14 @@ import CreateFab from '@/components/global/CreateFab.vue'
 import DragGrip from '@/components/global/DragGrip.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import ProgressRing from '@/components/global/ProgressRing.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import UserAvatar from '@/components/global/UserAvatar.vue'
 import { useDragToGroup } from '@/composables/shared/useDragToGroup'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
@@ -79,7 +80,7 @@ const router = useRouter()
 const { trip, loaded, ensure } = useTripScreen(props.tripId, orchestrator)
 const { nameOf, load: loadIdentity } = useTripIdentity(props.tripId, orchestrator.identity)
 
-const contentEl = ref<InstanceType<typeof IonContent> | null>(null)
+const contentEl = ref<InstanceType<typeof TripContent> | null>(null)
 /** The page's scroller, read once: a move keeps the meal under the finger through it. */
 let scroller: HTMLElement | null = null
 
@@ -89,10 +90,7 @@ onMounted(async () => {
   await loadIdentity()
 })
 
-setHeaderTitle(
-  () => t('meals.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({ title: () => t('meals.title'), meta: () => trip.value?.name })
 
 const days = computed(() => planDays(trip.value?.start_date ?? null, trip.value?.end_date ?? null))
 const today = computed(() => orchestrator.today())
@@ -316,7 +314,8 @@ function planOn(day: string) {
 
 <template>
   <IonPage>
-    <IonContent
+    <TripContent
+      :frame="frame"
       ref="contentEl"
       class="meal-content"
       data-testid="m31-page"
@@ -514,7 +513,7 @@ function planOn(day: string) {
         :label="t('meals.fab')"
         @create="openNew"
       />
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 
