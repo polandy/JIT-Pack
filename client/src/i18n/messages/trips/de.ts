@@ -210,6 +210,7 @@ export const tripsDe: Record<keyof typeof tripsEn, string> = {
   'notes.title': 'Notizen',
   'notes.note': 'Notiz',
   'notes.viewCount': 'Notizen · {n} neu',
+  'notes.newFigure': '{n} neu',
   'notes.empty': 'Für diese Reise gibt es noch keine Notizen.',
   'notes.newNote': 'Neue Notiz',
   'notes.addPlaceholder': 'Eine Notiz für alle — ein Code, eine Nummer…',

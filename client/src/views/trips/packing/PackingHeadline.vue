@@ -3,13 +3,8 @@
  * One header line (G-12): what the trip stands at, and who else is here.
  * Deliberately unfiltered — see FR-25.20. Neither the trip's *other views*
  * nor its name sit here: the name is the page's own head (ADR-050).
- *
- * The `search` slot stands in for the progress card while the search is
- * open (G-12, FR-25.11k): the field opens in the sticky band, directly under
- * the switcher, instead of below the blocks the list starts with. It holds
- * its place when the head yields — what is being typed never scrolls away.
  */
-import { computed, useSlots } from 'vue'
+import { computed } from 'vue'
 
 import PresenceFacepile from '@/components/global/PresenceFacepile.vue'
 import ProgressFigure from '@/components/global/ProgressFigure.vue'
@@ -26,7 +21,7 @@ const props = defineProps<{
   kpis: TripKPIs
   /** ADR-033: whether the trip's partition is here; nothing is measured before. */
   loaded: boolean
-  /** FR-21.17: yielded to the list on the way down. */
+  /** FR-21.17: yielded to the list on the way down, in the wide frame. */
   collapsed: boolean
   /** FR-7.7: the tasks M4's window shows, which the second figure counts. */
   tasks: readonly TripTask[]
@@ -40,9 +35,8 @@ const props = defineProps<{
 defineEmits<{ revealTasks: [] }>()
 
 /**
- * The ring in the header line, which is not the hero's: the line yields to
- * the list on the way down (FR-21.17) and is the one figure on the screen
- * that has to earn every pixel it keeps.
+ * The ring in the header line, which is not the hero's: the line stands
+ * above the list and has to earn every pixel it keeps from it.
  */
 const RING_SIZE_HEADER = 42
 
@@ -76,13 +70,7 @@ const statsDetail = computed(() =>
   props.kpis.totalWeight > 0 ? formatWeight(props.kpis.totalWeight) : null,
 )
 
-/**
- * Read at render, never cached: the slot object is not reactive, and the
- * parent's re-render is what adds or drops the field.
- */
-const slots = useSlots()
-const searching = (): boolean => slots.search !== undefined
-const paired = (): boolean => props.taskState !== 'none' && !searching()
+const paired = computed(() => props.taskState !== 'none')
 </script>
 
 <template>
@@ -93,19 +81,13 @@ const paired = (): boolean => props.taskState !== 'none' && !searching()
        doubled. -->
   <div
     class="trip-line"
-    :class="{ collapsed: !searching() && (collapsed || !loaded), paired: paired() }"
+    :class="{ collapsed: collapsed || !loaded, paired }"
     data-testid="m4-header"
   >
-    <slot v-if="searching()" name="search" />
     <!-- Where the trip stands, and who else is here. Tabular throughout:
          the weight under the share changes on the same tap as the share
          itself, and proportional digits shift both as it does. -->
-    <div
-      v-else
-      class="trip-stats jp-card"
-      :class="{ paired: paired() }"
-      data-testid="m4-progress-card"
-    >
+    <div class="trip-stats jp-card" :class="{ paired }" data-testid="m4-progress-card">
       <!-- ADR-033: „0/0 packed" under an empty track is the verdict the
            note below declines to give, in the form a reader trusts most.
            It waits for the partition; 0/0 is honest once measured. -->
@@ -116,14 +98,14 @@ const paired = (): boolean => props.taskState !== 'none' && !searching()
         :headline="t('trips.itemSummary', { packed: kpis.packedItems, total: kpis.totalItems })"
         :detail="statsDetail"
         :ring-size="RING_SIZE_HEADER"
-        :paired="paired()"
+        :paired="paired"
         headline-testid="m4-progress"
         detail-testid="m4-stats-detail"
       />
       <!-- FR-7.4: the second check, beside the share and never inside
            it; a tap leads to the section that ticks it. -->
       <button
-        v-if="loaded && paired()"
+        v-if="loaded && paired"
         class="task-figure-button"
         data-testid="m4-trip-tasks-figure"
         :aria-label="taskLine ?? undefined"
@@ -151,18 +133,8 @@ const paired = (): boolean => props.taskState !== 'none' && !searching()
   display: flex;
   gap: 2px;
   /* The page's gutter, so the card inside lines up with the cards below it
-     (G-14). The line itself is page, not card: sticky, it has to hide the
-     rows scrolling under it, margins included. */
+     (G-14). */
   padding: 8px 12px;
-  /* An explicit token, not --ion-background-color: inside ion-content that
-     one resolves to nothing, so the sticky line was transparent and the
-     rows scrolled *through* the trip's progress figure. */
-  background: var(--jp-surface-page);
-  position: sticky;
-  top: 0;
-  /* Above the rows: ion-item-sliding is a positioned, transformed element,
-     so at z-index 2 the list painted straight over the trip's figures. */
-  z-index: 10;
   overflow: hidden;
   /* The figure's own height plus the line's and the card's padding: ring,
      share, what qualifies it, and the track under them (FR-21.23). */
@@ -174,21 +146,24 @@ const paired = (): boolean => props.taskState !== 'none' && !searching()
     padding 0.18s ease;
 }
 
-/* Scrolling down takes the whole line: you
-   know which packing list you are on, and the rows are what the screen is
-   for. Any upward scroll brings it back. The name is not in here —
-   the same flag collapses the frame's page head, see setHeaderTitle. */
+/* It scrolls with the list (ADR-116), except in the wide frame: there it stands, sticky, over its column. */
+@media (min-width: 1200px) {
+  .trip-line {
+    position: sticky;
+    top: 0;
+    /* Above the rows: ion-item-sliding is a positioned, transformed element,
+       so at z-index 2 the list painted straight over the trip's figures. */
+    z-index: 10;
+    /* The line is page, not card: it has to hide what scrolls under it. An explicit token, not
+       --ion-background-color, which inside ion-content resolves to nothing. */
+    background: var(--jp-surface-page);
+  }
+}
+
+/* Yielded in the wide frame, and waiting for the partition at any width: the whole line. */
 .trip-line.collapsed {
   max-height: 0;
   padding-block: 0;
-}
-
-/* The field takes the card's width; the line's padding is already the
-   page's gutter, so the row's own would indent it twice. */
-.trip-line > :slotted(.search-row) {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
 }
 
 /* A card the width of the cards below it (G-14), with one figure or two. */

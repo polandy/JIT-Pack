@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * One excursion's list (FR-31.6) — the packing list, smaller, and built from
- * M4's own parts so it reads and works like it: the sticky progress line that
- * yields to the list (`useHeadScroll`), the search, filter sheet and fold-all
+ * M4's own parts so it reads and works like it: the trip frame with its
+ * figure in the bar (`useTripFrame`), the progress card, the search, filter sheet and fold-all
  * in the app bar, the collapsible group heads, `PackingRow` with its stepper
  * and glyphs, FR-25.1's `ClusterHead`, M4's row menu (`rowMenuEntries`, the
  * same labels) and snackbar with its one undo, the amount popover, M4's empty
@@ -12,7 +12,7 @@
  * under its name (`ExcursionFacts`); what the excursion needs done — edit it,
  * save it as a Gruppe, delete it — is in the bar's ⋮.
  */
-import { IonButton, IonContent, IonPage, actionSheetController } from '@ionic/vue'
+import { IonButton, IonPage, actionSheetController } from '@ionic/vue'
 import {
   bagAddOutline,
   bagHandleOutline,
@@ -41,8 +41,10 @@ import QuickAddItem from '@/components/global/QuickAddItem.vue'
 import RevealBar from '@/components/global/RevealBar.vue'
 import SearchRow from '@/components/global/SearchRow.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import TrackEditor from '@/components/global/track/TrackEditor.vue'
 import TrackSummary from '@/components/global/track/TrackSummary.vue'
+import PackingFilterBar from './packing/PackingFilterBar.vue'
 import ExcursionFacts from './excursion/ExcursionFacts.vue'
 import ExcursionLineSheet from './excursion/ExcursionLineSheet.vue'
 import ExcursionNotes from './excursion/ExcursionNotes.vue'
@@ -62,14 +64,13 @@ import TravelerProgressStrip from '@/components/trips/TravelerProgressStrip.vue'
 import { useContextSearch } from '@/composables/useContextSearch'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { useHeadScroll } from '@/composables/useHeadScroll'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useLongPress } from '@/composables/shared/useLongPress'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { usePackAnnouncer } from '@/composables/usePackAnnouncer'
-import { useDesktopLayout } from '@/composables/shared/useDesktopLayout'
+import { useDesktopLayout, useWideLayout } from '@/composables/shared/useDesktopLayout'
 import { usePackingFilter } from '@/composables/usePackingFilter'
 import { useTrackOwner } from '@/composables/shared/useTrackOwner'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import {
   isLeftBehind,
@@ -179,6 +180,7 @@ const {
   isOpen: searchOpen,
   toggle: toggleSearch,
   action: searchAction,
+  inBar: searchInBar,
 } = useContextSearch('m27-search')
 const filterOpen = ref(false)
 
@@ -302,11 +304,6 @@ const lineFacts: ListFacts<ExcursionLine> = {
 function selectPerson(value: string) {
   toggleValue('person', value)
 }
-
-// --- the header line yields to the list (FR-21.17), as M4's ---
-
-const content = ref<{ $el: HTMLIonContentElement } | null>(null)
-const { collapsed: headCollapsed, onScroll, onScrollEnd } = useHeadScroll(content)
 
 // --- the line's acts, each behind M4's snackbar and its one undo (FR-25.31) ---
 
@@ -701,23 +698,27 @@ setHeaderActions(() =>
 
 onMounted(ensure)
 
-setHeaderTitle(
-  () => excursion.value?.name,
-  () => metaLine.value,
-  () => headCollapsed.value,
-)
+const wide = useWideLayout()
+// ADR-116: M4's frame, with the card's own figure in the row.
+const frame = useTripFrame({
+  title: () => excursion.value?.name,
+  meta: () => metaLine.value,
+  figure: () =>
+    units.value.total > 0
+      ? t('packing.packedOf', { packed: units.value.done, total: units.value.total })
+      : '',
+  search: () => searchInBar(t('excursions.searchPlaceholder')),
+})
 </script>
 
 <template>
   <IonPage>
-    <IonContent
-      ref="content"
+    <TripContent
+      v-slot="{ yielded }"
+      :frame="frame"
       class="excursion-content"
       data-testid="m27-excursion-page"
       :data-pack-announcements="packAnnouncements"
-      :scroll-events="true"
-      @ion-scroll="onScroll"
-      @ion-scroll-end="onScrollEnd"
     >
       <template v-if="loaded && excursion">
         <!-- FR-29.13: the idea it was made from, where it was. -->
@@ -777,8 +778,8 @@ setHeaderTitle(
         <p v-if="trackBusy" class="track-busy" data-testid="m27-track-busy">
           {{ t('track.reading') }}
         </p>
-        <!-- M4's header line: the progress card, sticky, yielding to the list. -->
-        <div class="trip-line" :class="{ collapsed: headCollapsed }" data-testid="m27-header">
+        <!-- M4's header line: the progress card. -->
+        <div class="trip-line" :class="{ collapsed: yielded }" data-testid="m27-header">
           <div class="trip-stats jp-card" data-testid="m27-progress-card">
             <ProgressFigure
               class="figure jp-num"
@@ -802,38 +803,23 @@ setHeaderTitle(
         />
         <ExcursionNotes v-if="notes.length > 0" :threads="notes" @open="openNote" />
 
-        <!-- FR-25.11k: the field exists only while it is being used. -->
+        <!-- FR-25.11k: the field exists only while it is being used; below the wide frame, in the bar. -->
         <SearchRow
-          v-if="searchOpen || search"
+          v-if="(searchOpen || search) && wide"
           v-model="search"
           testid="m27-search-input"
           :placeholder="t('excursions.searchPlaceholder')"
           @close="toggleSearch"
         />
 
-        <!-- FR-25.11a: an active filter is never invisible, as on M4. -->
-        <div class="filter-bar" data-testid="m27-filter-bar">
-          <template v-if="activeChips.length > 0">
-            <button
-              v-for="chip in activeChips"
-              :key="`${chip.key}:${chip.value}`"
-              class="chip"
-              :data-testid="`m27-chip-${chip.key}-${chip.value}`"
-              @click="toggleValue(chip.key, chip.value)"
-            >
-              <b>{{ chip.facetLabel }}</b> {{ chip.label }} <span class="x">×</span>
-            </button>
-            <button class="chip-reset" data-testid="m27-chip-reset" @click="reset">
-              {{ t('filter.reset') }}
-            </button>
-          </template>
-          <template v-else>
-            <span class="list-head jp-eyebrow">{{ t('excursions.listHead') }}</span>
-            <span class="grouped-by">
-              {{ t('filter.groupedBy', { axis: t(`group.${shownGroupBy}` as const) }) }}
-            </span>
-          </template>
-        </div>
+        <PackingFilterBar
+          screen="m27"
+          :chips="activeChips"
+          :group-by="shownGroupBy"
+          :head="t('excursions.listHead')"
+          @toggle="toggleValue"
+          @reset="reset"
+        />
 
         <QuickAddItem
           ref="quickAdd"
@@ -1027,7 +1013,7 @@ setHeaderTitle(
         testid="m27-add-fab"
         @create="quickAdd?.open()"
       />
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 
@@ -1037,8 +1023,7 @@ setHeaderTitle(
   --padding-bottom: var(--jp-fab-clear);
 }
 
-/* M4's header line (`packing/PackingHeadline.vue`): sticky page, one card, yielding to the list. */
-/* FR-31.15: the route's card, above the sticky header line, on its gutter. */
+/* FR-31.15: the route's card, above the header line, on its gutter. */
 .excursion-day {
   /* With the header line's own 8 px, one rhythm of 12 px between the blocks. */
   margin: 8px 12px 4px;
@@ -1051,23 +1036,29 @@ setHeaderTitle(
   font-size: var(--jp-text-sm);
 }
 
+/* M4's header line (`packing/PackingHeadline.vue`): it scrolls with the list, and yields to it in the wide frame. */
 .trip-line {
   display: flex;
   padding: 8px 12px;
-  background: var(--jp-surface-page);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  overflow: hidden;
-  max-height: 118px;
-  transition:
-    max-height 0.18s ease,
-    padding 0.18s ease;
 }
 
-.trip-line.collapsed {
-  max-height: 0;
-  padding-block: 0;
+@media (min-width: 1200px) {
+  .trip-line {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    max-height: 118px;
+    overflow: hidden;
+    background: var(--jp-surface-page);
+    transition:
+      max-height 0.18s ease,
+      padding 0.18s ease;
+  }
+
+  .trip-line.collapsed {
+    max-height: 0;
+    padding-block: 0;
+  }
 }
 
 .trip-stats {
@@ -1083,62 +1074,9 @@ setHeaderTitle(
   --ring-hole: var(--jp-surface-card);
 }
 
-/* See M4: the line that moves is the one thing above the rows. */
+/* See M4: in the wide frame the line above the rows moves. */
 ion-content.excursion-content::part(scroll) {
   overflow-anchor: none;
-}
-
-/* M4's chip row. */
-.filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 6px 12px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border: 1px solid var(--ct-glacier);
-  border-radius: var(--jp-r-pill);
-  background: none;
-  color: var(--ct-text);
-  font-size: var(--jp-text-xs);
-  cursor: pointer;
-}
-
-.chip b {
-  color: var(--ct-subtext0);
-  font-weight: var(--jp-weight-semibold);
-}
-
-.chip .x {
-  color: var(--ct-subtext0);
-}
-
-.chip-reset {
-  background: none;
-  border: none;
-  color: var(--ct-glacier);
-  font-size: var(--jp-text-xs);
-  cursor: pointer;
-}
-
-.grouped-by {
-  color: var(--ct-subtext0);
-  font-size: var(--jp-text-xs);
-}
-
-/* The list's own head, in the eyebrow every other block on the page wears. */
-.list-head {
-  padding-inline-start: 4px;
-}
-
-.list-head + .grouped-by {
-  margin-inline-start: auto;
 }
 
 /* M4's list body (`packing/PackingGroupList.vue`) sits on the page's own ground. */

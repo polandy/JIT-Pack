@@ -9,7 +9,7 @@
  * the excursion and the Gruppe it starts from; creating it opens its list,
  * with the one undo the act owes.
  */
-import { IonContent, IonIcon, IonPage, IonItem, IonLabel } from '@ionic/vue'
+import { IonIcon, IonPage, IonItem, IonLabel } from '@ionic/vue'
 import { bicycleOutline, trainOutline, walkOutline } from 'ionicons/icons'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -19,12 +19,13 @@ import EmptyState from '@/components/global/EmptyState.vue'
 import FoldToggle from '@/components/global/FoldToggle.vue'
 import IdeaOrigin from '@/components/global/IdeaOrigin.vue'
 import ListSection from '@/components/global/ListSection.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import ExcursionSheet, { type ExcursionSheetResult } from './excursion/ExcursionSheet.vue'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useIdeaSeed } from '@/composables/shared/useIdeaSeed'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { participantsOf, sumUnits } from '@/domain/excursionLines'
 import { arrangeExcursions, spanOf } from '@/domain/excursionSchedule'
@@ -159,10 +160,11 @@ async function create(result: ExcursionSheetResult) {
 
 onMounted(ensure)
 
-setHeaderTitle(
-  () => t('excursions.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({
+  title: () => t('excursions.title'),
+  meta: () => trip.value?.name,
+  figure: (pending) => t('packing.openCount', { n: pending }),
+})
 
 setHeaderActions(() => [
   createAction('m27-add', t('excursions.new'), () => (creating.value = true)),
@@ -171,7 +173,7 @@ setHeaderActions(() => [
 
 <template>
   <IonPage>
-    <IonContent class="excursions-content" data-testid="m27-page">
+    <TripContent :frame="frame" class="excursions-content" data-testid="m27-page">
       <template v-if="loaded">
         <EmptyState v-if="empty" :title="t('excursions.empty')" testid="m27-empty" />
 
@@ -274,7 +276,7 @@ setHeaderActions(() => [
         @dismiss="dismiss"
         @save="create"
       />
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 

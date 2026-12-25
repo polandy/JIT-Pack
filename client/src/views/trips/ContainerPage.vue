@@ -20,7 +20,7 @@
  * Only the bucket selects — assigned positions are not rows on this screen,
  * they live in each container's sheet.
  */
-import { IonPage, IonContent, IonList, IonItem, IonLabel, IonIcon } from '@ionic/vue'
+import { IonPage, IonList, IonItem, IonLabel, IonIcon } from '@ionic/vue'
 import {
   bagHandleOutline,
   chevronForwardOutline,
@@ -35,10 +35,11 @@ import BulkBar from '@/components/global/BulkBar.vue'
 import EmptyState from '@/components/global/EmptyState.vue'
 import SelectBox from '@/components/global/SelectBox.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import ContainerSheet from '@/components/trips/ContainerSheet.vue'
 
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
 import { offerSelection, useRowSelection } from '@/composables/shared/useRowSelection'
@@ -173,16 +174,15 @@ function assignSelected() {
   pickingIds.value = selectedItems.value.map((item) => item.id)
 }
 
-// ADR-050: the frame renders this page head, above the outlet.
-setHeaderTitle(
-  () => t('container.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({
+  title: () => t('container.title'),
+  meta: () => trip.value?.name,
+})
 </script>
 
 <template>
   <IonPage>
-    <IonContent class="jp-fab-clear">
+    <TripContent :frame="frame" class="jp-fab-clear">
       <div class="page-pad">
         <EmptyState
           v-if="containers.length === 0 && !rowsLoaded"
@@ -344,7 +344,7 @@ setHeaderTitle(
           </button>
         </section>
       </SheetModal>
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 

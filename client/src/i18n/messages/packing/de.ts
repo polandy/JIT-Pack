@@ -159,6 +159,8 @@ export const packingDe: Record<keyof typeof packingEn, string> = {
   'packing.luggage': 'Gepäck',
   'packing.analytics': 'Auswertung',
   'packing.tripViews': 'Ansichten dieser Reise',
+  'packing.packedOf': '{packed} von {total} gepackt',
+  'packing.switchView': 'Ansicht wechseln',
 
   // FR-5.10 — Packen abschliessen: was offen bleibt, ist entschieden.
   'packing.closeAction': 'Packen abschliessen',

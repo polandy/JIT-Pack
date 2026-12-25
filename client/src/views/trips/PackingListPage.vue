@@ -10,9 +10,9 @@
  *    no room for it, its *other views* as labelled icons, then progress,
  *    weight, open prep and the presence facepile. It stays unfiltered
  *    whatever the list shows (G-12), so a short list is never mistaken for
- *    a finished trip. It hides on scroll-down and returns on any upward
- *    scroll, which is where the list height comes from — and the page head
- *    above it goes with it, deliberately.
+ *    a finished trip. It scrolls away with the page head above it, which is
+ *    where the list height comes from; the bar then carries the name and the
+ *    share (ADR-116). In the wide frame it stands beside the list.
  *  - **Actions in the app bar** (G-12): search (FR-25.11k) and filter; fold-all (FR-25.16) is in the ⋮ (ADR-111).
  *  - **Rows** come from `buildPackingView`: per-person clusters (FR-25.1),
  *    done rows dropping out (FR-25.2), one avatar at the right edge that
@@ -28,7 +28,6 @@
  */
 import {
   IonPage,
-  IonContent,
   IonIcon,
   IonButton,
   IonRefresher,
@@ -56,6 +55,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import EmptyState from '@/components/global/EmptyState.vue'
 import RevealBar from '@/components/global/RevealBar.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import FilterSheet from '@/components/global/FilterSheet.vue'
 import ArchivedTripCard from '@/components/trips/ArchivedTripCard.vue'
 import ForgottenRadarCard from '@/components/trips/ForgottenRadarCard.vue'
@@ -75,22 +75,23 @@ import { SWITCH_KEYS, onlyOthersHidden as isOnlyOthersHidden } from '@/lib/packi
 import { capabilitiesOf } from '@/mode'
 import { presentToast } from '@/composables/shared/toast'
 import { setHeaderActions, type HeaderAction } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useContextSearch } from '@/composables/useContextSearch'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { usePackingFilter } from '@/composables/usePackingFilter'
 import { useDesktopLayout, useWideLayout } from '@/composables/shared/useDesktopLayout'
 import { buildPackingView } from '@/domain/packingView'
+import { packedPercent } from '@/domain/packState'
 import { t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
-import { useHeadScroll } from '@/composables/useHeadScroll'
 import GroupChangesProposal from '@/components/trips/GroupChangesProposal.vue'
 import InventoryNamesSheet from '@/components/trips/InventoryNamesSheet.vue'
 import type { FacetKey, GroupBy } from '@/types/domain'
 import { TRIP_STATUS_ARCHIVED } from '@/types/domain'
 import { ITEM_QUERY_PARAM, tripItemPath, tripPath, tripSubPath } from '@/router/paths'
 
+import PackingFilterBar from './packing/PackingFilterBar.vue'
 import PackingGroupList from './packing/PackingGroupList.vue'
 import PackingHeadline from './packing/PackingHeadline.vue'
 import PackNoteSlot from './packing/PackNoteSlot.vue'
@@ -159,6 +160,7 @@ const {
   isOpen: searchOpen,
   toggle: toggleSearch,
   action: searchAction,
+  inBar: searchInBar,
 } = useContextSearch('m4-search')
 
 // The folds, the filter panel and the reset — the list's shape, which an
@@ -295,13 +297,6 @@ const presenceUsers = computed(() => orchestrator.presence.getPresence(props.tri
 const kpis = computed(() =>
   tripStore.kpis(props.tripId, new Set([...core.removingRows.value, ...core.removingOwn.value])),
 )
-
-/**
- * The header line *and the page head above it* yield to the list on the way
- * down and come back on an upward gesture (FR-21.17) — `useHeadScroll`.
- */
-const packContent = ref<{ $el: HTMLIonContentElement } | null>(null)
-const { collapsed: headCollapsed, onScroll, onScrollEnd } = useHeadScroll(packContent)
 
 /** FR-25.29: every traveler's share of the whole trip — unfiltered, like the trip line. */
 const travelerShares = computed(() => progressByTraveler(allItems.value, travelers.value))
@@ -458,34 +453,38 @@ async function handleRefresh(event: CustomEvent) {
  * gesture. Otherwise the biggest block on the screen would be the one thing
  * that never yields, on the screen that is scrolled most.
  */
-setHeaderTitle(
-  () => t('packing.title'),
-  () => trip.value?.name,
-  () => headCollapsed.value,
-)
+// ADR-116: the head scrolls with the list, and the bar then says the same figure as the card under it.
+const frame = useTripFrame({
+  title: () => t('packing.title'),
+  meta: () => trip.value?.name,
+  figure: () =>
+    rowsLoaded.value
+      ? t('packing.packedOf', { packed: kpis.value.packedItems, total: kpis.value.totalItems })
+      : '',
+  progress: () => (rowsLoaded.value ? packedPercent(kpis.value) : null),
+  search: () => searchInBar(t('packing.searchPlaceholder')),
+})
 </script>
 
 <template>
   <IonPage>
-    <IonContent
-      ref="packContent"
+    <TripContent
+      v-slot="{ yielded }"
+      :frame="frame"
       class="pack-content"
       :data-pack-announcements="packAnnouncements"
-      :scroll-events="true"
-      @ion-scroll="onScroll"
-      @ion-scroll-end="onScrollEnd"
     >
       <IonRefresher slot="fixed" @ionRefresh="handleRefresh">
         <IonRefresherContent />
       </IonRefresher>
 
-      <!-- ADR-114: the summary column from 1200px; below, a box-less wrapper, so the line under the tiles stays sticky. -->
+      <!-- ADR-114: the summary column from 1200px; below, a box-less wrapper. -->
       <div class="pack-aside">
         <PackingHeadline
           :trip-id="tripId"
           :kpis="kpis"
           :loaded="rowsLoaded"
-          :collapsed="headCollapsed"
+          :collapsed="yielded"
           :tasks="tasks.windowTasks.value"
           :task-state="tasks.state.value"
           :task-line="tasks.line.value"
@@ -493,18 +492,7 @@ setHeaderTitle(
           :member-profiles="memberProfiles"
           :is-desktop="isDesktop"
           @reveal-tasks="revealTripTasks"
-        >
-          <!-- FR-25.11k: the field exists only while it is being used, and
-             opens in the sticky band under the switcher (G-12). -->
-          <template v-if="(searchOpen || search) && !wide" #search>
-            <SearchRow
-              v-model="search"
-              testid="m4-search-input"
-              :placeholder="t('packing.searchPlaceholder')"
-              @close="toggleSearch"
-            />
-          </template>
-        </PackingHeadline>
+        />
 
         <ClosingPassBanner
           v-if="closingPass"
@@ -545,7 +533,7 @@ setHeaderTitle(
           @open="tasks.open"
         />
       </div>
-      <!-- ADR-114: the list's column from 1200px; the search opens over it there rather than in the summary. -->
+      <!-- ADR-114: the list's column from 1200px; the search opens over it there, and in the bar below (ADR-116). -->
       <div class="pack-main">
         <SearchRow
           v-if="(searchOpen || search) && wide"
@@ -554,28 +542,13 @@ setHeaderTitle(
           :placeholder="t('packing.searchPlaceholder')"
           @close="toggleSearch"
         />
-        <!-- FR-25.11a: an active filter is never invisible — every value is a
-           removable chip. With none set the row states the grouping instead,
-           which is the other thing arranging the list. -->
-        <div class="filter-bar" data-testid="m4-filter-bar">
-          <template v-if="activeChips.length > 0">
-            <button
-              v-for="chip in activeChips"
-              :key="`${chip.key}:${chip.value}`"
-              class="chip"
-              :data-testid="`m4-chip-${chip.key}-${chip.value}`"
-              @click="toggleValue(chip.key, chip.value)"
-            >
-              <b>{{ chip.facetLabel }}</b> {{ chip.label }} <span class="x">×</span>
-            </button>
-            <button class="chip-reset" data-testid="m4-chip-reset" @click="reset">
-              {{ t('filter.reset') }}
-            </button>
-          </template>
-          <span v-else class="grouped-by">
-            {{ t('filter.groupedBy', { axis: t(`group.${groupBy}` as const) }) }}
-          </span>
-        </div>
+        <PackingFilterBar
+          screen="m4"
+          :chips="activeChips"
+          :group-by="groupBy"
+          @toggle="toggleValue"
+          @reset="reset"
+        />
 
         <!-- FR-27.4: the groups changed, and the trip is asked before it moves.
            Above the list because it is about the list, and answered here
@@ -909,54 +882,8 @@ setHeaderTitle(
         @set-grouping="(value) => (groupBy = value as GroupBy)"
         @reset="reset"
       />
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
-
-<style scoped>
-/* --- Filter chip row -------------------------------------------------- */
-.filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 6px 12px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border: 1px solid var(--ct-glacier);
-  border-radius: var(--jp-r-pill);
-  background: none;
-  color: var(--ct-text);
-  font-size: var(--jp-text-xs);
-  cursor: pointer;
-}
-
-.chip b {
-  color: var(--ct-subtext0);
-  font-weight: var(--jp-weight-semibold);
-}
-
-.chip .x {
-  color: var(--ct-subtext0);
-}
-
-.chip-reset {
-  background: none;
-  border: none;
-  color: var(--ct-glacier);
-  font-size: var(--jp-text-xs);
-  cursor: pointer;
-}
-
-.grouped-by {
-  color: var(--ct-subtext0);
-  font-size: var(--jp-text-xs);
-}
-</style>
 
 <style scoped src="./PackingListPage.layout.css"></style>

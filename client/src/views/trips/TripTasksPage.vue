@@ -29,7 +29,7 @@
  * because a note is not work, and a place people write in earns its own tile
  * (ADR-111).
  */
-import { IonChip, IonContent, IonIcon, IonLabel, IonPage } from '@ionic/vue'
+import { IonChip, IonIcon, IonLabel, IonPage } from '@ionic/vue'
 import {
   arrowBackOutline,
   arrowForwardOutline,
@@ -50,6 +50,7 @@ import InlineHint from '@/components/global/InlineHint.vue'
 import RestLine from '@/components/global/RestLine.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
+import TripContent from '@/components/global/TripContent.vue'
 import TaskComposer from '@/views/trips/tasks/TaskComposer.vue'
 import TaskPhaseSection from '@/views/trips/tasks/TaskPhaseSection.vue'
 import TaskTagPicker from '@/views/trips/tasks/TaskTagPicker.vue'
@@ -57,12 +58,12 @@ import TripTaskSheet from '@/views/trips/tasks/TripTaskSheet.vue'
 import TripTaskList from '@/views/trips/tasks/TripTaskList.vue'
 import { createAction } from '@/composables/shared/createAction'
 import { setHeaderActions } from '@/composables/shared/useHeaderActions'
-import { setHeaderTitle } from '@/composables/shared/useHeaderTitle'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import { usePackAnnouncer } from '@/composables/usePackAnnouncer'
 import { offerSelection, useRowSelection } from '@/composables/shared/useRowSelection'
 import { useTaskActs } from '@/composables/useTaskActs'
 import { useTripIdentity } from '@/composables/shared/useTripIdentity'
+import { useTripFrame } from '@/composables/shared/useTripFrame'
 import { useTripScreen } from '@/composables/shared/useTripScreen'
 import { useIdeaSeed } from '@/composables/shared/useIdeaSeed'
 import { taskDueForIdea, taskPhaseForDue } from '@/domain/ideaResults'
@@ -79,6 +80,7 @@ import {
   tasksToMove,
   type TaskGroup,
   type TripTask,
+  tripTaskProgress,
 } from '@/domain/tripTasks'
 import { useDragToGroup, type DropPlace } from '@/composables/shared/useDragToGroup'
 import { usePhasedShelves } from '@/composables/shared/usePhasedShelves'
@@ -382,10 +384,11 @@ onMounted(async () => {
   await loadIdentity()
 })
 
-setHeaderTitle(
-  () => t('tasks.title'),
-  () => trip.value?.name,
-)
+const frame = useTripFrame({
+  title: () => t('tasks.title'),
+  meta: () => trip.value?.name,
+  figure: () => t('tripTasks.open', { n: tripTaskProgress(tasks.value).open }),
+})
 
 /** FR-7.5's picker — the sheet M4 asks a row's question with (`composables/shared/pickAssignee`). */
 function pickAssignee(header: string, current: string | null) {
@@ -488,7 +491,8 @@ function onSheetRemove() {
 
 <template>
   <IonPage>
-    <IonContent
+    <TripContent
+      :frame="frame"
       ref="contentEl"
       class="tasks-content"
       :class="{ 'with-bulkbar': selection.selecting.value && selectedTasks.length > 0 }"
@@ -729,7 +733,7 @@ function onSheetRemove() {
         :label="t('tasks.fab')"
         @create="openComposer"
       />
-    </IonContent>
+    </TripContent>
   </IonPage>
 </template>
 

@@ -23,7 +23,7 @@
   align-items: end;
 }
 
-/* PageHead's boxes step aside so its parts are the grid's items; its scroll collapse has no room to act here. */
+/* PageHead's boxes step aside so its parts are the grid's items. */
 .frame-head.wide .page-head,
 .frame-head.wide .head-body {
   display: contents;

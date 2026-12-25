@@ -85,6 +85,7 @@ import { installTripOpening } from '@/router/tripOpening'
 import { takeUnknownRouteNotice } from '@/router/unknownRoute'
 import { confirmAction } from '@/composables/shared/confirm'
 import { resolveHead } from '@/composables/shared/useHeaderTitle'
+import { frameFor } from '@/composables/shared/useTripFrame'
 import { composeModules, provideComposition } from '@/kernel/moduleContribution'
 import { kernelPorts } from '@/kernel/kernelPorts'
 import { FEATURE_MODULES } from '@/featureModules'
@@ -427,6 +428,12 @@ const pageHead = computed(() => resolveHead(route.path, route.meta.titleKey))
 const tripView = computed(() => route.meta.tripView)
 const noTabBar = computed(() => hidesTabBar(route.meta))
 const wide = useWideLayout()
+/** ADR-116: the trip view on screen, and the place in it that takes the head — null where the head stands. */
+const tripFrame = computed(() => (wide.value ? null : frameFor(route.path)))
+const headHost = computed(() => tripFrame.value?.host ?? null)
+const headInOutlet = computed(() =>
+  headHost.value && !tripFrame.value?.compact ? tripFrame.value!.headHeight : 0,
+)
 // ADR-114: the trip's views share one measure (ADR-111), so all of them take the wide one with M2.
 const wideMeasure = computed(() => !!route.meta.wideMeasure || !!route.meta.tripView)
 const tripViewId = computed(() => {
@@ -533,18 +540,20 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
             <!-- G-9: the screen's name, once, for every screen that registers
                  one — including the tab roots, which never write their own
                  (ADR-050). -->
-            <PageHead
-              v-if="pageHead && !tripMissing"
-              :title="pageHead.title"
-              :meta="pageHead.meta"
-              :collapsed="pageHead.collapsed && !wide"
-            >
-              <TripViewNav
-                v-if="tripView && tripViewId"
-                :trip-id="tripViewId"
-                :current="tripView"
-              />
-            </PageHead>
+            <!-- ADR-116: below the wide frame a trip view takes the head into its own scroll. -->
+            <Teleport :to="headHost" :disabled="headHost === null">
+              <PageHead
+                v-if="pageHead && !tripMissing"
+                :title="pageHead.title"
+                :meta="pageHead.meta"
+              >
+                <TripViewNav
+                  v-if="tripView && tripViewId"
+                  :trip-id="tripViewId"
+                  :current="tripView"
+                />
+              </PageHead>
+            </Teleport>
           </div>
           <!--
             FR-19.7: the one-press offer, under the bar rather than inside the
@@ -552,9 +561,9 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
             means. It is the app's one banner that can arrive while somebody is
             using the screen, so it overlays rather than reflows, and it sits
             after the head so it never covers the screen's own name (ADR-060,
-            G-19).
+            G-19) — on a trip view, whose head is in the outlet, by that head's height.
           -->
-          <div class="app-banner-layer">
+          <div class="app-banner-layer" :style="{ top: `${headInOutlet}px` }">
             <UnreachableBanner
               v-if="reach?.unreachable.value"
               :retrying="reach.retrying.value"

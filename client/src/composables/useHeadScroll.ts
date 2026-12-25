@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, type Ref } from 'vue'
 
 import {
   gestureAfter,
@@ -13,14 +13,26 @@ const SCROLLER_REST = 'onscrollend'
 /** The `ion-content` a list scrolls in, as a template ref hands it over. */
 export type ScrollContentRef = Ref<{ $el: HTMLIonContentElement } | null>
 
+/** What a caller with a rule of its own is told, beside `collapsed` (ADR-116). */
+export interface HeadScrollHooks {
+  /** The scroller has moved. */
+  read?: (el: HTMLElement) => void
+  /** The scroller has come to rest; `asked` says whether the reader had moved it. */
+  rest?: (el: HTMLElement, asked: boolean) => void
+}
+
+/** The touches an engine without `scrollend` needs heard: a still finger is no rest. */
+const TOUCH_ENDS = ['touchstart', 'touchend', 'touchcancel'] as const
+
 /**
- * The header line *and the page head above it* yield to the list on the way
- * down and come back on an upward gesture — M4's, and every list built like
- * it (M27, FR-31.6). The rule itself is a pure step in `lib/headScroll.ts`;
- * this is the listening around it. Bind `onScroll`/`onScrollEnd` to the
- * content's `ion-scroll`/`ion-scroll-end` with `:scroll-events="true"`.
+ * Listens to a page's scroller and tells the reader's scroll from one nobody
+ * made. `collapsed` is M4's header line in the wide frame, yielding on the way
+ * down and back on an upward gesture (FR-21.17, and M27's, FR-31.6), a pure
+ * step in `lib/headScroll.ts`; the trip frame's rule rides on the hooks. Bind
+ * `onScroll`/`onScrollEnd` to the content's `ion-scroll`/`ion-scroll-end`
+ * with `:scroll-events="true"`.
  */
-export function useHeadScroll(content: ScrollContentRef) {
+export function useHeadScroll(content: ScrollContentRef, hooks: HeadScrollHooks = {}) {
   const head = ref<HeadScrollState>({ top: 0, collapsed: false })
   const collapsed = computed(() => head.value.collapsed)
 
@@ -30,7 +42,7 @@ export function useHeadScroll(content: ScrollContentRef) {
    * survives yielding from one that does not, and the first event of a page is
    * the one a short list's jump starts on. The event stays as the fallback.
    */
-  let scrollEl: HTMLElement | null = null
+  const scroller = shallowRef<HTMLElement | null>(null)
 
   /**
    * Whether the reader is the one scrolling right now (FR-21.17).
@@ -72,7 +84,7 @@ export function useHeadScroll(content: ScrollContentRef) {
     const armed = gestureAfter(gesture, {
       type: event.type,
       key,
-      onScroller: event.target === scrollEl,
+      onScroller: event.target === scroller.value,
     })
     if (armed !== gesture) armGesture(armed)
   }
@@ -85,6 +97,18 @@ export function useHeadScroll(content: ScrollContentRef) {
 
   function read(top: number, viewport: HTMLElement | null) {
     head.value = nextHeadState(head.value, { top, viewport, gesture })
+    if (viewport) hooks.read?.(viewport)
+  }
+
+  /** A finger is on the page, and whether the watchdog fired under it. */
+  let touching = false
+  let restHeld = false
+
+  function onTouch(event: Event) {
+    touching = (event as TouchEvent).touches.length > 0
+    if (touching || !restHeld) return
+    restHeld = false
+    onScrollerRest()
   }
 
   /**
@@ -96,8 +120,11 @@ export function useHeadScroll(content: ScrollContentRef) {
    * lands within the noise of that late reading, which then changes nothing.
    */
   function onScrollerRest() {
-    if (scrollEl !== null) read(scrollEl.scrollTop, scrollEl)
+    const el = scroller.value
+    if (el !== null) read(el.scrollTop, el)
+    const asked = gesture
     armGesture(false)
+    if (el !== null) hooks.rest?.(el, asked)
   }
 
   onMounted(() => {
@@ -105,32 +132,38 @@ export function useHeadScroll(content: ScrollContentRef) {
       // A scroller that does not resolve is the state the rule already knows
       // as `viewport: null` — and there is nothing to listen on either.
       if (el == null || !listening) return
-      scrollEl = el
+      scroller.value = el
       for (const type of SCROLLER_INPUTS)
         el.addEventListener(type, onScrollerInput, { passive: true })
       restsNatively = SCROLLER_REST in el
       if (restsNatively) el.addEventListener('scrollend', onScrollerRest, { passive: true })
+      else for (const type of TOUCH_ENDS) el.addEventListener(type, onTouch, { passive: true })
     })
   })
 
   onUnmounted(() => {
     listening = false
-    for (const type of SCROLLER_INPUTS) scrollEl?.removeEventListener(type, onScrollerInput)
-    scrollEl?.removeEventListener('scrollend', onScrollerRest)
+    const el = scroller.value
+    for (const type of SCROLLER_INPUTS) el?.removeEventListener(type, onScrollerInput)
+    for (const type of TOUCH_ENDS) el?.removeEventListener(type, onTouch)
+    el?.removeEventListener('scrollend', onScrollerRest)
   })
 
   function onScroll(event: CustomEvent<{ scrollTop: number }>) {
-    if (scrollEl === null) {
+    restHeld = false
+    if (scroller.value === null) {
       const host = event.target as { getScrollElement?: () => Promise<HTMLElement> }
-      void host.getScrollElement?.().then((el) => (scrollEl = el))
+      void host.getScrollElement?.().then((el) => (scroller.value = el))
     }
-    read(event.detail.scrollTop, scrollEl)
+    read(event.detail.scrollTop, scroller.value)
   }
 
   /** Ionic's debounced rest — heeded only where the engine has no `scrollend` of its own. */
   function onScrollEnd() {
-    if (!restsNatively) armGesture(false)
+    if (restsNatively) return
+    if (touching) restHeld = true
+    else onScrollerRest()
   }
 
-  return { collapsed, onScroll, onScrollEnd }
+  return { collapsed, scroller, onScroll, onScrollEnd }
 }
