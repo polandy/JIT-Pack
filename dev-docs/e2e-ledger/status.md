@@ -1526,6 +1526,7 @@ Mode: `single` · File: [`single/connection-repair.spec.ts`](../../client/e2e/si
 
 - **E2E-G2-15** — the sheet names the request that failed
 - **E2E-G2-16** — and says when the last sync completed, since 2026-09-19
+- **E2E-G2-31** — *syncing*, not *synced*, while the first pull is held, since 2026-12-25
 - **E2E-M17-15** — the connection is forgotten and M19 asks again — the others since 2026-09-13
 
 ## The release check (FR-23.8, ADR-062)

@@ -162,6 +162,8 @@ export function useSyncStatus(now: NowMs): SyncStatus {
     if (connectionState.value === 'offline') return 'offline'
     if (isSyncing.value) return 'syncing'
     if (isLocal.value) return 'local'
+    // *Synced* and *unread* wait for the first completed cycle of this session.
+    if (lastSyncedAt.value === null) return 'syncing'
     // Only here: the states above claim nothing about what was sent.
     if (queueUnread.value) return 'unread'
     return 'synced'

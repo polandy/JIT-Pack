@@ -186,7 +186,9 @@ valid for 30 seconds and for one dial only, so a `?ticket=` value copied from a 
 nothing; reproduce the handshake with a fresh one.
 
 **Start on the device itself.** Tap the sync glyph in the app bar: the detail sheet has a
-*Last synced* line (the time the device last completed a sync since the app was opened) and a
+*Last synced* line (the time the device last completed a sync since the app was opened; until the
+first one there is no such line: the glyph shows *Syncing* and turns to *Offline* if the server
+does not answer) and a
 *Live updates* line that says whether the socket is open right now. If it says live updates
 are not connected and keeps saying so, the socket is not getting through and the causes
 above apply. If it says they are connected and a change from another device still does not
