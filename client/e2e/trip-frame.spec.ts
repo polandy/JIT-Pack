@@ -69,12 +69,11 @@ async function setSlack(content: Locator, slack: number) {
 
 /** The app bar, the content under it and the head, at one moment. */
 function frameGeometry(page: Page) {
-  return page.evaluate(() => {
+  return visiblePage(page).evaluate((live) => {
     const box = (el: Element | null) => {
       const b = el!.getBoundingClientRect()
       return { top: b.top, bottom: b.bottom, height: b.height }
     }
-    const live = document.querySelector('ion-router-outlet > .ion-page:not(.ion-page-hidden)')!
     const content = live.querySelector('ion-content')!
     // What would stand over the scrolled rows for good.
     const stuck = [...content.querySelectorAll<HTMLElement>('*')].filter(

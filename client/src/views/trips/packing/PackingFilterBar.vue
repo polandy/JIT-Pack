@@ -8,8 +8,8 @@ import { t } from '@/i18n'
 import type { GroupBy } from '@/types/domain'
 
 defineProps<{
-  /** The screen's test-id prefix. */
-  screen: string
+  /** The screen's test-id prefix; spelled out where a chip's id has no other fixed part (`testid-gate`). */
+  screen: 'm4' | 'm27'
   chips: readonly { key: Key; value: string; facetLabel: string; label: string }[]
   groupBy: GroupBy
   /** The list's own name before the grouping, where the page holds more than the list. */
@@ -25,7 +25,7 @@ defineEmits<{ toggle: [key: Key, value: string]; reset: [] }>()
         v-for="chip in chips"
         :key="`${chip.key}:${chip.value}`"
         class="chip"
-        :data-testid="`${screen}-chip-${chip.key}-${chip.value}`"
+        :data-testid="`${screen === 'm4' ? 'm4' : 'm27'}-chip-${chip.key}-${chip.value}`"
         @click="$emit('toggle', chip.key, chip.value)"
       >
         <b>{{ chip.facetLabel }}</b> {{ chip.label }} <span class="x">×</span>
