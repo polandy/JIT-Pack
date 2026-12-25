@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.36.0](https://github.com/polandy/JIT-Pack/compare/v0.35.0...v0.36.0) (2026-12-25)
+
+
+### Features
+
+* **shell:** no trip view shows the tab bar (ADR-116) ([#1055](https://github.com/polandy/JIT-Pack/issues/1055)) ([0ca8e5f](https://github.com/polandy/JIT-Pack/commit/0ca8e5f5b26f05ff1d205c374b35519e200c5aad))
+* **shell:** the kernel's trip views share the scrolling head and the compact row (ADR-116, G-1) ([#1056](https://github.com/polandy/JIT-Pack/issues/1056)) ([f626f23](https://github.com/polandy/JIT-Pack/commit/f626f23095605b89127c7d379c7a12d3e1a29121))
+* **shell:** the modules' trip views join the trip frame (ADR-116, G-1) ([#1057](https://github.com/polandy/JIT-Pack/issues/1057)) ([8f4a38f](https://github.com/polandy/JIT-Pack/commit/8f4a38f22493dfee638b085e58824c730b04c05e))
+* **trip:** rows of shopping, tasks and excursions live in cards (ADR-116) ([#1054](https://github.com/polandy/JIT-Pack/issues/1054)) ([bc69386](https://github.com/polandy/JIT-Pack/commit/bc693864f1cc0a0cf4a544588ff207a50876bfe7))
+* **wide:** the create action of the kernel screens is a head button from 1200 px (ADR-114) ([#1049](https://github.com/polandy/JIT-Pack/issues/1049)) ([bfb691d](https://github.com/polandy/JIT-Pack/commit/bfb691dfd3c1dd055def2eab97c6cef88390f436))
+* **wide:** the create action of the module screens is a head button from 1200 px (ADR-114) ([#1052](https://github.com/polandy/JIT-Pack/issues/1052)) ([f5c1cdd](https://github.com/polandy/JIT-Pack/commit/f5c1cdd9c014c2155cf3bfe9b61e7d6b3e115dbe))
+
+
+### Bug Fixes
+
+* **sync:** a refused series no longer costs the trip made with it (FR-13.1) ([#1051](https://github.com/polandy/JIT-Pack/issues/1051)) ([9275a6a](https://github.com/polandy/JIT-Pack/commit/9275a6a03d29b7115aa12703e7c6c2c6c4456b3f))
+
 ## [0.35.0](https://github.com/polandy/JIT-Pack/compare/v0.34.0...v0.35.0) (2026-12-24)
 
 
