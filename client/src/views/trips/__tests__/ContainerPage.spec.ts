@@ -20,6 +20,7 @@ import { ORCHESTRATOR } from '@/composables/shared/useOrchestrator'
 import { setHeaderActions, type HeaderAction } from '@/composables/shared/useHeaderActions'
 import { barAll, barCount, barSelection } from '@/__tests__/headerSelection'
 
+vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/trips/t1/containers' }) }))
 vi.mock('@/composables/shared/useHeaderTitle', () => ({ setHeaderTitle: vi.fn() }))
 vi.mock('@/composables/shared/useHeaderActions', () => ({ setHeaderActions: vi.fn() }))
 vi.mock('@/composables/shared/useHeaderSelection', async (actual) => ({

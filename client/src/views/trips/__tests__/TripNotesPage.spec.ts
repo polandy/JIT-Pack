@@ -25,7 +25,10 @@ import { TABLE } from '@/api/tables'
 vi.mock('@/composables/shared/useHeaderTitle', () => ({ setHeaderTitle: vi.fn() }))
 
 const router = { push: vi.fn() }
-vi.mock('vue-router', () => ({ useRouter: () => router }))
+vi.mock('vue-router', () => ({
+  useRouter: () => router,
+  useRoute: () => ({ path: '/trips/t1/notes' }),
+}))
 vi.mock('@/composables/shared/useHeaderActions', () => ({ setHeaderActions: vi.fn() }))
 
 const tripScreen = tripScreenStub()

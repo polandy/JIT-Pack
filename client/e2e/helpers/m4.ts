@@ -20,6 +20,7 @@ import { openTripView } from './trips'
 import { openListComposer } from './composer'
 import { visiblePage, writesLanded } from './page'
 import { chooseInSelect, fillIonic } from './ionic'
+import { contentOffset, swipe } from './tripFrame'
 
 /**
  * The trip M4's own cases are written against (name, two travelers). Open-ended
@@ -201,71 +202,12 @@ export function packList(page: Page): Locator {
 
 /** Where M4's list stands right now: its offset and how much of it is left. */
 export async function packListOffset(page: Page): Promise<{ top: number; slack: number }> {
-  return packList(page).evaluate(async (host: HTMLIonContentElement) => {
-    const el = await host.getScrollElement()
-    return { top: el.scrollTop, slack: el.scrollHeight - el.clientHeight }
-  })
+  return contentOffset(packList(page))
 }
 
-/**
- * Scroll M4's list the way a reader does: a wheel over the list itself.
- *
- * Under FR-21.17's gesture rule the head yields to an input and stands still
- * for a scroll nobody made, so a case that moves the offset through the
- * scroller's API is asserting against a head that was never asked to move — it
- * would stay green against the rule's removal. `deltaY` is a wheel's, not an
- * offset: pass more than the slack to reach the end.
- *
- * It returns the offset the list came to rest at, which is not the one the
- * wheel asked for: yielding the head takes its height out of the scrolled
- * content, and the browser re-anchors the offset a frame or two later. A
- * caller that needs "where it was" has to be given that settled value, or it
- * will compare the list against a position it only passed through.
- */
+/** Scroll M4's list the way a reader does (`swipe`), and return where it came to rest. */
 export async function scrollPackList(page: Page, deltaY: number): Promise<number> {
-  const box = await packList(page).boundingBox()
-  if (box === null) throw new Error('M4 list has no box to scroll')
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  // Settled means the browser says so. WebKit plays a wheel as a smooth
-  // scroll, and the head yielding mid-way stalls it for as long as the
-  // relayout takes — on a busy runner long enough for two equal readings,
-  // which is how E2E-M4-45 was once handed 52 for a list that came to rest
-  // at 242. `scrollend` fires once the whole sequence is over, on both
-  // engines; the listener is attached before the wheel so it cannot miss it.
-  // The gesture window is watched from the same moment, for the wait below:
-  // waiting for an attribute to be absent is green against a build that never
-  // sets it, so the wheel has to be seen opening the window first.
-  const ended = await packList(page).evaluateHandle(async (host: HTMLIonContentElement) => {
-    const el = await host.getScrollElement()
-    const signal = {
-      opened: false,
-      done: new Promise<void>((resolve) =>
-        el.addEventListener('scrollend', () => resolve(), { once: true }),
-      ),
-    }
-    const watch = new MutationObserver(() => {
-      if (!host.hasAttribute('data-scroll-gesture')) return
-      signal.opened = true
-      watch.disconnect()
-    })
-    watch.observe(host, { attributes: true, attributeFilter: ['data-scroll-gesture'] })
-    return signal
-  })
-  await page.mouse.wheel(0, deltaY)
-  await ended.evaluate((signal) => signal.done)
-  expect(
-    await ended.evaluate((signal) => signal.opened),
-    'the wheel opened the gesture window',
-  ).toBe(true)
-  await ended.dispose()
-  // …and the *gesture* has ended too, which is a second thing. M4's window
-  // closes on the scroller's own `scrollend` (FR-21.17), on Ionic's scroll-end
-  // debounce after it where an engine has none, and until it does a scroll
-  // nobody made still counts as the reader's. Without this wait the next
-  // programmatic move in a case could be read as the *flick* — the defect
-  // E2E-M4-135 exists to catch. The attribute is that window.
-  await expect(packList(page)).not.toHaveAttribute('data-scroll-gesture')
-  return (await packListOffset(page)).top
+  return swipe(page, packList(page), deltaY)
 }
 
 /** The `testKey` M5's for-whom strip carries; M4's carries the item's name. */

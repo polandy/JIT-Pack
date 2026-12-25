@@ -15,35 +15,25 @@ import {
   M4_TRIP,
   SCROLL_ROWS,
   openTripTasks,
+  packList,
   packListOffset,
   packRow,
   quickAddRows,
   scrollPackList,
 } from './helpers/m4'
 import { writesLanded } from './helpers/page'
+import { HEAD_GONE, HEAD_WHOLE } from './helpers/tripFrame'
 
 /**
  * M4 — the list while M5's sheet is over it, and what stays rendered behind
  * it (UI-Test-Spec §4). A neighbour of `packing-list.spec.ts`.
  *
- * Motion is reduced for the whole file: the header line folds over a
- * max-height transition that also changes the height of the scrolled content,
- * so while it animates the screen spends a few hundred milliseconds in a
- * layout nothing can measure. These cases are about where the list comes back
- * to, not about how the line travels, and the app honours the preference —
- * this is its own instant path, not a test switching off what it watches.
+ * Motion is reduced for the whole file: a swipe that ends inside the head is
+ * finished by one more scroll (ADR-116), and the app plays it at once where
+ * motion is reduced. These cases are about where the list comes back to, not
+ * about how it travels.
  */
 
-/*
- * E2E-M4-45 runs with motion reduced, and that is a choice rather than a
- * convenience: the header line folds over a max-height transition that also
- * changes the height of the scrolled content, so with it animating the
- * screen spends a few hundred milliseconds in a layout nothing can measure.
- * The case is about where the list comes back to, not about how the line
- * travels, and the app honours the preference (see the reduced-motion block
- * in PackingListPage) — so this is the app's own instant path, not a test
- * that turns off the thing it should be watching.
- */
 test.describe('M4 packing list — the list under the sheet @local @m4', () => {
   useReducedMotion(test)
 
@@ -69,21 +59,11 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     const offset = async () => (await packListOffset(page)).top
 
     // One deliberate scroll to a mid-list offset, by the wheel a reader
-    // turns: since FR-21.17's gesture rule the head stands still for a
-    // scroll nobody made, so moving the offset through ion-content's API
-    // would leave the line open and assert nothing. A mid-list offset
-    // because that is what "where it was" means here; at the very end the
-    // clamp that a collapse provokes can read as an upward scroll and
-    // re-open the line, and E2E-M4-70 holds that wobble down.
+    // turns: only a reader's own scroll is finished by the frame, and only a
+    // finished one is where the list stays.
     const SCROLLED_TO = await scrollPackList(page, 200)
 
-    // Settled, not merely started: the header line folds over a max-height
-    // transition, and an offset read while it is still travelling is not an
-    // offset the list can hold. The rendered end state is the seam — the
-    // wait is on what is painted, never on a clock.
-    const header = visible(page).getByTestId('m4-header')
-    await expect(header).toHaveClass(/collapsed/)
-    await expect(header).toHaveCSS('max-height', '0px')
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
     expect(await offset()).toBe(SCROLLED_TO)
 
     // A row wholly inside the *content's* box, so opening it moves nothing by
@@ -110,11 +90,7 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     // (the mutation this case is proved against) is at the top by the time
     // the sheet has closed.
     expect(await offset()).toBe(SCROLLED_TO)
-    // …and the header line came back folded with it, which is the other
-    // half of "where it was": it holds 84 px of the scrolled content, so a
-    // list restored under an open line shows different rows at the same
-    // number.
-    await expect(visible(page).getByTestId('m4-header')).toHaveClass(/collapsed/)
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
   })
 
   /*
@@ -206,16 +182,12 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     await createTripViaWizard(page, M4_TRIP)
     await quickAddRows(page, SCROLL_ROWS)
 
-    // By the wheel, not by the scroller's API: since FR-21.17's gesture rule
-    // only a reader's own scroll takes the header down, and this case is
-    // about what the bar can still do once it has gone.
+    // By the wheel, not by the scroller's API: only a
+    // reader's own scroll is finished by the frame, and this case is about
+    // what the bar can still do once the head has gone.
     await scrollPackList(page, 200)
 
-    // Settled, not merely started: the line folds over a transition, and the
-    // rendered end state is the seam this case waits on.
-    const header = visible(page).getByTestId('m4-header')
-    await expect(header).toHaveClass(/collapsed/)
-    await expect(header).toHaveCSS('max-height', '0px')
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
 
     await page.getByTestId('m4-search').click()
     await page.getByTestId('m4-search-input').fill('Sache 1')
@@ -453,18 +425,15 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
   })
 
   /*
-   * E2E-M4-129 (FR-21.17): a list that overflows its screen by less than the
-   * header line frees when it yields — a search's few hits — keeps the line.
-   * Yielding anyway, the shorter range clamps the offset, the line comes
-   * back and the list jumps up, on every swipe down. The viewport is
-   * sized from the measured overflow so the case sits in that band on any
-   * engine, and the positive signal is the offset reaching the end.
+   * E2E-M4-129 (ADR-116): a list that overflows its screen by less than its
+   * head is tall — a search's few hits — lets the head go whole all the same,
+   * and lies still afterwards. Stopping at the list's own end would leave a
+   * slice of the head standing; jumping back to the top would undo every
+   * swipe down.
    */
   test('E2E-M4-129: a short list does not jump when it is scrolled to its end', async ({
     page,
   }) => {
-    // A phone: there the page head yields with the line, which is what makes
-    // the yield release more than the line alone.
     await page.setViewportSize({ width: 390, height: 800 })
     await createTripViaWizard(page, M4_TRIP)
     await quickAddRows(page, ['Socke 1', 'Socke 2', 'Socke 3', 'Socke 4', 'Socke 5', 'Socke 6'])
@@ -472,59 +441,20 @@ test.describe('M4 packing list — the list under the sheet @local @m4', () => {
     await page.getByTestId('m4-search-input').fill('Socke')
     await expect(visible(page).getByTestId('m4-row-Socke 6')).toBeVisible()
 
-    const content = visible(page).locator('ion-content.pack-content')
-    const scroller = () =>
-      content.evaluate(async (host: HTMLIonContentElement) => {
-        const el = await host.getScrollElement()
-        return { slack: el.scrollHeight - el.clientHeight, client: el.clientHeight }
-      })
-
-    // 150 px of overflow: past the yield threshold, short of what it frees.
-    const before = await scroller()
-    const height = page.viewportSize()!.height + before.slack - 150
+    const { slack } = await packListOffset(page)
+    const height = page.viewportSize()!.height + slack - 150
     await page.setViewportSize({ width: page.viewportSize()!.width, height })
-    await expect.poll(async () => (await scroller()).slack).toBe(150)
+    await expect.poll(async () => (await packListOffset(page)).slack).toBe(150)
 
-    // Watch the line from before the gesture: a flip is what this case counts.
-    await content.evaluate((host: HTMLIonContentElement) => {
-      const line = host.querySelector('.trip-line') as HTMLElement
-      const counter = window as unknown as { __lineFlips: number }
-      counter.__lineFlips = 0
-      new MutationObserver(() => (counter.__lineFlips += 1)).observe(line, {
-        attributes: true,
-        attributeFilter: ['class'],
-      })
-    })
+    const down = await scrollPackList(page, 400)
+    expect(down).toBeGreaterThanOrEqual(150)
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
+    await expect(visible(page).getByTestId('m4-row-Socke 6')).toBeInViewport({ ratio: 1 })
 
-    // One reader's flick to the end. A wheel rather than the scroller's API
-    // because since FR-21.17's gesture rule a scroll nobody made leaves the
-    // head alone by itself — this case has to ask the question it claims to.
-    await scrollPackList(page, before.slack + 200)
-
-    const end = await content.evaluate(async (host: HTMLIonContentElement) => {
-      const el = await host.getScrollElement()
-      const line = host.querySelector('.trip-line') as HTMLElement
-      // A yield is a transition on the line and the browser's clamp arrives
-      // while it runs, starting the reverse one: settled is the line having
-      // no animation left, after frames for the class change to render.
-      const frames = () =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      for (let round = 0; round < 4; round++) {
-        await frames()
-        const running = line.getAnimations()
-        if (running.length === 0) break
-        await Promise.all(running.map((a) => a.finished))
-      }
-      return {
-        top: el.scrollTop,
-        slack: el.scrollHeight - el.clientHeight,
-        flips: (window as unknown as { __lineFlips: number }).__lineFlips,
-      }
-    })
-
-    // The line never moved and the offset stayed at the end.
-    expect(end.flips).toBe(0)
-    expect(end.top).toBe(end.slack)
+    // Upward to the top again: the length that was lent is taken back.
+    await scrollPackList(page, -600)
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_WHOLE)
+    await expect.poll(async () => (await packListOffset(page)).slack).toBe(150)
   })
 
   /*

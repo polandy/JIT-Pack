@@ -22,11 +22,13 @@ import {
   lightTraveler,
   openCluster,
   openRowMenu,
+  packList,
   packListOffset,
   packRow,
   quickAddRows,
   scrollPackList,
 } from './helpers/m4'
+import { HEAD_GONE, HEAD_WHOLE } from './helpers/tripFrame'
 import { backToInventory, createItem } from './helpers/m9'
 
 /**
@@ -48,10 +50,10 @@ import { backToInventory, createItem } from './helpers/m9'
  * pixels: a stylesheet cannot say whether the head actually gave its space
  * back, and a route table cannot say how far a name sits from its checkbox.
  *
- * Motion is reduced for the same reason E2E-M4-45 reduces it: the head and
- * the line under it both travel, and a height read mid-transition is not a
- * height the screen holds. The app has its own instant path, so this is not
- * a test switching off the thing it watches.
+ * Motion is reduced for the same reason E2E-M4-45 reduces it: a swipe that
+ * ends inside the head is finished by one more scroll, and an offset read
+ * while that travels is not one the screen holds. The app has its own instant
+ * path, so this is not a test switching off the thing it watches.
  */
 test.describe('M4 — the shape of the screen @local @m4', () => {
   useReducedMotion(test)
@@ -60,33 +62,10 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     await seedMode({ mode: 'local' })
   })
 
-  /**
-   * A yielded head is not exactly zero pixels tall: the collapse animates a
-   * grid track to `0fr`, and the browser rounds that to a fraction. Below a
-   * pixel is the assertion; the standing head is measured against 40.
-   */
-  const YIELDED_PX = 2
-  const STANDING_PX = 40
-
-  /**
-   * Well past the offset below which the head stands whatever the scroll
-   * direction was. A case that asserts the head's *return* has to be clear
-   * of it, or it would pass on a build that never read a direction at all.
-   */
+  /** Further than any jitter, and than a page that merely settles. */
   const CLEAR_OF_THE_TOP = 200
-
-  /**
-   * The head's height once it has *settled*, polled rather than read once.
-   *
-   * The collapse travels over a transition, and a single `evaluate` reads
-   * whatever frame it lands on — 28 px or 53 px on CI, both mid-flight. The
-   * wait is on the rendered end state, never on a clock; this is the same seam
-   * `toHaveCSS` gives E2E-M4-45 for the header line.
-   */
-  const headHeight = (page: Page) =>
-    expect.poll(() =>
-      page.getByTestId('page-head').evaluate((el) => el.getBoundingClientRect().height),
-    )
+  /** What a wheel may still deliver after the scroll that interrupts it. */
+  const WHEEL_REST_PX = 10
 
   /**
    * A wheel over the list, which is how a reader moves it — and since
@@ -97,8 +76,8 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
   const scrollToEnd = async (page: Page) => {
     const { slack } = await packListOffset(page)
     await scrollPackList(page, slack + 200)
-    // Against the slack as it stands, not as it was: yielding the head hands
-    // its height to the viewport and shortens the range by the same amount.
+    // Against the slack as it stands, not as it was: the frame may lend the
+    // page a tail to finish on (ADR-116).
     await expect
       .poll(async () => {
         const at = await packListOffset(page)
@@ -107,89 +86,15 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
       .toBe(true)
   }
 
-  /** The band, the field in it, the page head's foot and the ✕, at one moment. */
-  const searchGeometry = (page: Page) =>
-    visible(page).evaluate((root) => {
-      const box = (el: Element | null) => {
-        if (el === null) throw new Error('missing element')
-        const b = el.getBoundingClientRect()
-        return { top: b.top, bottom: b.bottom, width: b.width, height: b.height }
-      }
-      return {
-        band: box(root.querySelector('[data-testid="m4-header"]')),
-        field: box(root.querySelector('.search-row')),
-        close: box(root.querySelector('[data-testid="search-close"]')),
-        headBottom: box(document.querySelector('[data-testid="page-head"]')).bottom,
-        roundControl: parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue('--jp-control-round'),
-        ),
-      }
-    })
-
   /*
-   * E2E-M4-70 (FR-21.17): the page head goes down with the header line, and
-   * comes back with it.
+   * E2E-M4-70 (ADR-116): the head and the header line leave with the list,
+   * all the way to its end, and only its top brings them back.
    *
-   * The third step is the one that carries the defect this case guards
-   * against. Collapsing the head hands its height to the scroll viewport,
-   * which shortens the scrollable range by the same amount; the browser
-   * clamps `scrollTop` down to fit, and that clamp arrives at the scroll
-   * handler looking exactly like an upward scroll. Unguarded, on a 1280×900
-   * window, the head opens and shuts on a single flick near the end of the
-   * list. Asserting at the very bottom is therefore not
-   * thoroughness — it is the only place the bug lives.
+   * An upward swipe in the middle of the list is the step that carries the
+   * rule: a head that came back there would cover the rows the reader turned
+   * round to see, and move them as it did.
    */
-  test('E2E-M4-70: the page head yields to the list, and holds at the bottom', async ({ page }) => {
-    test.slow()
-    await page.setViewportSize({ width: 390, height: 640 })
-    await createTripViaWizard(page, M4_TRIP)
-    await quickAddRows(page, SCROLL_ROWS)
-
-    const head = page.getByTestId('page-head')
-    const line = visible(page).getByTestId('m4-header')
-    // The positive signal the rest of the case is measured against: the head
-    // is standing, and it is standing at a height worth reclaiming.
-    await expect(head).not.toHaveClass(/collapsed/)
-    await headHeight(page).toBeGreaterThan(STANDING_PX)
-
-    // Straight to the end, in one gesture, with the head still standing —
-    // which is the only arrangement in which the clamp can bite. Reaching
-    // the bottom from an *already* collapsed head changes no height, so it
-    // proves nothing: that sequence stayed green against the unguarded
-    // build, and this one does not.
-    await scrollToEnd(page)
-    await expect(head).toHaveClass(/collapsed/)
-    await expect(line).toHaveClass(/collapsed/)
-    await headHeight(page).toBeLessThan(YIELDED_PX)
-
-    // Any upward gesture brings both back — the other half of the rule, and
-    // what makes the collapse a yield rather than a one-way disappearance.
-    // Upward by a little, so the list stays clear of the top: at the top the
-    // head stands whatever the direction was.
-    const back = await scrollPackList(page, -120)
-    expect(back).toBeGreaterThan(CLEAR_OF_THE_TOP)
-    await expect(head).not.toHaveClass(/collapsed/)
-    await expect(line).not.toHaveClass(/collapsed/)
-    await headHeight(page).toBeGreaterThan(STANDING_PX)
-
-    // And the ordinary case, mid-list, where nothing is clamping.
-    await scrollPackList(page, 200)
-    await expect(head).toHaveClass(/collapsed/)
-    await expect(line).toHaveClass(/collapsed/)
-    await headHeight(page).toBeLessThan(YIELDED_PX)
-  })
-
-  /*
-   * E2E-M4-155 (G-12, FR-25.11k, UX-18): the magnifier's field opens inside
-   * the fixed band, in the progress card's place directly under the page
-   * head, and stays there when the head yields to the list. Its ✕ is the
-   * round close control (G-14).
-   *
-   * A field in the list's flow opens far below the glyph that opened it and
-   * scrolls away with the rows it narrows. Every geometry is taken in one
-   * `evaluate`, so the band and the field are compared at one moment.
-   */
-  test('E2E-M4-155: the search opens in the fixed band and holds there while the head yields', async ({
+  test('E2E-M4-70: the page head leaves with the list, and is back at its top only', async ({
     page,
   }) => {
     test.slow()
@@ -197,50 +102,85 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     await createTripViaWizard(page, M4_TRIP)
     await quickAddRows(page, SCROLL_ROWS)
 
+    const list = packList(page)
     const head = page.getByTestId('page-head')
-    const band = visible(page).getByTestId('m4-header')
-    const field = visible(page).getByTestId('m4-search-input')
-    await expect(visible(page).getByTestId('m4-progress-card')).toBeVisible()
-    await expect(field).toHaveCount(0)
+    await scrollToEnd(page)
+    await expect(list).toHaveAttribute('data-head', HEAD_GONE)
+    await expect(head).not.toBeInViewport()
+    await expect(visible(page).getByTestId('m4-header')).not.toBeInViewport()
 
-    await page.getByTestId('m4-search').click()
-    await expect(field).toBeFocused()
-    // The field stands in for the card rather than beside it.
-    await expect(visible(page).getByTestId('m4-progress-card')).toHaveCount(0)
-    const open = await searchGeometry(page)
-    expect(open.field.top).toBeGreaterThanOrEqual(open.band.top - SUBPIXEL_NOISE_PX)
-    expect(open.field.bottom).toBeLessThanOrEqual(open.band.bottom + SUBPIXEL_NOISE_PX)
-    expect(Math.abs(open.band.top - open.headBottom)).toBeLessThanOrEqual(1)
-    expect(open.close.width).toBeCloseTo(open.roundControl, 0)
-    expect(open.close.height).toBeCloseTo(open.roundControl, 0)
+    const back = await scrollPackList(page, -120)
+    expect(back).toBeGreaterThan(CLEAR_OF_THE_TOP)
+    await expect(list).toHaveAttribute('data-head', HEAD_GONE)
+    await expect(head).not.toBeInViewport()
 
-    // Down the list: the head yields, the field does not.
-    await scrollPackList(page, 200)
-    await expect(head).toHaveClass(/collapsed/)
-    await expect(band).not.toHaveClass(/collapsed/)
-    const yielded = await searchGeometry(page)
-    expect(yielded.headBottom).toBeLessThan(open.headBottom)
-    expect(yielded.field.top).toBeGreaterThanOrEqual(yielded.band.top - SUBPIXEL_NOISE_PX)
-    expect(yielded.field.bottom).toBeLessThanOrEqual(yielded.band.bottom + SUBPIXEL_NOISE_PX)
-    expect(Math.abs(yielded.band.top - yielded.headBottom)).toBeLessThanOrEqual(1)
-
-    // The ✕ closes it, and the card is back in its place.
-    await visible(page).getByTestId('search-close').click()
-    await expect(field).toHaveCount(0)
-    await expect(visible(page).getByTestId('m4-progress-card')).toHaveCount(1)
+    await scrollPackList(page, -back - 200)
+    await expect(list).toHaveAttribute('data-head', HEAD_WHOLE)
+    await expect(head).toBeInViewport({ ratio: 1 })
+    await expect(visible(page).getByTestId('m4-header')).toBeInViewport({ ratio: 1 })
   })
 
   /*
-   * E2E-M4-135 (FR-21.17): a scroll nobody made leaves the head where it is.
+   * E2E-M4-155 (G-12, FR-25.11k, UX-18): the magnifier's field opens in the
+   * app bar, in the place of the view's name, and stays there while the list
+   * scrolls under it (ADR-116). Its ✕ is the round close control (G-14).
+   *
+   * A field in the list's flow opens far below the glyph that opened it and
+   * scrolls away with the rows it narrows.
+   */
+  test('E2E-M4-155: the search opens in the app bar and holds there while the list scrolls', async ({
+    page,
+  }) => {
+    test.slow()
+    await page.setViewportSize({ width: 390, height: 640 })
+    await createTripViaWizard(page, M4_TRIP)
+    await quickAddRows(page, SCROLL_ROWS)
+
+    const field = page.getByTestId('m4-search-input')
+    const name = page.getByTestId('trip-compact-name')
+    await expect(field).toHaveCount(0)
+    await page.getByTestId('m4-search').click()
+    await expect(field).toBeFocused()
+    const geometry = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => {
+          const b = document.querySelector(selector)!.getBoundingClientRect()
+          return { top: b.top, bottom: b.bottom, width: b.width, height: b.height }
+        }
+        return {
+          bar: box('ion-header'),
+          field: box('ion-header .search-row'),
+          close: box('ion-header [data-testid="search-close"]'),
+          roundControl: parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue('--jp-control-round'),
+          ),
+        }
+      })
+    const open = await geometry()
+    expect(open.field.top).toBeGreaterThanOrEqual(open.bar.top)
+    expect(open.field.bottom).toBeLessThanOrEqual(open.bar.bottom)
+    expect(open.close.width).toBeCloseTo(open.roundControl, 0)
+    expect(open.close.height).toBeCloseTo(open.roundControl, 0)
+
+    await scrollPackList(page, 200)
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
+    await expect(name).toHaveCount(0)
+    expect(await geometry()).toEqual(open)
+
+    // The ✕ gives the place back to the name.
+    await page.getByTestId('search-close').click()
+    await expect(field).toHaveCount(0)
+    await expect(name).toBeVisible()
+  })
+
+  /*
+   * E2E-M4-135 (ADR-116): a scroll nobody made moves the list and nothing
+   * else.
    *
    * The browser produces one whenever it has to bring a control into view —
    * a keyboard focus, and every click a driver aims at a row that is off
-   * screen. Read as a gesture, an upward one of those would bring the head
-   * back and push every row down by its height, which is a tap landing on
-   * the row below the one it was aimed at: the seat has the pointer down on
-   * it and never sees a click, because the list moved between the two.
-   * Measured here at 390×640; at 1280×600 it is a 60 px scroll, 162 px of
-   * row.
+   * screen. A head that answered it would push every row down by its height,
+   * which is a tap landing on the row below the one it was aimed at.
    *
    * The geometry is taken in one `evaluate`, either side of the scroll it is
    * about: two `boundingBox()` calls would compare two different moments.
@@ -252,115 +192,72 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     await page.setViewportSize({ width: 390, height: 640 })
     await createTripViaWizard(page, M4_TRIP)
     await quickAddRows(page, SCROLL_ROWS)
-
-    const line = visible(page).getByTestId('m4-header')
-    // Yielded by a reader's own flick, which is the only thing that may, and
-    // carried to the end, where rows have gone off the top: those are the
-    // ones the browser has to scroll back *up* to, and up is the direction
-    // that recalls the head when a reader makes it.
     await scrollToEnd(page)
-    await expect(line).toHaveClass(/collapsed/)
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
 
     const moved = await visible(page).evaluate(async (pageEl) => {
       const host = pageEl.querySelector('ion-content.pack-content') as HTMLIonContentElement
       const el = await host.getScrollElement()
-      const trip = pageEl.querySelector('.trip-line') as HTMLElement
-      let flips = 0
-      new MutationObserver(() => (flips += 1)).observe(trip, {
-        attributes: true,
-        attributeFilter: ['class'],
-      })
-
-      // A row the browser has to scroll *up* to, and far: the topmost one
-      // that has gone off the screen. `block: 'nearest'` moves the list by
-      // exactly the distance to it, and a few pixels would be filtered as
-      // the rubber band's own jitter and prove nothing.
-      const above = [...pageEl.querySelectorAll('[data-testid^="m4-row-"]')].filter(
+      // The topmost row that has gone off the screen: the browser has to
+      // scroll *up* to it, and far.
+      const target = [...pageEl.querySelectorAll('[data-testid^="m4-row-"]')].find(
         (row) => row.getBoundingClientRect().top < el.getBoundingClientRect().top,
       )
-      const target = above[0] as HTMLElement | undefined
       if (target === undefined) return null
 
       const rowBefore = target.getBoundingClientRect().top
       const topBefore = el.scrollTop
+      const rested = new Promise<void>((resolve) =>
+        el.addEventListener('scrollend', () => resolve(), { once: true }),
+      )
       target.scrollIntoView({ block: 'nearest' })
-
-      // Settled, not merely started: the head's own flip would arrive a
-      // frame or two after the scroll it answers, and a reading taken
-      // before it would report the very absence this case is asserting.
-      const frames = () =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      for (let round = 0; round < 4; round += 1) {
-        await frames()
-        const running = trip.getAnimations()
-        if (running.length === 0) break
-        await Promise.all(running.map((a) => a.finished))
-      }
-
+      const asked = el.scrollTop
+      await rested
+      // An answer of the head's would be a scroll of its own, from here on.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       return {
-        flips,
-        scrolled: el.scrollTop - topBefore,
+        scrolled: asked - topBefore,
+        after: el.scrollTop - asked,
         rowMoved: target.getBoundingClientRect().top - rowBefore,
       }
     })
 
     expect(moved).not.toBeNull()
-    // It really did scroll, upward, and by more than the jitter the rule
-    // filters out — without all three the rest is vacuous.
     expect(moved!.scrolled).toBeLessThan(-CLEAR_OF_THE_TOP)
-    // The head did not answer it, and the row moved by the scroll and by
-    // nothing else. Either assertion alone would pass on half the defect.
-    expect(moved!.flips).toBe(0)
-    expect(moved!.rowMoved).toBe(-moved!.scrolled)
-    await expect(line).toHaveClass(/collapsed/)
+    expect(moved!.after).toBe(0)
+    expect(moved!.rowMoved).toBeCloseTo(-moved!.scrolled, 1)
+    await expect(packList(page)).toHaveAttribute('data-head', HEAD_GONE)
   })
 
   /*
-   * E2E-M4-150 (FR-21.17): a focus moving into the list ends the reader's
-   * gesture, so the scroll it brings is nobody's.
+   * E2E-M4-150 (ADR-116): a focus moving into the list ends the reader's
+   * gesture, so the scroll it brings is nobody's and is not finished.
    *
    * The window a gesture opens closes when the scroller comes to rest — and a
    * wheel that cannot scroll never starts, so it never comes to rest either.
    * An upward wheel on a list already at its top is the ordinary way to get
-   * there, and the window then stays open for whatever scrolls next: a focus
-   * moving to a control below the fold scrolled the list down as the reader's
-   * own flick, and the head yielded under a reader who had only pressed Tab.
-   * A focus is announced before the scroll it causes, so it is where the
-   * window can close exactly.
+   * there, and the window then stays open for whatever scrolls next: the
+   * scroll a focus brings would be finished as the reader's own, and move the
+   * very control the focus went to. A focus is announced before the scroll it
+   * causes, so it is where the window can close exactly.
    *
    * The open window is asserted before the focus, or the case would pass
    * against a build whose wheel had never armed anything.
    */
-  test('E2E-M4-150: a focus ends the gesture, and the scroll it brings leaves the head', async ({
+  test('E2E-M4-150: a focus ends the gesture, and the scroll it brings is not finished', async ({
     page,
   }) => {
     test.slow()
     await page.setViewportSize({ width: 390, height: 640 })
     await createTripViaWizard(page, M4_TRIP)
     await quickAddRows(page, SCROLL_ROWS)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('quick-add-input')).toBeHidden()
+    await scrollToEnd(page)
+    await scrollPackList(page, -(await packListOffset(page)).top - 200)
 
-    const head = page.getByTestId('page-head')
-    const list = visible(page).locator('ion-content.pack-content')
-    await expect(head).not.toHaveClass(/collapsed/)
-    // The quick-add leaves the list scrolled to its newest row. Back to the
-    // top, through the scroller rather than a wheel so no gesture is opened,
-    // and to rest: that scroll's own end would otherwise close the window the
-    // wheel below opens, and the case would pass without the fix.
-    await list.evaluate(async (host: HTMLIonContentElement) => {
-      const el = await host.getScrollElement()
-      if (el.scrollTop === 0) return
-      const rested = new Promise<void>((resolve) =>
-        host.addEventListener('ionScrollEnd', () => resolve(), { once: true }),
-      )
-      el.scrollTop = 0
-      await rested
-    })
-    expect((await packListOffset(page)).top).toBe(0)
-    await expect(head).not.toHaveClass(/collapsed/)
-
-    const box = await list.boundingBox()
-    if (box === null) throw new Error('M4 list has no box to wheel over')
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const list = packList(page)
+    await expect(list).toHaveAttribute('data-head', HEAD_WHOLE)
     await page.mouse.wheel(0, -120)
     await expect(list).toHaveAttribute('data-scroll-gesture')
     expect((await packListOffset(page)).top).toBe(0)
@@ -368,50 +265,36 @@ test.describe('M4 — the shape of the screen @local @m4', () => {
     const moved = await visible(page).evaluate(async (pageEl) => {
       const host = pageEl.querySelector('ion-content.pack-content') as HTMLIonContentElement
       const el = await host.getScrollElement()
-      const trip = pageEl.querySelector('.trip-line') as HTMLElement
-      let flips = 0
-      new MutationObserver(() => (flips += 1)).observe(trip, {
-        attributes: true,
-        attributeFilter: ['class'],
-      })
-
-      // The last row's first control: as far below the fold as the list goes,
-      // so the focus has to scroll it well past the head's threshold.
-      const rows = pageEl.querySelectorAll('[data-testid^="m4-row-"]')
-      const target = rows[rows.length - 1]?.querySelector<HTMLElement>(
-        'button, input, [tabindex]:not([tabindex="-1"])',
-      )
+      // The first control below the fold. Focused without the browser's own
+      // scroll and then brought in by the shortest one, so that it stops
+      // inside the head on every engine: there, and only there, would a
+      // reader's scroll be finished.
+      const target = [...pageEl.querySelectorAll('[data-testid^="m4-row-"]')]
+        .map((row) =>
+          row.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])'),
+        )
+        .find((c) => c && c.getBoundingClientRect().top > el.getBoundingClientRect().bottom)
       if (target == null) return null
 
-      const topBefore = el.scrollTop
-      target.focus()
-
-      // Settled the way E2E-M4-135 settles: the head's flip would arrive a
-      // frame or two after the scroll, and its transition after that.
-      const frames = () =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      for (let round = 0; round < 4; round += 1) {
-        await frames()
-        const running = trip.getAnimations()
-        if (running.length === 0) break
-        await Promise.all(running.map((a) => a.finished))
-      }
-
-      return {
-        flips,
-        scrolled: el.scrollTop - topBefore,
-        focused: document.activeElement === target,
-      }
+      const rested = new Promise<void>((resolve) =>
+        el.addEventListener('scrollend', () => resolve(), { once: true }),
+      )
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: 'nearest' })
+      const asked = el.scrollTop
+      await rested
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return { asked, now: el.scrollTop, focused: document.activeElement === target }
     })
 
     expect(moved).not.toBeNull()
-    // The focus landed and scrolled the list down, far enough that a gesture
-    // would have yielded the head — without both the rest proves nothing.
     expect(moved!.focused).toBe(true)
-    expect(moved!.scrolled).toBeGreaterThan(CLEAR_OF_THE_TOP)
+    expect(moved!.asked).toBeGreaterThan(0)
+    // Give or take what the wheel above still had in it.
+    expect(Math.abs(moved!.now - moved!.asked)).toBeLessThan(WHEEL_REST_PX)
     await expect(list).not.toHaveAttribute('data-scroll-gesture')
-    expect(moved!.flips).toBe(0)
-    await expect(head).not.toHaveClass(/collapsed/)
+    // Inside the head, which is what makes the standing still above a finding.
+    await expect(list).toHaveAttribute('data-head', 'between')
   })
 
   /*
