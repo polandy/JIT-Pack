@@ -4,11 +4,40 @@ import { t } from '@/i18n'
 import { fixedClock } from '@/__tests__/fixedClock'
 
 describe('useSyncStatus', () => {
-  it('starts in synced state with zero pending', () => {
+  it('starts syncing with zero pending: nothing has answered yet (G-2)', () => {
     const status = useSyncStatus(fixedClock)
-    expect(status.state.value).toBe('synced')
+    expect(status.state.value).toBe('syncing')
     expect(status.pendingCount.value).toBe(0)
+    expect(status.label.value).toBe('Syncing…')
+  })
+
+  it('says synced once the first cycle has succeeded (G-2)', () => {
+    const status = useSyncStatus(fixedClock)
+    status.setSynced()
+    expect(status.state.value).toBe('synced')
     expect(status.label.value).toBe('Synced')
+  })
+
+  it('says offline, not syncing, once the first cycle has failed (G-2)', () => {
+    const status = useSyncStatus(fixedClock)
+    status.setOffline()
+    expect(status.state.value).toBe('offline')
+  })
+
+  it('stays syncing over an unread queue until the first cycle ends, then says unread (G-2)', () => {
+    const status = useSyncStatus(fixedClock)
+    status.setQueueUnread(true)
+    expect(status.state.value).toBe('syncing')
+
+    status.setSynced()
+
+    expect(status.state.value).toBe('unread')
+  })
+
+  it('never says syncing at start in Local Mode (FR-19.6)', () => {
+    const status = useSyncStatus(fixedClock)
+    status.setLocal()
+    expect(status.state.value).toBe('local')
   })
 
   it('transitions to syncing', () => {
