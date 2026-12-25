@@ -1,7 +1,7 @@
 /** Server mode's row cache (ADR-112): the pulled rows and each partition's cursor, kept for one owner. */
 
 import type { PullChange } from '@/api/types'
-import type { IndexedDBPersistence } from '@/local/persistence'
+import type { IndexedDBPersistence, MetaGuard } from '@/local/persistence'
 import type { OutboxOwner } from '@/sync/outboxStore'
 import type { PartitionState } from '@/sync/outboxOptions'
 import { MASTER_PARTITION, tripPartition, type PartitionRef } from '@/sync/partition'
@@ -50,6 +50,8 @@ function sameOwner(a: OutboxOwner, b: OutboxOwner): boolean {
 /** A cache over `persistence`; every write is dropped until `open` claimed it. */
 export function createRowCache(persistence: IndexedDBPersistence): RowCache {
   let active = false
+  // C2: another page may claim the cache for another account; a write lands only while the stamp is still this one.
+  let claimed: MetaGuard | null = null
   // ADR-112 driver 4: a cursor waits for the rows before it, and none is kept once a row write failed.
   let rowsWritten: Promise<void> = Promise.resolve()
   let rowsLost = false
@@ -82,24 +84,29 @@ export function createRowCache(persistence: IndexedDBPersistence): RowCache {
       try {
         const found = await claim(owner)
         active = found !== null
+        claimed = {
+          key: OWNER_KEY,
+          holds: (stamp) => !!stamp && sameOwner(stamp as OutboxOwner, owner),
+        }
         return found
       } catch {
         return null
       }
     },
     async saveRows(changes) {
-      if (!active) return
-      const write = persistence.save(changes).catch(() => {
+      if (!active || !claimed) return
+      const write = persistence.save(changes, claimed).catch(() => {
         rowsLost = true
       })
       rowsWritten = Promise.all([rowsWritten, write]).then(() => {})
       await track(write)
     },
     async savePartition(partition, state) {
-      if (!active) return false
+      if (!active || !claimed) return false
+      const guard = claimed
       const kept = rowsWritten.then(async () => {
         if (rowsLost) return false
-        return persistence.putMeta(partitionKey(partition), state).then(
+        return persistence.putMeta(partitionKey(partition), state, guard).then(
           () => true,
           () => false,
         )

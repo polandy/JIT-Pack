@@ -5,6 +5,7 @@ import {
   APIRequestError,
   NoAnswerError,
   REQUEST_TIMEOUT_MS,
+  SendWithheldError,
   serverDidNotAnswer,
 } from '../apiClient'
 import { AUTH_EXPIRED_EVENT } from '@/auth/refresh'
@@ -157,6 +158,50 @@ describe('APIClient', () => {
    * person holding it, not the maintainer reading an instance that keeps no
    * request log — could tell a 401 from a 500 from a dead radio.
    */
+  describe("a page's own account (C2)", () => {
+    const ok = () => new Response(JSON.stringify({ ok: true }), { status: 200 })
+    const onlyAlice = (token: string | null) => token !== 'bob-jwt'
+
+    it("pulls and pushes nothing with another account's token", async () => {
+      const client = new APIClient('http://x', () => 'bob-jwt', {
+        now: fixedClock,
+        maySend: onlyAlice,
+      })
+
+      await expect(client.get('/api/v1/master/sync')).rejects.toThrow(SendWithheldError)
+      await expect(client.post('/api/v1/master/sync', { mutations: [] })).rejects.toThrow(
+        SendWithheldError,
+      )
+      expect(fetchSpy).not.toHaveBeenCalled()
+    })
+
+    it('sends no retry with the token a refresh after a 401 handed out for another account', async () => {
+      fetchSpy.mockResolvedValueOnce(new Response('', { status: 401 }))
+      const client = new APIClient('http://x', () => 'alice-jwt', {
+        now: fixedClock,
+        maySend: onlyAlice,
+        onUnauthorized: async () => 'bob-jwt',
+      })
+
+      await expect(client.get('/api/v1/master/sync')).rejects.toThrow(SendWithheldError)
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it("sends as before with the page's own account, and asks the caller's check as well", async () => {
+      fetchSpy.mockResolvedValue(ok())
+      const client = new APIClient('http://x', () => 'alice-jwt', {
+        now: fixedClock,
+        maySend: onlyAlice,
+      })
+
+      await expect(client.get('/api/v1/master/sync')).resolves.toEqual({ ok: true })
+      await expect(client.post('/api/v1/master/sync', {}, () => false)).rejects.toThrow(
+        SendWithheldError,
+      )
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('a request that never answers (C-2)', () => {
     /** A fetch that hangs until its signal aborts, as a stalled radio does. */
     function hangUntilAborted() {

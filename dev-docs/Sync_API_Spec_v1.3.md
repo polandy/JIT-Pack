@@ -645,6 +645,15 @@ untouched:
   The `sub` of that token is compared too: where only it is another account's, the
   request is not sent and the changes stay queued for the next drain. A token refresh whose
   login changed while it was out hands out the new login's token and stores nothing.
+  **A page left open as one account restarts once another account's login is stored** (by another tab): it reloads as
+  the new account on the browser's `storage` event for the session, and, where that event comes late, on its first
+  request that would carry the new token; the reload waits until its queue is written to the device. Until then it sends
+  no request with a token of an account other than the one it started under, stamps every change made on it with that
+  account (so the change is never queued as the new one's, and is set aside as `other_account` like any other until its
+  account signs in again), and the row cache (ADR-112) writes a row or a cursor only inside a transaction that finds the
+  cache still stamped with the page's own owner; a page whose account changed before it read the cache does not claim
+  it. A token refresh, the same account signing in again and a sign-out are no change; a page that started without a
+  session (the login screen, Single-User) has no account to change, and Local Mode no session at all.
   While nobody is logged in the queue is left
   as it is, so the boot on the login screen parks nothing. An unstamped record
   (written before the stamp existed) is replayed as before. A record written

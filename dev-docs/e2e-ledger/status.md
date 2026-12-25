@@ -1547,6 +1547,12 @@ Mode: `server` · File: [`server/account-switch.spec.ts`](../../client/e2e/serve
 
 - **E2E-M17-19** — one account's waiting change is set aside, not sent, when another logs in — since 2026-12-03
 
+## A page left open across a login change (Sync-API §5.1, C2)
+
+Mode: `server` · File: [`server/account-change-open-page.spec.ts`](../../client/e2e/server/account-change-open-page.spec.ts)
+
+- **E2E-M17-23** — a page open while another tab signs in as another account restarts as it — since 2026-12-25
+
 ## M17 data export under a session (NFR-4.5)
 
 Mode: `server` · File: [`server/data-export.spec.ts`](../../client/e2e/server/data-export.spec.ts)

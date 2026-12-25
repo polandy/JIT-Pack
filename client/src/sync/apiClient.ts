@@ -76,6 +76,8 @@ export interface APIClientOptions {
   onFailure?: (failure: RequestFailure) => void
   /** The clock the failure is stamped with (`lib/clock.ts`). */
   now: NowMs
+  /** Asked before every request, with the caller's own: no request leaves with another account's token (C2). */
+  maySend?: MaySend
 }
 
 /** Whether a request may leave with this token (null: without one). */
@@ -98,6 +100,7 @@ export class APIClient {
   private readonly onUnauthorized?: () => Promise<string | null>
   private readonly onFailure?: (failure: RequestFailure) => void
   private readonly now: NowMs
+  private readonly maySend: MaySend
 
   constructor(baseUrl: string, getToken: TokenProvider, options: APIClientOptions) {
     this.baseUrl = baseUrl.replace(/\/+$/, '')
@@ -105,6 +108,7 @@ export class APIClient {
     this.onUnauthorized = options.onUnauthorized
     this.onFailure = options.onFailure
     this.now = options.now
+    this.maySend = options.maySend ?? (() => true)
   }
 
   async get<T = unknown>(
@@ -157,8 +161,9 @@ export class APIClient {
     path: string,
     init: Omit<RequestInit, 'headers'>,
     headers: Record<string, string>,
-    maySend: MaySend = () => true,
+    callerMaySend: MaySend = () => true,
   ): Promise<Response> {
+    const maySend: MaySend = (token) => this.maySend(token) && callerMaySend(token)
     const url = `${this.baseUrl}${path}`
     const method = init.method ?? 'GET'
     const token = await this.getToken()

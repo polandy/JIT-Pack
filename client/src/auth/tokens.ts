@@ -7,7 +7,8 @@
 import type { SessionTokens } from '@/api/types'
 import type { NowMs } from '@/lib/clock'
 
-const KEY = 'jitpack_tokens'
+/** The localStorage key every tab of the origin keeps the session under. */
+export const TOKENS_KEY = 'jitpack_tokens'
 
 export interface StoredTokens {
   access_token: string
@@ -28,11 +29,11 @@ export function saveTokens(set: SessionTokens, now: NowMs): void {
     refresh_token: set.refresh_token,
     expires_at: now() + set.expires_in * 1000,
   }
-  localStorage.setItem(KEY, JSON.stringify(stored))
+  localStorage.setItem(TOKENS_KEY, JSON.stringify(stored))
 }
 
 export function loadTokens(): StoredTokens | null {
-  const raw = localStorage.getItem(KEY)
+  const raw = localStorage.getItem(TOKENS_KEY)
   if (!raw) return null
   try {
     return JSON.parse(raw) as StoredTokens
@@ -42,7 +43,7 @@ export function loadTokens(): StoredTokens | null {
 }
 
 export function clearTokens(): void {
-  localStorage.removeItem(KEY)
+  localStorage.removeItem(TOKENS_KEY)
 }
 
 /**
