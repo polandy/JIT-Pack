@@ -32,6 +32,7 @@ import { addOutline, closeOutline } from 'ionicons/icons'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import DateRangeField from '@/components/global/DateRangeField.vue'
+import { editedFields } from '@/domain/shared/openedEdits'
 import { tripYearChoices } from '@/domain/tripYears'
 import { t } from '@/i18n'
 import { presentToast } from '@/composables/shared/toast'
@@ -154,16 +155,19 @@ const newTravelerAccount = ref(NO_ACCOUNT)
  * The form mirrors the trip until the user types. Watching the *loaded* trip
  * rather than initialising once matters in Local Mode: the page can render
  * before its partition has arrived, and a form seeded from `undefined` would
- * then save an empty name over a real one.
+ * then save an empty name over a real one. A field still showing what it was
+ * last seeded with or committed as is untouched and follows the trip, so a
+ * sync is never taken for the user's edit (NFR-4.2a).
  */
+const seeded = { name: '', startDate: '', endDate: '' }
 watch(
   trip,
   (value) => {
     if (!value) return
-    if (document.activeElement?.tagName === 'INPUT') return
-    name.value = value.name
-    startDate.value = value.start_date ?? ''
-    endDate.value = value.end_date ?? ''
+    if (name.value === seeded.name) name.value = seeded.name = value.name
+    if (startDate.value === seeded.startDate)
+      startDate.value = seeded.startDate = value.start_date ?? ''
+    if (endDate.value === seeded.endDate) endDate.value = seeded.endDate = value.end_date ?? ''
   },
   { immediate: true },
 )
@@ -204,8 +208,13 @@ function onYear(value: number): void {
 
 function commitName(): void {
   const value = name.value.trim()
-  if (!value || value === trip.value?.name) return
+  if (!value) return
+  if (value === seeded.name) {
+    name.value = seeded.name = trip.value?.name ?? seeded.name
+    return
+  }
   orchestrator.tripLifecycle.updateTrip(props.tripId, { name: value })
+  name.value = seeded.name = value
 }
 
 /** A picked series (or none) commits at once; "new" waits for its name. */
@@ -233,14 +242,16 @@ function commitNewSeries(): void {
   // anything to offer, so `offerAfterSeriesPick` would always be a no-op.
 }
 
-/** Writes the picked range, unless it is the one the trip already has. */
+/** Writes the day of the picked range that moved, not one another device moved meanwhile. */
 function onDates(first: string, last: string): void {
-  startDate.value = first
-  endDate.value = last
-  const start = startDate.value || null
-  const end = endDate.value || null
-  if (start === (trip.value?.start_date ?? null) && end === (trip.value?.end_date ?? null)) return
-  orchestrator.tripLifecycle.updateTrip(props.tripId, { start_date: start, end_date: end })
+  const changed = editedFields(
+    { start_date: seeded.startDate || null, end_date: seeded.endDate || null },
+    { start_date: first || null, end_date: last || null },
+  )
+  startDate.value = seeded.startDate = first
+  endDate.value = seeded.endDate = last
+  if (Object.keys(changed).length === 0) return
+  orchestrator.tripLifecycle.updateTrip(props.tripId, changed)
 }
 
 /**

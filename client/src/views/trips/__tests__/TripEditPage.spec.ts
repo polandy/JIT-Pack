@@ -150,10 +150,10 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
       end_date: null,
     })
 
+    // The end is already gone; only the day that moved is written (NFR-4.2a).
     await datesField(wrapper).vm.$emit('update', '', '')
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenLastCalledWith(TRIP_ID, {
       start_date: null,
-      end_date: null,
     })
   })
 
