@@ -351,11 +351,10 @@ describe('M26 thread view — writing (FR-7.13)', () => {
     await editor.findComponent(IonTextarea).setValue('Code 4712')
     await editor.get('[data-testid="note-edit-save"]').trigger('click')
 
-    expect(acts.comments.editNote).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'n1' }),
-      'Code 4712',
-      'Schlüsselbox',
-    )
+    expect(acts.comments.editNote).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), {
+      body: 'Code 4712',
+      title: 'Schlüsselbox',
+    })
   })
 
   // G-8: Local Mode has no identity, and one writer — every entry keeps its edit.
@@ -472,6 +471,29 @@ describe('M26 thread view — the excursion a thread is about (FR-7.15)', () => 
       'ex-boat',
     )
     expect(acts.comments.editNote).not.toHaveBeenCalled()
+  })
+
+  // NFR-4.2a: the editor compares with what it opened with, not with a text synced meanwhile.
+  it('saves the title alone over a body and excursion another device changed while it was open', async () => {
+    seedTrip()
+    seedExcursion('ex-hut', 'Hüttentour')
+    seedExcursion('ex-boat', 'Bootsausflug')
+    seedNote('n1', 'u-andy', 'Code 4711', { title: 'Box', excursion_id: 'ex-hut' })
+
+    const page = await mounted()
+    await page.get('[data-testid="note-entry-open-n1"]').trigger('click')
+    await flushPromises()
+    await choose('Edit')
+    seedNote('n1', 'u-andy', 'Code 4712', { title: 'Box', excursion_id: 'ex-boat' })
+    await flushPromises()
+    const editor = page.get('[data-testid="note-entry-editor-n1"]')
+    await editor.findComponent(IonInput).setValue('Schlüsselbox')
+    await editor.get('[data-testid="note-edit-save"]').trigger('click')
+
+    expect(acts.comments.editNote).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), {
+      title: 'Schlüsselbox',
+    })
+    expect(acts.comments.setNoteExcursion).not.toHaveBeenCalled()
   })
 
   it('takes the excursion off with a second tap on its chip', async () => {

@@ -347,3 +347,61 @@ describe('M22 — a traveller can be added as an account (FR-2.5, owner 2026-09-
     )
   })
 })
+
+describe('M22 — a field writes what its user changed, not what a sync changed (FR-2.7, NFR-4.2a)', () => {
+  const nameInput = (w: VueWrapper) =>
+    w.findAllComponents(IonInput).find((c) => c.attributes('data-testid') === 'trip-edit-name')!
+
+  /** The cursor in an input, as the page's watcher reads focus. */
+  function focusAnInput(): HTMLInputElement {
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.focus()
+    return input
+  }
+
+  it('leaving the name untyped after a rename from elsewhere writes nothing and shows the new name', async () => {
+    seedTrip()
+    const wrapper = mountPage()
+    const focused = focusAnInput()
+
+    seedTrip({ name: 'Samedan im Schnee' })
+    await flushPromises()
+    focused.blur()
+    nameInput(wrapper).vm.$emit('ionBlur')
+    await flushPromises()
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
+    expect(nameInput(wrapper).props('value')).toBe('Samedan im Schnee')
+    focused.remove()
+  })
+
+  it('a typed name is written over the stored one on leaving the field', async () => {
+    seedTrip()
+    const wrapper = mountPage()
+
+    nameInput(wrapper).vm.$emit('ionInput', { detail: { value: 'Samedan 2026' } })
+    nameInput(wrapper).vm.$emit('ionBlur')
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
+      name: 'Samedan 2026',
+    })
+  })
+
+  it('moving the end day writes it alone, not a start another device moved meanwhile', async () => {
+    seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
+    const wrapper = mountPage()
+    const focused = focusAnInput()
+
+    seedTrip({ start_date: '2026-08-20', end_date: '2026-09-05' })
+    await flushPromises()
+    const field = datesField(wrapper)
+    await field.vm.$emit('update', field.props('start'), '2026-09-07')
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledTimes(1)
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
+      end_date: '2026-09-07',
+    })
+    focused.remove()
+  })
+})

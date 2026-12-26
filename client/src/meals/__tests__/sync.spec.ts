@@ -113,7 +113,11 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
       .ingredientsOf(id)
       .sort((a, b) => a.position! - b.position!)
 
-    actions.saveMeal('t1', mealStore.getMeal(id)!, { ...RACLETTE, time: '19:00' }, [
+    actions.saveMeal(
+      't1',
+      mealStore.getMeal(id)!,
+      { ...RACLETTE, time: '19:00' },
+      [
       {
         id: potatoes!.id,
         name: 'Kartoffeln',
@@ -123,7 +127,9 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
         fresh: null,
       },
       draft('Silberzwiebeln'),
-    ])
+      ],
+      mealStore.ingredientsOf(id),
+    )
     await orch.drainTrip('t1')
 
     const edit = harness.pushedMutations().slice(3, 7)
@@ -140,6 +146,97 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
     expect(Object.keys(edit[0]!.fields ?? {})).toEqual(['at_time'])
   })
 
+  /** An ingredient row another device wrote, as a pull lands it. */
+  function pulledIngredient(id: string, mealId: string, row: Record<string, unknown> | null) {
+    return {
+      seq: 60,
+      table: TABLE.mealIngredients,
+      id,
+      deleted: row === null,
+      row:
+        row === null
+          ? null
+          : {
+              trip_id: 't1',
+              meal_id: mealId,
+              amount: null,
+              list: 'buy_local',
+              bought: 0,
+              bought_at: null,
+              bought_by_user_id: null,
+              shopping_position: null,
+              fresh: null,
+              ...row,
+            },
+    }
+  }
+
+  it('a save leaves the ingredients another device changed while the sheet was open (NFR-4.2a)', async () => {
+    const orch = serverOrch()
+    harness.mockDrain()
+    const mealStore = useMealStore()
+    const actions = createMealActions(orch.moduleHost, mealStore)
+    const id = actions.saveMeal('t1', null, RACLETTE, [draft('Kartoffeln'), draft('Essiggurken')])!
+    await orch.drainTrip('t1')
+    harness.mockDrain()
+    // The sheet opens: its drafts and the rows they were read from.
+    const opened = mealStore.ingredientsOf(id).sort((a, b) => a.position! - b.position!)
+    const drafts = opened.map((ing) => ({
+      id: ing.id,
+      name: ing.name,
+      amount: ing.amount,
+      list: ing.list,
+      bought: ing.bought,
+      fresh: ing.fresh,
+    }))
+    const [potatoes, pickles] = opened
+    // Meanwhile another device adds Parmesan, changes an amount and deletes the pickles.
+    mealStore.applyChanges([
+      pulledIngredient('ing-parmesan', id, { name: 'Parmesan', position: 2 }),
+      pulledIngredient(potatoes!.id, id, { name: 'Kartoffeln', amount: '2 kg', position: 0 }),
+      pulledIngredient(pickles!.id, id, null),
+    ] as never)
+
+    actions.saveMeal('t1', mealStore.getMeal(id)!, RACLETTE, drafts, opened)
+    await orch.drainTrip('t1')
+
+    expect(harness.pushedMutations().slice(3)).toEqual([])
+    expect(
+      mealStore
+        .ingredientsOf(id)
+        .map((ing) => [ing.name, ing.amount])
+        .sort(),
+    ).toEqual([
+      ['Kartoffeln', '2 kg'],
+      ['Parmesan', null],
+    ])
+  })
+
+  it('a save edits no ingredient another device deleted back into being (NFR-4.2a)', async () => {
+    const orch = serverOrch()
+    harness.mockDrain()
+    const mealStore = useMealStore()
+    const actions = createMealActions(orch.moduleHost, mealStore)
+    const id = actions.saveMeal('t1', null, RACLETTE, [draft('Essiggurken')])!
+    await orch.drainTrip('t1')
+    harness.mockDrain()
+    const opened = mealStore.ingredientsOf(id)
+    const [pickles] = opened
+    mealStore.applyChanges([pulledIngredient(pickles!.id, id, null)] as never)
+
+    actions.saveMeal(
+      't1',
+      mealStore.getMeal(id)!,
+      RACLETTE,
+      [{ ...draft('Essiggurken', '1 Glas'), id: pickles!.id }],
+      opened,
+    )
+    await orch.drainTrip('t1')
+
+    expect(harness.pushedMutations().slice(2)).toEqual([])
+    expect(mealStore.ingredientsOf(id)).toEqual([])
+  })
+
   it('writes an ingredient’s freshness when it is set, and only the column that changed (FR-33.13)', async () => {
     const orch = serverOrch()
     harness.mockDrain()
@@ -151,7 +248,11 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
     expect(cream!.fresh).toBe(true)
     expect(harness.pushedMutations()[1]).toMatchObject({ fields: { name: 'Rahm', fresh: 1 } })
 
-    actions.saveMeal('t1', mealStore.getMeal(id)!, RACLETTE, [
+    actions.saveMeal(
+      't1',
+      mealStore.getMeal(id)!,
+      RACLETTE,
+      [
       {
         id: cream!.id,
         name: 'Rahm',
@@ -160,7 +261,9 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
         bought: false,
         fresh: false,
       },
-    ])
+      ],
+      mealStore.ingredientsOf(id),
+    )
     await orch.drainTrip('t1')
     const set = harness.pushedMutations()[2]!
     expect(set).toMatchObject({ op: 'upsert', id: cream!.id, fields: { fresh: 0 } })
@@ -179,6 +282,7 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
       mealStore.getMeal(id)!,
       { ...RACLETTE, kind: 'out', place: 'Pizzeria Mulin' },
       [draft('Kartoffeln')],
+      mealStore.ingredientsOf(id),
     )
     expect(mealStore.ingredientsOf(id)).toEqual([])
     expect(mealStore.getMeal(id)).toMatchObject({
@@ -228,6 +332,7 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
       't1',
       mealStore.getMeal(id)!,
       { ...lunch, slot: 'dinner', excursionId: null },
+      [],
       [],
     )
     expect(mealStore.getMeal(id)).toMatchObject({ excursion_id: null, excursion_packed_at: null })
