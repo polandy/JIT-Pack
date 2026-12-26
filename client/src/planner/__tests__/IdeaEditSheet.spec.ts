@@ -9,7 +9,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import IdeaEditSheet from '../IdeaEditSheet.vue'
-import type { IdeaFields } from '../actions'
+import type { IdeaEdit } from '../actions'
 import type { Idea, IdeaLink } from '../types'
 
 const IDEA = {
@@ -43,7 +43,7 @@ describe('IdeaEditSheet — the rows it opened with (FR-29.22, NFR-4.2a)', () =>
 
     await sheet.find('[data-testid="idea-edit-save"]').trigger('click')
 
-    const [fields] = sheet.emitted('save')![0] as [IdeaFields & { openedLinks: IdeaLink[] }]
+    const [fields] = sheet.emitted('save')![0] as [IdeaEdit, unknown]
     expect(fields.openedLinks).toEqual([BUS])
     expect(fields.links.map((d) => d.id)).toEqual(['l-bus'])
   })
