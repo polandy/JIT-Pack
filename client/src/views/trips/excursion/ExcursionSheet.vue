@@ -87,7 +87,11 @@ watch(
     endsOn.value = props.excursion?.ends_on ?? props.seed?.day ?? ''
     who.value = props.travelerIds === null ? null : [...props.travelerIds]
     opened = props.excursion
-      ? { name: props.excursion.name, startsOn: startsOn.value || null, endsOn: endsOn.value || null }
+      ? {
+          name: props.excursion.name,
+          startsOn: startsOn.value || null,
+          endsOn: endsOn.value || null,
+        }
       : null
     openedWho = who.value === null ? null : [...who.value]
     templateId.value = null

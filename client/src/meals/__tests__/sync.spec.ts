@@ -118,15 +118,15 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
       mealStore.getMeal(id)!,
       { ...RACLETTE, time: '19:00' },
       [
-      {
-        id: potatoes!.id,
-        name: 'Kartoffeln',
-        amount: '1 kg',
-        list: 'buy_local',
-        bought: false,
-        fresh: null,
-      },
-      draft('Silberzwiebeln'),
+        {
+          id: potatoes!.id,
+          name: 'Kartoffeln',
+          amount: '1 kg',
+          list: 'buy_local',
+          bought: false,
+          fresh: null,
+        },
+        draft('Silberzwiebeln'),
       ],
       mealStore.ingredientsOf(id),
     )
@@ -253,14 +253,14 @@ describe('the meal plan through the orchestrator (§3.33)', () => {
       mealStore.getMeal(id)!,
       RACLETTE,
       [
-      {
-        id: cream!.id,
-        name: 'Rahm',
-        amount: '2 dl',
-        list: 'buy_local',
-        bought: false,
-        fresh: false,
-      },
+        {
+          id: cream!.id,
+          name: 'Rahm',
+          amount: '2 dl',
+          list: 'buy_local',
+          bought: false,
+          fresh: false,
+        },
       ],
       mealStore.ingredientsOf(id),
     )

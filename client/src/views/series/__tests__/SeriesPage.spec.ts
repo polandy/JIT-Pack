@@ -55,9 +55,7 @@ function seed(task: string) {
 }
 
 const taskText = (w: VueWrapper) =>
-  w
-    .findAllComponents(IonInput)
-    .find((c) => c.attributes('data-testid') === 'm16-task-sheet-text')!
+  w.findAllComponents(IonInput).find((c) => c.attributes('data-testid') === 'm16-task-sheet-text')!
 
 beforeEach(() => {
   setActivePinia(createPinia())

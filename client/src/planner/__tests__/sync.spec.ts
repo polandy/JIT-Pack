@@ -649,7 +649,10 @@ describe('the day plan (FR-29.14, FR-29.15)', () => {
 
     expect(whom()).toEqual(['tr-ben', 'tr-mia', 'tr-sia'])
     expect(
-      harness.pushedMutations().slice(3).map((m) => [m.op, m.fields?.['traveler_id']]),
+      harness
+        .pushedMutations()
+        .slice(3)
+        .map((m) => [m.op, m.fields?.['traveler_id']]),
     ).toEqual([
       ['delete', undefined],
       ['insert', 'tr-ben'],

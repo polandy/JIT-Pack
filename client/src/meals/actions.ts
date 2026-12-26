@@ -154,8 +154,7 @@ export function createMealActions(host: ModuleHost, mealStore: ReturnType<typeof
       writes.push(host.mutation('upsert', TABLE.mealIngredients, current.id, patch))
     })
     for (const gone of saved.values()) {
-      if (live.has(gone.id))
-        writes.push(host.mutation('delete', TABLE.mealIngredients, gone.id))
+      if (live.has(gone.id)) writes.push(host.mutation('delete', TABLE.mealIngredients, gone.id))
     }
     return writes
   }
