@@ -374,6 +374,16 @@ export interface ItemComment {
 }
 
 /**
+ * FR-7.13: an entry's words as its author changed them — only the fields that
+ * differ from what the editor opened with (NFR-4.2a); `title` on a first note
+ * only, null to take it off.
+ */
+export interface NoteEdit {
+  body?: string
+  title?: string | null
+}
+
+/**
  * FR-7.9: one row per (note, person) who has ticked it — a trip note is a
  * trip-level `ItemComment` (trip_item_id null), read by every member and
  * ticked per reader. A table rather than a column on `comments` so two

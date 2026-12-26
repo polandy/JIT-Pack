@@ -52,7 +52,7 @@ import { presentToast } from '@/composables/shared/toast'
 import { tripExcursionsPath, tripNotesPath } from '@/router/paths'
 import { useTripStore } from '@/stores/tripStore'
 import { CLIENT_ACTOR_PLACEHOLDER } from '@/sync/mutations'
-import type { ItemComment } from '@/types/domain'
+import type { ItemComment, NoteEdit } from '@/types/domain'
 
 const props = defineProps<{ tripId: string; threadId: string }>()
 
@@ -148,8 +148,8 @@ async function sendReply() {
     ?.scrollIntoView({ block: 'end', behavior: 'smooth' })
 }
 
-function onSave(entry: ItemComment, body: string, title: string | null | undefined) {
-  orchestrator.comments.editNote(entry, body, title)
+function onSave(entry: ItemComment, edit: NoteEdit) {
+  orchestrator.comments.editNote(entry, edit)
 }
 
 function onLink(excursionId: string | null) {
@@ -245,7 +245,7 @@ setHeaderTitle(
           :excursions="excursions"
           :name-of="nameOf"
           @menu="openMenu(thread.root)"
-          @save="(body, title) => onSave(thread!.root, body, title)"
+          @save="(edit) => onSave(thread!.root, edit)"
           @link="onLink"
           @open-excursion="openExcursion"
         />
@@ -268,7 +268,7 @@ setHeaderTitle(
               :mine="isMine(entry)"
               :name-of="nameOf"
               @menu="openMenu(entry)"
-              @save="(body) => onSave(entry, body, undefined)"
+              @save="(edit) => onSave(entry, edit)"
             />
           </template>
         </div>

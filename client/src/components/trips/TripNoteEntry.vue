@@ -20,9 +20,10 @@ import NoteExcursionTag from '@/components/trips/NoteExcursionTag.vue'
 import NoteText from '@/components/trips/NoteText.vue'
 import UserAvatar from '@/components/global/UserAvatar.vue'
 import { t } from '@/i18n'
+import { editedFields } from '@/domain/shared/openedEdits'
 import { noteEntryMeta } from '@/lib/noteFacts'
 import type { NameOf } from '@/lib/rowFacts'
-import type { Excursion, ItemComment } from '@/types/domain'
+import type { Excursion, ItemComment, NoteEdit } from '@/types/domain'
 
 const props = defineProps<{
   entry: ItemComment
@@ -46,8 +47,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** The entry was tapped — the screen opens its menu. */
   menu: []
-  /** The author saved an edit; `title` only for a first note. */
-  save: [body: string, title: string | null | undefined]
+  /** The author saved an edit: only the words changed since it opened; `title` only for a first note. */
+  save: [edit: NoteEdit]
   /** FR-7.15: the author named another excursion, or none. */
   link: [excursionId: string | null]
   /** FR-7.15: the excursion's name was tapped. */
@@ -61,14 +62,25 @@ const editing = ref(false)
 const draftBody = ref('')
 const draftTitle = ref('')
 const draftExcursion = ref<string | null>(null)
+/** The words and excursion as the editor opened with them — what its save compares with (NFR-4.2a). */
+let opened: { body: string; title: string | null; excursion: string | null } = {
+  body: '',
+  title: null,
+  excursion: null,
+}
 
 /** The excursions the editor offers: a first note's, where the trip has any. */
 const offered = computed(() => (props.first ? (props.excursions ?? []) : []))
 
 function startEdit() {
-  draftBody.value = props.entry.body
-  draftTitle.value = props.entry.title ?? ''
-  draftExcursion.value = props.excursion?.id ?? null
+  opened = {
+    body: props.entry.body,
+    title: props.entry.title ?? null,
+    excursion: props.excursion?.id ?? null,
+  }
+  draftBody.value = opened.body
+  draftTitle.value = opened.title ?? ''
+  draftExcursion.value = opened.excursion
   editing.value = true
 }
 
@@ -80,14 +92,16 @@ function save() {
   const body = draftBody.value.trim()
   if (!body) return
   editing.value = false
-  if (props.first && draftExcursion.value !== (props.excursion?.id ?? null)) {
+  if (props.first && draftExcursion.value !== opened.excursion) {
     emit('link', draftExcursion.value)
   }
-  const title = props.first ? draftTitle.value.trim() || null : undefined
-  if (body === props.entry.body && (title === undefined || title === (props.entry.title ?? null))) {
-    return
-  }
-  emit('save', body, title)
+  const edit: NoteEdit = props.first
+    ? editedFields(
+        { body: opened.body, title: opened.title },
+        { body, title: draftTitle.value.trim() || null },
+      )
+    : editedFields({ body: opened.body }, { body })
+  if (Object.keys(edit).length > 0) emit('save', edit)
 }
 
 defineExpose({ startEdit })

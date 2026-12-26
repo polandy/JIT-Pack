@@ -7,7 +7,7 @@ import { TABLE } from '@/api/tables'
 import { dbBool } from '@/sync/columns'
 import { newId } from '@/lib/ids'
 import type { Mutation } from '@/api/types'
-import { TASK_STATE_OPEN, type TaskPhase } from '@/types/domain'
+import { TASK_STATE_OPEN, type NoteEdit, type TaskPhase } from '@/types/domain'
 import type { MutationContext } from './context'
 
 /**
@@ -56,15 +56,15 @@ export function createNotesMutations({ make, nowIso }: MutationContext) {
   }
 
   /**
-   * FR-7.13: an entry's words changed by its author — the body, and on a
-   * first note the title (`undefined` leaves it alone; `null` takes it off).
-   * `edited_at` is the device's clock, named like `resolved_at`, because an
-   * edit happens offline too.
+   * FR-7.13: an entry's words changed by its author — only the fields named,
+   * so a body another device wrote meanwhile stays (NFR-4.2a); `null` takes a
+   * title off. `edited_at` is the device's clock, named like `resolved_at`,
+   * because an edit happens offline too.
    */
-  function editNote(noteId: string, body: string, title?: string | null): Mutation {
+  function editNote(noteId: string, edit: NoteEdit): Mutation {
     return make('upsert', TABLE.comments, noteId, {
-      body,
-      ...(title !== undefined ? { title } : {}),
+      ...(edit.body !== undefined ? { body: edit.body } : {}),
+      ...(edit.title !== undefined ? { title: edit.title } : {}),
       edited_at: nowIso(),
     })
   }
