@@ -62,9 +62,9 @@ describe('applyMemberEdits (NFR-4.2a)', () => {
   })
 
   it('does not add twice a person someone else added too', () => {
-    expect(applyMemberEdits(ROSTER, ['tr-sia', 'tr-leo'], ['tr-sia'], ['tr-sia', 'tr-leo'])).toEqual(
-      ['tr-sia', 'tr-leo'],
-    )
+    expect(
+      applyMemberEdits(ROSTER, ['tr-sia', 'tr-leo'], ['tr-sia'], ['tr-sia', 'tr-leo']),
+    ).toEqual(['tr-sia', 'tr-leo'])
   })
 
   it('keeps everybody when the user chose everybody', () => {
@@ -82,15 +82,16 @@ describe('applyMemberEdits (NFR-4.2a)', () => {
 
   it('is everybody when the merge names the whole roster', () => {
     expect(
-      applyMemberEdits(ROSTER, ['tr-sia', 'tr-leo', 'tr-mia'], ['tr-sia', 'tr-leo'], [
-        'tr-sia',
-        'tr-leo',
-        'tr-tom',
-      ]),
+      applyMemberEdits(
+        ROSTER,
+        ['tr-sia', 'tr-leo', 'tr-mia'],
+        ['tr-sia', 'tr-leo'],
+        ['tr-sia', 'tr-leo', 'tr-tom'],
+      ),
     ).toBeNull()
   })
 
-  it('keeps the user\'s own choice when the merge would leave nobody', () => {
+  it("keeps the user's own choice when the merge would leave nobody", () => {
     expect(applyMemberEdits(ROSTER, ['tr-sia'], ['tr-sia', 'tr-leo'], ['tr-leo'])).toEqual([
       'tr-leo',
     ])
