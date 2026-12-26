@@ -29,7 +29,19 @@ is what runs.
   master-partition trip-scoped tables is trip membership (as for trip_members); writes are allowed to any member, since
   registering a source and logging an applied change are consequences of ordinary editing rather than administration.
   **A partition is a boundary in both directions:** membership is checked for the trip an endpoint names, so a mutation
-  that reaches past it is refused rather than applied — see §5. `conflict_log` belongs to neither partition: it carries
+  that reaches past it is refused rather than applied — see §5. **That includes a reference:** a trip row may only
+  point at rows of its own trip. Each trip table declares the columns that reference another trip table
+  (`tableSpec.tripRefs`, held to the schema's foreign keys by
+  `TestTripRefs_AreExactlyTheForeignKeysIntoTripTables`), and a mutation naming a row of another trip there is refused
+  `constraint_violated` — the answer the foreign key gives a row that does not exist, and the one
+  `validDayEntryTraveler` and `validIngredientMeal` already gave; a reference to a missing row is left to the foreign
+  key. The foreign key checks the id alone, so without this a member removed from a trip, who keeps its ids, could read
+  that trip's text through an activity label of a trip of their own, or keep its travellers and containers from being
+  deleted. A reference stored before the check is not rewritten — no migration touches the rows: an activity label
+  read through a reference on a trip feed is read from that trip's rows only, so such a reference names nothing,
+  while the delete it may still block waits until its row is removed. A `trip_id` field that is present must be the endpoint's trip id as
+  a string — any other value, `null`, `true` or a number, is out of scope on an update too, since it would be bound as
+  it came and SQLite's TEXT affinity could move the row. `conflict_log` belongs to neither partition: it carries
   no HLC columns, is in no partition whitelist, and §8 says in as many words that conflict rows never flow through pull.
   It is *scoped* by `trip_id` exactly as `change_log` is, and read over its own endpoint.
 * **P-4 (Server is merge authority):** Conflict resolution per NFR-4.2a happens on the server during push. Clients never
