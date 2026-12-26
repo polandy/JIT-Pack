@@ -15,12 +15,10 @@ const VIEWPORTS = [
 
 /** No page scrolls sideways, and nothing on the shown page stands past the viewport. */
 async function expectNoSideScroll(page: Page) {
-  const overflow = await page.evaluate(() => {
+  const overflow = await visiblePage(page).evaluate((shown) => {
     const root = document.documentElement
     const width = root.clientWidth
-    const past = [
-      ...document.querySelectorAll('ion-router-outlet > .ion-page:not(.ion-page-hidden) *'),
-    ]
+    const past = [...shown.querySelectorAll('*')]
       .filter((el) => {
         const box = el.getBoundingClientRect()
         return box.width > 0 && box.right > width + 1
