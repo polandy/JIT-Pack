@@ -71,6 +71,11 @@ func guardFor(table string) guardRule {
 const (
 	columnTravelerID         = "traveler_id"
 	columnAssignedTravelerID = "assigned_traveler_id"
+	columnContainerID        = "container_id"
+	columnCommentID          = "comment_id"
+	columnMealID             = "meal_id"
+	columnCarrierTravelerID  = "carrier_traveler_id"
+	columnPairedContainerID  = "paired_container_id"
 )
 
 // sameTripReferences refuses a trip mutation whose declared reference

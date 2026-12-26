@@ -43,8 +43,8 @@ func (s *Store) TripCSVRows(ctx context.Context, tripID string) ([]TripCSVRow, e
 		SELECT ti.name, ti.category_name, ti.quantity, ti.packed_count, ti.mode,
 		       tr.name, c.name
 		FROM trip_items ti
-		LEFT JOIN travelers  tr ON tr.id = ti.assigned_traveler_id
-		LEFT JOIN containers c  ON c.id  = ti.container_id
+		LEFT JOIN travelers  tr ON tr.id = ti.assigned_traveler_id AND tr.trip_id = ti.trip_id
+		LEFT JOIN containers c  ON c.id  = ti.container_id         AND c.trip_id  = ti.trip_id
 		WHERE ti.trip_id = ?
 		ORDER BY ti.name`, tripID)
 	if err != nil {

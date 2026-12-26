@@ -331,7 +331,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: tripItemOwned,
 		partition:   partitionTrip,
 		guard:       unguarded, // membership in the trip is the whole gate; the records are stamped (stamp.go)
-		tripRefs:    map[string]string{columnAssignedTravelerID: TableTravelers, "container_id": TableContainers},
+		tripRefs:    map[string]string{columnAssignedTravelerID: TableTravelers, columnContainerID: TableContainers},
 		label:       activityLabel{name: own("name")},
 		columns: toSet(
 			"trip_id", "source_item_id", "source_template_id", "name",
@@ -404,7 +404,7 @@ var tableSpecs = map[string]tableSpec{
 	TableContainers: {
 		partition: partitionTrip,
 		guard:     unguarded, // membership in the trip is the whole gate
-		tripRefs:  map[string]string{"carrier_traveler_id": TableTravelers, "paired_container_id": TableContainers},
+		tripRefs:  map[string]string{columnCarrierTravelerID: TableTravelers, columnPairedContainerID: TableContainers},
 		label:     activityLabel{name: own("name")},
 		columns: toSet(
 			"trip_id", "name", "carrier_traveler_id", "max_weight_grams",
@@ -422,7 +422,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: commentOwned,
 		partition:   partitionTrip,
 		guard:       allOf(validNoteThread, validIdeaResult, validEntryStep),
-		tripRefs:    map[string]string{columnDayEntryID: TableDayEntries, columnExcursionID: TableExcursions, columnIdeaID: TableIdeas, columnParentID: TableComments, "trip_item_id": TableTripItems},
+		tripRefs:    map[string]string{columnDayEntryID: TableDayEntries, columnExcursionID: TableExcursions, columnIdeaID: TableIdeas, columnParentID: TableComments, ColumnItemID: TableTripItems},
 		label: activityLabel{
 			name: own("title", "body"),
 			// A task on a packing row names the row; a reply names its thread.
@@ -489,7 +489,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: stampedOnInsert(columnUserID),
 		partition:   partitionTrip,
 		guard:       unguarded, // membership in the trip is the whole gate; whose tick it is, is stamped
-		tripRefs:    map[string]string{"comment_id": TableComments},
+		tripRefs:    map[string]string{columnCommentID: TableComments},
 		label:       activityLabel{name: append(via("comment_id", TableComments, "title"), via("comment_id", TableComments, "body")...)},
 		columns:     toSet("trip_id", "comment_id", "user_id", "acked", "seen_through"),
 		export: exportQuery{query: `SELECT x.* FROM note_acks x
@@ -564,7 +564,7 @@ var tableSpecs = map[string]tableSpec{
 	TableExcursionItems: {
 		partition: partitionTrip,
 		guard:     unguarded, // membership in the trip is the whole gate
-		tripRefs:  map[string]string{columnAssignedTravelerID: TableTravelers, columnExcursionID: TableExcursions, "trip_item_id": TableTripItems},
+		tripRefs:  map[string]string{columnAssignedTravelerID: TableTravelers, columnExcursionID: TableExcursions, ColumnItemID: TableTripItems},
 		label:     activityLabel{name: own("name"), subject: via("excursion_id", TableExcursions, "name")},
 		columns: toSet(
 			"trip_id", "excursion_id", "trip_item_id", "source_item_id",
@@ -735,7 +735,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: boughtFlagOwned,
 		partition:   partitionTrip,
 		guard:       validIngredientMeal,
-		tripRefs:    map[string]string{"meal_id": TableMeals},
+		tripRefs:    map[string]string{columnMealID: TableMeals},
 		label:       activityLabel{name: own("name"), subject: via("meal_id", TableMeals, "title")},
 		columns: toSet(
 			"trip_id", "meal_id", "name", "amount", "list", columnPosition, "bought",
