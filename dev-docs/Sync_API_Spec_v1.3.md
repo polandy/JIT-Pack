@@ -39,9 +39,9 @@ is what runs.
   that trip's text through an activity label of a trip of their own, or keep its travellers and containers from being
   deleted. A reference stored before the check is not rewritten — no migration touches the rows: an activity label
   read through a reference on a trip feed is read from that trip's rows only, so such a reference names nothing,
-  while the delete it may still block waits until its row is removed. A `trip_id` field that is present must be the endpoint's trip id as
-  a string — any other value, `null`, `true` or a number, is out of scope on an update too, since it would be bound as
-  it came and SQLite's TEXT affinity could move the row. `conflict_log` belongs to neither partition: it carries
+  while the delete it may still block waits until its row is removed. A `trip_id` field that is present must be the
+  endpoint's trip id as a string — any other value, `null`, `true` or a number, is out of scope on an update too,
+  since it would be bound as it came and SQLite's TEXT affinity could move the row. `conflict_log` belongs to neither partition: it carries
   no HLC columns, is in no partition whitelist, and §8 says in as many words that conflict rows never flow through pull.
   It is *scoped* by `trip_id` exactly as `change_log` is, and read over its own endpoint.
 * **P-4 (Server is merge authority):** Conflict resolution per NFR-4.2a happens on the server during push. Clients never
