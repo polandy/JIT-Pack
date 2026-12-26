@@ -53,12 +53,15 @@ export function createMealActions(host: ModuleHost, mealStore: ReturnType<typeof
    * FR-33.1/33.2: writes a meal and its ingredients — a new one when `meal`
    * is null. A blank dish takes the place's name; with neither there is no
    * meal, and null comes back. A meal eaten out keeps no ingredients.
+   * `opened` is the meal's ingredients as the sheet opened with them: the
+   * drafts are compared with those, never the live ones (NFR-4.2a).
    */
   function saveMeal(
     tripId: string,
     meal: Meal | null,
     fields: MealFields,
     drafts: readonly DraftIngredient[],
+    opened: readonly MealIngredient[] = [],
   ): string | null {
     const title = titleOf(fields)
     if (title === '') return null
@@ -99,18 +102,24 @@ export function createMealActions(host: ModuleHost, mealStore: ReturnType<typeof
       }
     }
     const kept = fields.kind === MEAL_KIND_OUT ? [] : drafts
-    writes.push(...ingredientWrites(tripId, mealId, kept))
+    writes.push(...ingredientWrites(tripId, mealId, kept, opened))
     if (writes.length > 0) host.write(...writes)
     return mealId
   }
 
-  /** The ingredient writes that bring a meal's saved list to the drafts. */
+  /**
+   * The ingredient writes that bring the list the sheet opened with to the
+   * drafts. One another device deleted meanwhile is neither edited nor
+   * deleted again.
+   */
   function ingredientWrites(
     tripId: string,
     mealId: string,
     drafts: readonly DraftIngredient[],
+    opened: readonly MealIngredient[],
   ): Write[] {
-    const saved = new Map(mealStore.ingredientsOf(mealId).map((ing) => [ing.id, ing]))
+    const saved = new Map(opened.map((ing) => [ing.id, ing]))
+    const live = new Set(mealStore.ingredientsOf(mealId).map((ing) => ing.id))
     const writes: Write[] = []
     drafts.forEach((draft, position) => {
       const current = draft.id ? saved.get(draft.id) : undefined
@@ -141,11 +150,12 @@ export function createMealActions(host: ModuleHost, mealStore: ReturnType<typeof
       if (draft.fresh !== current.fresh) {
         patch['fresh'] = draft.fresh === null ? null : dbBool(draft.fresh)
       }
-      if (Object.keys(patch).length === 0) return
+      if (Object.keys(patch).length === 0 || !live.has(current.id)) return
       writes.push(host.mutation('upsert', TABLE.mealIngredients, current.id, patch))
     })
     for (const gone of saved.values()) {
-      writes.push(host.mutation('delete', TABLE.mealIngredients, gone.id))
+      if (live.has(gone.id))
+        writes.push(host.mutation('delete', TABLE.mealIngredients, gone.id))
     }
     return writes
   }

@@ -75,6 +75,8 @@ interface SheetIngredient extends DraftIngredient {
 }
 
 let nextKey = 0
+/** The ingredients as the sheet opened with them — what its save compares with (NFR-4.2a). */
+const openedIngredients = meal ? [...ingredientsOfMeal(mealStore, meal.id)] : []
 const draft = reactive({
   title: meal?.title ?? '',
   kind: (meal?.kind ?? MEAL_KIND_COOK) as MealKind,
@@ -85,7 +87,7 @@ const draft = reactive({
   place: meal?.place ?? '',
   cookUserId: meal?.cook_user_id ?? null,
   takeAlong: meal?.excursion_id !== null && meal?.excursion_id !== undefined,
-  ingredients: (meal ? ingredientsOfMeal(mealStore, meal.id) : []).map(
+  ingredients: openedIngredients.map(
     (ingredient): SheetIngredient => ({
       key: ingredient.id,
       id: ingredient.id,
@@ -292,6 +294,7 @@ function save() {
       excursionId: draft.takeAlong && offersExcursion.value ? (excursion.value?.id ?? null) : null,
     },
     draft.ingredients,
+    openedIngredients,
   )
   if (id === null) return
   const saved = mealStore.getMeal(id)
