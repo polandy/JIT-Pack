@@ -36,7 +36,7 @@ import { shortDueDay } from '@/lib/taskDueText'
 import { useTransitionSettled } from '@/composables/shared/transitionSettled'
 import type { Traveler } from '@/types/domain'
 import type { ConnectionLeg, DayEntry, Idea } from './types'
-import type { ConnectionFields, DayEntryFields } from './actions'
+import { travelerChoice, type ConnectionFields, type DayEntryFields } from './actions'
 import EntryPreparationList from './EntryPreparationList.vue'
 import ConnectionCard from './ConnectionCard.vue'
 import ConnectionSearch from './ConnectionSearch.vue'
@@ -54,7 +54,6 @@ import {
 import { isPlanTime } from './domain/dayPlan'
 import { parseLink } from './domain/ideas'
 import { changeSeed, type SearchSeed } from './domain/timetable'
-import { memberEdits } from '@/domain/shared/openedEdits'
 
 const props = defineProps<{
   open: boolean
@@ -138,10 +137,8 @@ const title = ref('')
 const note = ref('')
 const time = ref('')
 const connection = ref<ConnectionFields | null>(null)
-/** FR-29.15: whom it is for — null for everybody. */
-const who = ref<string[] | null>(null)
-/** Whom it was for when the sheet opened — sent with a changed choice (NFR-4.2a). */
-let openedWho: string[] | null = null
+const who = ref<string[] | null>(null) // FR-29.15: whom it is for — null for everybody
+let openedWho: string[] | null = null // whom it was for when the sheet opened (NFR-4.2a)
 /**
  * FR-29.15: asked where there is more than one traveller to choose from, and
  * never for an excursion's way, which goes with the excursion's people.
@@ -340,8 +337,7 @@ watch(
     title.value = entry?.title ?? ''
     note.value = entry?.note ?? ''
     time.value = entry?.at_time ?? ''
-    openedWho = props.travelerIds ? [...props.travelerIds] : null
-    who.value = openedWho ? [...openedWho] : null
+    who.value = openedWho = props.travelerIds ? [...props.travelerIds] : null
     const legs = entry?.legs ?? null
     connection.value = legs ? { legs, link: entry?.link ?? null } : null
     // What a connection filled reads as filled again, so a changed one fills it anew.
@@ -403,9 +399,7 @@ function save() {
     note: note.value,
     time: !props.connectionOnly && isPlanTime(time.value) ? time.value : null,
     connection: connection.value,
-    ...(asksWho.value && memberEdits(openedWho, who.value).changed
-      ? { travelerIds: who.value, openedTravelerIds: openedWho }
-      : {}),
+    ...(asksWho.value ? travelerChoice(openedWho, who.value) : {}),
   })
 }
 </script>

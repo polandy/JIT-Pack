@@ -75,7 +75,6 @@ interface SheetIngredient extends DraftIngredient {
 }
 
 let nextKey = 0
-/** The ingredients as the sheet opened with them — what its save compares with (NFR-4.2a). */
 const openedIngredients = meal ? [...ingredientsOfMeal(mealStore, meal.id)] : []
 const draft = reactive({
   title: meal?.title ?? '',

@@ -77,6 +77,16 @@ export interface DayEntryFields {
   openedTravelerIds?: readonly string[] | null
 }
 
+/** FR-29.15: a sheet's choice of people for its save — none when unchanged since it opened (NFR-4.2a). */
+export function travelerChoice(
+  opened: readonly string[] | null,
+  chosen: readonly string[] | null,
+): Pick<DayEntryFields, 'travelerIds' | 'openedTravelerIds'> {
+  return memberEdits(opened, chosen).changed
+    ? { travelerIds: chosen, openedTravelerIds: opened }
+    : {}
+}
+
 /** The excursion a new entry is a way of (FR-29.18), and which way. */
 export interface WayFields {
   excursionId: string
