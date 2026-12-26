@@ -33,6 +33,9 @@ trigger a notification, and only these:
   same daily run sends it, to the people who go on it (their accounts), or to everyone on the trip when it names nobody.
   Tapping it opens the excursion's list.
 
+Only people on the trip are ever notified about it. Someone removed from a trip hears nothing more about it, even
+where a row still names them as its packer or as the one who had started packing it.
+
 The first nine exist **only in multi-user mode** — in Single-User Mode there is no second person whose act could
 concern you. **Task due, purchase due and excursion are the exception**: a single-user instance reminds its one user
 too, and Settings there shows just those three switches and the push toggle. Local Mode has no server at all, so nothing

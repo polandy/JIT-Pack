@@ -126,7 +126,24 @@ func planNotifications(
 			}
 		}
 	}
-	return plan
+	return membersOnly(plan, members)
+}
+
+// membersOnly drops every planned recipient who is not a member of the trip
+// (ADR-058: trip_members is the whole recipient universe). A row may still
+// name an account removed from the trip, or one a push chose freely.
+func membersOnly(plan []plannedNotification, members []store.MemberName) []plannedNotification {
+	isMember := make(map[string]bool, len(members))
+	for _, m := range members {
+		isMember[m.UserID] = true
+	}
+	var out []plannedNotification
+	for _, p := range plan {
+		if isMember[p.UserID] {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // columnAssignee is whom a task (FR-7.5) or a shopping entry (FR-30.12) is

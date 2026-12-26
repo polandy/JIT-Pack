@@ -322,6 +322,11 @@ func TestBelongsToTrip(t *testing.T) {
 		{"insert naming no trip", sync.OpInsert, map[string]any{"name": "x"}, nil, false, false},
 		{"insert whose trip_id is null", sync.OpInsert, map[string]any{columnTripID: nil}, nil, false, false},
 		{"insert whose trip_id is not a string", sync.OpInsert, map[string]any{columnTripID: 42}, nil, false, false},
+		// A11: an update of an own row whose trip_id is present but no string
+		// would be bound as it came, and SQLite's TEXT affinity moves the row.
+		{"update of an own row whose trip_id is true", sync.OpUpsert, map[string]any{columnTripID: true}, ownRow, true, false},
+		{"update of an own row whose trip_id is a number", sync.OpUpsert, map[string]any{columnTripID: float64(5)}, ownRow, true, false},
+		{"update of an own row whose trip_id is null", sync.OpUpsert, map[string]any{columnTripID: nil}, ownRow, true, false},
 	}
 
 	for _, c := range cases {
@@ -331,5 +336,22 @@ func TestBelongsToTrip(t *testing.T) {
 				t.Errorf("belongsToTrip = %v, want %v", got, c.want)
 			}
 		})
+	}
+}
+
+// parentIDs feeds the master guards' "current *and* target parent" rule: a
+// target that is present but no string must still be judged, never dropped
+// (A11), or a guard would authorise the move on the current parent alone.
+func TestParentIDs_ANonStringTargetIsNeverDropped(t *testing.T) {
+	current := map[string]any{columnTripID: testTrip}
+	for _, target := range []any{true, float64(1), nil} {
+		m := &sync.Mutation{Fields: map[string]any{columnTripID: target}}
+		ids := parentIDs(current, m, columnTripID)
+		if len(ids) != 2 {
+			t.Errorf("target %#v: parent ids = %v, want the current one and an unresolvable target", target, ids)
+		}
+	}
+	if ids := parentIDs(current, &sync.Mutation{Fields: map[string]any{"name": "x"}}, columnTripID); len(ids) != 1 {
+		t.Errorf("no target: parent ids = %v, want the current one alone", ids)
 	}
 }

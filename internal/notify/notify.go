@@ -123,7 +123,7 @@ func (n *Notifier) LockTaken(ctx context.Context, ev store.LockEvent) {
 	if err != nil {
 		slog.Error("takeover member lookup", "trip", ev.TripID, "error", err)
 	}
-	n.deliver(ctx, []plannedNotification{{
+	n.deliver(ctx, membersOnly([]plannedNotification{{
 		UserID: ev.FromUserID,
 		Kind:   store.NotifyLockTaken,
 		Payload: map[string]any{
@@ -133,7 +133,7 @@ func (n *Notifier) LockTaken(ctx context.Context, ev store.LockEvent) {
 			payloadActorID:   ev.ToUserID,
 			payloadActorName: displayNameOf(members, ev.ToUserID),
 		},
-	}})
+	}}, members))
 }
 
 // deliver persists each planned notification (unless the target's prefs

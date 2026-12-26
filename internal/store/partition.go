@@ -110,6 +110,9 @@ func tripPartition(tripID, userID string) partition {
 			if !belongsToTrip(tripID, *m, row.Fields, row.Exists) {
 				return ReasonOutOfScope, nil
 			}
+			if reason, err := sameTripReferences(ctx, tx, tripID, m); reason != ReasonNone || err != nil {
+				return reason, err
+			}
 			return guardFor(m.Table)(ctx, tx, guardInput{tripID: tripID, actorID: userID, m: m, row: row})
 		},
 		mayRepair: func(_ context.Context, _ *sql.Tx, m sync.Mutation, row sync.Row) (bool, error) {

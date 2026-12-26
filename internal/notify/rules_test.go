@@ -241,6 +241,20 @@ func TestPlanNotifications_EveryFR62Trigger(t *testing.T) {
 			items: zeltUnassigned,
 			want:  []string{"u-sarah/" + store.NotifyDelegation, "u-max/" + store.NotifyMention},
 		},
+		{
+			name:  "ADR-058 a delegation to an account outside the trip plans nothing",
+			muts:  []syncpkg.Mutation{tripItemMutation(zelt, map[string]any{"packer_user_id": "u-stranger"})},
+			items: zeltUnassigned,
+			want:  nil,
+		},
+		{
+			name: "ADR-058 a task comment on an item whose packer was removed plans nothing for them",
+			muts: []syncpkg.Mutation{commentMutation("c-1", map[string]any{
+				"body": "seal the seams", "trip_item_id": zelt, "is_task": true,
+			})},
+			items: map[string]itemFacts{zelt: {Name: "Zelt", PackerUserID: "u-removed"}},
+			want:  nil,
+		},
 	}
 
 	for _, tc := range tests {

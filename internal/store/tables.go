@@ -114,6 +114,11 @@ type tableSpec struct {
 	// and, on the trip partition, after the trip-membership check. Never
 	// left nil: a table that needs none declares `unguarded`, with why.
 	guard guardRule
+	// tripRefs maps each column that references another trip-partition
+	// table to that table: the row it names must be of the pushing trip
+	// (Sync-API P-3, sameTripReferences). TestTripRefs_AreExactlyTheForeignKeysIntoTripTables
+	// holds it to the schema.
+	tripRefs map[string]string
 }
 
 // tableSpecs (declared in tables_registry.go, split out for this file's

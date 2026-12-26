@@ -346,7 +346,9 @@ func parentIDs(current map[string]any, m *sync.Mutation, field string) map[strin
 	if id, ok := current[field].(string); ok {
 		ids[id] = true
 	}
-	if id, ok := m.Fields[field].(string); ok {
+	// A target that is no string is kept as "", which no parent resolves.
+	if target, present := m.Fields[field]; present {
+		id, _ := target.(string)
 		ids[id] = true
 	}
 	return ids
