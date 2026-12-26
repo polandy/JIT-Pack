@@ -7,8 +7,18 @@ import { TABLE } from '@/api/tables'
 import { dbBool } from '@/sync/columns'
 import { newId } from '@/lib/ids'
 import type { Mutation } from '@/api/types'
-import { TASK_STATE_OPEN, type NoteEdit, type TaskPhase } from '@/types/domain'
+import { TASK_STATE_OPEN, type TaskPhase } from '@/types/domain'
 import type { MutationContext } from './context'
+
+/**
+ * FR-7.13: an entry's words as its author changed them — only the fields that
+ * differ from what the editor opened with (NFR-4.2a); `title` on a first note
+ * only, null to take it off.
+ */
+export interface NoteEdit {
+  body?: string
+  title?: string | null
+}
 
 /**
  * FR-7.13/FR-7.15: what a trip note is written with beyond its words — a

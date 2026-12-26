@@ -23,7 +23,8 @@ import { t } from '@/i18n'
 import { editedFields } from '@/domain/shared/openedEdits'
 import { noteEntryMeta } from '@/lib/noteFacts'
 import type { NameOf } from '@/lib/rowFacts'
-import type { Excursion, ItemComment, NoteEdit } from '@/types/domain'
+import type { NoteEdit } from '@/sync/mutations/notes'
+import type { Excursion, ItemComment } from '@/types/domain'
 
 const props = defineProps<{
   entry: ItemComment

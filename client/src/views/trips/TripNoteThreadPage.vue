@@ -52,7 +52,8 @@ import { presentToast } from '@/composables/shared/toast'
 import { tripExcursionsPath, tripNotesPath } from '@/router/paths'
 import { useTripStore } from '@/stores/tripStore'
 import { CLIENT_ACTOR_PLACEHOLDER } from '@/sync/mutations'
-import type { ItemComment, NoteEdit } from '@/types/domain'
+import type { NoteEdit } from '@/sync/mutations/notes'
+import type { ItemComment } from '@/types/domain'
 
 const props = defineProps<{ tripId: string; threadId: string }>()
 
