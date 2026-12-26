@@ -54,6 +54,7 @@ import {
 import { isPlanTime } from './domain/dayPlan'
 import { parseLink } from './domain/ideas'
 import { changeSeed, type SearchSeed } from './domain/timetable'
+import { memberEdits } from '@/domain/shared/openedEdits'
 
 const props = defineProps<{
   open: boolean
@@ -139,6 +140,8 @@ const time = ref('')
 const connection = ref<ConnectionFields | null>(null)
 /** FR-29.15: whom it is for — null for everybody. */
 const who = ref<string[] | null>(null)
+/** Whom it was for when the sheet opened — sent with a changed choice (NFR-4.2a). */
+let openedWho: string[] | null = null
 /**
  * FR-29.15: asked where there is more than one traveller to choose from, and
  * never for an excursion's way, which goes with the excursion's people.
@@ -337,7 +340,8 @@ watch(
     title.value = entry?.title ?? ''
     note.value = entry?.note ?? ''
     time.value = entry?.at_time ?? ''
-    who.value = props.travelerIds ? [...props.travelerIds] : null
+    openedWho = props.travelerIds ? [...props.travelerIds] : null
+    who.value = openedWho ? [...openedWho] : null
     const legs = entry?.legs ?? null
     connection.value = legs ? { legs, link: entry?.link ?? null } : null
     // What a connection filled reads as filled again, so a changed one fills it anew.
@@ -399,7 +403,9 @@ function save() {
     note: note.value,
     time: !props.connectionOnly && isPlanTime(time.value) ? time.value : null,
     connection: connection.value,
-    ...(asksWho.value ? { travelerIds: who.value } : {}),
+    ...(asksWho.value && memberEdits(openedWho, who.value).changed
+      ? { travelerIds: who.value, openedTravelerIds: openedWho }
+      : {}),
   })
 }
 </script>

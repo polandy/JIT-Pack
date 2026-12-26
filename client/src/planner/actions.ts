@@ -39,6 +39,7 @@ import type {
 } from './types'
 import { DAY_ENTRY_CONNECTION, DAY_ENTRY_NOTE, IDEA_STATE_IDEA } from './types'
 import { TABLE } from '@/api/tables'
+import { memberEdits } from '@/domain/shared/openedEdits'
 import { connectionDay, connectionTitle, timeOf } from './domain/connections'
 import type { VoteTally } from './domain/ideas'
 import { linkWrites, type LinkDraft, type LinkWrites } from './domain/links'
@@ -68,6 +69,12 @@ export interface DayEntryFields {
    * for everybody and a changed one keeps whom it had.
    */
   travelerIds?: readonly string[] | null
+  /**
+   * Whom it was for when the sheet opened: a change writes only the people
+   * added and removed since, so a person named elsewhere meanwhile stays
+   * (NFR-4.2a). None for a new entry.
+   */
+  openedTravelerIds?: readonly string[] | null
 }
 
 /** The excursion a new entry is a way of (FR-29.18), and which way. */
@@ -225,7 +232,7 @@ export function createPlannerActions(
           }
         : own,
     )
-    host.write(mutation, ...travelerWrites(tripId, id, fields.travelerIds ?? null))
+    host.write(mutation, ...travelerWrites(tripId, id, null, fields.travelerIds ?? null))
     return id
   }
 
@@ -264,7 +271,12 @@ export function createPlannerActions(
     const writes =
       fields.travelerIds === undefined
         ? []
-        : travelerWrites(entry.trip_id, entry.id, fields.travelerIds)
+        : travelerWrites(
+            entry.trip_id,
+            entry.id,
+            fields.openedTravelerIds ?? null,
+            fields.travelerIds,
+          )
     if (Object.keys(patch).length > 0) {
       const mutation = host.mutation('upsert', TABLE.dayEntries, entry.id, patch)
       writes.unshift(mutation)
@@ -273,26 +285,27 @@ export function createPlannerActions(
   }
 
   /**
-   * FR-29.15: the rows that make an entry for `travelerIds` — null for
-   * everybody — from the rows it has: one inserted per person newly named,
-   * one deleted per person no longer, none touched for a person kept, so two
-   * devices naming different people both keep theirs.
+   * FR-29.15: the rows that turn whom an entry was for at `opened` into
+   * `travelerIds` — null for everybody: one inserted per person added, one
+   * deleted per person removed, none touched for anybody else, so two devices
+   * naming different people both keep theirs.
    */
   function travelerWrites(
     tripId: string,
     entryId: string,
+    opened: readonly string[] | null,
     travelerIds: readonly string[] | null,
   ): Write[] {
     const rows = plannerStore
       .getDayEntryTravelers(tripId)
       .filter((row) => row.day_entry_id === entryId)
-    const wanted = new Set(travelerIds ?? [])
+    const { added, removed } = memberEdits(opened, travelerIds)
     const writes: Write[] = []
     for (const row of rows) {
-      if (wanted.has(row.traveler_id)) continue
+      if (!removed.includes(row.traveler_id)) continue
       writes.push(host.mutation('delete', TABLE.dayEntryTravelers, row.id))
     }
-    for (const travelerId of wanted) {
+    for (const travelerId of added) {
       if (rows.some((row) => row.traveler_id === travelerId)) continue
       writes.push(
         host.mutation('insert', TABLE.dayEntryTravelers, newId(), {
