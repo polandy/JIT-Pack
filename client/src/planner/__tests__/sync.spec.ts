@@ -169,7 +169,12 @@ describe('Server Mode', () => {
     const actions = createPlannerActions(orch.moduleHost, plannerStore)
     const id = actions.addIdea('t1', GORROPU, 'user-andy')!
 
-    actions.updateIdea(plannerStore.getIdea(id)!, { ...GORROPU, rainProof: true, note: '  ' })
+    actions.updateIdea(plannerStore.getIdea(id)!, {
+      ...GORROPU,
+      rainProof: true,
+      note: '  ',
+      openedLinks: plannerStore.getLinks('t1'),
+    })
     await orch.drainTrip('t1')
 
     expect(harness.pushedMutations()[1]).toMatchObject({ op: 'upsert', fields: { rain_proof: 1 } })
@@ -203,6 +208,7 @@ describe('Server Mode', () => {
     const idea = plannerStore.getIdea(id)!
     actions.updateIdea(idea, {
       ...GORROPU,
+      openedLinks: plannerStore.getLinks('t1'),
       links: [
         { kind: LINK_ROW, id: 'l-bus', url: 'https://arst.sardegna.it', label: 'Bus' },
         { kind: LINK_OWN, id, url: 'https://gorropu.info', label: 'Schlucht' },
@@ -218,6 +224,86 @@ describe('Server Mode', () => {
       }),
       expect.objectContaining({ op: 'upsert', table: TABLE.ideaLinks, fields: { position: -1 } }),
     ])
+  })
+
+  /** A link row another device wrote, as a pull lands it. */
+  function pulledLink(id: string, fields: Record<string, unknown>, deleted = false) {
+    return {
+      seq: 50,
+      table: TABLE.ideaLinks,
+      id,
+      deleted,
+      row: deleted ? null : { trip_id: 't1', idea_id: 'idea-x', label: null, ...fields },
+    }
+  }
+
+  it('a save leaves the links another device changed while the sheet was open (FR-29.22, NFR-4.2a)', async () => {
+    const orch = serverOrch()
+    harness.mockDrain()
+    const plannerStore = usePlannerStore()
+    const actions = createPlannerActions(orch.moduleHost, plannerStore)
+    const bus = { kind: LINK_NEW, id: 'l-bus', url: 'https://arst.sardegna.it', label: 'Bus' }
+    const id = actions.addIdea('t1', { ...GORROPU, links: [...GORROPU.links, bus] }, 'user-andy')!
+    await orch.drainTrip('t1')
+    harness.mockDrain()
+    // The sheet opens: its drafts and the rows they were read from.
+    const idea = plannerStore.getIdea(id)!
+    const openedLinks = [...plannerStore.getLinks('t1')]
+    const drafts = ideaLinks(idea, openedLinks).map(({ kind, id: linkId, url, label }) => ({
+      kind,
+      id: linkId,
+      url,
+      label,
+    }))
+    // Meanwhile another device adds a link and relabels the bus.
+    plannerStore.applyChanges([
+      pulledLink('l-ferry', { idea_id: id, url: 'https://ferry.example', position: 2 }),
+      pulledLink('l-bus', {
+        idea_id: id,
+        url: 'https://arst.sardegna.it',
+        label: 'Bus 605',
+        position: 1,
+      }),
+    ] as never)
+
+    actions.updateIdea(idea, { ...GORROPU, title: 'Gorropu', links: drafts, openedLinks })
+    await orch.drainTrip('t1')
+
+    expect(harness.pushedMutations().slice(2)).toEqual([
+      expect.objectContaining({ op: 'upsert', table: TABLE.ideas, fields: { title: 'Gorropu' } }),
+    ])
+    expect(plannerStore.getLinks('t1').map((l) => [l.id, l.label])).toEqual(
+      expect.arrayContaining([
+        ['l-bus', 'Bus 605'],
+        ['l-ferry', null],
+      ]),
+    )
+  })
+
+  it('a save does not bring back a link another device deleted, nor edit it into being (FR-29.22)', async () => {
+    const orch = serverOrch()
+    harness.mockDrain()
+    const plannerStore = usePlannerStore()
+    const actions = createPlannerActions(orch.moduleHost, plannerStore)
+    const bus = { kind: LINK_NEW, id: 'l-bus', url: 'https://arst.sardegna.it', label: 'Bus' }
+    const id = actions.addIdea('t1', { ...GORROPU, links: [...GORROPU.links, bus] }, 'user-andy')!
+    await orch.drainTrip('t1')
+    harness.mockDrain()
+    const idea = plannerStore.getIdea(id)!
+    const openedLinks = [...plannerStore.getLinks('t1')]
+    plannerStore.applyChanges([pulledLink('l-bus', {}, true)] as never)
+
+    const kept = { kind: LINK_ROW, id: 'l-bus', url: 'https://arst.sardegna.it', label: 'Bus' }
+    actions.updateIdea(idea, { ...GORROPU, links: [GORROPU.links[0]!, kept], openedLinks })
+    actions.updateIdea(idea, {
+      ...GORROPU,
+      links: [GORROPU.links[0]!, { ...kept, label: 'Bus 605' }],
+      openedLinks,
+    })
+    await orch.drainTrip('t1')
+
+    expect(harness.pushedMutations().slice(2)).toEqual([])
+    expect(plannerStore.getLinks('t1')).toEqual([])
   })
 
   /* FR-29.4: an edit writes the words and when, and nothing for a blank or unchanged body. */
@@ -495,6 +581,7 @@ describe('the day plan (FR-29.14, FR-29.15)', () => {
       note: null,
       time: '10:30',
       travelerIds: ['tr-sia', 'tr-leo'],
+      openedTravelerIds: ['tr-sia'],
     })
     expect(whom()).toEqual(['tr-leo', 'tr-sia'])
 
@@ -506,6 +593,7 @@ describe('the day plan (FR-29.14, FR-29.15)', () => {
       note: null,
       time: '10:30',
       travelerIds: null,
+      openedTravelerIds: ['tr-sia', 'tr-leo'],
     })
     expect(whom()).toEqual([])
     await orch.drainTrip('t1')
@@ -518,6 +606,56 @@ describe('the day plan (FR-29.14, FR-29.15)', () => {
       [TABLE.dayEntryTravelers, 'insert', 'tr-leo'],
       [TABLE.dayEntryTravelers, 'delete', undefined],
       [TABLE.dayEntryTravelers, 'delete', undefined],
+    ])
+  })
+
+  it('a save adds and removes only the people the user did, and keeps whom another device named (FR-29.15, NFR-4.2a)', async () => {
+    const orch = serverOrch()
+    harness.mockDrain()
+    const plannerStore = usePlannerStore()
+    const actions = createPlannerActions(orch.moduleHost, plannerStore)
+    const whom = () =>
+      plannerStore
+        .getDayEntryTravelers('t1')
+        .map((row) => row.traveler_id)
+        .sort()
+    const id = actions.addDayEntry(
+      't1',
+      '2026-07-15',
+      { title: 'Coiffeur', note: null, time: '10:30', travelerIds: ['tr-sia', 'tr-leo'] },
+      null,
+    )!
+    await orch.drainTrip('t1')
+    harness.mockDrain()
+    // Opened on Sia and Leo; meanwhile another device names Mia too.
+    plannerStore.applyChanges([
+      {
+        seq: 70,
+        table: TABLE.dayEntryTravelers,
+        id: 'det-mia',
+        deleted: false,
+        row: { trip_id: 't1', day_entry_id: id, traveler_id: 'tr-mia' },
+      },
+    ] as never)
+
+    actions.updateDayEntry(plannerStore.getDayEntry(id)!, {
+      title: 'Coiffeur',
+      note: null,
+      time: '10:30',
+      travelerIds: ['tr-sia', 'tr-ben'],
+      openedTravelerIds: ['tr-sia', 'tr-leo'],
+    })
+    await orch.drainTrip('t1')
+
+    expect(whom()).toEqual(['tr-ben', 'tr-mia', 'tr-sia'])
+    expect(
+      harness
+        .pushedMutations()
+        .slice(3)
+        .map((m) => [m.op, m.fields?.['traveler_id']]),
+    ).toEqual([
+      ['delete', undefined],
+      ['insert', 'tr-ben'],
     ])
   })
 

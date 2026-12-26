@@ -11,6 +11,7 @@
 import { optimisticDelete } from '@/sync/optimistic'
 import { cascadeChanges } from '@/sync/cascade'
 import { TABLE } from '@/api/tables'
+import type { NoteEdit } from '@/sync/mutations/notes'
 import type { ItemComment, PrepTask, NoteAck, TaskPhase, OwnTask } from '@/types/domain'
 import { TASK_PHASE_BEFORE, TASK_PHASE_DURING } from '@/types/domain'
 import type { SyncContext } from '../context'
@@ -63,12 +64,9 @@ export function createCommentActions(ctx: SyncContext) {
     })
   }
 
-  /**
-   * FR-7.13: the author changes an entry's words. `title` only for a first
-   * note — `undefined` leaves a reply's (absent) title alone.
-   */
-  function editNote(note: ItemComment, body: string, title?: string | null) {
-    write(mutations.editNote(note.id, body, title))
+  /** FR-7.13: the author changes an entry's words — only those named in `edit`. */
+  function editNote(note: ItemComment, edit: NoteEdit) {
+    write(mutations.editNote(note.id, edit))
   }
 
   /** FR-7.15: the author says which excursion a thread is about, or none. */

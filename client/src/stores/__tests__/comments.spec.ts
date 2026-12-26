@@ -186,12 +186,19 @@ describe('comment mutations', () => {
 
   /** FR-7.13: an edit carries its moment; a reply's edit leaves the title alone. */
   it('editNote writes the words and when they changed', () => {
-    const first = mutations.editNote('note-1', 'Code 4712', 'Box')
+    const first = mutations.editNote('note-1', { body: 'Code 4712', title: 'Box' })
     expect(first.op).toBe('upsert')
     expect(first.fields).toMatchObject({ body: 'Code 4712', title: 'Box' })
     expect(first.fields?.['edited_at']).toBe(FIXED_NOW_ISO)
 
-    expect(mutations.editNote('reply-1', 'Danke!').fields).not.toHaveProperty('title')
+    expect(mutations.editNote('reply-1', { body: 'Danke!' }).fields).not.toHaveProperty('title')
+  })
+
+  /** NFR-4.2a: an edit of the title alone leaves a body another device wrote meanwhile. */
+  it('editNote writes only the words named', () => {
+    const fields = mutations.editNote('note-1', { title: 'Schlüsselbox' }).fields
+    expect(fields).not.toHaveProperty('body')
+    expect(fields).toMatchObject({ title: 'Schlüsselbox', edited_at: FIXED_NOW_ISO })
   })
 
   /** FR-7.9: the first tick is an insert — its own row, ADR-073. */

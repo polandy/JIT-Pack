@@ -48,7 +48,7 @@ import PackingFilterBar from './packing/PackingFilterBar.vue'
 import ExcursionFacts from './excursion/ExcursionFacts.vue'
 import ExcursionLineSheet from './excursion/ExcursionLineSheet.vue'
 import ExcursionNotes from './excursion/ExcursionNotes.vue'
-import ExcursionSheet, { type ExcursionSheetResult } from './excursion/ExcursionSheet.vue'
+import ExcursionSheet, { type ExcursionSheetEdit } from './excursion/ExcursionSheet.vue'
 import { useExcursionAdd } from './excursion/useExcursionAdd'
 import { useExcursionDelete } from './excursion/useExcursionDelete'
 import { useExcursionRowPort } from './excursion/useExcursionRowPort'
@@ -499,26 +499,18 @@ const onBrowse = browse.onBrowse(adds.browseAdds)
 
 const editing = ref(false)
 
-async function saveEdit(result: ExcursionSheetResult) {
+/** FR-31.1/31.3: only what the sheet's user changed, so a rename or a participant from elsewhere stays (NFR-4.2a). */
+async function saveEdit(changes: ExcursionSheetEdit) {
   editing.value = false
   const ex = excursion.value
   if (!ex) return
   orchestrator.excursions.updateExcursion(ex, {
-    name: result.name,
-    startsOn: result.startsOn,
-    endsOn: result.endsOn,
+    name: changes.name,
+    startsOn: changes.startsOn,
+    endsOn: changes.endsOn,
   })
-  const before = namesItsParticipants(ex.id, participantRows.value)
-    ? participants.value.map((p) => p.id)
-    : null
-  const same =
-    (before === null && result.travelerIds === null) ||
-    (before !== null &&
-      result.travelerIds !== null &&
-      before.length === result.travelerIds.length &&
-      before.every((id) => result.travelerIds!.includes(id)))
-  if (same) return
-  const undo = orchestrator.excursions.setParticipants(props.tripId, ex.id, result.travelerIds)
+  if (changes.travelerIds === undefined) return
+  const undo = orchestrator.excursions.setParticipants(props.tripId, ex.id, changes.travelerIds)
   rowUndo.armAction(ex.name, undo)
   void announceAct(t('excursions.participantsChanged'))
 }
@@ -946,7 +938,7 @@ const frame = useTripFrame({
         :trip-start="trip?.start_date"
         :trip-end="trip?.end_date"
         @dismiss="editing = false"
-        @save="saveEdit"
+        @edit="saveEdit"
       />
 
       <!-- FR-25.24: the amount, over the list — M4's popover. -->

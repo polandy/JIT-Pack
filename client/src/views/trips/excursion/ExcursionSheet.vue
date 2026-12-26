@@ -15,6 +15,7 @@ import DateRangeField from '@/components/global/DateRangeField.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
 import WhoChips from '@/components/global/WhoChips.vue'
+import { editedFields, memberEdits } from '@/domain/shared/openedEdits'
 import { resolveTemplate, searchGroups, type GroupSearchCandidate } from '@/domain/templates'
 import { t } from '@/i18n'
 import { useMasterStore } from '@/stores/masterStore'
@@ -30,6 +31,11 @@ export interface ExcursionSheetResult {
   travelerIds: string[] | null
   templateId: string | null
 }
+
+/** What an edit hands back: only the fields its user changed since the sheet opened (NFR-4.2a). */
+export type ExcursionSheetEdit = Partial<
+  Pick<ExcursionSheetResult, 'name' | 'startsOn' | 'endsOn' | 'travelerIds'>
+>
 
 /** How many groups the picker lists before a search narrows them. */
 const GROUP_LIST_LIMIT = 8
@@ -53,7 +59,11 @@ const props = withDefaults(
   { excursion: null, travelerIds: null, tripStart: null, tripEnd: null, seed: null },
 )
 
-const emit = defineEmits<{ dismiss: []; save: [result: ExcursionSheetResult] }>()
+const emit = defineEmits<{
+  dismiss: []
+  save: [result: ExcursionSheetResult]
+  edit: [changes: ExcursionSheetEdit]
+}>()
 
 const masterStore = useMasterStore()
 
@@ -64,6 +74,9 @@ const endsOn = ref('')
 const who = ref<string[] | null>(null)
 const templateId = ref<string | null>(null)
 const query = ref('')
+/** An edit's fields as the sheet opened with them — what its save compares with. */
+let opened: { name: string; startsOn: string | null; endsOn: string | null } | null = null
+let openedWho: string[] | null = null
 
 watch(
   () => props.isOpen,
@@ -73,6 +86,14 @@ watch(
     startsOn.value = props.excursion?.starts_on ?? props.seed?.day ?? ''
     endsOn.value = props.excursion?.ends_on ?? props.seed?.day ?? ''
     who.value = props.travelerIds === null ? null : [...props.travelerIds]
+    opened = props.excursion
+      ? {
+          name: props.excursion.name,
+          startsOn: startsOn.value || null,
+          endsOn: endsOn.value || null,
+        }
+      : null
+    openedWho = who.value === null ? null : [...who.value]
     templateId.value = null
     query.value = ''
   },
@@ -122,6 +143,16 @@ const canSave = computed(() => name.value.trim() !== '')
 
 function save() {
   if (!canSave.value) return
+  if (opened) {
+    const changes: ExcursionSheetEdit = editedFields(opened, {
+      name: name.value.trim(),
+      startsOn: startsOn.value || null,
+      endsOn: endsOn.value || null,
+    })
+    if (memberEdits(openedWho, who.value).changed) changes.travelerIds = who.value
+    emit('edit', changes)
+    return
+  }
   emit('save', {
     name: name.value.trim(),
     startsOn: startsOn.value || null,

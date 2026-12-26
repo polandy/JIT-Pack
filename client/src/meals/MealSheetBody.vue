@@ -75,6 +75,7 @@ interface SheetIngredient extends DraftIngredient {
 }
 
 let nextKey = 0
+const openedIngredients = meal ? [...ingredientsOfMeal(mealStore, meal.id)] : []
 const draft = reactive({
   title: meal?.title ?? '',
   kind: (meal?.kind ?? MEAL_KIND_COOK) as MealKind,
@@ -85,18 +86,16 @@ const draft = reactive({
   place: meal?.place ?? '',
   cookUserId: meal?.cook_user_id ?? null,
   takeAlong: meal?.excursion_id !== null && meal?.excursion_id !== undefined,
-  ingredients: (meal ? ingredientsOfMeal(mealStore, meal.id) : []).map(
-    (ingredient): SheetIngredient => ({
-      key: ingredient.id,
-      id: ingredient.id,
-      name: ingredient.name,
-      amount: ingredient.amount,
-      list: ingredient.list,
-      bought: ingredient.bought,
-      boughtBy: ingredient.bought_by_user_id,
-      fresh: ingredient.fresh,
-    }),
-  ),
+  ingredients: openedIngredients.map((ingredient): SheetIngredient => ({
+    key: ingredient.id,
+    id: ingredient.id,
+    name: ingredient.name,
+    amount: ingredient.amount,
+    list: ingredient.list,
+    bought: ingredient.bought,
+    boughtBy: ingredient.bought_by_user_id,
+    fresh: ingredient.fresh,
+  })),
 })
 const newIngredient = ref('')
 /** FR-33.4: the trip an earlier dish was taken from, marked beside *Zutaten*. */
@@ -292,6 +291,7 @@ function save() {
       excursionId: draft.takeAlong && offersExcursion.value ? (excursion.value?.id ?? null) : null,
     },
     draft.ingredients,
+    openedIngredients,
   )
   if (id === null) return
   const saved = mealStore.getMeal(id)
