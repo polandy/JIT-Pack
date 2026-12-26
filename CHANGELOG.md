@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.2](https://github.com/polandy/JIT-Pack/compare/v0.36.1...v0.36.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **sync:** nothing of one trip reaches or changes another trip (A5, A6, A10, A11) ([#1061](https://github.com/polandy/JIT-Pack/issues/1061)) ([3a34a7c](https://github.com/polandy/JIT-Pack/commit/3a34a7c67f242030663a136e0b7e82f3ed884e3f))
+
 ## [0.36.1](https://github.com/polandy/JIT-Pack/compare/v0.36.0...v0.36.1) (2026-12-25)
 
 
