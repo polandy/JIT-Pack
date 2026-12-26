@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * M16's task sheet renames a series task on leaving its text field only when
- * its user typed (FR-13.3, NFR-4.2a): a rename another device made while the
+ * its user typed (FR-13.4, NFR-4.2a): a rename another device made while the
  * sheet was open is not written back by a tap in and out.
  */
 import { IonInput } from '@ionic/vue'
@@ -64,7 +64,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('M16 — a series task’s text (FR-13.3, NFR-4.2a)', () => {
+describe('M16 — a series task’s text (FR-13.4, NFR-4.2a)', () => {
   it('a tap in and out of the text after a rename from elsewhere writes nothing and shows the new text', async () => {
     seed('Skipass bestellen')
     const page = mount(SeriesPage, {

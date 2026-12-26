@@ -44,11 +44,20 @@
     A well-formed clock more than 24 h past the server's now is refused too (`clock_ahead`): a device dated ahead
     would otherwise win every field it touches until that date arrives. That one is the user's to fix, so the copy
     asks them to check the device's date; the client also declines to adopt such a clock from a pull.
-  * **A conflict entry records a value that was overwritten**, not merely a field that lost the write. A push carries
-    fields it did not change — an FR-2.7 date edit writes `start_date` and `end_date` together — and logging every one
-    of them would offer entries reading `2026 → 2026` with a revert button for a value already in place, and answer the
-    push `merged` rather than `applied`, which the client announces as overwritten fields to someone whose data no one
-    touched. The merge compares values as well as clocks (Sync-API §6).
+  * **A conflict entry records a value that was overwritten**, not merely a field that lost the write. A push can carry
+    fields it did not change — an older client wrote an FR-2.7 date edit as `start_date` and `end_date` together — and
+    logging every one of them would offer entries reading `2026 → 2026` with a revert button for a value already in
+    place, and answer the push `merged` rather than `applied`, which the client announces as overwritten fields to
+    someone whose data no one touched. The merge compares values as well as clocks (Sync-API §6).
+  * **A form writes what its user changed since it opened, never the difference from the live row.** A sheet or field
+    stays open while a sync lands; compared with the row as it is *now*, every change another device made meanwhile
+    reads as the user's edit and is written back — a link, an ingredient or a person deleted, a name or a text set back
+    — and field-level LWW then lets the older value win because its write is newer. So a form keeps the values it was
+    opened with (`domain/shared/openedEdits.ts`) and writes only the fields, rows and people that differ from those: a
+    row another device added is left alone, one it deleted is neither edited nor deleted again, and a question held open
+    (FR-25.28) applies what it asked to the rows as they are when it is answered. The idea's links (FR-29.22), a meal's
+    ingredients (FR-33.2), whom a day entry is for (FR-29.15), an excursion's properties (FR-31.1, FR-31.3), the trip's
+    (FR-2.7), a note's words (FR-7.13) and a series task's text (FR-13.4) follow it.
   * **„Field-level" means a clock per field, persisted** (`field_hlcs` beside `updated_hlc`, Sync-API §6, ADR-022):
     compared against the row's single clock, an offline pack would lose to any unrelated later edit of the same row.
     And rule (1) is exactly the pair it names — *Packed* beats *Packing Now*, nothing wider: between a pack made

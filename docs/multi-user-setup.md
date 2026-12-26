@@ -72,4 +72,10 @@ The cost of having no window is worth knowing: if somebody starts packing a row 
 
 In Single-User Mode and Local Mode none of this appears: there is no second person to take a row from. Giving your own row back works everywhere.
 
+### A form left open
+
+Saving a form writes only what you changed in it since you opened it. If somebody else adds a link to an idea, an ingredient to a meal or a person to a day-plan entry, or renames the trip, an excursion, a series task or your note from another device while your form is open, your save leaves their change alone. This covers the trip's own page too: leaving its name field without typing writes nothing. Where you both changed the same field, the save made last wins. The same holds when you are the person on both devices, so it works in Single-User Mode as well.
+
+The question *for whom* an item is asks about the people you tapped. If somebody adds a traveller to the item before you answer, your answer keeps that traveller. If the question would now read differently, the app asks it again.
+
 From here it is normal operation: [Backup](backup.md) for keeping the database safe, [Upgrades](upgrades.md) for moving versions without losing the history.
