@@ -34,6 +34,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import DateRangeField from '@/components/global/DateRangeField.vue'
 import { editedFields } from '@/domain/shared/openedEdits'
 import { tripYearChoices } from '@/domain/tripYears'
+import type { DayRange } from '@/lib/dateRange'
 import { t } from '@/i18n'
 import { presentToast } from '@/composables/shared/toast'
 import { useTripStore } from '@/stores/tripStore'
@@ -208,8 +209,7 @@ function onYear(value: number): void {
 
 function commitName(): void {
   const value = name.value.trim()
-  if (!value) return
-  if (value === seeded.name) {
+  if (!value || value === seeded.name) {
     name.value = seeded.name = trip.value?.name ?? seeded.name
     return
   }
@@ -242,14 +242,14 @@ function commitNewSeries(): void {
   // anything to offer, so `offerAfterSeriesPick` would always be a no-op.
 }
 
-/** Writes the day of the picked range that moved, not one another device moved meanwhile. */
-function onDates(first: string, last: string): void {
+/** Writes the day the user moved since the picker opened, not one another device moved meanwhile. */
+function onDates(first: string, last: string, opened: DayRange): void {
   const changed = editedFields(
-    { start_date: seeded.startDate || null, end_date: seeded.endDate || null },
+    { start_date: opened.start || null, end_date: opened.end || null },
     { start_date: first || null, end_date: last || null },
   )
-  startDate.value = seeded.startDate = first
-  endDate.value = seeded.endDate = last
+  if ('start_date' in changed) startDate.value = seeded.startDate = first
+  if ('end_date' in changed) endDate.value = seeded.endDate = last
   if (Object.keys(changed).length === 0) return
   orchestrator.tripLifecycle.updateTrip(props.tripId, changed)
 }

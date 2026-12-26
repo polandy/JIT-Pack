@@ -27,6 +27,7 @@ import {
   outOfBounds,
   tapDay,
   type CalendarReach,
+  type DayRange,
   type RangePick,
   type RangeSide,
 } from '@/lib/dateRange'
@@ -48,12 +49,14 @@ const props = withDefaults(
   { readonly: false, min: '', max: '' },
 )
 
-const emit = defineEmits<{ update: [start: string, end: string] }>()
+/** Beside the pick, the range the sheet opened with: a sync while it is open is no edit (NFR-4.2a). */
+const emit = defineEmits<{ update: [start: string, end: string, opened: DayRange] }>()
 
 const orchestrator = useOrchestrator()
 
 const open = ref(false)
 const pick = ref<RangePick>({ range: { start: '', end: '' }, side: 'start' })
+const opened = ref<DayRange>({ start: '', end: '' })
 const draft = computed(() => pick.value.range)
 const scroller = ref<HTMLElement | null>(null)
 const today = ref('')
@@ -108,6 +111,7 @@ function openSheet() {
   if (props.readonly) return
   today.value = orchestrator.today()
   pick.value = { range: { start: props.start, end: props.end }, side: 'start' }
+  opened.value = { start: props.start, end: props.end }
   anchor.value = props.start || props.end || today.value
   reach.value = DEFAULT_REACH
   open.value = true
@@ -145,7 +149,7 @@ function chooseSide(side: RangeSide) {
 }
 
 function apply() {
-  emit('update', draft.value.start, draft.value.end)
+  emit('update', draft.value.start, draft.value.end, { ...opened.value })
   open.value = false
 }
 

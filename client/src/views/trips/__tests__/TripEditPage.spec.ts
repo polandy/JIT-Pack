@@ -114,6 +114,15 @@ function mountPage(): VueWrapper {
 
 const datesField = (w: VueWrapper) => w.findComponent(DateRangeField)
 
+/** A pick from a picker opened just now, on the range the field shows. */
+function pickDates(w: VueWrapper, start: string, end: string) {
+  const field = datesField(w)
+  return field.vm.$emit('update', start, end, {
+    start: field.props('start'),
+    end: field.props('end'),
+  })
+}
+
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.clearAllMocks()
@@ -132,7 +141,7 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
     seedTrip()
     const wrapper = mountPage()
 
-    await datesField(wrapper).vm.$emit('update', '2026-10-09', '2026-10-18')
+    await pickDates(wrapper, '2026-10-09', '2026-10-18')
 
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
       start_date: '2026-10-09',
@@ -144,14 +153,14 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
     seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
     const wrapper = mountPage()
 
-    await datesField(wrapper).vm.$emit('update', '2026-08-20', '')
+    await pickDates(wrapper, '2026-08-20', '')
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenLastCalledWith(TRIP_ID, {
       start_date: '2026-08-20',
       end_date: null,
     })
 
     // The end is already gone; only the day that moved is written (NFR-4.2a).
-    await datesField(wrapper).vm.$emit('update', '', '')
+    await pickDates(wrapper, '', '')
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenLastCalledWith(TRIP_ID, {
       start_date: null,
     })
@@ -161,7 +170,7 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
     seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
     const wrapper = mountPage()
 
-    await datesField(wrapper).vm.$emit('update', '2026-08-22', '2026-09-05')
+    await pickDates(wrapper, '2026-08-22', '2026-09-05')
 
     expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
   })

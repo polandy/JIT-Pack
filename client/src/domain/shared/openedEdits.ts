@@ -37,3 +37,17 @@ export function memberEdits(
     changed: added.length > 0 || removed.length > 0 || (opened === null) !== (now === null),
   }
 }
+
+/** The people as they are now, with only whom the user added or removed since opening; everybody stays everybody. */
+export function applyMemberEdits(
+  live: readonly string[],
+  opened: readonly string[] | null,
+  now: readonly string[] | null,
+): string[] | null {
+  if (now === null) return null
+  const { added, removed } = memberEdits(opened, now)
+  return [
+    ...live.filter((id) => !removed.includes(id)),
+    ...added.filter((id) => !live.includes(id)),
+  ]
+}

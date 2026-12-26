@@ -15,7 +15,7 @@ import DateRangeField from '@/components/global/DateRangeField.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
 import WhoChips from '@/components/global/WhoChips.vue'
-import { editedFields, memberEdits } from '@/domain/shared/openedEdits'
+import { applyMemberEdits, editedFields, memberEdits } from '@/domain/shared/openedEdits'
 import { resolveTemplate, searchGroups, type GroupSearchCandidate } from '@/domain/templates'
 import { t } from '@/i18n'
 import { useMasterStore } from '@/stores/masterStore'
@@ -149,7 +149,10 @@ function save() {
       startsOn: startsOn.value || null,
       endsOn: endsOn.value || null,
     })
-    if (memberEdits(openedWho, who.value).changed) changes.travelerIds = who.value
+    if (memberEdits(openedWho, who.value).changed) {
+      const live = props.travelerIds ?? props.travelers.map((tr) => tr.id)
+      changes.travelerIds = applyMemberEdits(live, openedWho, who.value)
+    }
     emit('edit', changes)
     return
   }
