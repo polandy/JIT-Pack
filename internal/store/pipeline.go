@@ -50,7 +50,9 @@ func belongsToTrip(tripID string, m sync.Mutation, current map[string]any, exist
 			return false
 		}
 	}
-	if named, ok := m.Fields[columnTripID].(string); ok && named != tripID {
+	// Any value but this trip's id string, a null or a number among them:
+	// it is bound as it came, and SQLite's TEXT affinity would move the row.
+	if named, present := m.Fields[columnTripID]; present && named != any(tripID) {
 		return false
 	}
 	// A row nobody has seen yet has to name its trip, because there is no
