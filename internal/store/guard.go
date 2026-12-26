@@ -11,6 +11,8 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 
 	"jitpack/internal/sync"
 )
@@ -63,4 +65,35 @@ func guardFor(table string) guardRule {
 		return guard
 	}
 	return refused
+}
+
+// sameTripReferences refuses a trip mutation whose declared reference
+// (tableSpec.tripRefs) names a row of another trip (Sync-API P-3): the
+// foreign key checks the id alone, so without this a pushed row could carry
+// another trip's text into this trip's activity log, or keep another trip's
+// row from being deleted. A reference to a row that does not exist is left
+// to the foreign key.
+func sameTripReferences(ctx context.Context, tx *sql.Tx, tripID string, m *sync.Mutation) (RejectReason, error) {
+	for column, table := range tableSpecs[m.Table].tripRefs {
+		value, present := m.Fields[column]
+		if !present || value == nil {
+			continue
+		}
+		id, ok := value.(string)
+		if !ok {
+			return ReasonConstraintViolated, nil
+		}
+		var owner string
+		err := tx.QueryRowContext(ctx, `SELECT trip_id FROM `+table+` WHERE id = ?`, id).Scan(&owner)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return ReasonNone, fmt.Errorf("trip reference %s.%s lookup: %w", m.Table, column, err)
+		}
+		if owner != tripID {
+			return ReasonConstraintViolated, nil
+		}
+	}
+	return ReasonNone, nil
 }

@@ -174,3 +174,35 @@ func TestRecordActivity_P3_ALabelThroughAStoredForeignReference_StaysEmpty(t *te
 		}
 	}
 }
+
+// tripRefs is declared by hand, so it is held to the schema: every foreign
+// key from a trip-partition table into another trip-partition table, except
+// the row's own trip_id, is declared — and nothing else is.
+func TestTripRefs_AreExactlyTheForeignKeysIntoTripTables(t *testing.T) {
+	want := map[string]bool{}
+	for _, fk := range foreignKeys(t) {
+		if fk.childColumn == columnTripID || !tripPartitionTables[fk.child] || !tripPartitionTables[fk.parent] {
+			continue
+		}
+		want[fk.child+"."+fk.childColumn+" -> "+fk.parent] = true
+	}
+	if len(want) == 0 {
+		t.Fatal("found no reference between trip tables — the comparison would be vacuous")
+	}
+	have := map[string]bool{}
+	for table, spec := range tableSpecs {
+		for column, parent := range spec.tripRefs {
+			have[table+"."+column+" -> "+parent] = true
+		}
+	}
+	for ref := range want {
+		if !have[ref] {
+			t.Errorf("tripRefs misses %s", ref)
+		}
+	}
+	for ref := range have {
+		if !want[ref] {
+			t.Errorf("tripRefs declares %s, which is no such foreign key", ref)
+		}
+	}
+}

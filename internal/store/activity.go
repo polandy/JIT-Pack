@@ -155,11 +155,11 @@ func recordActivity(ctx context.Context, tx *sql.Tx, at string, w activityWrite)
 	}
 
 	spec := tableSpecs[w.table].label
-	label, err := resolveLabel(ctx, tx, fields, spec.name)
+	label, err := resolveLabel(ctx, tx, w.feed.tripID, fields, spec.name)
 	if err != nil {
 		return err
 	}
-	subject, err := resolveLabel(ctx, tx, fields, spec.subject)
+	subject, err := resolveLabel(ctx, tx, w.feed.tripID, fields, spec.subject)
 	if err != nil {
 		return err
 	}
@@ -193,8 +193,10 @@ func activityTrip(w activityWrite, fields map[string]any) any {
 	return nil
 }
 
-// resolveLabel returns the first non-empty name sources yields.
-func resolveLabel(ctx context.Context, tx *sql.Tx, fields map[string]any, sources []labelSource) (string, error) {
+// resolveLabel returns the first non-empty name sources yields. On a trip
+// feed a name read from a trip-partition table is read from tripID's rows
+// only, so a reference stored before sameTripReferences reads nothing (P-3).
+func resolveLabel(ctx context.Context, tx *sql.Tx, tripID any, fields map[string]any, sources []labelSource) (string, error) {
 	for _, src := range sources {
 		var value any
 		if src.via == "" {
@@ -204,8 +206,11 @@ func resolveLabel(ctx context.Context, tx *sql.Tx, fields map[string]any, source
 			if !ok || ref == "" {
 				continue
 			}
-			err := tx.QueryRowContext(ctx,
-				fmt.Sprintf(`SELECT %s FROM %s WHERE id = ?`, src.column, src.table), ref).Scan(&value)
+			query, args := fmt.Sprintf(`SELECT %s FROM %s WHERE id = ?`, src.column, src.table), []any{ref}
+			if tripID != nil && tripPartitionTables[src.table] {
+				query, args = query+` AND trip_id = ?`, append(args, tripID)
+			}
+			err := tx.QueryRowContext(ctx, query, args...).Scan(&value)
 			if errors.Is(err, sql.ErrNoRows) {
 				continue
 			}
