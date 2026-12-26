@@ -1,7 +1,7 @@
 /** A form writes what its user changed since it opened (NFR-4.2a). */
 import { describe, expect, it } from 'vitest'
 
-import { editedFields, memberEdits } from '../openedEdits'
+import { applyMemberEdits, editedFields, memberEdits } from '../openedEdits'
 
 describe('editedFields (NFR-4.2a)', () => {
   it('names only the fields that differ from the ones the form opened with', () => {
@@ -48,5 +48,25 @@ describe('memberEdits (NFR-4.2a)', () => {
     expect(memberEdits(['tr-sia'], null)).toEqual({ added: [], removed: ['tr-sia'], changed: true })
     expect(memberEdits(null, ['tr-sia'])).toEqual({ added: ['tr-sia'], removed: [], changed: true })
     expect(memberEdits(null, []).changed).toBe(true)
+  })
+})
+
+describe('applyMemberEdits (NFR-4.2a)', () => {
+  it('adds and removes only whom the user did, keeping a person added elsewhere', () => {
+    expect(applyMemberEdits(['tr-sia', 'tr-mia'], ['tr-sia'], ['tr-leo'])).toEqual([
+      'tr-mia',
+      'tr-leo',
+    ])
+  })
+
+  it('does not add twice a person someone else added too', () => {
+    expect(applyMemberEdits(['tr-sia', 'tr-leo'], ['tr-sia'], ['tr-sia', 'tr-leo'])).toEqual([
+      'tr-sia',
+      'tr-leo',
+    ])
+  })
+
+  it('keeps everybody when the user chose everybody', () => {
+    expect(applyMemberEdits(['tr-sia', 'tr-mia'], ['tr-sia'], null)).toBeNull()
   })
 })

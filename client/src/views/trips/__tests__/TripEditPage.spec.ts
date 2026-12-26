@@ -388,20 +388,45 @@ describe('M22 — a field writes what its user changed, not what a sync changed 
     })
   })
 
-  it('moving the end day writes it alone, not a start another device moved meanwhile', async () => {
+  it('a pick from a picker opened before another device moved the start writes the end alone', async () => {
     seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
     const wrapper = mountPage()
-    const focused = focusAnInput()
+    const opened = { start: '2026-08-22', end: '2026-09-05' }
 
     seedTrip({ start_date: '2026-08-20', end_date: '2026-09-05' })
     await flushPromises()
-    const field = datesField(wrapper)
-    await field.vm.$emit('update', field.props('start'), '2026-09-07')
+    await datesField(wrapper).vm.$emit('update', '2026-08-22', '2026-09-07', opened)
 
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledTimes(1)
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
       end_date: '2026-09-07',
     })
-    focused.remove()
+    expect(datesField(wrapper).props('start')).toBe('2026-08-20')
+  })
+
+  it('Done on an unchanged picker opened before a sync writes nothing', async () => {
+    seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
+    const wrapper = mountPage()
+    const opened = { start: '2026-08-22', end: '2026-09-05' }
+
+    seedTrip({ start_date: '2026-08-20', end_date: '2026-09-06' })
+    await flushPromises()
+    await datesField(wrapper).vm.$emit('update', '2026-08-22', '2026-09-05', opened)
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
+    expect(datesField(wrapper).props('end')).toBe('2026-09-06')
+  })
+
+  it('a name emptied and left shows the trip again and follows its next rename', async () => {
+    seedTrip()
+    const wrapper = mountPage()
+
+    nameInput(wrapper).vm.$emit('ionInput', { detail: { value: '' } })
+    nameInput(wrapper).vm.$emit('ionBlur')
+    seedTrip({ name: 'Samedan im Schnee' })
+    await flushPromises()
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
+    expect(nameInput(wrapper).props('value')).toBe('Samedan im Schnee')
   })
 })

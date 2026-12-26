@@ -70,4 +70,24 @@ describe('ExcursionSheet — an edit is what changed since it opened (NFR-4.2a)'
 
     expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-sia', 'tr-leo'] }]])
   })
+
+  it('changing the people keeps a participant another device added meanwhile', async () => {
+    const sheet = mountSheet()
+    await sheet.setProps({ travelerIds: ['tr-sia', 'tr-mia'] })
+    await sheet.findComponent({ name: 'WhoChips' }).vm.$emit('update', ['tr-sia', 'tr-leo'])
+
+    await sheet.find('[data-testid="m27-save"]').trigger('click')
+
+    expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-sia', 'tr-mia', 'tr-leo'] }]])
+  })
+
+  it('removing a person from everybody names the rest of the trip', async () => {
+    const sheet = mountSheet()
+    await sheet.setProps({ travelerIds: null })
+    await sheet.findComponent({ name: 'WhoChips' }).vm.$emit('update', [])
+
+    await sheet.find('[data-testid="m27-save"]').trigger('click')
+
+    expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-leo', 'tr-mia'] }]])
+  })
 })
