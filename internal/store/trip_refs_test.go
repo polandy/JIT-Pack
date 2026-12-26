@@ -206,3 +206,40 @@ func TestTripRefs_AreExactlyTheForeignKeysIntoTripTables(t *testing.T) {
 		}
 	}
 }
+
+// A reference that is not a string can never name a row of this trip, so it
+// is refused before any lookup.
+func TestApplyMutation_P3_ANonStringReference_IsRejected(t *testing.T) {
+	for _, value := range []any{true, 5} {
+		s := openTestStore(t)
+		res, err := s.ApplyMutation(context.Background(), testTrip, testUser, insertInto(TableTripItems, "ti-1",
+			map[string]any{"trip_id": testTrip, "name": "Zelt", columnAssignedTravelerID: value}))
+		if err != nil {
+			t.Fatalf("ApplyMutation(%v): %v", value, err)
+		}
+		if res.Outcome != sync.OutcomeRejected || res.Reason != ReasonConstraintViolated {
+			t.Errorf("assigned_traveler_id %v: outcome %q (%q), want rejected (%q)",
+				value, res.Outcome, res.Reason, ReasonConstraintViolated)
+		}
+	}
+}
+
+// Defence in depth for rows stored before the reference check: the CSV
+// export never prints another trip's traveller or container name.
+func TestTripCSVRows_P3_AStoredForeignReference_PrintsNoForeignName(t *testing.T) {
+	s := openTestStore(t)
+	seedOtherTripRows(t, s)
+	mustExec(t, s, `INSERT INTO trip_items (id, trip_id, name, assigned_traveler_id, container_id)
+		VALUES ('ti-old', ?, 'Zelt', 'b-traveler', 'b-container')`, testTrip)
+
+	rows, err := s.TripCSVRows(context.Background(), testTrip)
+	if err != nil {
+		t.Fatalf("TripCSVRows: %v", err)
+	}
+	if len(rows) != 1 || rows[0].Name != "Zelt" {
+		t.Fatalf("rows = %+v, want the one stored item", rows)
+	}
+	if rows[0].Traveler != "" || rows[0].Container != "" {
+		t.Errorf("export prints traveller %q, container %q of another trip", rows[0].Traveler, rows[0].Container)
+	}
+}
