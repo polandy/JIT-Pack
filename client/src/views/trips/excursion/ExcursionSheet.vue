@@ -150,8 +150,8 @@ function save() {
       endsOn: endsOn.value || null,
     })
     if (memberEdits(openedWho, who.value).changed) {
-      const live = props.travelerIds ?? props.travelers.map((tr) => tr.id)
-      changes.travelerIds = applyMemberEdits(live, openedWho, who.value)
+      const roster = props.travelers.map((tr) => tr.id)
+      changes.travelerIds = applyMemberEdits(roster, props.travelerIds, openedWho, who.value)
     }
     emit('edit', changes)
     return

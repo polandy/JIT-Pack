@@ -38,16 +38,31 @@ export function memberEdits(
   }
 }
 
-/** The people as they are now, with only whom the user added or removed since opening; everybody stays everybody. */
+/**
+ * Who goes after a save (null is everybody): the live people with only whom the
+ * user added or removed since opening. A choice opened on everybody is written
+ * as named; a merge naming the whole roster is everybody; one leaving nobody
+ * keeps the user's own choice.
+ */
 export function applyMemberEdits(
-  live: readonly string[],
+  roster: readonly string[],
+  live: readonly string[] | null,
   opened: readonly string[] | null,
   now: readonly string[] | null,
 ): string[] | null {
   if (now === null) return null
-  const { added, removed } = memberEdits(opened, now)
-  return [
-    ...live.filter((id) => !removed.includes(id)),
-    ...added.filter((id) => !live.includes(id)),
-  ]
+  let merged: string[]
+  if (opened === null) merged = [...now]
+  else {
+    const current = live ?? roster
+    const { added, removed } = memberEdits(opened, now)
+    merged = [
+      ...current.filter((id) => !removed.includes(id)),
+      ...added.filter((id) => !current.includes(id)),
+    ]
+    if (merged.length === 0) merged = [...now]
+  }
+  const named = new Set(merged)
+  if (named.size === 0 || roster.every((id) => named.has(id))) return null
+  return merged
 }

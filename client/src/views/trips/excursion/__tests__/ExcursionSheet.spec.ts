@@ -74,11 +74,11 @@ describe('ExcursionSheet — an edit is what changed since it opened (NFR-4.2a)'
   it('changing the people keeps a participant another device added meanwhile', async () => {
     const sheet = mountSheet()
     await sheet.setProps({ travelerIds: ['tr-sia', 'tr-mia'] })
-    await sheet.findComponent({ name: 'WhoChips' }).vm.$emit('update', ['tr-sia', 'tr-leo'])
+    await sheet.findComponent({ name: 'WhoChips' }).vm.$emit('update', ['tr-leo'])
 
     await sheet.find('[data-testid="m27-save"]').trigger('click')
 
-    expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-sia', 'tr-mia', 'tr-leo'] }]])
+    expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-mia', 'tr-leo'] }]])
   })
 
   it('taking off the one person named, after another device chose everybody, names the rest of the trip', async () => {
