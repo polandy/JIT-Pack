@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.1](https://github.com/polandy/JIT-Pack/compare/v0.36.0...v0.36.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **sync:** a page left open across a login change restarts as the new account and stops using the first one's rows (C2, NFR-4.1b) ([#1060](https://github.com/polandy/JIT-Pack/issues/1060)) ([4e43e1d](https://github.com/polandy/JIT-Pack/commit/4e43e1dad1897a60d354085ea1b77192f1c12c11))
+* **sync:** read syncing, not synced, until the first cycle has answered (G-2, FR-19.6) ([#1058](https://github.com/polandy/JIT-Pack/issues/1058)) ([9f52ced](https://github.com/polandy/JIT-Pack/commit/9f52ced211cdee44b9ae5589c21b0d9527822865))
+
 ## [0.36.0](https://github.com/polandy/JIT-Pack/compare/v0.35.0...v0.36.0) (2026-12-25)
 
 
