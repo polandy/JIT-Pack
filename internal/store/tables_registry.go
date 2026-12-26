@@ -331,7 +331,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: tripItemOwned,
 		partition:   partitionTrip,
 		guard:       unguarded, // membership in the trip is the whole gate; the records are stamped (stamp.go)
-		tripRefs:    map[string]string{"assigned_traveler_id": TableTravelers, "container_id": TableContainers},
+		tripRefs:    map[string]string{columnAssignedTravelerID: TableTravelers, "container_id": TableContainers},
 		label:       activityLabel{name: own("name")},
 		columns: toSet(
 			"trip_id", "source_item_id", "source_template_id", "name",
@@ -422,7 +422,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: commentOwned,
 		partition:   partitionTrip,
 		guard:       allOf(validNoteThread, validIdeaResult, validEntryStep),
-		tripRefs:    map[string]string{"day_entry_id": TableDayEntries, "excursion_id": TableExcursions, "idea_id": TableIdeas, "parent_id": TableComments, "trip_item_id": TableTripItems},
+		tripRefs:    map[string]string{columnDayEntryID: TableDayEntries, columnExcursionID: TableExcursions, columnIdeaID: TableIdeas, columnParentID: TableComments, "trip_item_id": TableTripItems},
 		label: activityLabel{
 			name: own("title", "body"),
 			// A task on a packing row names the row; a reply names its thread.
@@ -503,7 +503,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: boughtFlagOwned,
 		partition:   partitionTrip,
 		guard:       validIdeaResult,
-		tripRefs:    map[string]string{"idea_id": TableIdeas},
+		tripRefs:    map[string]string{columnIdeaID: TableIdeas},
 		label:       activityLabel{name: own("name")},
 		columns: toSet(
 			"trip_id", "name", "list", "bought",
@@ -534,7 +534,7 @@ var tableSpecs = map[string]tableSpec{
 	TableExcursions: {
 		partition: partitionTrip,
 		guard:     validIdeaResult,
-		tripRefs:  map[string]string{"idea_id": TableIdeas},
+		tripRefs:  map[string]string{columnIdeaID: TableIdeas},
 		label:     activityLabel{name: own("name")},
 		// FR-29.13: idea_id is the idea it was made from; validIdeaResult checks it.
 		columns: toSet("trip_id", "name", "starts_on", "ends_on", "source_template_id", columnIdeaID),
@@ -552,7 +552,7 @@ var tableSpecs = map[string]tableSpec{
 	TableExcursionTravelers: {
 		partition: partitionTrip,
 		guard:     unguarded, // membership in the trip is the whole gate
-		tripRefs:  map[string]string{"excursion_id": TableExcursions, "traveler_id": TableTravelers},
+		tripRefs:  map[string]string{columnExcursionID: TableExcursions, columnTravelerID: TableTravelers},
 		label:     activityLabel{name: via("traveler_id", TableTravelers, "name"), subject: via("excursion_id", TableExcursions, "name")},
 		columns:   toSet("trip_id", "excursion_id", "traveler_id"),
 		export: exportQuery{query: `SELECT x.* FROM excursion_travelers x
@@ -564,7 +564,7 @@ var tableSpecs = map[string]tableSpec{
 	TableExcursionItems: {
 		partition: partitionTrip,
 		guard:     unguarded, // membership in the trip is the whole gate
-		tripRefs:  map[string]string{"assigned_traveler_id": TableTravelers, "excursion_id": TableExcursions, "trip_item_id": TableTripItems},
+		tripRefs:  map[string]string{columnAssignedTravelerID: TableTravelers, columnExcursionID: TableExcursions, "trip_item_id": TableTripItems},
 		label:     activityLabel{name: own("name"), subject: via("excursion_id", TableExcursions, "name")},
 		columns: toSet(
 			"trip_id", "excursion_id", "trip_item_id", "source_item_id",
@@ -582,7 +582,7 @@ var tableSpecs = map[string]tableSpec{
 	TableExcursionTracks: {
 		partition: partitionTrip,
 		guard:     validTrack,
-		tripRefs:  map[string]string{"excursion_id": TableExcursions},
+		tripRefs:  map[string]string{columnExcursionID: TableExcursions},
 		label:     activityLabel{name: own(columnName), subject: via("excursion_id", TableExcursions, "name")},
 		columns: toSet(
 			"trip_id", "excursion_id", columnName, "file_name", columnKind, columnWithKid, columnPauseMin,
@@ -627,7 +627,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: stampedOnInsert(columnUserID),
 		partition:   partitionTrip,
 		guard:       validIdeaVote,
-		tripRefs:    map[string]string{"idea_id": TableIdeas},
+		tripRefs:    map[string]string{columnIdeaID: TableIdeas},
 		label:       activityLabel{name: via("idea_id", TableIdeas, "title")},
 		columns:     toSet("trip_id", "idea_id", "user_id", "vote"),
 		export: exportQuery{query: `SELECT x.* FROM idea_votes x
@@ -639,7 +639,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: stampedOnInsert(columnAuthorID),
 		partition:   partitionTrip,
 		guard:       validIdeaComment,
-		tripRefs:    map[string]string{"idea_id": TableIdeas},
+		tripRefs:    map[string]string{columnIdeaID: TableIdeas},
 		label:       activityLabel{name: own("body"), subject: via("idea_id", TableIdeas, "title")},
 		columns:     toSet("trip_id", "idea_id", "author_id", "body", "created_at", "edited_at"),
 		export: exportQuery{query: `SELECT x.* FROM idea_comments x
@@ -652,7 +652,7 @@ var tableSpecs = map[string]tableSpec{
 	TableIdeaImages: {
 		partition: partitionTrip,
 		guard:     validIdeaImage,
-		tripRefs:  map[string]string{"idea_id": TableIdeas},
+		tripRefs:  map[string]string{columnIdeaID: TableIdeas},
 		label:     activityLabel{name: via("idea_id", TableIdeas, "title")},
 		columns:   toSet("trip_id", "idea_id", "image_hash", columnPosition),
 		export: exportQuery{query: `SELECT x.* FROM idea_images x
@@ -664,7 +664,7 @@ var tableSpecs = map[string]tableSpec{
 	TableIdeaLinks: {
 		partition: partitionTrip,
 		guard:     validIdeaLink,
-		tripRefs:  map[string]string{"idea_id": TableIdeas},
+		tripRefs:  map[string]string{columnIdeaID: TableIdeas},
 		label:     activityLabel{name: via("idea_id", TableIdeas, "title")},
 		columns:   toSet("trip_id", "idea_id", "url", "label", columnPosition),
 		export: exportQuery{query: `SELECT x.* FROM idea_links x
@@ -678,7 +678,7 @@ var tableSpecs = map[string]tableSpec{
 		serverOwned: stampedOnInsert(columnAuthorID),
 		partition:   partitionTrip,
 		guard:       noteExcursion,
-		tripRefs:    map[string]string{"excursion_id": TableExcursions},
+		tripRefs:    map[string]string{columnExcursionID: TableExcursions},
 		label:       activityLabel{name: own("title")},
 		columns: toSet(
 			"trip_id", "author_id", columnKind, "on_date", "at_time", "title", "note", columnLink, columnLegs,
@@ -700,7 +700,7 @@ var tableSpecs = map[string]tableSpec{
 	TableDayEntryTravelers: {
 		partition: partitionTrip,
 		guard:     validDayEntryTraveler,
-		tripRefs:  map[string]string{"day_entry_id": TableDayEntries, "traveler_id": TableTravelers},
+		tripRefs:  map[string]string{columnDayEntryID: TableDayEntries, columnTravelerID: TableTravelers},
 		label:     activityLabel{name: via("traveler_id", TableTravelers, "name"), subject: via("day_entry_id", TableDayEntries, "title")},
 		columns:   toSet("trip_id", "day_entry_id", "traveler_id"),
 		export: exportQuery{query: `SELECT x.* FROM day_entry_travelers x
@@ -713,7 +713,7 @@ var tableSpecs = map[string]tableSpec{
 	TableMeals: {
 		partition: partitionTrip,
 		guard:     noteExcursion,
-		tripRefs:  map[string]string{"excursion_id": TableExcursions},
+		tripRefs:  map[string]string{columnExcursionID: TableExcursions},
 		label:     activityLabel{name: own("title")},
 		columns: toSet(
 			"trip_id", "on_date", "slot", "title", columnKind, "at_time", "note", "place",
@@ -756,7 +756,7 @@ var tableSpecs = map[string]tableSpec{
 	TableIdeaTracks: {
 		partition: partitionTrip,
 		guard:     validTrack,
-		tripRefs:  map[string]string{"idea_id": TableIdeas},
+		tripRefs:  map[string]string{columnIdeaID: TableIdeas},
 		label:     activityLabel{name: own(columnName), subject: via("idea_id", TableIdeas, "title")},
 		columns: toSet(
 			"trip_id", "idea_id", columnName, "file_name", columnKind, columnWithKid, columnPauseMin,

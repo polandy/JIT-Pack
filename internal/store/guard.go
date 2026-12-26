@@ -67,6 +67,12 @@ func guardFor(table string) guardRule {
 	return refused
 }
 
+// The reference columns tripRefs names that no other code of the package spells.
+const (
+	columnTravelerID         = "traveler_id"
+	columnAssignedTravelerID = "assigned_traveler_id"
+)
+
 // sameTripReferences refuses a trip mutation whose declared reference
 // (tableSpec.tripRefs) names a row of another trip (Sync-API P-3): the
 // foreign key checks the id alone, so without this a pushed row could carry
