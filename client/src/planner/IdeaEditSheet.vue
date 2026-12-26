@@ -25,7 +25,7 @@ import type { LinkPreview } from '@/sync/featureModule'
 import { newId } from '@/lib/ids'
 import type { Idea, IdeaLink, IdeaTag } from './types'
 import { IDEA_TAGS } from './types'
-import type { IdeaFields } from './actions'
+import type { IdeaEdit } from './actions'
 import IdeaLinksEditor from './IdeaLinksEditor.vue'
 import { parseLink } from './domain/ideas'
 import { LINK_NEW, linkDrafts, type LinkDraft } from './domain/links'
@@ -61,7 +61,7 @@ const emit = defineEmits<{
    * null for none; null where none is on its way. Whether the idea still
    * wants it when it comes is the receiver's call.
    */
-  save: [fields: IdeaFields, picture: Promise<Blob | null> | null]
+  save: [fields: IdeaEdit, picture: Promise<Blob | null> | null]
 }>()
 
 const title = ref('')
@@ -93,6 +93,8 @@ const pictureComing = ref(false)
 const pictureUrl = ref<string | null>(null)
 /** The links the idea came with, so an edit's own are not read again. */
 let storedLinks = new Set<string>()
+/** The idea's link rows as the sheet opened with them — what its save compares with (NFR-4.2a). */
+let openedLinks: IdeaLink[] = []
 let timer: ReturnType<typeof setTimeout> | null = null
 let generation = 0
 
@@ -213,7 +215,8 @@ watch(
   (open) => {
     if (!open) return
     const idea = props.idea
-    const stored = idea ? linkDrafts(idea, props.links) : []
+    openedLinks = idea ? props.links.filter((link) => link.idea_id === idea.id) : []
+    const stored = idea ? linkDrafts(idea, openedLinks) : []
     storedLinks = new Set(stored.map((d) => d.url))
     pages.clear()
     pictures.clear()
@@ -267,6 +270,7 @@ function save() {
       title: title.value,
       note: note.value,
       links,
+      openedLinks,
       tag: tag.value,
       rainProof: rainProof.value,
     },

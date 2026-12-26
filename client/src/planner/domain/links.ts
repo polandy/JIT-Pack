@@ -94,7 +94,8 @@ export interface LinkWrites {
 }
 
 /**
- * The writes that turn an idea's links into the drafts. Only what changed is
+ * The writes that turn an idea's links — the rows the sheet opened with, never
+ * the live ones (NFR-4.2a) — into the drafts. Only what changed is
  * written, so a save overwrites no one else's link or label; positions stand
  * unless the order needs new ones. A draft left blank is no link. With the own
  * link removed, the first new link takes its place, as a one-link idea's

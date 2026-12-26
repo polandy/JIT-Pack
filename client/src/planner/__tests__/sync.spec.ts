@@ -248,7 +248,7 @@ describe('Server Mode', () => {
     harness.mockDrain()
     // The sheet opens: its drafts and the rows they were read from.
     const idea = plannerStore.getIdea(id)!
-    const openedLinks = plannerStore.getLinks('t1')
+    const openedLinks = [...plannerStore.getLinks('t1')]
     const drafts = ideaLinks(idea, openedLinks).map(({ kind, id: linkId, url, label }) => ({
       kind,
       id: linkId,
@@ -290,7 +290,7 @@ describe('Server Mode', () => {
     await orch.drainTrip('t1')
     harness.mockDrain()
     const idea = plannerStore.getIdea(id)!
-    const openedLinks = plannerStore.getLinks('t1')
+    const openedLinks = [...plannerStore.getLinks('t1')]
     plannerStore.applyChanges([pulledLink('l-bus', {}, true)] as never)
 
     const kept = { kind: LINK_ROW, id: 'l-bus', url: 'https://arst.sardegna.it', label: 'Bus' }

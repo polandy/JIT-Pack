@@ -32,6 +32,7 @@ import type {
   ExcursionRole,
   Idea,
   IdeaComment,
+  IdeaLink,
   IdeaState,
   IdeaTag,
   IdeaVoteValue,
@@ -85,6 +86,11 @@ export interface IdeaFields {
   rainProof: boolean
 }
 
+/** An edit's fields, with the idea's link rows as the sheet opened with them (NFR-4.2a). */
+export interface IdeaEdit extends IdeaFields {
+  openedLinks: readonly IdeaLink[]
+}
+
 export function createPlannerActions(
   host: ModuleHost,
   plannerStore: ReturnType<typeof usePlannerStore>,
@@ -116,7 +122,7 @@ export function createPlannerActions(
   }
 
   /** FR-29.1: an edit writes only what changed, so it overwrites no one else's field. */
-  function updateIdea(idea: Idea, fields: IdeaFields): void {
+  function updateIdea(idea: Idea, fields: IdeaEdit): void {
     const patch: Record<string, unknown> = {}
     const title = fields.title.trim()
     if (title !== '' && title !== idea.title) patch['title'] = title
@@ -124,7 +130,11 @@ export function createPlannerActions(
     if (note !== idea.note) patch['note'] = note
     if (fields.tag !== idea.tag) patch['tag'] = fields.tag
     if (fields.rainProof !== idea.rain_proof) patch['rain_proof'] = dbBool(fields.rainProof)
-    const links = linkWrites(idea, plannerStore.getLinks(idea.trip_id), fields.links)
+    // Against the rows the sheet opened with, so a link added elsewhere meanwhile is no removal.
+    const links = linkWrites(idea, fields.openedLinks, fields.links)
+    const live = new Set(plannerStore.getLinks(idea.trip_id).map((link) => link.id))
+    links.updates = links.updates.filter((update) => live.has(update.id))
+    links.deletes = links.deletes.filter((id) => live.has(id))
     Object.assign(patch, links.own)
     const writes = linkRowWrites(links)
     if (Object.keys(patch).length > 0)
