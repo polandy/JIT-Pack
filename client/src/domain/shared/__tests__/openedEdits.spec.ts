@@ -52,21 +52,47 @@ describe('memberEdits (NFR-4.2a)', () => {
 })
 
 describe('applyMemberEdits (NFR-4.2a)', () => {
+  const ROSTER = ['tr-sia', 'tr-leo', 'tr-mia', 'tr-tom']
+
   it('adds and removes only whom the user did, keeping a person added elsewhere', () => {
-    expect(applyMemberEdits(['tr-sia', 'tr-mia'], ['tr-sia'], ['tr-leo'])).toEqual([
+    expect(applyMemberEdits(ROSTER, ['tr-sia', 'tr-mia'], ['tr-sia'], ['tr-leo'])).toEqual([
       'tr-mia',
       'tr-leo',
     ])
   })
 
   it('does not add twice a person someone else added too', () => {
-    expect(applyMemberEdits(['tr-sia', 'tr-leo'], ['tr-sia'], ['tr-sia', 'tr-leo'])).toEqual([
-      'tr-sia',
-      'tr-leo',
-    ])
+    expect(applyMemberEdits(ROSTER, ['tr-sia', 'tr-leo'], ['tr-sia'], ['tr-sia', 'tr-leo'])).toEqual(
+      ['tr-sia', 'tr-leo'],
+    )
   })
 
   it('keeps everybody when the user chose everybody', () => {
-    expect(applyMemberEdits(['tr-sia', 'tr-mia'], ['tr-sia'], null)).toBeNull()
+    expect(applyMemberEdits(ROSTER, ['tr-sia', 'tr-mia'], ['tr-sia'], null)).toBeNull()
+  })
+
+  it('writes the people named on a choice opened on everybody as they stand', () => {
+    expect(applyMemberEdits(ROSTER, null, null, ['tr-sia'])).toEqual(['tr-sia'])
+    expect(applyMemberEdits(ROSTER, ['tr-leo'], null, ['tr-sia'])).toEqual(['tr-sia'])
+  })
+
+  it('reads a live everybody as the whole roster', () => {
+    expect(applyMemberEdits(ROSTER, null, ['tr-sia'], [])).toEqual(['tr-leo', 'tr-mia', 'tr-tom'])
+  })
+
+  it('is everybody when the merge names the whole roster', () => {
+    expect(
+      applyMemberEdits(ROSTER, ['tr-sia', 'tr-leo', 'tr-mia'], ['tr-sia', 'tr-leo'], [
+        'tr-sia',
+        'tr-leo',
+        'tr-tom',
+      ]),
+    ).toBeNull()
+  })
+
+  it('keeps the user\'s own choice when the merge would leave nobody', () => {
+    expect(applyMemberEdits(ROSTER, ['tr-sia'], ['tr-sia', 'tr-leo'], ['tr-leo'])).toEqual([
+      'tr-leo',
+    ])
   })
 })

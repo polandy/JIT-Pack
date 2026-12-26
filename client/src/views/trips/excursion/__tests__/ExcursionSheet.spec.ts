@@ -25,13 +25,13 @@ const TRAVELERS = ['tr-sia', 'tr-leo', 'tr-mia'].map(
   (id) => ({ id, trip_id: 't1', name: id }) as unknown as Traveler,
 )
 
-function mountSheet() {
+function mountSheet(travelerIds: string[] | null = ['tr-sia']) {
   return mount(ExcursionSheet, {
     props: {
       isOpen: true,
       travelers: TRAVELERS,
       excursion: EXCURSION,
-      travelerIds: ['tr-sia'],
+      travelerIds,
       suitcaseOpen: true,
     },
     global: {
@@ -81,7 +81,7 @@ describe('ExcursionSheet — an edit is what changed since it opened (NFR-4.2a)'
     expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-sia', 'tr-mia', 'tr-leo'] }]])
   })
 
-  it('removing a person from everybody names the rest of the trip', async () => {
+  it('taking off the one person named, after another device chose everybody, names the rest of the trip', async () => {
     const sheet = mountSheet()
     await sheet.setProps({ travelerIds: null })
     await sheet.findComponent({ name: 'WhoChips' }).vm.$emit('update', [])
@@ -89,5 +89,24 @@ describe('ExcursionSheet — an edit is what changed since it opened (NFR-4.2a)'
     await sheet.find('[data-testid="m27-save"]').trigger('click')
 
     expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-leo', 'tr-mia'] }]])
+  })
+
+  it('narrowing a sheet opened on everybody writes just the people chosen', async () => {
+    const sheet = mountSheet(null)
+    await sheet.findComponent({ name: 'WhoChips' }).vm.$emit('update', ['tr-sia'])
+
+    await sheet.find('[data-testid="m27-save"]').trigger('click')
+
+    expect(sheet.emitted('edit')).toEqual([[{ travelerIds: ['tr-sia'] }]])
+  })
+
+  it('a change that ends up naming the whole trip is everybody', async () => {
+    const sheet = mountSheet()
+    await sheet.setProps({ travelerIds: ['tr-sia', 'tr-mia'] })
+    await sheet.findComponent({ name: 'WhoChips' }).vm.$emit('update', ['tr-sia', 'tr-leo'])
+
+    await sheet.find('[data-testid="m27-save"]').trigger('click')
+
+    expect(sheet.emitted('edit')).toEqual([[{ travelerIds: null }]])
   })
 })
