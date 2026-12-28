@@ -542,7 +542,14 @@ export function createPackingActions(ctx: SyncContext) {
 
   function restoreRemovedItem(tripId: string, row: TripItem) {
     if (tripStore.getItems(tripId).some((current) => current.id === row.id)) return
-    write(mutations.restoreTripItem(row))
+    // The delete cleared the server's link on every excursion line that borrowed the row (FR-31.4).
+    const borrowing = tripStore
+      .getExcursionItems(tripId)
+      .filter((line) => line.trip_item_id === row.id)
+    write(
+      mutations.restoreTripItem(row),
+      ...borrowing.map((line) => mutations.updateExcursionItem(line.id, { trip_item_id: row.id })),
+    )
   }
 
   /**

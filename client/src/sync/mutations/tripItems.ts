@@ -183,6 +183,10 @@ export function createTripItemsMutations({ make, nowIso }: MutationContext) {
       flag_missing: dbBool(row.flag_missing),
       needed_quantity: row.needed_quantity ?? null,
       bought_from: row.bought_from,
+      bought_at: row.bought_at,
+      carried_over_at: row.carried_over_at ?? null,
+      shopping_position: row.shopping_position ?? null,
+      pack_note: row.pack_note ?? null,
     })
   }
 
