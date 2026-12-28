@@ -1009,6 +1009,10 @@ Mode: `local` · File: [`trip-properties.spec.ts`](../../client/e2e/trip-propert
 - **E2E-M22-16** — FR-13.4: a trip joining a series is offered its tasks — one already on it, one unticked, *Not
   now*, none for an archived trip — since 2026-10-23
 - E2E-M22-06 — in `global-nav.spec.ts`
+- **E2E-M22-17** — NFR-4.2a: a name field left untyped follows a rename from the account's other device and writes
+  nothing back; no side-scroll at 360, 390 and 1194 px — mode `server`, in
+  [`server/trip-properties-two-devices.spec.ts`](../../client/e2e/server/trip-properties-two-devices.spec.ts), since
+  2026-12-26
 
 ## App shell offline (NFR-4.13)
 

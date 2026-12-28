@@ -24,6 +24,7 @@ import {
   membershipWithout,
   planMembership,
   rowsCarryingContent,
+  type MembershipMember,
   type MembershipPlan,
   type MembershipQuestion,
   type MembershipTarget,
@@ -99,30 +100,47 @@ const lockNotice = computed(() => {
   return who ? t('membership.lockedBy', { who }) : t('membership.lockedByUnknown')
 })
 
+/**
+ * What a control asks for, read against the members as they are when it is
+ * written — so an answer applies who was asked about (on or off) to the rows
+ * as they are then, not a member list from the moment of asking (NFR-4.2a).
+ */
+type MembershipRequest = (members: MembershipMember[]) => MembershipTarget
+
 /** A change whose plan owes a question, held until it is answered. */
 const pending = ref<{
-  target: MembershipTarget
+  request: MembershipRequest
   plan: MembershipPlan
   question: MembershipQuestion
 } | null>(null)
 
-/**
- * Every change goes through here, so no control can forget to ask: the plan
- * says whether a question is owed, never the toggle that produced it.
- */
-function apply(target: MembershipTarget) {
-  if (isLocked.value || pending.value !== null || !item.value) return
-  const plan = planMembership({
+function planFor(target: MembershipTarget): MembershipPlan {
+  return planMembership({
     tripId: props.tripId,
     rows: rows.value,
     travelers: travelers.value,
     rowsWithContent: rowsWithContent.value,
     target,
   })
+}
+
+/**
+ * Every change goes through here, so no control can forget to ask: the plan
+ * says whether a question is owed, never the toggle that produced it.
+ */
+function apply(request: MembershipRequest) {
+  if (isLocked.value || pending.value !== null || !item.value) return
+  decide(request, null)
+}
+
+/** Writes the request, or asks — again where the question is not the one answered. */
+function decide(request: MembershipRequest, answered: string | null) {
+  const target = request(members.value)
+  const plan = planFor(target)
   if (plan.empty) return
   const question = membershipQuestion(target, plan)
-  if (question !== null) {
-    pending.value = { target, plan, question }
+  if (question !== null && questionWords(question, plan) !== answered) {
+    pending.value = { request, plan, question }
     return
   }
   write(target, plan)
@@ -136,49 +154,54 @@ function write(target: MembershipTarget, plan: MembershipPlan) {
 function answer(yes: boolean) {
   const p = pending.value
   pending.value = null
-  if (yes && p) write(p.target, p.plan)
+  if (yes && p && item.value) decide(p.request, questionWords(p.question, p.plan))
 }
 
 function toggle(travelerId: string) {
-  apply(
-    amounts.value.has(travelerId)
-      ? membershipWithout(members.value, travelerId)
-      : membershipWith(members.value, travelerId),
-  )
-}
-
-function step(travelerId: string, by: number) {
-  apply({
-    kind: 'perPerson',
-    members: members.value.map((m) =>
-      m.traveler_id === travelerId ? { ...m, quantity: m.quantity + by } : m,
-    ),
+  const on = !amounts.value.has(travelerId)
+  apply((members) => {
+    const has = members.some((m) => m.traveler_id === travelerId)
+    if (on) return has ? { kind: 'perPerson', members } : membershipWith(members, travelerId)
+    return membershipWithout(members, travelerId)
   })
 }
 
-const questionText = computed(() => {
-  const p = pending.value
-  if (!p) return ''
-  if (p.question === 'unskip') {
+function step(travelerId: string, by: number) {
+  apply((members) => ({
+    kind: 'perPerson',
+    members: members.map((m) =>
+      m.traveler_id === travelerId ? { ...m, quantity: m.quantity + by } : m,
+    ),
+  }))
+}
+
+/** The question's sentence: the same words answered are the same question. */
+function questionWords(question: MembershipQuestion, plan: MembershipPlan): string {
+  if (question === 'unskip') {
     return t('membership.confirmUnskip', {
       item: item.value?.name ?? '',
-      name: p.plan.unskipped?.travelerName ?? '',
+      name: plan.unskipped?.travelerName ?? '',
     })
   }
-  if (p.question === 'collapse') {
+  if (question === 'collapse') {
     return t('membership.confirmCollapse', {
-      rows: p.plan.delete.length + p.plan.update.length,
-      quantity: p.plan.totals?.quantity ?? 0,
-      packed: p.plan.totals?.packed ?? 0,
-      name: p.plan.survivor?.travelerName ?? '',
+      rows: plan.delete.length + plan.update.length,
+      quantity: plan.totals?.quantity ?? 0,
+      packed: plan.totals?.packed ?? 0,
+      name: plan.survivor?.travelerName ?? '',
     })
   }
-  const loss = p.plan.destructive[0]
+  const loss = plan.destructive[0]
   return t('membership.confirmRemove', {
     name: loss?.travelerName ?? '',
     packed: loss?.packedCount ?? 0,
     quantity: loss?.quantity ?? 0,
   })
+}
+
+const questionText = computed(() => {
+  const p = pending.value
+  return p ? questionWords(p.question, p.plan) : ''
 })
 
 /** The button names what it does, never *OK* (FR-25.28). */
@@ -202,8 +225,8 @@ const QUESTION_VERB: Record<MembershipQuestion, MessageKey> = {
       :steppers="steppers"
       :disabled="isLocked || pending !== null"
       :test-key="testKey"
-      @shared="apply({ kind: 'shared' })"
-      @all="apply({ kind: 'perPerson', members: everyoneMembers(travelers, members) })"
+      @shared="apply(() => ({ kind: 'shared' }))"
+      @all="apply((now) => ({ kind: 'perPerson', members: everyoneMembers(travelers, now) }))"
       @toggle="toggle"
       @step="step"
     />

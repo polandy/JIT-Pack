@@ -75,7 +75,7 @@ describe('DateRangeField (G-17, ADR-080)', () => {
     expect(w.emitted('update')).toBeUndefined()
 
     await w.get('[data-testid="dates-apply"]').trigger('click')
-    expect(w.emitted('update')).toEqual([['2026-10-09', '2026-10-18']])
+    expect(w.emitted('update')).toEqual([['2026-10-09', '2026-10-18', { start: '', end: '' }]])
     expect(w.find('[data-stub="sheet"]').exists()).toBe(false)
   })
 
@@ -86,7 +86,9 @@ describe('DateRangeField (G-17, ADR-080)', () => {
     await day(w, '2026-10-19').trigger('click')
     await w.get('[data-testid="dates-apply"]').trigger('click')
 
-    expect(w.emitted('update')).toEqual([['2026-10-09', '2026-10-19']])
+    expect(w.emitted('update')).toEqual([
+      ['2026-10-09', '2026-10-19', { start: '2026-10-09', end: '2026-10-18' }],
+    ])
   })
 
   it('sets an end alone when its side is chosen first (FR-2.1b)', async () => {
@@ -96,7 +98,7 @@ describe('DateRangeField (G-17, ADR-080)', () => {
     await day(w, '2026-12-31').trigger('click')
     await w.get('[data-testid="dates-apply"]').trigger('click')
 
-    expect(w.emitted('update')).toEqual([['', '2026-12-31']])
+    expect(w.emitted('update')).toEqual([['', '2026-12-31', { start: '', end: '' }]])
   })
 
   it('leaving the sheet without its button changes nothing', async () => {
@@ -114,7 +116,20 @@ describe('DateRangeField (G-17, ADR-080)', () => {
     await w.get('[data-testid="dates-clear"]').trigger('click')
     await w.get('[data-testid="dates-apply"]').trigger('click')
 
-    expect(w.emitted('update')).toEqual([['', '']])
+    expect(w.emitted('update')).toEqual([['', '', { start: '2026-10-09', end: '2026-10-18' }]])
+  })
+
+  it('hands back beside the pick the range it opened with, which a sync while open does not move (NFR-4.2a)', async () => {
+    const w = mountField({ start: '2026-10-09', end: '2026-10-18' })
+    await w.get('[data-testid="dates"]').trigger('click')
+    await w.setProps({ start: '2026-10-07' })
+    await w.get('[data-testid="dates-end"]').trigger('click')
+    await day(w, '2026-10-19').trigger('click')
+    await w.get('[data-testid="dates-apply"]').trigger('click')
+
+    expect(w.emitted('update')).toEqual([
+      ['2026-10-09', '2026-10-19', { start: '2026-10-09', end: '2026-10-18' }],
+    ])
   })
 
   it('offers nothing to apply while nothing is picked and nothing was set', async () => {

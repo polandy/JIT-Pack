@@ -114,6 +114,15 @@ function mountPage(): VueWrapper {
 
 const datesField = (w: VueWrapper) => w.findComponent(DateRangeField)
 
+/** A pick from a picker opened just now, on the range the field shows. */
+function pickDates(w: VueWrapper, start: string, end: string) {
+  const field = datesField(w)
+  return field.vm.$emit('update', start, end, {
+    start: field.props('start'),
+    end: field.props('end'),
+  })
+}
+
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.clearAllMocks()
@@ -132,7 +141,7 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
     seedTrip()
     const wrapper = mountPage()
 
-    await datesField(wrapper).vm.$emit('update', '2026-10-09', '2026-10-18')
+    await pickDates(wrapper, '2026-10-09', '2026-10-18')
 
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
       start_date: '2026-10-09',
@@ -144,16 +153,16 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
     seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
     const wrapper = mountPage()
 
-    await datesField(wrapper).vm.$emit('update', '2026-08-20', '')
+    await pickDates(wrapper, '2026-08-20', '')
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenLastCalledWith(TRIP_ID, {
       start_date: '2026-08-20',
       end_date: null,
     })
 
-    await datesField(wrapper).vm.$emit('update', '', '')
+    // The end is already gone; only the day that moved is written (NFR-4.2a).
+    await pickDates(wrapper, '', '')
     expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenLastCalledWith(TRIP_ID, {
       start_date: null,
-      end_date: null,
     })
   })
 
@@ -161,7 +170,7 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
     seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
     const wrapper = mountPage()
 
-    await datesField(wrapper).vm.$emit('update', '2026-08-22', '2026-09-05')
+    await pickDates(wrapper, '2026-08-22', '2026-09-05')
 
     expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
   })
@@ -345,5 +354,88 @@ describe('M22 — a traveller can be added as an account (FR-2.5, owner 2026-09-
       'Mia',
       null,
     )
+  })
+})
+
+describe('M22 — a field writes what its user changed, not what a sync changed (FR-2.7, NFR-4.2a)', () => {
+  const nameInput = (w: VueWrapper) =>
+    w.findAllComponents(IonInput).find((c) => c.attributes('data-testid') === 'trip-edit-name')!
+
+  /** The cursor in an input, as the page's watcher reads focus. */
+  function focusAnInput(): HTMLInputElement {
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.focus()
+    return input
+  }
+
+  it('leaving the name untyped after a rename from elsewhere writes nothing and shows the new name', async () => {
+    seedTrip()
+    const wrapper = mountPage()
+    const focused = focusAnInput()
+
+    seedTrip({ name: 'Samedan im Schnee' })
+    await flushPromises()
+    focused.blur()
+    nameInput(wrapper).vm.$emit('ionBlur')
+    await flushPromises()
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
+    expect(nameInput(wrapper).props('value')).toBe('Samedan im Schnee')
+    focused.remove()
+  })
+
+  it('a typed name is written over the stored one on leaving the field', async () => {
+    seedTrip()
+    const wrapper = mountPage()
+
+    nameInput(wrapper).vm.$emit('ionInput', { detail: { value: 'Samedan 2026' } })
+    nameInput(wrapper).vm.$emit('ionBlur')
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
+      name: 'Samedan 2026',
+    })
+  })
+
+  it('a pick from a picker opened before another device moved the start writes the end alone', async () => {
+    seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
+    const wrapper = mountPage()
+    const opened = { start: '2026-08-22', end: '2026-09-05' }
+
+    seedTrip({ start_date: '2026-08-20', end_date: '2026-09-05' })
+    await flushPromises()
+    await datesField(wrapper).vm.$emit('update', '2026-08-22', '2026-09-07', opened)
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledTimes(1)
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
+      end_date: '2026-09-07',
+    })
+    expect(datesField(wrapper).props('start')).toBe('2026-08-20')
+  })
+
+  it('Done on an unchanged picker opened before a sync writes nothing', async () => {
+    seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
+    const wrapper = mountPage()
+    const opened = { start: '2026-08-22', end: '2026-09-05' }
+
+    seedTrip({ start_date: '2026-08-20', end_date: '2026-09-06' })
+    await flushPromises()
+    await datesField(wrapper).vm.$emit('update', '2026-08-22', '2026-09-05', opened)
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
+    expect(datesField(wrapper).props('end')).toBe('2026-09-06')
+  })
+
+  it('a name emptied and left shows the trip again and follows its next rename', async () => {
+    seedTrip()
+    const wrapper = mountPage()
+
+    nameInput(wrapper).vm.$emit('ionInput', { detail: { value: '' } })
+    nameInput(wrapper).vm.$emit('ionBlur')
+    seedTrip({ name: 'Samedan im Schnee' })
+    await flushPromises()
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
+    expect(nameInput(wrapper).props('value')).toBe('Samedan im Schnee')
   })
 })

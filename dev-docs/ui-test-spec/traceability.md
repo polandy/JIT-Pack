@@ -24,7 +24,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-2.5 | E2E | M3-03 |
 | FR-2.5b | E2E+UNIT | M3-21 (the preview names what an empty roster cannot place, and one traveller takes the block away); `domain/__tests__/instantiate.spec.ts` (the report, its falsifier and the two filters), `domain/__tests__/groupAdd.spec.ts` + `lib/__tests__/groupAdditionMessage.spec.ts` (FR-27.10's sixth outcome) |
 | FR-2.5c | E2E+UNIT | M17-22 (the date is picked, survives a reload, is removed); `domain/__tests__/travelDocument.spec.ts` (the boundary days), `composables/__tests__/useDefaultTravelers.spec.ts` (storage) |
-| FR-2.7 | E2E+UNIT | M22-01 (name and dates), M22-02/03/05/11 (the roster's three affordances and what each does to the per-person rows), M22-04/07 (removal ends at departure), M22-08 (a partial edit is still a whole row), M22-10 (an archived trip's editor is read-only throughout **and says so**), M22-12 (the year, corrected and read back through M2); `TripEditPage.spec.ts` (the FR-2.1d date range) and `composables/__tests__/tripProperties.spec.ts` (the mutations). **The year is on the screen** (M22-12, by decision — it has a reader everywhere and would otherwise have a writer only at creation), and the **series** is edited on M16 instead, as PRD FR-2.7's opening paragraph says; M2-34 (reached from M2's row menu) |
+| FR-2.7 | E2E+UNIT | M22-01 (name and dates), M22-02/03/05/11 (the roster's three affordances and what each does to the per-person rows), M22-04/07 (removal ends at departure), M22-08 (a partial edit is still a whole row), M22-10 (an archived trip's editor is read-only throughout **and says so**), M22-12 (the year, corrected and read back through M2), M22-17 (an untyped name follows another device's rename and writes nothing back); `TripEditPage.spec.ts` (the FR-2.1d date range) and `composables/__tests__/tripProperties.spec.ts` (the mutations). **The year is on the screen** (M22-12, by decision — it has a reader everywhere and would otherwise have a writer only at creation), and the **series** is edited on M16 instead, as PRD FR-2.7's opening paragraph says; M2-34 (reached from M2's row menu) |
 | FR-2.9 | E2E+UNIT | M2-38 (the downloaded file, and no entry on an undated trip); `domain/__tests__/tripCalendar.spec.ts` (the file's rules), `domain/__tests__/trips.spec.ts` (both dates), `TripListPage.spec.ts` (the rows fetched first; no file without them) |
 | FR-3.1 | E2E | M5-02 (the control), shopping/shopping.spec.ts (the write, `addBuyRowOnM4`) |
 | FR-3.2 | E2E | M6-01/04, M4-11 |
@@ -338,7 +338,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | NFR-4.1 | E2E | NFR-01, FLOW-06 |
 | NFR-4.1b | E2E+UNIT | PWA-08 (a server-mode cold start offline from the row cache), M17-23 (no write after another login claimed it); `rowCache`, `serverRowCache`, `outbox` specs |
 | NFR-4.2 | E2E | FLOW-06 (silent background sync) |
-| NFR-4.2a | E2E+UNIT | FLOW-08, NFR-04; sync merge tests |
+| NFR-4.2a | E2E+UNIT | FLOW-08, NFR-04; sync merge tests; M22-17 and `openedEdits.spec.ts` with the form specs beside each sheet (a form writes only what its user changed) |
 | NFR-4.3 | SERVER | resource footprint — docker/Go, no UI |
 | NFR-4.4 | SERVER | JWT decoupling — Go/api; offline-token touched by FLOW-06 |
 | NFR-4.5 | E2E | M17-03, NFR-05 |

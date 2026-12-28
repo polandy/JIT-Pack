@@ -767,12 +767,13 @@ These patterns apply to every screen and are specified once.
     the next the end, the same day twice is a one-day range; a tap on a side in the head chooses which one the next tap
     sets, so one day moves alone and an end alone stays enterable (FR-2.1b). The footer carries *Leeren*, a line saying
     what the next tap does or how many days are picked, and *Fertig*, which alone writes; leaving the sheet otherwise
-    changes nothing. The tap rule never holds an end before its start (FR-2.1d), and the field carries **bounds**
-    (`min`/`max`) as days that cannot be tapped — an excursion's are its trip's days (FR-31.1). An absent bound is no
-    restriction, and a bound constrains the calendar only: a row that already holds an inverted range still renders and
-    is repaired by picking a new one. An open side lists 12 months back and 24 ahead of where the sheet opened, with
-    *Frühere Monate* / *Spätere Monate* at its ends adding 12 more each, so no day is out of reach. Under G-3's lock the
-    field opens nothing.
+    changes nothing. *Fertig* hands back, beside the pick, the range the sheet opened with, so a screen writes only the
+    day its user moved and never a day another device moved while the sheet was open (NFR-4.2a). The tap rule never
+    holds an end before its start (FR-2.1d), and the field carries **bounds** (`min`/`max`) as days that cannot be
+    tapped — an excursion's are its trip's days (FR-31.1). An absent bound is no restriction, and a bound constrains the
+    calendar only: a row that already holds an inverted range still renders and is repaired by picking a new one.
+    An open side lists 12 months back and 24 ahead of where the sheet opened, with *Frühere Monate* / *Spätere Monate*
+    at its ends adding 12 more each, so no day is out of reach. Under G-3's lock the field opens nothing.
   * **Why not native (ADR-035, UX-6):** the browser's control text is unreachable by NFR-4.12 and its chrome by the
     token tables; the accepted cost and its revisit trigger are in the ADR.
   * **The calendar mounts once the sheet has *landed*** (Ionic's `didPresent`), and the sheet chrome renders that state

@@ -204,11 +204,13 @@ const openedForEdit = ref(false)
 const draftText = ref('')
 const draftLead = ref<number | null>(null)
 const draftAssignee = ref<string | null>(null)
+/** The text as the sheet opened with it or last saved it — what a blur compares with (NFR-4.2a). */
+let savedText = ''
 
 function openNewTask() {
   editingTaskId.value = null
   openedForEdit.value = false
-  draftText.value = ''
+  draftText.value = savedText = ''
   draftLead.value = null
   draftAssignee.value = null
   taskSheetOpen.value = true
@@ -217,7 +219,7 @@ function openNewTask() {
 function openEditTask(task: DestinationTask) {
   editingTaskId.value = task.id
   openedForEdit.value = true
-  draftText.value = task.task
+  draftText.value = savedText = task.task
   draftLead.value = task.lead_days
   draftAssignee.value = task.assignee_user_id
   taskSheetOpen.value = true
@@ -233,12 +235,14 @@ function commitTaskText() {
   if (editingTaskId.value) {
     const current = master.getDestinationTask(editingTaskId.value)
     if (!current) return
-    if (text && text !== current.task)
+    if (text && text !== savedText) {
       orchestrator.series.updateDestinationTask(current, { task: text })
-    else draftText.value = current.task
+      savedText = text
+    } else draftText.value = savedText = current.task
     return
   }
   if (!text) return
+  savedText = text
   editingTaskId.value = orchestrator.series.addDestinationTask(
     props.seriesId,
     text,

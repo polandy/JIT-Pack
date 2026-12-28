@@ -53,7 +53,7 @@ import { IDEA_QUERY_PARAM, tripIdeasPath } from '@/router/paths'
 import type { IdeaImage, IdeaTrack } from '@/types/domain'
 import type { Idea, IdeaComment, IdeaState, IdeaTag, IdeaVoteValue } from './types'
 import { IDEA_STATE_IDEA, IDEA_STATE_SHORTLISTED, IDEA_STATES } from './types'
-import { createPlannerActions, type IdeaFields } from './actions'
+import { createPlannerActions, type IdeaEdit } from './actions'
 import {
   IDEA_ORDER_NEWEST,
   IDEA_ORDER_SCORE,
@@ -175,7 +175,7 @@ setHeaderActions(() => [
 
 const editing = ref<{ idea: Idea | null } | null>(null)
 
-function onSave(fields: IdeaFields, picture: Promise<Blob | null> | null) {
+function onSave(fields: IdeaEdit, picture: Promise<Blob | null> | null) {
   const current = editing.value
   editing.value = null
   let ideaId: string | null

@@ -90,6 +90,12 @@ below, and UI-Spec M22).
   Read back through M2 after a reload, where the series header stands over the archived trip, and after *„Keine"* does
   not — the trip row being the positive signal for that absence.
 
+* **E2E-M22-17** `server` (FR-2.7, NFR-4.2a) — **implemented**
+  (`server/trip-properties-two-devices.spec.ts`): one account on two devices. The tablet has the cursor in the trip's
+  name and types nothing; the phone renames the trip. The tablet's field, still focused, shows the new name, and
+  leaving it writes nothing back — the phone reads the new name after a reload. The page then scrolls not sideways and
+  has nothing past the viewport at 360×800, 390×844 and 1194×834.
+
 **Two fields at the edge of M22's scope** (read against the template):
 
 * **The trip's year is edited here.** FR-2.1b makes the year the one required temporal fact and `TripEdit` carries it;

@@ -208,6 +208,43 @@ describe('ForWhomStrip — a question is asked in the strip and holds the write'
     expect(wrapper.find(`[data-testid="for-whom-ask-${KEY}"]`).exists()).toBe(false)
   })
 
+  // NFR-4.2a: the answer applies what was asked to the rows as they are now.
+  it('keeps a traveler and an amount another device changed while the question stood', async () => {
+    const wrapper = mountStrip('ti-a')
+    await tap(wrapper, `for-whom-${KEY}-Leonardo`)
+
+    row('ti-a', { assigned_traveler_id: 'tr-a', quantity: 4 })
+    row('ti-c', { assigned_traveler_id: 'tr-c', quantity: 1 })
+    await tap(wrapper, `for-whom-yes-${KEY}`)
+
+    expect(lastTarget()).toEqual({
+      kind: 'perPerson',
+      members: [
+        { traveler_id: 'tr-a', quantity: 4 },
+        { traveler_id: 'tr-c', quantity: 1 },
+      ],
+    })
+  })
+
+  it('asks again, and writes nothing, when the question changed while it stood', async () => {
+    const wrapper = mountStrip('ti-a')
+    await tap(wrapper, `for-whom-${KEY}-Leonardo`)
+    const asked = wrapper.get(`[data-testid="for-whom-ask-${KEY}"]`).text()
+
+    row('ti-b', { assigned_traveler_id: 'tr-b', quantity: 3, packed_count: 3 })
+    await tap(wrapper, `for-whom-yes-${KEY}`)
+
+    expect(orchestratorFake.packing.setMembership).not.toHaveBeenCalled()
+    const askedAgain = wrapper.get(`[data-testid="for-whom-ask-${KEY}"]`).text()
+    expect(askedAgain).not.toBe(asked)
+    expect(askedAgain).toContain('Leonardo')
+    await tap(wrapper, `for-whom-yes-${KEY}`)
+    expect(lastTarget()).toEqual({
+      kind: 'perPerson',
+      members: [{ traveler_id: 'tr-a', quantity: 2 }],
+    })
+  })
+
   it('writes nothing on Abbrechen, and gives the summary back', async () => {
     const wrapper = mountStrip('ti-a')
 
