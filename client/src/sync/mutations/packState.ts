@@ -21,6 +21,24 @@ import {
 } from '@/types/domain'
 import { CLIENT_ACTOR_PLACEHOLDER, type MutationContext } from './context'
 
+/**
+ * What a new amount writes on a row that is packed by count (FR-25.24, FR-31.6).
+ *
+ * The count and the state go along in two cases only: the amount falls below
+ * what is packed, which the schema's `packed_count <= quantity` would refuse,
+ * or it takes a skipped row back (FR-5.5). G-3's claim is never released by it.
+ */
+export function amountFields(quantity: number, currentPacked: number, currentState: ItemState) {
+  const wanted = clampQuantity(quantity)
+  if (wanted >= currentPacked && currentState !== STATE_SKIPPED) return { quantity: wanted }
+  const packed = Math.min(currentPacked, wanted)
+  return {
+    quantity: wanted,
+    packed_count: packed,
+    ...(currentState === STATE_PACKING_NOW ? {} : { state: stateFor(packed, wanted) }),
+  }
+}
+
 export function createPackStateMutations({ make, nowIso }: MutationContext) {
   // --- Trip item mutations ---
 
@@ -89,15 +107,9 @@ export function createPackStateMutations({ make, nowIso }: MutationContext) {
   /**
    * setQuantity writes the planned amount of a row (FR-25.24).
    *
-   * Three fields, always together, because the database ties them: the
-   * schema's `CHECK (packed_count <= quantity)` means an amount cut below
-   * what is already packed is a refused row rather than a smaller one, so
-   * the count is clamped in the same mutation and the state re-read off
-   * the two numbers (`stateFor`).
-   *
-   * The one state it does not write is G-3's claim: somebody is holding
-   * the row, and a change of amount is not a pack transition, so the claim
-   * outlives it rather than being released by a bystander's edit.
+   * The amount alone, unless it decides about packing too
+   * ({@link amountFields}): the count and state this device holds may be
+   * older than another device's pack, and sending them would undo it.
    */
   function setQuantity(
     itemId: string,
@@ -105,13 +117,12 @@ export function createPackStateMutations({ make, nowIso }: MutationContext) {
     currentPacked: number,
     currentState: ItemState,
   ): Mutation {
-    const wanted = clampQuantity(quantity)
-    const packed = Math.min(Math.max(currentPacked, 0), wanted)
-    return make('upsert', TABLE.tripItems, itemId, {
-      quantity: wanted,
-      packed_count: packed,
-      ...(currentState === STATE_PACKING_NOW ? {} : { state: stateFor(packed, wanted) }),
-    })
+    return make(
+      'upsert',
+      TABLE.tripItems,
+      itemId,
+      amountFields(quantity, currentPacked, currentState),
+    )
   }
 
   function skipItem(itemId: string): Mutation {

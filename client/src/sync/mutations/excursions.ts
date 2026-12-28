@@ -12,6 +12,7 @@ import { newId } from '@/lib/ids'
 import type { Mutation } from '@/api/types'
 import { type Excursion, type ExcursionLine, STATE_PACKED, STATE_SKIPPED } from '@/types/domain'
 import type { MutationContext } from './context'
+import { amountFields } from './packState'
 
 export function createExcursionsMutations({ make }: MutationContext) {
   // --- Excursion mutations (FR-31, ADR-077) ---
@@ -120,8 +121,7 @@ export function createExcursionsMutations({ make }: MutationContext) {
 
   /**
    * FR-31.6: how many of a line are in the rucksack. The count, the amount
-   * and the state together, as `setQuantity` writes them for a trip row: the
-   * schema's `packed_count <= quantity` refuses a count past the amount.
+   * and the state together: the schema's `packed_count <= quantity` refuses a count past the amount.
    */
   function setExcursionItemCount(itemId: string, packedCount: number, quantity: number): Mutation {
     const wanted = clampQuantity(quantity)
@@ -131,6 +131,21 @@ export function createExcursionsMutations({ make }: MutationContext) {
       packed_count: packed,
       state: stateFor(packed, wanted),
     })
+  }
+
+  /** FR-31.6: a different amount, as `setQuantity` writes a trip row's. */
+  function setExcursionItemQuantity(
+    itemId: string,
+    quantity: number,
+    currentPacked: number,
+    currentState: ExcursionLine['state'],
+  ): Mutation {
+    return make(
+      'upsert',
+      TABLE.excursionItems,
+      itemId,
+      amountFields(quantity, currentPacked, currentState),
+    )
   }
 
   /** FR-31.6: decided against, the way FR-5.5 skips a trip row — an amount of zero. */
@@ -210,6 +225,7 @@ export function createExcursionsMutations({ make }: MutationContext) {
     removeExcursionTraveler,
     addExcursionItem,
     setExcursionItemCount,
+    setExcursionItemQuantity,
     skipExcursionItem,
     updateExcursionItem,
     relinkExcursionItems,
