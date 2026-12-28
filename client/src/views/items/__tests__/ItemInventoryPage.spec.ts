@@ -1148,16 +1148,14 @@ describe('M9 inventory — the selection mode (FR-24.9)', () => {
 
   it('merges once, however often it is confirmed while the photo is copied (FR-24.15)', async () => {
     seedPhotoPair()
-    const mergeMasterItems = vi
-      .fn()
-      .mockReturnValue({
-        merged: 1,
-        tags: 0,
-        positions: 0,
-        edgesDropped: 0,
-        retired: 0,
-        filled: [],
-      })
+    const mergeMasterItems = vi.fn().mockReturnValue({
+      merged: 1,
+      tags: 0,
+      positions: 0,
+      edgesDropped: 0,
+      retired: 0,
+      filled: [],
+    })
     Object.assign(orchestratorFake.masterData, { mergeMasterItems })
     let copied = () => {}
     const copyItemImage = vi.fn(() => new Promise<void>((resolve) => (copied = resolve)))
