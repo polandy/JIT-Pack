@@ -119,8 +119,7 @@ export const inventoryEn = {
     '“{name}” stays. One item is merged into it and then retired or deleted. | “{name}” stays. {n} items are merged into it and then retired or deleted.',
   'items.mergeConfirm': 'Merge',
   'items.merged': 'One item is now filed under “{name}”. | {n} items are now filed under “{name}”.',
-  'items.mergePhotoFailed':
-    'Not merged – the photo could not be taken over. Nothing was changed; try again later.',
+  'items.mergePhotoFailed': 'Not merged – the photo could not be taken over. Try again later.',
   'items.mergedTook': 'Taken over: {what}.',
   'items.mergedPositions':
     'Two positions became one in a template. | Two positions became one in {n} templates.',

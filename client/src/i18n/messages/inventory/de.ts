@@ -128,7 +128,7 @@ export const inventoryDe: Record<keyof typeof inventoryEn, string> = {
   'items.merged':
     'Ein Artikel liegt jetzt unter „{name}“. | {n} Artikel liegen jetzt unter „{name}“.',
   'items.mergePhotoFailed':
-    'Nicht zusammengeführt – das Foto ließ sich nicht übernehmen. Es wurde nichts geändert; versuch es später noch einmal.',
+    'Nicht zusammengeführt – das Foto ließ sich nicht übernehmen. Versuch es später noch einmal.',
   'items.mergedTook': 'Übernommen: {what}.',
   'items.mergedPositions':
     'In einer Vorlage wurden zwei Positionen zu einer. | In {n} Vorlagen wurden zwei Positionen zu einer.',
