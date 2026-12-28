@@ -15,6 +15,7 @@ import DateRangeField from '@/components/global/DateRangeField.vue'
 import SheetHead from '@/components/global/SheetHead.vue'
 import SheetModal from '@/components/global/SheetModal.vue'
 import WhoChips from '@/components/global/WhoChips.vue'
+import { spanOf } from '@/domain/excursionSchedule'
 import { applyMemberEdits, editedFields, memberEdits } from '@/domain/shared/openedEdits'
 import { resolveTemplate, searchGroups, type GroupSearchCandidate } from '@/domain/templates'
 import { t } from '@/i18n'
@@ -77,20 +78,24 @@ const query = ref('')
 /** An edit's fields as the sheet opened with them — what its save compares with. */
 let opened: { name: string; startsOn: string | null; endsOn: string | null } | null = null
 let openedWho: string[] | null = null
+/** The days as the sheet showed them on opening: a reversed pair in order (FR-31.1). */
+let shownDays = { start: '', end: '' }
 
 watch(
   () => props.isOpen,
   (open) => {
     if (!open) return
     name.value = props.excursion?.name ?? props.seed?.name ?? ''
-    startsOn.value = props.excursion?.starts_on ?? props.seed?.day ?? ''
-    endsOn.value = props.excursion?.ends_on ?? props.seed?.day ?? ''
+    const span = props.excursion ? spanOf(props.excursion) : null
+    startsOn.value = span?.from ?? props.seed?.day ?? ''
+    endsOn.value = span?.to ?? props.seed?.day ?? ''
+    shownDays = { start: startsOn.value, end: endsOn.value }
     who.value = props.travelerIds === null ? null : [...props.travelerIds]
     opened = props.excursion
       ? {
           name: props.excursion.name,
-          startsOn: startsOn.value || null,
-          endsOn: endsOn.value || null,
+          startsOn: props.excursion.starts_on,
+          endsOn: props.excursion.ends_on,
         }
       : null
     openedWho = who.value === null ? null : [...who.value]
@@ -144,10 +149,11 @@ const canSave = computed(() => name.value.trim() !== '')
 function save() {
   if (!canSave.value) return
   if (opened) {
+    const datesMoved = startsOn.value !== shownDays.start || endsOn.value !== shownDays.end
     const changes: ExcursionSheetEdit = editedFields(opened, {
       name: name.value.trim(),
-      startsOn: startsOn.value || null,
-      endsOn: endsOn.value || null,
+      startsOn: datesMoved ? startsOn.value || null : opened.startsOn,
+      endsOn: datesMoved ? endsOn.value || null : opened.endsOn,
     })
     if (memberEdits(openedWho, who.value).changed) {
       const roster = props.travelers.map((tr) => tr.id)
