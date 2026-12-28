@@ -383,6 +383,10 @@ func (s *Store) applyRevert(ctx context.Context, conflictID string, e revertEntr
 		return 0, ErrRevertRefused
 	}
 	settlePackState(m, row, p.actorID, s.now, &merged)
+	if !sameValue(merged.Applied[columnPackedCount], m.Fields[columnPackedCount]) {
+		// The amount no longer allows the logged count, and half of it is not it.
+		return 0, ErrRevertRefused
+	}
 	if err := updateRow(ctx, tx, m.Table, m.ID, merged); err != nil {
 		if isConstraintViolation(err) {
 			return 0, ErrRevertRefused

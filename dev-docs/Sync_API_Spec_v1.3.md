@@ -908,7 +908,9 @@ Five consequences follow, and all five are deliberate:
   independently revertable, because they are independent decisions — the
   log lists them apart for that reason. `sync.GroupedWith` is the one place
   the coupling is defined, shared with the merge itself so the two cannot
-  drift.
+  drift. The amount is not part of the group, so the state is read off the
+  restored count and the row's amount (§6); a count the amount no longer
+  allows is `409 revert_refused`, never cut.
 * **It is the reverter's write.** The stamp step names whoever tapped it, as it names a pusher: a restored `packed`
   records them as the packer, a restored `packing_now` as the claim holder. The partition's scope judges it as it
   judges a push — a member who may read a vote's conflict may not flip the vote back (FR-29.3), and is answered

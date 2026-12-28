@@ -220,10 +220,11 @@ const (
 
 // settlePackState reads a packing row's state off its two numbers where the
 // merge put together an amount and a count from different writes (FR-5.4): an
-// amount pushed alone, or a pack whose push knew another amount. The state's
-// clock stays the pack's, so an amount never outranks one made before it. A
-// claim and a skip are decisions the numbers cannot say and stand (FR-5.5), and
-// an amount alone below the count is the CHECK's to refuse (Sync-API §5).
+// amount whose push decided nothing about packing or lost that part, or a pack
+// whose push knew another amount. The state's clock stays the pack's, so an
+// amount never outranks one made before it. A claim and a skip are decisions the
+// numbers cannot say and stand (FR-5.5), and an amount alone below the count is
+// the CHECK's to refuse (Sync-API §5).
 func settlePackState(m sync.Mutation, row sync.Row, actorID string, now Now, merged *sync.MergeResult) {
 	if !row.Exists {
 		return
@@ -231,12 +232,10 @@ func settlePackState(m sync.Mutation, row sync.Row, actorID string, now Now, mer
 	newAmount, amountApplied := merged.Applied[columnQuantity]
 	newCount, countApplied := merged.Applied[columnPackedCount]
 	newState, stateApplied := merged.Applied[sync.FieldState]
-	_, countSent := m.Fields[columnPackedCount]
-	_, stateSent := m.Fields[sync.FieldState]
 
 	amount, count, state := row.Fields[columnQuantity], row.Fields[columnPackedCount], row.Fields[sync.FieldState]
 	switch {
-	case amountApplied && !countSent && !stateSent:
+	case amountApplied && !countApplied && !stateApplied:
 		amount = newAmount
 	case countApplied && !amountApplied:
 		count = newCount
