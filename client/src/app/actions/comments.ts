@@ -13,6 +13,7 @@ import { cascadeChanges } from '@/sync/cascade'
 import { TABLE } from '@/api/tables'
 import type { NoteEdit } from '@/sync/mutations/notes'
 import type { ItemComment, PrepTask, NoteAck, TaskPhase, OwnTask } from '@/types/domain'
+import type { TaskAnchorColumns } from '@/types/taskColumns'
 import { TASK_PHASE_BEFORE, TASK_PHASE_DURING } from '@/types/domain'
 import type { SyncContext } from '../context'
 import type { NoteThreadFields, TaskFiling } from '@/sync/mutations'
@@ -202,10 +203,15 @@ export function createCommentActions(ctx: SyncContext) {
 
   /**
    * FR-7.11: the day a task is due, set, moved or taken off — one field, and
-   * the time with it when the day goes (FR-7.18).
+   * the time with it when the day goes (FR-7.18). An undo hands back the
+   * `anchor` the task had (ADR-108).
    */
-  function setTaskDueDate(task: PrepTask | OwnTask, dueDate: string | null) {
-    write(mutations.setTaskDueDate(task.id, dueDate))
+  function setTaskDueDate(
+    task: PrepTask | OwnTask,
+    dueDate: string | null,
+    anchor?: TaskAnchorColumns,
+  ) {
+    write(mutations.setTaskDueDate(task.id, dueDate, anchor))
   }
 
   /** FR-29.21: a day-plan entry's step back on a lead before the entry's day, its fixed day dropped. */
