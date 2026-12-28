@@ -244,6 +244,8 @@ covers the remove branch and says why it stops there).
   asserted here**: the backoff is measured where it is deterministic, in `lib/__tests__/imageResize.spec.ts`, and
   enforced again at handler, store and CHECK (invariant 6). An e2e that re-measured it through a real canvas would be
   asserting the encoder and would be non-deterministic about the one number it claimed to check.
+* **E2E-M10-34** `single` (FR-22.1/22.5) — **implemented** (`single/item-photo.spec.ts`): a photo picked while offline
+  raises *„could not be uploaded"*, and the item still shows none.
 * ~~**E2E-M10-05**~~ `all` (FR-27.8) — **struck**: the *„Enthalten in"* section's promise is **E2E-M10-17**'s, and its
   absence on an unused item **E2E-M10-19**'s.
 * ~~**E2E-M10-06**~~ `all` (FR-27.9) — **struck**: the remarks-from-trips section's promise is **E2E-M10-18**'s, and its

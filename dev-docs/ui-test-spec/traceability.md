@@ -158,7 +158,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-21.26 | E2E | M4-71, G9-20 (one content measure, capped flat on a desktop width), G9-23, G9-24, G9-28, G9-29, G9-30, G9-31, M2-37, M4-164, M6-46, M28-31, M29-28, M31-19 (the wide frame, ADR-114) |
 | FR-21.27 | E2E | G9-19 (M1's greeting is its page head, drawn from the frame like every tab root's) |
 | FR-21.28 | E2E | M1-07, VIS-12 (M1's cards are the app's card, photographed below the hero) |
-| FR-22.1 | E2E+UNIT | M10-04 (add/replace/remove, rendered and read back), M9-01; the M5 rung in the ItemMark component unit (M5-12 retired) |
+| FR-22.1 | E2E+UNIT | M10-04 (add/replace/remove, rendered and read back), M10-34 (the failed upload is said), M9-01; the M5 rung in the ItemMark component unit (M5-12 retired) |
 | FR-22.2/22.3 | E2E+UNIT | M10-04 asserts the aspect ratio survives the re-encode; the backoff itself is `imageResize.ts` |
 | FR-22.4 | UNIT+SERVER | the 150 KB cap is `imageResize.spec.ts` and the three server layers (invariant 6) — deliberately **not** M10-04, which would be asserting the encoder through a canvas |
 | FR-22.5 | SERVER | 150 KB / JPEG enforced server-side; edge asserted M10-04 |
@@ -185,7 +185,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-24.10 | E2E | M9-17, M9-18, M9-19, M9-33 (managing the tags themselves, ADR-063) |
 | FR-24.12 | E2E | M24-01…M24-04, G9-22, M7-11 (tidying the inventory up on M24) |
 | FR-24.14 | E2E | M9-28, M9-32 (merging several tags in one act) |
-| FR-24.15 | E2E | M9-30 (merging duplicate items, ADR-069) |
+| FR-24.15 | E2E | M9-30 (merging duplicate items, ADR-069), M9-36 (a photo that cannot be copied stops the merge) |
 | FR-25.1 | E2E+UNIT | M4-12/13/14; packingView.ts (clustering, flat fallback, full-set decision) |
 | FR-25.2 | E2E+UNIT | M4-14; M4-74 and M4-145 (the reveal bar's word and its two directions, singular and plural); packingView.ts (isDone, hidden counts, full-set headers) |
 | FR-25.4 | E2E+UNIT | mode glyph rules M4-15/16; packingView.ts — the pill strip itself is replaced by FR-25.11 |

@@ -636,6 +636,8 @@ Mode: `local` · File: [`inventory-list.spec.ts`](../../client/e2e/inventory-lis
 - **E2E-M9-33** — a tag is dragged by its grip to another place on the axis — FR-24.10/ADR-075, since 2026-09-24
 - **E2E-M9-30** — two duplicate items merged into one, and the loser says where it went — FR-24.15/ADR-069, since
   2026-09-20
+- **E2E-M9-36** — a merge that cannot copy the photo changes nothing, FR-24.15/ADR-069 — `single`,
+  `single/item-photo.spec.ts`, since 2026-12-28
 - E2E-M9-20 — the hidden items are named, FR-24.3 — lives in `restore-retired.spec.ts`
 - E2E-M9-21 / E2E-M9-22 — the search creates what it did not find, FR-24.11
 - E2E-M9-23 — a retired name is offered back, FR-24.11 — lives in `restore-retired.spec.ts`
@@ -650,6 +652,8 @@ Mode: `local` · File: [`inventory-list.spec.ts`](../../client/e2e/inventory-lis
 - E2E-M10-10 — renumbered 2026-08-30 — they ran as M10-01 … M10-05
 - E2E-M10-03
 - E2E-M10-04 — new 2026-08-30
+- **E2E-M10-34** — a photo picked offline says it was not uploaded, FR-22.1 — `single`, `single/item-photo.spec.ts`,
+  since 2026-12-28
 - E2E-M10-20 — new 2026-09-12
 - E2E-M10-23–28 — both dependency pickers create and restore, FR-24.11
 - E2E-M10-13 — German-seeded

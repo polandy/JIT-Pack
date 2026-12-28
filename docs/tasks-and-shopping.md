@@ -209,7 +209,8 @@ nobody.
 On the trip, such a task names its series under its words (*„🔁 Samedan Sommer"*). Its day is counted back from the
 trip's start, so **moving the trip's dates moves the task's day too**. Its sheet says so: *„… · 1 Woche vor
 Abreise, verschiebt sich mit ihr"*. On a trip without dates yet, the line says the day will follow once the trip has
-dates. Choosing a day yourself under **Fällig** fixes that day, and later date changes no longer move it.
+dates. Choosing a day yourself under **Fällig** fixes that day, and later date changes no longer move it;
+**Rückgängig** in the message lets it follow the trip again.
 
 A trip that joins a series later — picked under **Serie** in the trip's properties — is offered the series' tasks in
 a sheet. Each one is ticked and shows its day. A task the trip already has reads **schon auf der Reise** and is not
