@@ -390,6 +390,41 @@ func TestRevertTripConflict_RestoresTheStateItsCountWasPushedWith_FR54(t *testin
 	}
 }
 
+// A revert restores what the log shows or nothing: a count the amount no
+// longer allows is refused, not cut (§6.1).
+func TestRevertTripConflict_ACountPastTheAmountIsRefused_FR54(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	for _, m := range []sync.Mutation{
+		upsert("item-1", "cut-1", map[string]any{"trip_id": testTrip, "name": "Socken", "quantity": 5}, "0000000001000-0000-aaaaaaaa"),
+		upsert("item-1", "cut-2", map[string]any{"state": "partial", "packed_count": 1}, "0000000003000-0000-aaaaaaaa"),
+		upsert("item-1", "cut-3", map[string]any{"state": "partial", "packed_count": 4}, "0000000002000-0000-bbbbbbbb"),
+		upsert("item-1", "cut-4", map[string]any{"quantity": 2}, "0000000004000-0000-aaaaaaaa"),
+	} {
+		s.mustApply(t, testTrip, m)
+	}
+	id := conflictIDForField(t, s, "packed_count")
+
+	if _, err := s.RevertTripConflict(ctx, testTrip, testUser, id); !errors.Is(err, ErrRevertRefused) {
+		t.Fatalf("revert error = %v, want ErrRevertRefused", err)
+	}
+
+	var state string
+	var packed, open int
+	if err := s.db.QueryRow(`SELECT state, packed_count FROM trip_items WHERE id = 'item-1'`).Scan(&state, &packed); err != nil {
+		t.Fatal(err)
+	}
+	if state != "partial" || packed != 1 {
+		t.Errorf("row = (%q, %d), want it untouched at (partial, 1)", state, packed)
+	}
+	if err := s.db.QueryRow(`SELECT count(*) FROM conflict_log WHERE id = ? AND reverted = 0`, id).Scan(&open); err != nil {
+		t.Fatal(err)
+	}
+	if open != 1 {
+		t.Error("a refused revert must leave the entry open")
+	}
+}
+
 // The independent half of the same rule: a field nothing is coupled to is
 // restored alone, and its neighbours in the same push stay revertable.
 func TestRevertTripConflict_IndependentFieldRestoresAlone_NFR42a(t *testing.T) {
