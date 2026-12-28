@@ -241,15 +241,19 @@ export function useBulkActions(core: InventoryCore) {
     if (!ok) return
 
     const photoFrom = survivor.image_hash ? null : losers.find((item) => item.image_hash)
+    // ADR-069: before the rows, because the delete of an unused loser takes its photo along.
+    if (photoFrom) {
+      try {
+        await orchestrator.images.copyItemImage(photoFrom, survivor)
+      } catch {
+        await presentToast({ message: t('items.mergePhotoFailed') })
+        return
+      }
+    }
     const outcome = orchestrator.masterData.mergeMasterItems(
       survivorId,
       losers.map((item) => item.id),
     )
-    // The bytes are the one part of a merge that is not a mutation (ADR-002),
-    // so they move after the rows and only where the survivor had no photo.
-    // Read again: the merge may just have filled the survivor's fields.
-    const merged = masterStore.getItem(survivorId)
-    if (photoFrom && merged) await orchestrator.images.copyItemImage(photoFrom, merged)
 
     endSelecting()
     await announceBulk(
