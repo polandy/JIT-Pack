@@ -124,3 +124,6 @@
   would leave nothing to fix. The parser's rules are exhaustively unit-covered (`domain/__tests__/portable.spec.ts`);
   this case is what renders either message, and a rule nobody paints is a rule the user never hears. *(Mutation-proved
   twice — `newerSchema` forced false, and the parse error's own string dropped.)*
+* **E2E-M18-13** `local` (FR-18.4) — **implemented** (`e2e/backup-restore.spec.ts`): a two-document backup whose second
+  document has an open quote. The restore list shows it as unreadable with the reason, and *Restore* brings the first
+  trip alone.

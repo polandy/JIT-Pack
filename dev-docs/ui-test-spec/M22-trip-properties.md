@@ -113,3 +113,6 @@ The same shape as E2E-M22-03's note, in the other five cases that reload after a
   with their day; unticking one and *„1 übernehmen"* puts exactly the ticked one on M25 (counted before and after). A
   second trip answers *„Nicht jetzt"*: series set, M25's count unchanged. An archived trip picking the series gets no
   sheet — asserted after the series line reads the new name.
+* **E2E-M22-18** `local` (FR-27.4) — **implemented** (`trip-properties.spec.ts`): the trip's group gains a position,
+  then a traveller is added. Their per-person row arrives, and M4 still asks about the group's position, which is not on
+  the list.

@@ -13,6 +13,7 @@ import {
 } from './fixtures'
 import {
   addPosition,
+  addToGroup,
   backToTemplateList as backToList,
   createTemplate,
   visiblePage as visible,
@@ -204,6 +205,31 @@ test.describe('FR-2.7 — a trip can be edited after it is created', () => {
     await page.goto(trip)
     await expect(await pantsRows(page)).toHaveCount(3)
     await expect(await pantsRowFor(page, 'Mia')).toBeVisible()
+  })
+
+  /*
+   * E2E-M22-18 (FR-27.4): the traveller follows the trip's groups at once; what
+   * the group itself changed meanwhile stays the question on M4.
+   */
+  test('E2E-M22-18: a traveller added leaves the group’s own change open as a question', async ({
+    page,
+  }) => {
+    const trip = await tripWithTwoTravellers(page, 'Sportferien')
+    await addToGroup(page, 'Wandern', 'Stativ')
+    await page.goto(trip)
+    const proposal = visible(page).getByTestId('m4-group-proposal')
+    await expect(proposal).toContainText('Stativ')
+
+    await openTripEdit(page)
+    await visible(page).getByTestId('traveler-add-input').locator('input').fill('Mia')
+    await visible(page).getByTestId('traveler-add').click()
+    await expect(page.locator('ion-toast')).toContainText('1 item added')
+
+    await localWriteSettled(page)
+    await page.goto(trip)
+    await expect(await pantsRows(page)).toHaveCount(3)
+    await expect(proposal).toContainText('Stativ')
+    await expect(visible(page).getByTestId('m4-row-Stativ')).toHaveCount(0)
   })
 
   /*

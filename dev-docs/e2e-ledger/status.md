@@ -933,6 +933,7 @@ Mode: `local` · File: [`backup-restore.spec.ts`](../../client/e2e/backup-restor
 - E2E-M18-10
 - E2E-M18-11
 - E2E-M18-12
+- **E2E-M18-13** — a damaged document in a backup is reported and skipped — since 2026-12-29
 
 ## Local Mode honest (FR-19.10–19.12)
 
@@ -1017,6 +1018,7 @@ Mode: `local` · File: [`trip-properties.spec.ts`](../../client/e2e/trip-propert
   nothing back; no side-scroll at 360, 390 and 1194 px — mode `server`, in
   [`server/trip-properties-two-devices.spec.ts`](../../client/e2e/server/trip-properties-two-devices.spec.ts), since
   2026-12-26
+- **E2E-M22-18** — FR-27.4: a traveller added leaves the group's own change open as a question — since 2026-12-29
 
 ## App shell offline (NFR-4.13)
 
