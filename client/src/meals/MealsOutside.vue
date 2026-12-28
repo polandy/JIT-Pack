@@ -59,7 +59,9 @@ const outside = computed(() => mealsOutsideTrip(props.meals, props.days))
 
 .outside-row {
   display: flex;
+  align-items: center;
   gap: 10px;
+  min-height: var(--jp-hit);
   width: calc(100% - 16px);
   margin: 6px 8px;
   padding: 9px 10px;
