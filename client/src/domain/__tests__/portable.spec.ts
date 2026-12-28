@@ -410,6 +410,16 @@ describe('backup documents (NFR-4.11 one-tap backup)', () => {
     expect(results[2]!.doc?.name).toBe('Engadin 2026')
   })
 
+  it('reports a document whose YAML is damaged instead of importing what the parser salvaged', () => {
+    const damaged =
+      'kind: trip\nname: Engadin\nitems:\n  - name: Zelt\n  - name: "Lampe\n  - name: Seil\n'
+
+    const results = parsePortableAll(joinDocuments([templateYAML, damaged]))
+
+    expect(results.map((r) => r.doc?.name ?? null)).toEqual(['Base Travel', null])
+    expect(results[1]!.error).toMatch(/not valid YAML/)
+  })
+
   it('has no documents for an empty backup rather than one broken document', () => {
     expect(parsePortableAll(joinDocuments([]))).toEqual([])
     expect(parsePortableAll('   \n')).toEqual([])

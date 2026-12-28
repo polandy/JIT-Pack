@@ -27,6 +27,8 @@ vi.mock('@/lib/download', () => ({
 
 const { restoreFullCopy, useDeviceBackup } = await import('../useDeviceBackup')
 const { MAX_DEVICE_COPY_BYTES, encodeDeviceCopy } = await import('@/local/deviceCopy')
+const { backupCoversDevice, lastExportAt, lastLocalWriteAt, markExported, markLocalWrite } =
+  await import('@/local/exportReminder')
 
 const NOW = Date.UTC(2026, 11, 3, 9)
 
@@ -109,6 +111,7 @@ describe('restoring a full copy (FR-19.10)', () => {
       { size: MAX_DEVICE_COPY_BYTES + 1, text } as unknown as Blob,
       { replaceAll },
       s.steps,
+      NOW,
     )
 
     expect(text).not.toHaveBeenCalled()
@@ -120,17 +123,45 @@ describe('restoring a full copy (FR-19.10)', () => {
     const replaceAll = vi.fn(async () => {})
     const s = steps(true)
 
-    await restoreFullCopy(file(encodeDeviceCopy(COPY, NOW)), { replaceAll }, s.steps)
+    await restoreFullCopy(file(encodeDeviceCopy(COPY, NOW)), { replaceAll }, s.steps, NOW)
 
     expect(replaceAll).toHaveBeenCalledWith(COPY)
     expect(s.reloaded()).toBe(true)
+  })
+
+  it('leaves the device without a covering backup, so the move to a server asks for one (FR-19.8)', async () => {
+    markLocalWrite(NOW - 2)
+    markExported(NOW - 1)
+
+    await restoreFullCopy(
+      file(encodeDeviceCopy(COPY, NOW)),
+      { replaceAll: async () => {} },
+      steps(true).steps,
+      NOW,
+    )
+
+    expect(backupCoversDevice(lastExportAt(), lastLocalWriteAt())).toBe(false)
+  })
+
+  it('leaves the backup covering a device it did not replace', async () => {
+    markLocalWrite(NOW - 2)
+    markExported(NOW - 1)
+
+    await restoreFullCopy(
+      file(encodeDeviceCopy(COPY, NOW)),
+      { replaceAll: () => Promise.reject(new Error('QuotaExceededError')) },
+      steps(true).steps,
+      NOW,
+    )
+
+    expect(backupCoversDevice(lastExportAt(), lastLocalWriteAt())).toBe(true)
   })
 
   it('changes nothing on a no', async () => {
     const replaceAll = vi.fn(async () => {})
     const s = steps(false)
 
-    await restoreFullCopy(file(encodeDeviceCopy(COPY, NOW)), { replaceAll }, s.steps)
+    await restoreFullCopy(file(encodeDeviceCopy(COPY, NOW)), { replaceAll }, s.steps, NOW)
 
     expect(replaceAll).not.toHaveBeenCalled()
     expect(s.reloaded()).toBe(false)
@@ -143,6 +174,7 @@ describe('restoring a full copy (FR-19.10)', () => {
       file(encodeDeviceCopy(COPY, NOW)),
       { replaceAll: () => Promise.reject(new Error('QuotaExceededError')) },
       s.steps,
+      NOW,
     )
 
     expect(s.said).toEqual([t('settings.restoreCopyFailed')])
@@ -154,8 +186,8 @@ describe('restoring a full copy (FR-19.10)', () => {
     const unreadable = { text: () => Promise.reject(new Error('NotReadableError')) } as Blob
     const s = steps(true)
 
-    await restoreFullCopy(file('{}'), { replaceAll }, s.steps)
-    await restoreFullCopy(unreadable, { replaceAll }, s.steps)
+    await restoreFullCopy(file('{}'), { replaceAll }, s.steps, NOW)
+    await restoreFullCopy(unreadable, { replaceAll }, s.steps, NOW)
 
     expect(s.said).toEqual([t('settings.restoreCopyRefused'), t('settings.restoreCopyRefused')])
     expect(replaceAll).not.toHaveBeenCalled()

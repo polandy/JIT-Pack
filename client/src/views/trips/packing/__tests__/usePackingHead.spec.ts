@@ -63,6 +63,7 @@ function setup(
     tripStore: {
       tripList: [planning, reference],
       getTemplateSources: () => [],
+      getGeneratedPositions: () => [],
       getItems: (id: string) => (id === 'ref' ? [AKKU] : rows.value),
       getComments: (id: string) => (id === 'ref' ? (over.comments ?? []) : []),
     },
@@ -199,7 +200,7 @@ describe('usePackingHead — the closing card (FR-9.4)', () => {
       trip: computed(() => trip('new')),
       allItems: computed(() => [row]),
       rowsLoaded: computed(() => rows.value),
-      tripStore: { tripList: [], getTemplateSources: () => [] },
+      tripStore: { tripList: [], getTemplateSources: () => [], getGeneratedPositions: () => [] },
       masterStore: {
         templateList: [{ id: 'g1', name: 'Foto', kind: 'group' }],
         itemList: [],

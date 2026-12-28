@@ -159,6 +159,39 @@ describe('durability (FR-19.2)', () => {
     write(changes: PullChange[]): Promise<void>
   }
 
+  it('stores what one run saves all or nothing (FR-18.4)', async () => {
+    const p = new IndexedDBPersistence()
+    const put = IDBObjectStore.prototype.put
+    const refused = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value: { id: string },
+      key?: IDBValidKey,
+    ) {
+      if (value.id === 'i2') throw new DOMException('full', 'QuotaExceededError')
+      return put.call(this, value, key)
+    })
+
+    const run = [
+      p.save([change('trips', 't1', { name: 'Engadin' })]),
+      p.save([change('trip_items', 'i2', { trip_id: 't1', name: 'Zelt' })]),
+    ]
+    const results = await Promise.allSettled(run)
+    refused.mockRestore()
+
+    expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected'])
+    expect(await p.load()).toEqual([])
+  })
+
+  it('does not carry a save back before the work queued ahead of it', async () => {
+    const p = new IndexedDBPersistence()
+    void p.save([change('items', 'i1', { name: 'Socken' })])
+    void p.clear()
+    void p.save([change('items', 'i2', { name: 'Zelt' })])
+    await p.whenSettled()
+
+    expect((await p.load()).map((c) => c.id)).toEqual(['i2'])
+  })
+
   it('keeps writing after a failed write — one rejection may not silence the session (FR-19.2)', async () => {
     const store = new IndexedDBPersistence()
     vi.spyOn(store as unknown as WriteSeam, 'write').mockRejectedValueOnce(

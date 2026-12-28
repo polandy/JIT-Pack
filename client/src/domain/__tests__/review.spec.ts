@@ -445,7 +445,7 @@ describe("buildReviewProposals — fewer lowers the source group's line by the s
 
   // Zero is unused's proposal; fewer never takes a line off the list.
   it('never proposes below 1', () => {
-    const items = [judged({ packed_count: 6, needed_quantity: 1 })]
+    const items = [judged({ quantity: 3, packed_count: 6, needed_quantity: 1 })]
     const [p] = buildReviewProposals({
       ...base,
       templateItems: (id) => (id === 'g1' ? [socks({ quantity: 3 })] : []),
@@ -458,9 +458,36 @@ describe("buildReviewProposals — fewer lowers the source group's line by the s
     const proposals = buildReviewProposals({
       ...base,
       templateItems: (id) => (id === 'g1' ? [socks({ quantity: 1 })] : []),
-      items: [judged({ packed_count: 3, needed_quantity: 1 })],
+      items: [judged({ quantity: 1, packed_count: 3, needed_quantity: 1 })],
     })
     expect(proposals).toEqual([])
+  })
+
+  // The surplus never changes on an archived trip, so a lowered line would be lowered again.
+  it('proposes nothing once the line was lowered, on this or another device', () => {
+    let quantity = 5
+    const args = {
+      ...base,
+      templateItems: (id: string) => (id === 'g1' ? [socks({ quantity })] : []),
+      items: [judged({ quantity: 5, packed_count: 5, needed_quantity: 3 })],
+      generated: [{ trip_item_id: 'r1', quantity: 5 }],
+    }
+    const [p] = buildReviewProposals(args)
+    expect(p).toMatchObject({ fromQuantity: 5, toQuantity: 3 })
+
+    quantity = p!.toQuantity!
+
+    expect(buildReviewProposals(args)).toEqual([])
+    expect(buildReviewProposals({ ...args, generated: [] })).toEqual([])
+  })
+
+  it('compares the line with what generation gave the row, not with an amount changed on the trip', () => {
+    const [p] = buildReviewProposals({
+      ...base,
+      items: [judged({ quantity: 8, packed_count: 8, needed_quantity: 6 })],
+      generated: [{ trip_item_id: 'r1', quantity: 6 }],
+    })
+    expect(p).toMatchObject({ fromQuantity: 6, toQuantity: 4 })
   })
 
   it('proposes nothing without a group line to lower', () => {
@@ -521,9 +548,11 @@ describe("buildReviewProposals — fewer lowers the source group's line by the s
       id === 'g1'
         ? [socks()]
         : id === 'g2'
-          ? [socks({ id: 'g2-socks', template_id: 'g2', quantity: 10 })]
-          : []
-    const groups = [group('g1'), group('g2'), group('g3')]
+          ? [socks({ id: 'g2-socks', template_id: 'g2' })]
+          : id === 'g4'
+            ? [socks({ id: 'g4-socks', template_id: 'g4', quantity: 10 })]
+            : []
+    const groups = [group('g1'), group('g2'), group('g3'), group('g4')]
     const [p] = buildReviewProposals({
       ...base,
       templates: groups,
@@ -532,8 +561,31 @@ describe("buildReviewProposals — fewer lowers the source group's line by the s
     })
 
     expect(retargetGroups(p!, groups, lines).map((g) => g.id)).toEqual(['g1', 'g2'])
-    expect(fewerQuantities(p!, 'g2', lines)).toEqual({ fromQuantity: 10, toQuantity: 6 })
+    expect(fewerQuantities(p!, 'g2', lines)).toEqual({ fromQuantity: 6, toQuantity: 2 })
     expect(fewerQuantities(p!, 'g3', lines)).toBeNull()
+    // The surplus was measured on an amount of 6 and says nothing about a line of 10.
+    expect(fewerQuantities(p!, 'g4', lines)).toBeNull()
+  })
+
+  it('never lowers the group it was moved to a second time', () => {
+    let quantity = 5
+    const groups = [group('g1'), group('g2')]
+    const lines = (id: string) =>
+      id === 'g1'
+        ? [socks({ quantity: 5 })]
+        : [socks({ id: 'g2-socks', template_id: 'g2', quantity })]
+    const propose = () =>
+      buildReviewProposals({
+        ...base,
+        templates: groups,
+        templateItems: lines,
+        items: [judged({ quantity: 5, packed_count: 5, needed_quantity: 3 })],
+      })[0]!
+    quantity = fewerQuantities(propose(), 'g2', lines)!.toQuantity
+
+    expect(quantity).toBe(3)
+    expect(retargetGroups(propose(), groups, lines).map((g) => g.id)).toEqual(['g1'])
+    expect(fewerQuantities(propose(), 'g2', lines)).toBeNull()
   })
 })
 

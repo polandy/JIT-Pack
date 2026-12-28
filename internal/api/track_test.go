@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"io"
 	"mime"
 	"net/http"
 	"net/http/httptest"
@@ -54,6 +55,53 @@ func TestIdeaTrack_AMemberUploadsAndAnotherDownloads_FR29_17(t *testing.T) {
 	}
 	if resp.Header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Error("no nosniff — a member's file could be rendered on this origin")
+	}
+}
+
+func TestIdeaTrack_AReplacedFileIsNeverReadFromACache_FR29_17(t *testing.T) {
+	srv, _ := newIdeaImageServer(t)
+	bearer := token(t, userA, testSecret)
+	url := ideaTrackURL(srv, "idea-1", "it-1")
+	put := func(gpx string) {
+		t.Helper()
+		if resp, body := doJSON(t, http.MethodPut, url, bearer, trackUpload(gpx)); resp.StatusCode != http.StatusOK {
+			t.Fatalf("PUT status = %d: %s", resp.StatusCode, body)
+		}
+	}
+	revalidate := func(etag string) (*http.Response, string) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodGet, url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+bearer)
+		req.Header.Set("If-None-Match", etag)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp, string(body)
+	}
+
+	put(testTrackGPX)
+	first, _ := getWithBearer(t, url, bearer)
+	if cc := first.Header.Get("Cache-Control"); cc != "private, no-cache" {
+		t.Errorf("Cache-Control = %q, want private, no-cache: the URL outlives the file", cc)
+	}
+	etag := first.Header.Get("ETag")
+	if resp, body := revalidate(etag); resp.StatusCode != http.StatusNotModified || body != "" {
+		t.Errorf("unchanged file: status = %d with %d bytes, want 304 with none", resp.StatusCode, len(body))
+	}
+
+	replaced := strings.Replace(testTrackGPX, "46.50", "46.60", 1)
+	put(replaced)
+	if resp, body := revalidate(etag); resp.StatusCode != http.StatusOK || body != replaced {
+		t.Errorf("replaced file: status = %d, body = %q, want 200 with the new file", resp.StatusCode, body)
 	}
 }
 
