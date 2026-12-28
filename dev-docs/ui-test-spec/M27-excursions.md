@@ -51,6 +51,11 @@
 * **E2E-M27-14** `local` (FR-31.1, G-17) — **implemented** (`excursions.spec.ts`): on a trip from 9 to 18 October,
   the new excursion's range sheet offers the trip's first and last day and disables the day before and the day after;
   two taps pick 12–13 October (the hint says *2 days*), and the list's row states both days.
+* **E2E-M27-25** `server` (FR-31.1, FR-31.3, NFR-4.2a) — **implemented**
+  (`server/excursion-days-two-devices.spec.ts`): one account on two devices. With the tablet's edit sheet open, the
+  phone moves the excursion's start; the tablet then moves the end to before it. Each push carries its own day alone,
+  both devices read the days in order, and the way there's sheet names the earlier one. A last day moved afterwards is
+  sent alone too, and the first day stays.
 * **E2E-M27-15** `local` (FR-31.15, FR-29.17) — **implemented** (`excursionTracks.spec.ts`): two GPX files added through
   the excursion's ⋮ stand as two lines on its route card above the progress card, each with its name and *„3.3 km · ↑
   300 m · 1 h 25"* (no climb for a file without heights). A line opens the full-screen map on its track; two steps of

@@ -124,12 +124,12 @@ describe('ExcursionSheet — a reversed pair two devices left (FR-31.1)', () => 
     expect(sheet.emitted('edit')).toEqual([[{}]])
   })
 
-  it('moving its last day writes both days in order', async () => {
+  it('moving its last day writes that day alone, where it is stored', async () => {
     const sheet = mountSheet(['tr-sia'], REVERSED)
     await sheet.findComponent(DateRangeField).vm.$emit('update', '2026-07-14', '2026-07-18')
 
     await sheet.find('[data-testid="m27-save"]').trigger('click')
 
-    expect(sheet.emitted('edit')).toEqual([[{ startsOn: '2026-07-14', endsOn: '2026-07-18' }]])
+    expect(sheet.emitted('edit')).toEqual([[{ startsOn: '2026-07-18' }]])
   })
 })

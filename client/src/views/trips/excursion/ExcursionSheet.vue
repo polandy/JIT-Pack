@@ -78,8 +78,8 @@ const query = ref('')
 /** An edit's fields as the sheet opened with them — what its save compares with. */
 let opened: { name: string; startsOn: string | null; endsOn: string | null } | null = null
 let openedWho: string[] | null = null
-/** The days as the sheet showed them on opening: a reversed pair in order (FR-31.1). */
-let shownDays = { start: '', end: '' }
+/** Two devices left the days reversed (FR-31.1): the sheet shows them in order, and each side writes the column it came from. */
+let reversed = false
 
 watch(
   () => props.isOpen,
@@ -89,13 +89,12 @@ watch(
     const span = props.excursion ? spanOf(props.excursion) : null
     startsOn.value = span?.from ?? props.seed?.day ?? ''
     endsOn.value = span?.to ?? props.seed?.day ?? ''
-    shownDays = { start: startsOn.value, end: endsOn.value }
+    reversed = !!span && props.excursion?.starts_on === span.to && span.from !== span.to
     who.value = props.travelerIds === null ? null : [...props.travelerIds]
     opened = props.excursion
       ? {
           name: props.excursion.name,
-          startsOn: props.excursion.starts_on,
-          endsOn: props.excursion.ends_on,
+          ...dayColumns(),
         }
       : null
     openedWho = who.value === null ? null : [...who.value]
@@ -104,6 +103,11 @@ watch(
   },
   { immediate: true },
 )
+
+function dayColumns(): Pick<ExcursionSheetResult, 'startsOn' | 'endsOn'> {
+  const [first, last] = [startsOn.value || null, endsOn.value || null]
+  return reversed ? { startsOn: last, endsOn: first } : { startsOn: first, endsOn: last }
+}
 
 function onDates(start: string, end: string) {
   startsOn.value = start
@@ -149,11 +153,9 @@ const canSave = computed(() => name.value.trim() !== '')
 function save() {
   if (!canSave.value) return
   if (opened) {
-    const datesMoved = startsOn.value !== shownDays.start || endsOn.value !== shownDays.end
     const changes: ExcursionSheetEdit = editedFields(opened, {
       name: name.value.trim(),
-      startsOn: datesMoved ? startsOn.value || null : opened.startsOn,
-      endsOn: datesMoved ? endsOn.value || null : opened.endsOn,
+      ...dayColumns(),
     })
     if (memberEdits(openedWho, who.value).changed) {
       const roster = props.travelers.map((tr) => tr.id)
