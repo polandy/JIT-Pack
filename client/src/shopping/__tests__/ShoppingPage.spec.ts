@@ -11,6 +11,7 @@
  * own table; a source line's check-off goes to the source and nowhere else;
  * and the reveal, the counts and the ADR-033 guard read both alike.
  */
+import { passedTo } from '@/__tests__/ionInput'
 import ListRows from '@/components/global/ListRows.vue'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { IonButton, IonInput, IonSearchbar } from '@ionic/vue'
@@ -863,7 +864,7 @@ describe('M6 — tags, and the list grouped by them (FR-30.9)', () => {
     await page.findComponent(IonInput).setValue('Mücken')
     await page.find('[data-testid="m6-tag-new"]').trigger('click')
     // Carries what was typed in the field: the same entry, in the fuller mask.
-    expect(sheetName(page).props('value')).toBe('Mücken')
+    expect(passedTo(sheetName(page), 'value')).toBe('Mücken')
 
     await typeSheetName(page, 'Mückenspray')
     await search(page, '  Apotheke ')
@@ -994,7 +995,7 @@ describe('M6 — tags, and the list grouped by them (FR-30.9)', () => {
 
     await open()
     expect(page.find('[data-testid="m6-entry-title"]').text()).toBe(t('shopping.entrySheetEdit'))
-    expect(sheetName(page).props('value')).toBe('Batterien')
+    expect(passedTo(sheetName(page), 'value')).toBe('Batterien')
     expect(page.find('[data-testid="tag-pick-summary"]').text()).toBe(t('shopping.tagNone'))
     await page.find('[data-testid="tag-pick-offer-Supermarkt"]').trigger('click')
     expect(written).toEqual([])

@@ -18,6 +18,7 @@ import { RouterLinkStub } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 
 import TripTasksPage from '../TripTasksPage.vue'
+import { passedTo } from '@/__tests__/ionInput'
 import TaskComposer from '@/views/trips/tasks/TaskComposer.vue'
 import TripTaskSheet from '@/views/trips/tasks/TripTaskSheet.vue'
 import DueChips from '@/components/global/DueChips.vue'
@@ -378,7 +379,7 @@ describe('M25 — the two phases of a trip (FR-7.7)', () => {
     const name = composer
       .findAllComponents(IonInput)
       .find((input) => input.attributes('data-testid') === 'm25-entry-name')!
-    expect(name.props('value')).toBe('Salbe holen')
+    expect(passedTo(name, 'value')).toBe('Salbe holen')
     await composer.get('[data-testid="tag-pick-offer-Apotheke"]').trigger('click')
     expect(composer.get('[data-testid="tag-pick-summary"]').text()).toBe('Filed under: Apotheke')
     await composer.get('[data-testid="m25-entry-confirm"]').trigger('click')

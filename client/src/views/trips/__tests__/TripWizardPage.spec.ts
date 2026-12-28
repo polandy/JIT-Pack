@@ -15,6 +15,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 
 import TripWizardPage from '../TripWizardPage.vue'
+import { passedTo } from '@/__tests__/ionInput'
 import DateRangeField from '@/components/global/DateRangeField.vue'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
@@ -995,12 +996,12 @@ describe('M3 step 2 — sharing (FR-4.5, G-8)', () => {
 describe('M3 step 2 — default travellers that are accounts (FR-2.5a)', () => {
   beforeEach(() => defaultTravelers().set([]))
 
-  /** Ionic does not reflect `value` onto the element, so it is read off the component's prop. */
+  /** Ionic does not reflect `value` onto the element, so it is read off what the page passes. */
   function travelerName(wrapper: Awaited<ReturnType<typeof mountAtStepTwo>>) {
-    return wrapper
+    const input = wrapper
       .findAllComponents({ name: 'IonInput' })
       .find((c) => c.attributes('data-testid') === 'wizard-traveler-name')
-      ?.props('value')
+    return passedTo(input, 'value')
   }
 
   async function mountAtStepTwo() {

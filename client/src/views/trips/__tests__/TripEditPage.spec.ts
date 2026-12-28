@@ -12,6 +12,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import TripEditPage from '../TripEditPage.vue'
+import { passedTo } from '@/__tests__/ionInput'
 import DateRangeField from '@/components/global/DateRangeField.vue'
 import { useTripStore } from '@/stores/tripStore'
 import { TABLE } from '@/api/tables'
@@ -381,7 +382,7 @@ describe('M22 — a field writes what its user changed, not what a sync changed 
     await flushPromises()
 
     expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
-    expect(nameInput(wrapper).props('value')).toBe('Samedan im Schnee')
+    expect(passedTo(nameInput(wrapper), 'value')).toBe('Samedan im Schnee')
     focused.remove()
   })
 
@@ -436,6 +437,6 @@ describe('M22 — a field writes what its user changed, not what a sync changed 
     await flushPromises()
 
     expect(orchestratorFake.tripLifecycle.updateTrip).not.toHaveBeenCalled()
-    expect(nameInput(wrapper).props('value')).toBe('Samedan im Schnee')
+    expect(passedTo(nameInput(wrapper), 'value')).toBe('Samedan im Schnee')
   })
 })

@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 
+import { passedTo } from '@/__tests__/ionInput'
 import { identityStub } from '@/composables/shared/__tests__/identityStub'
 import SettingsPage from '../SettingsPage.vue'
 import { LOCALE_STORAGE_KEY, setLocale } from '@/i18n'
@@ -242,7 +243,7 @@ describe('M17 profile with an OIDC session (FR-17.13)', () => {
     const nameInput = wrapper
       .findAllComponents({ name: 'IonInput' })
       .find((c) => c.attributes('data-testid') === 'settings-name-input')
-    expect(nameInput?.props('readonly')).toBe(true)
+    expect(passedTo(nameInput, 'readonly')).toBe(true)
     expect(wrapper.find('[data-testid="settings-name-save"]').exists()).toBe(false)
   })
 
