@@ -22,6 +22,7 @@ tags are the exception, and the [note below](#task-tags-cannot-be-cleaned-up-yet
     yet, and are then hidden or deleted like any other item you remove. **Past trips keep naming
     the item they were packed from** — nothing rewrites a trip that already happened — but the
     item's own page shows the remarks from both, so its history reads as one. There is no undo.
+    With a server, taking over a photo needs a connection: without one the app says so and merges nothing.
 
 !!! tip "Let the app find the mess"
     **Inventory → ⋮ → Tidy up** checks the inventory against a few rules and lists what it

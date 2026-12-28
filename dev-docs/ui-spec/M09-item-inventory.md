@@ -145,7 +145,8 @@
   often it was used — and the **most-used is offered first**, being the row the rest of the data already hangs on.
   The confirm names the survivor and how many rows go; the sentence afterwards names what was **taken over** (the
   weight, the mark, the photo, the assignee), how many Vorlagen collapsed a position and how many companion edges
-  were dropped — the parts of a merge that are invisible on the list. **Trip history is not re-pointed** (ADR-069),
+  were dropped — the parts of a merge that are invisible on the list. A photo that cannot be copied stops the merge
+  before it writes anything: a snackbar says so and the selection stays. **Trip history is not re-pointed** (ADR-069),
   so the losing row is usually *retired* rather than gone, and the confirm may not read as an undo: M23 brings the
   row back, not the references that moved. The row swipe stays *proposed*: a shortcut past M10 is worth little while
   M10's own card carries the usage count and the outcome sentence — a swipe reveal has room for a label and not for a

@@ -8,6 +8,7 @@ import { newId } from '@/lib/ids'
 import type { Mutation } from '@/api/types'
 import { ANCHOR_KIND, type TaskAnchor } from '@/domain/shared/taskAnchor'
 import { TASK_STATE_OPEN, TASK_STATE_RESOLVED, type TaskPhase } from '@/types/domain'
+import type { TaskAnchorColumns } from '@/types/taskColumns'
 import type { MutationContext } from './context'
 
 /**
@@ -171,17 +172,20 @@ export function createTasksMutations({ make, nowIso }: MutationContext) {
    *
    * Either way the anchor clears (FR-13.4, ADR-108): a fixed day is the
    * todo's own choice from here on, not an anchor's day less a lead, and the
-   * two must never both claim the due column.
+   * two must never both claim the due column. Only an undo names an
+   * `anchor`: the one the task had before the day was picked.
    */
-  function setTaskDueDate(taskId: string, dueDate: string | null): Mutation {
-    return make(
-      'upsert',
-      TABLE.comments,
-      taskId,
-      dueDate === null
-        ? { due_date: null, due_time: null, anchor_kind: null, anchor_lead_days: null }
-        : { due_date: dueDate, anchor_kind: null, anchor_lead_days: null },
-    )
+  function setTaskDueDate(
+    taskId: string,
+    dueDate: string | null,
+    anchor: TaskAnchorColumns = {},
+  ): Mutation {
+    return make('upsert', TABLE.comments, taskId, {
+      due_date: dueDate,
+      ...(dueDate === null ? { due_time: null } : {}),
+      anchor_kind: anchor.anchor_kind ?? null,
+      anchor_lead_days: anchor.anchor_lead_days ?? null,
+    })
   }
 
   /**

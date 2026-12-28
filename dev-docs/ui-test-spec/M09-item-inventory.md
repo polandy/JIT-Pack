@@ -167,6 +167,9 @@ a duplicate-id gate sees one use of each, and a coverage count sees the same tot
   so. *Sonnenhut* already carries *Sonnenschutz* as its first tag; giving it that tag again raises *„Nothing to
   change — the selection is already like that."* and no *Undo*. The toast's buttons are read while it stands, so the
   case needs the toast to exist.
+* **E2E-M9-36** `single` (FR-24.15, ADR-069) — **implemented** (`e2e/single/item-photo.spec.ts`): merging, offline, an
+  item with a photo into one without says *„Not merged"* and leaves both rows; back online the same selection merges,
+  and the photo — read by its `naturalWidth` — is the survivor's.
 * **E2E-M9-29** `server` (FR-1.9 over FR-24.4/24.7) — **implemented** (`e2e/server/multi-user.spec.ts`):
   the inventory names who an item is usually for and finds it by that name. Three claims in order, each needing the
   one before it: the property is **offered** (a `server` case for E2E-M9-27's G-8 reason), the row carries the name

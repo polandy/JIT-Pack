@@ -119,6 +119,7 @@ export const inventoryEn = {
     '“{name}” stays. One item is merged into it and then retired or deleted. | “{name}” stays. {n} items are merged into it and then retired or deleted.',
   'items.mergeConfirm': 'Merge',
   'items.merged': 'One item is now filed under “{name}”. | {n} items are now filed under “{name}”.',
+  'items.mergePhotoFailed': 'Not merged – the photo could not be taken over. Try again later.',
   'items.mergedTook': 'Taken over: {what}.',
   'items.mergedPositions':
     'Two positions became one in a template. | Two positions became one in {n} templates.',
@@ -213,6 +214,8 @@ export const inventoryEn = {
   'items.editor.photoAdd': 'Add photo',
   'items.editor.photoReplace': 'Replace photo',
   'items.editor.photoRemove': 'Remove photo',
+  'items.editor.photoUploadFailed': 'The photo could not be uploaded. Are you online?',
+  'items.editor.photoRemoveFailed': 'The photo could not be removed. Are you online?',
   'items.editor.dependsOn': 'Depends on',
   'items.editor.dependsOnHint':
     'Only packed when its main item is on the trip — required joins automatically, suggested asks first.',

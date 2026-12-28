@@ -66,10 +66,10 @@ kind.
 ## Decision
 
 A task's due day is derived, not stored: `comments.anchor_kind` names the anchor, `comments.anchor_lead_days` the lead
-before it, and the target sits in a typed foreign key (`idea_id` for `'idea'`; the trip's own `start_date` needs
-none). The client's task projection and the server's reminder query derive the day from the same pair and the same
-subtraction. A fixed day chosen on the task clears both columns. A step whose idea is deleted loses `idea_id` and is
-read as an ordinary task; one whose idea is not planned or is dropped has no due day.
+before it, and the target sits in a typed foreign key (`idea_id` for `'idea'`; the trip's own `start_date` needs none).
+The client's task projection and the server's reminder query derive the day from the same pair and the same subtraction.
+A fixed day chosen on the task clears both columns; undoing that choice writes both back. A step whose idea is deleted
+loses `idea_id` and is read as an ordinary task; one whose idea is not planned or is dropped has no due day.
 
 `idea_id` is also set on the tasks made from an idea's *result* (FR-29.13), where it only says where they came from;
 only a task of kind `'idea'` takes its day from it.

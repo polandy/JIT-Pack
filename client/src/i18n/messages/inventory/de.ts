@@ -127,6 +127,8 @@ export const inventoryDe: Record<keyof typeof inventoryEn, string> = {
   'items.mergeConfirm': 'Zusammenführen',
   'items.merged':
     'Ein Artikel liegt jetzt unter „{name}“. | {n} Artikel liegen jetzt unter „{name}“.',
+  'items.mergePhotoFailed':
+    'Nicht zusammengeführt – das Foto ließ sich nicht übernehmen. Versuch es später noch einmal.',
   'items.mergedTook': 'Übernommen: {what}.',
   'items.mergedPositions':
     'In einer Vorlage wurden zwei Positionen zu einer. | In {n} Vorlagen wurden zwei Positionen zu einer.',
@@ -223,6 +225,8 @@ export const inventoryDe: Record<keyof typeof inventoryEn, string> = {
   'items.editor.photoAdd': 'Foto hinzufügen',
   'items.editor.photoReplace': 'Foto ersetzen',
   'items.editor.photoRemove': 'Foto entfernen',
+  'items.editor.photoUploadFailed': 'Das Foto ließ sich nicht hochladen. Bist du online?',
+  'items.editor.photoRemoveFailed': 'Das Foto ließ sich nicht entfernen. Bist du online?',
   'items.editor.dependsOn': 'Hängt ab von',
   'items.editor.dependsOnHint':
     'Wird nur eingepackt, wenn der Hauptartikel mitkommt — „nötig“ kommt automatisch mit, „empfohlen“ fragt vorher.',

@@ -523,6 +523,7 @@ describe('M25 — the time a task’s reminder arrives (FR-7.18)', () => {
     expect(acts.comments.setTaskDueDate).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: 'Pass holen' }),
       '2026-07-09',
+      expect.objectContaining({ anchor_kind: null }),
     )
     expect(acts.comments.setTaskDueTime).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'Pass holen' }),
@@ -545,6 +546,7 @@ describe('M25 — the time a task’s reminder arrives (FR-7.18)', () => {
     expect(acts.comments.setTaskDueDate).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: 'Pass holen' }),
       '2026-07-09',
+      expect.objectContaining({ anchor_kind: null }),
     )
     expect(acts.comments.setTaskDueTime).not.toHaveBeenCalled()
   })
@@ -1219,6 +1221,7 @@ describe('M25 — the day a task is due (FR-7.11)', () => {
     expect(acts.comments.setTaskDueDate).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'Pass holen' }),
       null,
+      expect.objectContaining({ anchor_kind: null }),
     )
   })
 })

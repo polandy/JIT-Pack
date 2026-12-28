@@ -136,6 +136,20 @@ describe('ExcursionSheet — a reversed pair two devices left (FR-31.1)', () => 
     expect(sheet.emitted('edit')).toEqual([[{ endsOn: '2026-07-18' }]])
   })
 
+  it('a pair another device reversed after the sheet opened takes the last day as its end', async () => {
+    const sheet = mountSheet(['tr-sia'], {
+      ...EXCURSION,
+      starts_on: '2026-07-10',
+      ends_on: '2026-07-14',
+    })
+    await sheet.setProps({ excursion: REVERSED })
+    await sheet.findComponent(DateRangeField).vm.$emit('update', '2026-07-10', '2026-07-18')
+
+    await sheet.find('[data-testid="m27-save"]').trigger('click')
+
+    expect(sheet.emitted('edit')).toEqual([[{ endsOn: '2026-07-18' }]])
+  })
+
   it('moving its last day writes that day alone, where it is stored', async () => {
     const sheet = mountSheet(['tr-sia'], REVERSED)
     await sheet.findComponent(DateRangeField).vm.$emit('update', '2026-07-14', '2026-07-18')

@@ -141,9 +141,10 @@ through `aliasOf` too.
 
 **Neutral**
 
-- The photo is the only part of a merge that moves bytes (ADR-002), so it is copied — not moved — after the
-  mutations and only where the survivor has none. The losing row keeps its own image, which is what makes its
-  retired state a complete record rather than a stripped one.
+- The photo is the only part of a merge that moves bytes (ADR-002), so it is copied — not moved — and only where the
+  survivor has none. The copy comes before the first mutation, and a copy that fails stops the merge: a losing row
+  that is removed outright takes its image along, and the copy cannot wait in the outbox as the delete does. A
+  retired losing row keeps its own image, which is what makes that state a complete record rather than a stripped one.
 
 ## Revisit Trigger
 

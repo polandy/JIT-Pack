@@ -517,13 +517,6 @@ export function createPackingActions(ctx: SyncContext) {
   }
 
   /**
-   * FR-5.8's undo: put a removed row back as it was.
-   *
-   * Looked up first, for the reverse of {@link removeAddedItem}'s reason: a row
-   * that is on the list again — a sync brought it back, or it was never gone —
-   * is not inserted a second time.
-   */
-  /**
    * Skip exactly these rows, and no others — FR-5.8's companions, once a
    * removal has been confirmed. Not {@link skipItem}: that one works the
    * cascade out itself, and here the confirmation already named the rows it
@@ -540,9 +533,16 @@ export function createPackingActions(ctx: SyncContext) {
     )
   }
 
+  /**
+   * FR-5.8's undo: put a removed row back as it was, excursion links included.
+   *
+   * Looked up first, for the reverse of {@link removeAddedItem}'s reason: a row
+   * on the list again — a sync brought it back — is not inserted a second time.
+   */
   function restoreRemovedItem(tripId: string, row: TripItem) {
     if (tripStore.getItems(tripId).some((current) => current.id === row.id)) return
-    write(mutations.restoreTripItem(row))
+    const relinks = mutations.relinkExcursionItems(tripStore.getExcursionItems(tripId), row.id)
+    write(mutations.restoreTripItem(row), ...relinks)
   }
 
   /**

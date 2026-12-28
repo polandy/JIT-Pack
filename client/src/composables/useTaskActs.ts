@@ -23,6 +23,7 @@ import type { Placement } from '@/domain/shared/handOrder'
 import { useTripStore } from '@/stores/tripStore'
 import type { PrepTask, TaskPhase, TaskState, OwnTask } from '@/types/domain'
 import { TASK_PHASE_DURING, TASK_STATE_OPEN, TASK_STATE_RESOLVED } from '@/types/domain'
+import type { TaskAnchorColumns } from '@/types/taskColumns'
 
 /** What a screen lends the acts: its undo, its voice, its pickers. */
 export interface TaskActDeps {
@@ -44,11 +45,18 @@ export interface TaskActDeps {
 
 /**
  * A due day and the time on it, as the batch reads and writes them. Only a
- * day taken off carries its time, for the undo to write back.
+ * day taken off carries its time, for the undo to write back, and only a
+ * task's earlier state its anchor (ADR-108).
  */
 interface DueMoment {
   day: string | null
   time?: string | null
+  anchor?: TaskAnchorColumns
+}
+
+/** The lead a task's undo writes back (ADR-108); a row's preparation never has one. */
+function anchorOf(task: PrepTask | OwnTask): TaskAnchorColumns | undefined {
+  return 'trip_item_id' in task ? undefined : task
 }
 
 /** useTaskActs binds the acts to one trip and one screen's seams. */
@@ -203,9 +211,9 @@ export function useTaskActs(tripId: () => string, deps: TaskActDeps) {
 
   /**
    * FR-7.11: the day a task is due, set, moved or taken off. The undo writes
-   * the date it had — null included, which is a state and not a gap. Taking
-   * the day off takes its time with it (FR-7.18), so that undo writes the
-   * time back too.
+   * the date it had — null included, which is a state and not a gap — and the
+   * lead a fixed day dropped (ADR-108). Taking the day off takes its time with
+   * it (FR-7.18), so that undo writes the time back too.
    */
   function setDue(task: TripTask, dueDate: string | null) {
     const live = liveTask(task)
@@ -215,7 +223,7 @@ export function useTaskActs(tripId: () => string, deps: TaskActDeps) {
     rowUndo.armAction(live.body, () => {
       const row = liveTask(task)
       if (!row) return
-      orchestrator.comments.setTaskDueDate(row, previous)
+      orchestrator.comments.setTaskDueDate(row, previous, anchorOf(live))
       if (previousTime) orchestrator.comments.setTaskDueTime(row, previousTime)
     })
     orchestrator.comments.setTaskDueDate(live, dueDate)
@@ -344,15 +352,18 @@ export function useTaskActs(tripId: () => string, deps: TaskActDeps) {
   /**
    * FR-7.14: the selection's *Fällig* — one day for all of them, or none.
    * A day moved keeps each task's time; a day taken off takes it along, and
-   * the undo writes each one's back (FR-7.18).
+   * the undo writes each one's back (FR-7.18), its lead included (ADR-108).
    */
   function dueMany(tasks: readonly TripTask[], dueDate: string | null): number {
     return writeBatch<DueMoment>(
       tasks.filter((task) => task.due_date !== dueDate),
-      (task) =>
-        dueDate === null ? { day: task.due_date, time: task.due_time } : { day: task.due_date },
+      (task) => ({
+        day: task.due_date,
+        ...(dueDate === null ? { time: task.due_time } : {}),
+        anchor: anchorOf(task),
+      }),
       (task, value) => {
-        orchestrator.comments.setTaskDueDate(task, value.day)
+        orchestrator.comments.setTaskDueDate(task, value.day, value.anchor)
         if (value.time) orchestrator.comments.setTaskDueTime(task, value.time)
       },
       { day: dueDate },

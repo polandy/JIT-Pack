@@ -82,6 +82,36 @@ func TestApplyMutation_DeletingATripItemUnlinksItsExcursionLine_FR31_4(t *testin
 	}
 }
 
+// FR-5.8 over FR-31.4: the undo of that delete re-inserts the row and names it
+// on the line again, and a device set up afterwards pulls the line linked.
+func TestApplyMutation_UndoingATripItemsDeleteLinksItsExcursionLineAgain_FR5_8(t *testing.T) {
+	s := openTestStore(t)
+	mustExec(t, s, `INSERT INTO trip_items (id, trip_id, name) VALUES ('ti-1', ?, 'Stirnlampe')`, testTrip)
+	mustExec(t, s, `INSERT INTO excursions (id, trip_id, name) VALUES ('ex-1', ?, 'Hüttentour')`, testTrip)
+	mustExec(t, s, `INSERT INTO excursion_items (id, trip_id, excursion_id, trip_item_id, name)
+	                VALUES ('exi-1', ?, 'ex-1', 'ti-1', 'Stirnlampe')`, testTrip)
+
+	s.mustApply(t, testTrip, sync.Mutation{
+		MutationID: "m-del", Op: sync.OpDelete, Table: TableTripItems, ID: "ti-1",
+		HLC: sync.HLC("0000000009100-0000-aaaaaaaa"),
+	})
+	restore := tripItemInsert("ti-1", "m-restore", "Stirnlampe", "0000000009200-0000-aaaaaaaa")
+	restore.Fields["pack_note"] = "die rote"
+	s.mustApply(t, testTrip, restore)
+	relink := upsert("exi-1", "m-relink", map[string]any{"trip_item_id": "ti-1"}, "0000000009201-0000-aaaaaaaa")
+	relink.Table = TableExcursionItems
+	s.mustApply(t, testTrip, relink)
+
+	var note, link string
+	if err := s.db.QueryRow(`SELECT ti.pack_note, ei.trip_item_id FROM excursion_items ei
+	                         JOIN trip_items ti ON ti.id = ei.trip_item_id WHERE ei.id = 'exi-1'`).Scan(&note, &link); err != nil {
+		t.Fatalf("the line is not linked to the restored row: %v", err)
+	}
+	if note != "die rote" || link != "ti-1" {
+		t.Errorf("note = %q, link = %q, want the note and ti-1", note, link)
+	}
+}
+
 // FR-31.3/31.5: a traveller taken off the trip is off its excursions, with
 // their own lines there — and every device hears it, because the cascade
 // tombstones each row the engine deletes.

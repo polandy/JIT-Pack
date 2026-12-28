@@ -60,6 +60,8 @@ import MarkPicker from '@/components/items/MarkPicker.vue'
 import { formatDay, t } from '@/i18n'
 import { itemPath } from '@/router/paths'
 import { confirmDestructive } from '@/composables/shared/confirm'
+import { presentToast } from '@/composables/shared/toast'
+import { isOutage } from '@/sync/apiClient'
 import {
   DELETION_SUBJECT_ITEM,
   deletionSentence as deletionSentenceFor,
@@ -214,12 +216,20 @@ watch(
 
 onUnmounted(releasePhotoUrl)
 
+/** The bytes do not wait in the outbox (ADR-002), so an outage is said here; the rest is the global handler's. */
+function sayOutage(error: unknown, message: string) {
+  if (!isOutage(error)) throw error
+  void presentToast({ message })
+}
+
 async function onPhotoFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file || !item.value) return
   photoBusy.value = true
   try {
     await orchestrator.images.setItemImage(item.value, file)
+  } catch (error) {
+    sayOutage(error, t('items.editor.photoUploadFailed'))
   } finally {
     photoBusy.value = false
     if (photoInput.value) photoInput.value.value = ''
@@ -231,6 +241,8 @@ async function removePhoto() {
   photoBusy.value = true
   try {
     await orchestrator.images.deleteItemImage(item.value)
+  } catch (error) {
+    sayOutage(error, t('items.editor.photoRemoveFailed'))
   } finally {
     photoBusy.value = false
   }

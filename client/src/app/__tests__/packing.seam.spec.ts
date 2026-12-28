@@ -20,6 +20,7 @@ import {
   paintedRow,
   type SeamContext,
 } from './seamContext'
+import type { QueuedMutation } from '../context'
 import { TABLE } from '@/api/tables'
 import type { TripItem } from '@/types/domain'
 
@@ -463,13 +464,21 @@ describe('createPackingActions without an orchestrator', () => {
       assigned_traveler_id: 'trav-1',
       packer_user_id: 'user-2',
       container_id: 'box-1',
+      pack_note: 'Jeans',
+      carried_over_at: '2026-06-01T08:00:00.000Z',
+      shopping_position: 4,
+      bought_from: 'buy_before',
+      bought_at: '2026-05-30T10:00:00.000Z',
     })
+    const line = { excursion_id: 'ex-1', name: 'row ti-1' }
+    pullIn(TABLE.excursionItems, 'line-borrowing', { ...line, trip_item_id: 'ti-1' })
+    pullIn(TABLE.excursionItems, 'line-other', { ...line, trip_item_id: 'ti-2' })
     const actions = createPackingActions(ctx)
     actions.removeItem(row, [])
 
     actions.restoreRemovedItem(TRIP_ID, row)
 
-    const restore = queued[1]!.muts[0]!
+    const [restore, ...links] = queued[1]!.muts as [QueuedMutation, ...QueuedMutation[]]
     // The same id, so the FR-27.4 ledger entry pointing at it finds its row
     // again and a group refresh does not add a second one.
     expect(restore.mutation).toMatchObject({ op: 'insert', id: 'ti-1' })
@@ -484,7 +493,22 @@ describe('createPackingActions without an orchestrator', () => {
       assigned_traveler_id: 'trav-1',
       packer_user_id: 'user-2',
       container_id: 'box-1',
+      pack_note: 'Jeans',
+      carried_over_at: '2026-06-01T08:00:00.000Z',
+      shopping_position: 4,
+      bought_from: 'buy_before',
+      bought_at: '2026-05-30T10:00:00.000Z',
     })
+    // The server's delete cleared the link of the line that borrowed the row
+    // (FR-31.4), so the undo writes it again, after the row it points at.
+    expect(links.map((m) => m.mutation)).toEqual([
+      expect.objectContaining({
+        op: 'upsert',
+        table: TABLE.excursionItems,
+        id: 'line-borrowing',
+        fields: { trip_item_id: 'ti-1' },
+      }),
+    ])
     // Never the server's stamps: invariant 3 strips them anyway, and a client
     // that sends them is claiming an identity.
     expect(restore.mutation.fields).not.toHaveProperty('packed_by_user_id')
