@@ -262,6 +262,11 @@ func (s *Store) applyMutation(ctx context.Context, m sync.Mutation, p partition)
 			return MutationResult{}, err
 		}
 	}
+	if m.Op == sync.OpDelete && !merged.Deleted {
+		if res.Seq, err = relogLostDelete(ctx, tx, p.feed, m, row); err != nil {
+			return MutationResult{}, err
+		}
+	}
 	if err := logConflicts(ctx, tx, p.feed, p.actorID, m, merged.Conflicts); err != nil {
 		return MutationResult{}, err
 	}

@@ -338,11 +338,29 @@ func relogRefused(ctx context.Context, tx *sql.Tx, f feed, m sync.Mutation, row 
 	return relogCascadeChildren(ctx, tx, f, m, seq)
 }
 
+// relogLostDelete re-delivers what a delete older than the row's newest write
+// did not take (NFR-4.2a), as a refusal does. A trip's own rows travel its
+// feed rather than the master feed the delete came on, so they are named there.
+func relogLostDelete(ctx context.Context, tx *sql.Tx, f feed, m sync.Mutation, row sync.Row) (int64, error) {
+	if m.Table == TableTrips {
+		// SQLite reads the bare columns beside max() from the row that holds it.
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO change_log (trip_id, entity_table, entity_id, deleted, hlc)
+			 SELECT trip_id, entity_table, entity_id, deleted, hlc FROM (
+			   SELECT trip_id, entity_table, entity_id, deleted, hlc, max(seq) AS last
+			     FROM change_log WHERE trip_id = ? GROUP BY entity_table, entity_id)
+			  WHERE deleted = 0 ORDER BY last`, m.ID); err != nil {
+			return 0, fmt.Errorf("relog feed of trip %s: %w", m.ID, err)
+		}
+	}
+	return relogRefused(ctx, tx, f, m, row)
+}
+
 // relogCascadeChildren names every child a delete of m would have taken,
 // alive, in the change log. A delete takes its children with it and the
 // client mirrors that cascade optimistically — so a row that survives the
-// delete, whether because it was refused (ADR-031) or because FR-24.3
-// retired it instead, comes back on that device with none of its children
+// delete, whether because it was refused (ADR-031), because it lost to a
+// newer write or because FR-24.3 retired it instead, comes back on that device with none of its children
 // unless they are re-logged too.
 func relogCascadeChildren(ctx context.Context, tx *sql.Tx, f feed, m sync.Mutation, seq int64) (int64, error) {
 	children, err := cascadeChildren(ctx, tx, sync.Mutation{Table: m.Table, ID: m.ID, HLC: m.HLC}, true, true)
