@@ -168,6 +168,16 @@ export function createExcursionsMutations({ make }: MutationContext) {
     })
   }
 
+  /**
+   * FR-5.8's undo, for the lines that borrowed the removed row (FR-31.4): the
+   * server's delete cleared their link, which this device's lines still name.
+   */
+  function relinkExcursionItems(lines: readonly ExcursionLine[], tripItemId: string): Mutation[] {
+    return lines
+      .filter((line) => line.trip_item_id === tripItemId)
+      .map((line) => updateExcursionItem(line.id, { trip_item_id: tripItemId }))
+  }
+
   function deleteExcursionItem(itemId: string): Mutation {
     return make('delete', TABLE.excursionItems, itemId)
   }
@@ -202,6 +212,7 @@ export function createExcursionsMutations({ make }: MutationContext) {
     setExcursionItemCount,
     skipExcursionItem,
     updateExcursionItem,
+    relinkExcursionItems,
     deleteExcursionItem,
     restoreExcursionItem,
   }
