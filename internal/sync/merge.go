@@ -165,6 +165,7 @@ func Merge(row Row, m Mutation) MergeResult {
 	}
 
 	applyGroup := groupDecision(row, m)
+	groupOverwritten := !applyGroup && overwritesGroup(row, m)
 
 	for f, v := range m.Fields {
 		switch {
@@ -172,8 +173,10 @@ func Merge(row Row, m Mutation) MergeResult {
 			res.apply(f, v, m.HLC)
 		case stateGroup[f] && applyGroup:
 			res.apply(f, v, m.HLC)
-		case stateGroup[f] && !applyGroup:
-			res.drop(f, v, row.Fields[f])
+		case stateGroup[f] && groupOverwritten:
+			res.Conflicts = append(res.Conflicts, Conflict{Field: f, LosingValue: v, WinningValue: row.Fields[f]})
+		case stateGroup[f]:
+			// Dropped with every value the row already holds: nothing to log.
 		case stateRecord[f] && applyGroup:
 			res.apply(f, v, m.HLC)
 		case stateRecord[f]:
@@ -187,6 +190,18 @@ func Merge(row Row, m Mutation) MergeResult {
 
 	res.Outcome = outcomeFor(len(res.Conflicts) == 0)
 	return res
+}
+
+// overwritesGroup reports whether m carries a state-group value the row does
+// not hold. A losing push then logs every group field it carried, the equal
+// one too: a revert restores the pair and reads it from the log (§6.1).
+func overwritesGroup(row Row, m Mutation) bool {
+	for f := range stateGroup {
+		if v, carried := m.Fields[f]; carried && !sameValue(v, row.Fields[f]) {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *MergeResult) apply(field string, value any, at HLC) {
