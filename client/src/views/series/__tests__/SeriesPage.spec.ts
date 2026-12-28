@@ -10,6 +10,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SeriesPage from '../SeriesPage.vue'
+import { passedTo } from '@/__tests__/ionInput'
 import { TABLE } from '@/api/tables'
 import { tripScreenStub } from '@/composables/shared/__tests__/tripScreenStub'
 import { ORCHESTRATOR } from '@/composables/shared/useOrchestrator'
@@ -80,7 +81,7 @@ describe('M16 — a series task’s text (FR-13.4, NFR-4.2a)', () => {
     await flushPromises()
 
     expect(orchestratorFake.series.updateDestinationTask).not.toHaveBeenCalled()
-    expect(taskText(page).props('value')).toBe('Skipass online bestellen')
+    expect(passedTo(taskText(page), 'value')).toBe('Skipass online bestellen')
   })
 
   it('a typed text renames the task on leaving the field', async () => {

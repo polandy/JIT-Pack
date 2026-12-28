@@ -19,6 +19,12 @@ function shows(outlet: Element, route: RouteLocationNormalized): boolean {
   return pages.length === 1 && pages[0] === page && !page.classList.contains(NOT_SHOWN_YET)
 }
 
+/** Takes off the `display: none` Ionic's back animation leaves on a page the outlet then keeps (@ionic/vue 9.1.2). */
+function unhide(route: RouteLocationNormalized): void {
+  const page = pageOf(route)
+  if (page instanceof HTMLElement) page.style.removeProperty('display')
+}
+
 /** Resolves once the outlet has ended every page change asked of it so far, however each ended. */
 async function atRest(outlet: HTMLIonRouterOutletElement): Promise<void> {
   // A change from a thing to itself does nothing, but waits its turn behind the ones before it.
@@ -40,9 +46,12 @@ export function useOutletRepair(): Readonly<Ref<boolean>> {
     await nextTick()
     const outlet = document.querySelector<HTMLIonRouterOutletElement>(OUTLET)
     if (!outlet) return
+    unhide(router.currentRoute.value)
     await atRest(outlet)
     if (!outlet.isConnected) return
     const route = router.currentRoute.value
+    // A back change still running at the first call has put it on since.
+    unhide(route)
     // With a change still to come only a page taken out is sure to be wrong: nothing brings it back.
     if (change === latest ? shows(outlet, route) : pageOf(route)) return
     stands.value = false

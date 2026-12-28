@@ -29,6 +29,11 @@ function onScreen(...names: Name[]) {
   }
 }
 
+/** The same, with this page alone on screen and every element kept. */
+function onScreenKeeping(shown: HTMLElement) {
+  for (const page of outlet.children) page.classList.toggle('ion-page-hidden', page !== shown)
+}
+
 /** Every page change asked for so far has ended, and the frame after it has been drawn. */
 async function changesEnd() {
   endChanges()
@@ -94,6 +99,22 @@ describe('useOutletRepair', () => {
     outlet.children[1]!.classList.add('ion-page-invisible')
     await changesEnd()
     expect(stood).toEqual(REPAIRED)
+  })
+
+  it('shows a page a back change had left hidden, from the start of its change on', async () => {
+    onScreen('list')
+    const tasks = outlet.children[1] as HTMLElement
+    tasks.style.setProperty('display', 'none')
+    await router.push('/tasks')
+    await flushPromises()
+    expect(tasks.style.display).toBe('')
+
+    // The back change was still running and ends only now.
+    tasks.style.setProperty('display', 'none')
+    onScreenKeeping(tasks)
+    await changesEnd()
+    expect(tasks.style.display).toBe('')
+    expect(stood).toEqual([])
   })
 
   it('does not judge a change that has not ended', async () => {
