@@ -54,6 +54,7 @@ export function usePackingHead(core: PackingCore) {
         templates: masterStore.templateList,
         templateItems: (id) => masterStore.getTemplateItems(id),
         masterItems: masterStore.itemList,
+        generated: tripStore.getGeneratedPositions(tripId),
         isDismissed,
       })
         .slice(0, CLOSING_TEASER_COUNT)

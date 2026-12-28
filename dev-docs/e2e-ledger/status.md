@@ -186,7 +186,7 @@ Mode: `local` · File: [`trip-verdicts.spec.ts`](../../client/e2e/trip-verdicts.
 - **E2E-M5-36** — M5 on an archived packed row: the verdict moves from *Unnötig dabei* to *Zu viel* with its stepper,
   the reason joins the thread
 - **E2E-M14-09** — a *zu viel* „2 von 4" proposes *weniger* 4 → 2 with the reason quoted; *Übernehmen* writes the
-  line
+  line, and the review opened again proposes nothing
 
 ## M4 packing list
 
@@ -1425,6 +1425,7 @@ Mode: `local`, `server` · File: [`meals/mealplan.spec.ts`](../../client/e2e/mea
 - **E2E-M31-14** — FR-33.15: a meal with bought fresh ingredients moved more than a day later — by drag or the sheet
   — asks whether they last, naming only the fresh bought ones; a one-day move asks nothing — since 2026-10-05
 - **E2E-M31-15** — FR-21.24: the ＋ named *New meal*, opening the meal sheet — since 2026-10-07
+- **E2E-M31-20** — FR-33.1: a meal the moved dates left behind listed *Outside the trip* and brought back by its sheet
 
 ## M17 API tokens (FR-23.7)
 

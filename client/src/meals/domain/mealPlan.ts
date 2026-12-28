@@ -364,12 +364,23 @@ export function agenda(
   return items
 }
 
-/** The meals already eaten — on a day before today — which M31 folds into one line. */
+/** The meals already eaten — on a day of the trip before today — which M31 folds into one line. */
 export function pastMeals<T extends Pick<Meal, 'on_date'>>(
   meals: readonly T[],
+  days: readonly string[],
   today: string,
 ): T[] {
-  return meals.filter((meal) => meal.on_date < today)
+  return meals.filter((meal) => meal.on_date < today && days.includes(meal.on_date))
+}
+
+/**
+ * Meals on a day the trip no longer has, because its dates moved: listed
+ * outside the trip, by day, rather than lost (FR-33.1).
+ */
+export function mealsOutsideTrip(meals: readonly Meal[], days: readonly string[]): Meal[] {
+  const inTrip = new Set(days)
+  const left = new Set(meals.map((meal) => meal.on_date).filter((day) => !inTrip.has(day)))
+  return [...left].sort().flatMap((day) => mealsOn(meals, day))
 }
 
 /**

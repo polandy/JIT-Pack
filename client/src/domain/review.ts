@@ -21,7 +21,14 @@
  */
 
 import { TEMPLATE_KIND_GROUP } from '@/types/domain'
-import type { MasterItem, ReviewFlag, Template, TemplateItem, TripItem } from '@/types/domain'
+import type {
+  GeneratedPosition,
+  MasterItem,
+  ReviewFlag,
+  Template,
+  TemplateItem,
+  TripItem,
+} from '@/types/domain'
 import {
   looseRowVerdict,
   MIN_NEEDED_QUANTITY,
@@ -95,6 +102,8 @@ export interface ReviewArgs {
   templates: Template[]
   templateItems: (templateId: string) => TemplateItem[]
   masterItems: MasterItem[]
+  /** What generation gave each row (FR-27.4's ledger); a row without an entry counts its own amount. */
+  generated?: readonly Pick<GeneratedPosition, 'trip_item_id' | 'quantity'>[]
   /** "Never ask again" filter, keyed by dismissalKey(). */
   isDismissed?: (key: string) => boolean
   /** Historical flag occurrences across archived series trips (M12-style). */
@@ -160,12 +169,16 @@ export function buildReviewProposals(args: ReviewArgs): ReviewProposal[] {
 
   // Fewer → lower the line the row came from by what went along unused
   // (FR-9.6, ADR-103). Each row's surplus is collected first and the result
-  // computed once, from the smallest: the highest proposal of the rows.
+  // computed once, from the smallest: the highest proposal of the rows. A line
+  // that no longer has the amount the row was generated with has been changed
+  // since, by this very proposal or by hand, and is not lowered again.
+  const generatedQuantity = new Map(args.generated?.map((g) => [g.trip_item_id, g.quantity]))
   for (const item of args.items) {
     const needed = item.needed_quantity
     if (needed == null || item.packed_count <= needed) continue
     const source = sourcePosition(item)
     if (!source) continue
+    if (source.position.quantity !== (generatedQuantity.get(item.id) ?? item.quantity)) continue
     const surplus = item.packed_count - needed
     if (lowered(source.position.quantity, surplus) === null) continue
     const proposal = push(item.id, {
@@ -262,18 +275,19 @@ export function retargetGroups(
 /**
  * fewerQuantities is what a `fewer` proposal does to `groupId`'s line for
  * its item — the line's quantity now and after — or null where that group
- * has no such line or the line is already at or below the result (FR-9.6).
+ * has no such line, the line is already at or below the result, or it no
+ * longer has the amount the surplus was measured on (FR-9.6).
  * The picker's retarget and the apply read it, so both see the line as it
  * is, not as it was when the proposal was built.
  */
 export function fewerQuantities(
-  proposal: Pick<ReviewProposal, 'itemId' | 'surplus'>,
+  proposal: Pick<ReviewProposal, 'itemId' | 'surplus' | 'fromQuantity'>,
   groupId: string,
   templateItems: (templateId: string) => TemplateItem[],
 ): { fromQuantity: number; toQuantity: number } | null {
   if (proposal.surplus === undefined || proposal.itemId === null) return null
   const line = templateItems(groupId).find((ti) => ti.item_id === proposal.itemId)
-  if (!line) return null
+  if (!line || line.quantity !== proposal.fromQuantity) return null
   const toQuantity = lowered(line.quantity, proposal.surplus)
   return toQuantity === null ? null : { fromQuantity: line.quantity, toQuantity }
 }

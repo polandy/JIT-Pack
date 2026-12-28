@@ -48,6 +48,7 @@ import {
 import type { MealSheetRequest } from './sheet'
 import { ingredientsOfMeal } from './sources'
 import { FRESH_NOTE_TOAST_MS, freshNote } from './moveNote'
+import { sheetSubline } from './sheetSubline'
 import { useMealStore } from './store'
 
 const props = defineProps<{
@@ -111,16 +112,7 @@ const heading = computed(() =>
 /** FR-33.15: the day a saved meal is being moved away from, while another is chosen. */
 const movedFrom = computed(() => (meal && meal.on_date !== draft.day ? meal.on_date : null))
 
-const subline = computed(() => {
-  const words = {
-    day: shortDueDay(draft.day),
-    n: days.value.indexOf(draft.day) + 1,
-    total: days.value.length,
-  }
-  return movedFrom.value
-    ? t('meals.sheetSubMoved', { ...words, from: shortDueDay(movedFrom.value) })
-    : t('meals.sheetSub', words)
-})
+const subline = computed(() => sheetSubline(draft.day, movedFrom.value, days.value))
 
 // --- FR-33.4: dishes of earlier trips ---
 

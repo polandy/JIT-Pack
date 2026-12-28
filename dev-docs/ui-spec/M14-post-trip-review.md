@@ -10,7 +10,7 @@
   line — absent where nobody can be named; `m14-reason`), and the **target group named in
   a picker that offers groups only** (FR-27.11), beside which a chevron opens the FR-27.12 peek sheet on the chosen
   target — the row carries no summary line, because the proposal and its blast radius already own that space — for an
-  *ungenutzt* or *weniger* row only groups that actually carry the item (zeroing a position that does not exist would
+  *ungenutzt* or *weniger* row only groups that actually carry the item, for *weniger* in the amount the row came with (zeroing a position that does not exist would
   apply as nothing, and a silent no-op is worse than a shorter picker). When the target group
   reaches trips that still follow it, the row states the blast radius ("Wird N Reisen vorgeschlagen …", FR-27.4). Per
   row: *Übernehmen · Überspringen · Nie mehr fragen*, all three worded (FR-9.4: an unlabelled ✕ carrying only an

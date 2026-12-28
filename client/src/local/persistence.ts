@@ -34,7 +34,15 @@ export interface MetaGuard {
 
 /** Runs `work` in `tx` once `guard` holds, and aborts `tx` where it does not: the check and the write are one transaction. */
 function guarded(tx: IDBTransaction, guard: MetaGuard | undefined, work: () => void): void {
-  if (!guard) return work()
+  if (!guard) {
+    try {
+      return work()
+    } catch (err) {
+      // A put that throws leaves the transaction open; without the abort the earlier puts would commit.
+      tx.abort()
+      throw err
+    }
+  }
   const req = tx.objectStore(META).get(guard.key)
   req.onsuccess = () => (guard.holds(req.result) ? work() : tx.abort())
 }
@@ -89,6 +97,9 @@ export class IndexedDBPersistence {
    */
   private settled: Promise<void> = Promise.resolve()
 
+  /** The transaction the running code is still filling, null once that code has returned. */
+  private run: { changes: PullChange[]; done: Promise<void> } | null = null
+
   /** Set once a restore has committed: the page reloads next, and a write from the old state is refused, not landed. */
   private replaced = false
 
@@ -130,14 +141,29 @@ export class IndexedDBPersistence {
    * later save silently never ran: permanent data loss in the one mode
    * that has nowhere else to keep the data. The caller still learns
    * about its own failure through the returned promise.
+   *
+   * What one run of code saves is one transaction, so a restore cut off
+   * midway leaves all of itself or nothing (FR-18.4). A guarded save stands alone.
    */
   save(changes: PullChange[], guard?: MetaGuard): Promise<void> {
     if (changes.length === 0) return this.settled
-    return this.queue(() => this.write(changes, guard))
+    if (guard) return this.queue(() => this.write(changes, guard))
+    if (this.run) {
+      for (const change of changes) this.run.changes.push(change)
+      return this.run.done
+    }
+    const run = [...changes]
+    // Closed before the queue can start the write, which is a microtask behind this one.
+    void Promise.resolve().then(() => (this.run = null))
+    const done = this.queue(() => this.write(run))
+    this.run = { changes: run, done }
+    return done
   }
 
   /** Runs `work` after every earlier write, and refuses it once a restore has replaced the store. */
   private queue(work: () => Promise<void>): Promise<void> {
+    // A save after this work must not join a transaction before it.
+    this.run = null
     const done = this.settled.then(() => {
       if (this.replaced) throw new Error(STORE_REPLACED)
       return work()

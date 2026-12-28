@@ -15,6 +15,7 @@ export const mealsEn = {
   'meals.shopGo': 'Shopping',
   'meals.pastClose': 'Fold the past days',
   'meals.eaten': '1 meal already eaten | {n} meals already eaten',
+  'meals.outside': 'Outside the trip',
   'meals.emptyTitle': 'Nothing planned yet',
   'meals.emptyText':
     'Plan what you cook or where you eat. The ingredients go onto the shopping list by themselves.',
