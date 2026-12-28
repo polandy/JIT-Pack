@@ -219,12 +219,12 @@ const (
 )
 
 // settlePackState reads a packing row's state off its two numbers where the
-// merge put together an amount and a count from different writes (FR-5.4): an
-// amount whose push decided nothing about packing or lost that part, or a pack
-// whose push knew another amount. The state's clock stays the pack's, so an
-// amount never outranks one made before it. A claim and a skip are decisions the
-// numbers cannot say and stand (FR-5.5), and an amount alone below the count is
-// the CHECK's to refuse (Sync-API §5).
+// merge took fewer than all three from one write (FR-5.4), so they may stem from
+// different ones: an amount alone, a pack whose push knew another amount, a claim
+// given back. The state's clock stays the pack's, so an amount never outranks a
+// pack made before it. A claim and a skip are decisions the numbers cannot say
+// and stand (FR-5.5), and an amount alone below the count is the CHECK's to
+// refuse (Sync-API §5).
 func settlePackState(m sync.Mutation, row sync.Row, actorID string, now Now, merged *sync.MergeResult) {
 	if !row.Exists {
 		return
@@ -234,15 +234,17 @@ func settlePackState(m sync.Mutation, row sync.Row, actorID string, now Now, mer
 	newState, stateApplied := merged.Applied[sync.FieldState]
 
 	amount, count, state := row.Fields[columnQuantity], row.Fields[columnPackedCount], row.Fields[sync.FieldState]
-	switch {
-	case amountApplied && !countApplied && !stateApplied:
+	if amountApplied {
 		amount = newAmount
-	case countApplied && !amountApplied:
+	}
+	if countApplied {
 		count = newCount
-		if stateApplied {
-			state = newState
-		}
-	default:
+	}
+	if stateApplied {
+		state = newState
+	}
+	applied := amountApplied || countApplied || stateApplied
+	if !applied || (amountApplied && countApplied && stateApplied) {
 		return
 	}
 	wanted, okAmount := wholeNumber(amount)
@@ -250,7 +252,7 @@ func settlePackState(m sync.Mutation, row sync.Row, actorID string, now Now, mer
 	if !okAmount || !okCount || wanted <= 0 || state == sync.StatePackingNow || state == stateSkipped {
 		return
 	}
-	if countApplied && packed > wanted {
+	if countApplied && !amountApplied && packed > wanted {
 		packed = wanted
 		merged.Applied[columnPackedCount] = packed
 	}

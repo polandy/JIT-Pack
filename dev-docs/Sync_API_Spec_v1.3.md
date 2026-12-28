@@ -838,9 +838,9 @@ its delete came on, so for a lost trip delete every row of that feed is re-logge
 **An amount is no decision about packing.** `quantity` is a field of its own, on a trip row and on an excursion's line.
 A device that changes it sends `packed_count` and `state` along in two cases only: the new amount falls below the count
 it holds, or it takes a skipped row back. Otherwise the push would carry a count that may be older than another
-device's pack, and would undo that pack without a conflict entry. Where the merge puts an amount and a count from
-different writes together, the server reads the `state` off the two (FR-5.4) and writes the state record that belongs to
-it; the device paints the same. Four rules bound this:
+device's pack, and would undo that pack without a conflict entry. Unless one push wrote amount, count and state together, the
+server reads the `state` off the amount and the count the row now holds (FR-5.4) and writes the state record that
+belongs to it. That covers a claim given back, too. The device paints the same for an amount it sends alone. Four rules bound this:
 
 * The group's clock does not move with an amount, so a pack made before the amount and pushed after it still counts. If
   it packed more than the amount now allows, its count is cut to the amount.
@@ -910,7 +910,8 @@ Five consequences follow, and all five are deliberate:
   the coupling is defined, shared with the merge itself so the two cannot
   drift. The amount is not part of the group, so the state is read off the
   restored count and the row's amount (§6); a count the amount no longer
-  allows is `409 revert_refused`, never cut.
+  allows is `409 revert_refused`, never cut. An entry that logged the state
+  alone restores the state as logged.
 * **It is the reverter's write.** The stamp step names whoever tapped it, as it names a pusher: a restored `packed`
   records them as the packer, a restored `packing_now` as the claim holder. The partition's scope judges it as it
   judges a push — a member who may read a vote's conflict may not flip the vote back (FR-29.3), and is answered
