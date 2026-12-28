@@ -390,6 +390,34 @@ func TestRevertTripConflict_RestoresTheStateItsCountWasPushedWith_FR54(t *testin
 	}
 }
 
+// The amount rose after the conflict: the restored count stands, and the state
+// is read off it and the amount of today (§6.1).
+func TestRevertTripConflict_ReadsTheStateOffTodaysAmount_FR54(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	for _, m := range []sync.Mutation{
+		upsert("item-1", "up-1", map[string]any{"trip_id": testTrip, "name": "Socken", "quantity": 3}, "0000000001000-0000-aaaaaaaa"),
+		upsert("item-1", "up-2", map[string]any{"state": "partial", "packed_count": 1}, "0000000003000-0000-aaaaaaaa"),
+		upsert("item-1", "up-3", map[string]any{"state": "packed", "packed_count": 3}, "0000000002000-0000-bbbbbbbb"),
+		upsert("item-1", "up-4", map[string]any{"quantity": 5}, "0000000004000-0000-aaaaaaaa"),
+	} {
+		s.mustApply(t, testTrip, m)
+	}
+
+	if _, err := s.RevertTripConflict(ctx, testTrip, testUser, conflictIDForField(t, s, "state")); err != nil {
+		t.Fatalf("revert: %v", err)
+	}
+
+	var state string
+	var packed int
+	if err := s.db.QueryRow(`SELECT state, packed_count FROM trip_items WHERE id = 'item-1'`).Scan(&state, &packed); err != nil {
+		t.Fatal(err)
+	}
+	if state != "partial" || packed != 3 {
+		t.Errorf("row = (%q, %d), want (partial, 3) of 5", state, packed)
+	}
+}
+
 // A revert restores what the log shows or nothing: a count the amount no
 // longer allows is refused, not cut (§6.1).
 func TestRevertTripConflict_ACountPastTheAmountIsRefused_FR54(t *testing.T) {

@@ -75,6 +75,22 @@ func TestApplyMutation_AnAmountAndAPackFromTwoDevices_KeepsBoth_FR25_24(t *testi
 			wantState: "packed", wantAmount: 2, wantPacked: 2, wantPacker: true,
 		},
 		{
+			name: "an amount down to the count, then a claim given back", seed: map[string]any{"quantity": 3, "packed_count": 1, "state": "partial"},
+			pushes: []sync.Mutation{
+				upsert("row-1", "b", map[string]any{"quantity": 1}, amountEarlyHLC),
+				upsert("row-1", "a", map[string]any{"state": "partial"}, amountLateHLC),
+			},
+			wantState: "packed", wantAmount: 1, wantPacked: 1, wantPacker: true,
+		},
+		{
+			name: "a claim given back, then a cut made on the claimed row", seed: map[string]any{"quantity": 5, "packed_count": 3, "state": "partial"},
+			pushes: []sync.Mutation{
+				upsert("row-1", "a", map[string]any{"state": "partial"}, amountEarlyHLC),
+				upsert("row-1", "b", map[string]any{"quantity": 1, "packed_count": 1}, amountLateHLC),
+			},
+			wantState: "packed", wantAmount: 1, wantPacked: 1, wantPacker: true,
+		},
+		{
 			name: "the newer amount, then a skip made before it", seed: map[string]any{"quantity": 1},
 			pushes: []sync.Mutation{
 				upsert("row-1", "b", map[string]any{"quantity": 3}, amountLateHLC),
