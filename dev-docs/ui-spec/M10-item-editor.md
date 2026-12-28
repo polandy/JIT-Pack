@@ -70,6 +70,9 @@
   (NFR-4.12):** the modes are *nötig* / *empfohlen*, and the reverse list is *Begleitartikel* — the word M3 uses for the
   same relation. *„Wird gebraucht von"* would name it backwards: the list holds the items that need this one, not the
   ones it is needed by.
+* **A photo that did not go through (FR-22.5):** in Server Mode an upload or a removal the server did not answer
+  raises a snackbar — *„Das Foto ließ sich nicht hochladen. Bist du online?"* / *„… nicht entfernen …"* — and the
+  section stays as it was.
 * **States:** archived trip snapshots are unaffected by edits (FR-2.4, stated in UI copy).
 * **The delete card (FR-24.3, *built*)** — the last section of the existing-item block, absent in creation mode
   like the others (FR-24.5). Three lines and a destructive button: the **usage count** („An N Stellen verwendet"), the

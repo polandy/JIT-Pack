@@ -43,6 +43,8 @@ export function useBulkActions(core: InventoryCore) {
   const assigneeSheet = ref(false)
   /** FR-24.15: which of the picked rows stays. */
   const mergeSheet = ref(false)
+  /** A merge is waiting for its photo's bytes; a second one would run it twice. */
+  let copyingPhoto = false
   const dependencySheet = ref<DependencyLinkDirection | null>(null)
 
   /**
@@ -227,6 +229,7 @@ export function useBulkActions(core: InventoryCore) {
    * photo or a mark is the part a user cannot see from the list.
    */
   async function mergeSelected(survivorId: string) {
+    if (copyingPhoto) return
     const losers = selectedItems.value.filter((item) => item.id !== survivorId)
     const survivor = masterStore.getItem(survivorId)
     mergeSheet.value = false
@@ -243,11 +246,14 @@ export function useBulkActions(core: InventoryCore) {
     const photoFrom = survivor.image_hash ? null : losers.find((item) => item.image_hash)
     // ADR-069: before the rows, because the delete of an unused loser takes its photo along.
     if (photoFrom) {
+      copyingPhoto = true
       try {
         await orchestrator.images.copyItemImage(photoFrom, survivor)
       } catch {
         await presentToast({ message: t('items.mergePhotoFailed') })
         return
+      } finally {
+        copyingPhoto = false
       }
     }
     const outcome = orchestrator.masterData.mergeMasterItems(

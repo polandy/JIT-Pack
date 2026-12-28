@@ -1146,6 +1146,39 @@ describe('M9 inventory — the selection mode (FR-24.9)', () => {
     expect(masterStore.getItem('lose')).toBeUndefined()
   })
 
+  it('merges once, however often it is confirmed while the photo is copied (FR-24.15)', async () => {
+    seedPhotoPair()
+    const mergeMasterItems = vi
+      .fn()
+      .mockReturnValue({
+        merged: 1,
+        tags: 0,
+        positions: 0,
+        edgesDropped: 0,
+        retired: 0,
+        filled: [],
+      })
+    Object.assign(orchestratorFake.masterData, { mergeMasterItems })
+    let copied = () => {}
+    const copyItemImage = vi.fn(() => new Promise<void>((resolve) => (copied = resolve)))
+    Object.assign(orchestratorFake.images, { copyItemImage, itemImageUrl: async () => null })
+
+    const page = mountPage()
+    await flushPromises()
+    await selectAll()
+    await chooseMore(page, 'merge')
+    const sheet = page.getComponent(MergeItemsSheet)
+    sheet.vm.$emit('pick', 'keep')
+    await flushPromises()
+    sheet.vm.$emit('pick', 'keep')
+    await flushPromises()
+    copied()
+    await flushPromises()
+
+    expect(copyItemImage).toHaveBeenCalledTimes(1)
+    expect(mergeMasterItems).toHaveBeenCalledTimes(1)
+  })
+
   it('merges nothing and says so when the photo cannot be copied first (FR-24.15, ADR-069)', async () => {
     seedPhotoPair()
     const mergeMasterItems = vi.fn()
