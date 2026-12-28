@@ -166,6 +166,19 @@ describe('M22 — the trip’s dates are one range (FR-2.1d, G-17)', () => {
     })
   })
 
+  it('empties both days of a dated trip in one update (FR-2.1b)', async () => {
+    seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
+    const wrapper = mountPage()
+
+    await pickDates(wrapper, '', '')
+
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledTimes(1)
+    expect(orchestratorFake.tripLifecycle.updateTrip).toHaveBeenCalledWith(TRIP_ID, {
+      start_date: null,
+      end_date: null,
+    })
+  })
+
   it('writes nothing when the range picked is the one the trip has', async () => {
     seedTrip({ start_date: '2026-08-22', end_date: '2026-09-05' })
     const wrapper = mountPage()
