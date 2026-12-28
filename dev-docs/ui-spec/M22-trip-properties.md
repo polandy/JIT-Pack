@@ -7,8 +7,10 @@
   roster-like section — M8 with its groups — are screens for the same reason.
 * **Elements:** the trip **name** (commits on blur/Enter, the M8 pattern — the header keeps its own static title here,
   unlike M8: this screen is *about* a trip rather than being one, and a bar reading „Samedan 2026" would not say which
-  screen it is); **the dates** (one G-17 `DateRangeField`; read-only under G-3's lock), both optional per FR-2.1b and
-  never inverted (FR-2.1d), written together when *Fertig* is tapped; the **year** — a picker offering the same span M3
+  screen it is; a name nobody typed into follows the trip at once, with the cursor in it too, and one emptied and left
+  is filled with the trip's name again, FR-2.7); **the dates** (one G-17 `DateRangeField`; read-only under G-3's lock),
+  both optional per FR-2.1b and never picked inverted (FR-2.1d), where *Fertig* writes only the day moved since the
+  picker opened (FR-2.7); the **year** — a picker offering the same span M3
   and the clone form offer, from the one rule all three read (`domain/tripYears.ts`), plus the trip's own year where
   that lies outside the window, so an imported 2014 trip is not silently offered a move. FR-2.1b makes the year the one
   *required* temporal fact and the fact M2 sorts and groups by, so a trip created in the wrong year must not keep it for
