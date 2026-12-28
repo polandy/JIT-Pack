@@ -53,9 +53,9 @@
     stays open while a sync lands; compared with the row as it is *now*, every change another device made meanwhile
     reads as the user's edit and is written back — a link, an ingredient or a person deleted, a name or a text set back
     — and field-level LWW then lets the older value win because its write is newer. So a form keeps the values it was
-    opened with and writes only the fields, rows and people that differ from those. The comparison
-    they share is `domain/shared/openedEdits.ts`, in that folder because the kernel's forms and a module's read it
-    (ADR-097). A row another device added is left alone, one it deleted is neither edited nor deleted again, and a question held open
+    opened with and writes only the fields, rows and people that differ from those. The comparison they share is
+    `domain/shared/openedEdits.ts`, in that folder because the kernel's forms and a module's read it (ADR-097). A row
+    another device added is left alone, one it deleted is neither edited nor deleted again, and a question held open
     (FR-25.28) applies what it asked to the rows as they are when it is answered. The idea's links (FR-29.22), a meal's
     ingredients (FR-33.2), whom a day entry is for (FR-29.15), an excursion's properties (FR-31.1, FR-31.3), the trip's
     (FR-2.7), a note's words (FR-7.13) and a series task's text (FR-13.4) follow it.
