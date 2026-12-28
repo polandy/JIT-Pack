@@ -44,8 +44,14 @@ function rowOf(id: string) {
 
 /** The tasks as M25 lists them: a lead's due day already derived. */
 function listed(): TripTask[] {
-  const day = () => ({ plannedOn: '2026-07-22', on: '2026-07-22' }) as never
-  return tripTasks(ctx.tripStore.getOwnTasks(TRIP_ID), [], [], day, TRIP_START, day)
+  return tripTasks(
+    ctx.tripStore.getOwnTasks(TRIP_ID),
+    [],
+    [],
+    () => ({ plannedOn: '2026-07-22', dropped: false }),
+    TRIP_START,
+    () => ({ onDate: '2026-07-22' }),
+  )
 }
 
 function actsFor() {
