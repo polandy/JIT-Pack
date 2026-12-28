@@ -25,12 +25,12 @@ const TRAVELERS = ['tr-sia', 'tr-leo', 'tr-mia'].map(
   (id) => ({ id, trip_id: 't1', name: id }) as unknown as Traveler,
 )
 
-function mountSheet(travelerIds: string[] | null = ['tr-sia']) {
+function mountSheet(travelerIds: string[] | null = ['tr-sia'], excursion = EXCURSION) {
   return mount(ExcursionSheet, {
     props: {
       isOpen: true,
       travelers: TRAVELERS,
-      excursion: EXCURSION,
+      excursion,
       travelerIds,
       suitcaseOpen: true,
     },
@@ -108,5 +108,28 @@ describe('ExcursionSheet — an edit is what changed since it opened (NFR-4.2a)'
     await sheet.find('[data-testid="m27-save"]').trigger('click')
 
     expect(sheet.emitted('edit')).toEqual([[{ travelerIds: null }]])
+  })
+})
+
+describe('ExcursionSheet — a reversed pair two devices left (FR-31.1)', () => {
+  const REVERSED = { ...EXCURSION, starts_on: '2026-07-16', ends_on: '2026-07-14' }
+
+  it('shows it in order, and saving it untouched writes nothing', async () => {
+    const sheet = mountSheet(['tr-sia'], REVERSED)
+    const field = sheet.findComponent(DateRangeField)
+
+    expect([field.props('start'), field.props('end')]).toEqual(['2026-07-14', '2026-07-16'])
+    await sheet.find('[data-testid="m27-save"]').trigger('click')
+
+    expect(sheet.emitted('edit')).toEqual([[{}]])
+  })
+
+  it('moving its last day writes both days in order', async () => {
+    const sheet = mountSheet(['tr-sia'], REVERSED)
+    await sheet.findComponent(DateRangeField).vm.$emit('update', '2026-07-14', '2026-07-18')
+
+    await sheet.find('[data-testid="m27-save"]').trigger('click')
+
+    expect(sheet.emitted('edit')).toEqual([[{ startsOn: '2026-07-14', endsOn: '2026-07-18' }]])
   })
 })

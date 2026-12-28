@@ -213,6 +213,60 @@ describe('createExcursion — FR-31.2, FR-31.4', () => {
   })
 })
 
+describe('updateExcursion — a day writes itself alone (FR-31.1, NFR-4.2a)', () => {
+  function seedExcursion(starts_on: string | null, ends_on: string | null) {
+    seedTrip()
+    pullIn(ctx.tripStore, TABLE.excursions, 'ex-1', {
+      trip_id: TRIP_ID,
+      name: 'Hüttentour',
+      starts_on,
+      ends_on,
+    })
+    return ctx.tripStore.getExcursions(TRIP_ID)[0]!
+  }
+
+  const written = () => queued.flatMap((q) => q.muts).map((m) => m.mutation.fields)
+
+  it('an end moved before the start another device moved leaves that start', () => {
+    build().updateExcursion(seedExcursion('2026-07-16', '2026-07-18'), { endsOn: '2026-07-15' })
+
+    expect(written()).toEqual([{ ends_on: '2026-07-15' }])
+  })
+
+  it('a start moved past the end another device moved leaves that end', () => {
+    build().updateExcursion(seedExcursion('2026-07-12', '2026-07-14'), { startsOn: '2026-07-15' })
+
+    expect(written()).toEqual([{ starts_on: '2026-07-15' }])
+  })
+
+  it('a rename leaves a reversed pair as it is', () => {
+    build().updateExcursion(seedExcursion('2026-07-16', '2026-07-15'), { name: 'Hüttennacht' })
+
+    expect(written()).toEqual([{ name: 'Hüttennacht' }])
+  })
+
+  it('both days moved are written in order', () => {
+    build().updateExcursion(seedExcursion('2026-07-12', '2026-07-14'), {
+      startsOn: '2026-07-18',
+      endsOn: '2026-07-17',
+    })
+
+    expect(written()).toEqual([{ starts_on: '2026-07-17', ends_on: '2026-07-18' }])
+  })
+
+  it('a first day alone is a one-day outing', () => {
+    build().updateExcursion(seedExcursion(null, null), { startsOn: '2026-07-15' })
+
+    expect(written()).toEqual([{ starts_on: '2026-07-15', ends_on: '2026-07-15' }])
+  })
+
+  it('an end taken away leaves the start as the one day', () => {
+    build().updateExcursion(seedExcursion('2026-07-12', '2026-07-14'), { endsOn: null })
+
+    expect(written()).toEqual([{ ends_on: '2026-07-12' }])
+  })
+})
+
 describe('setParticipants — FR-31.5', () => {
   it('grows a für-alle set for a joiner, drops a leaver’s open lines, keeps their packed ones, and undoes it', () => {
     seedTrip()
