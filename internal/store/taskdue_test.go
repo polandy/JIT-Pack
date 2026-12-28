@@ -377,3 +377,28 @@ func TestDueExcursions_FR31_9_StartingOnTheAskedDaysWithSomethingOpen(t *testing
 		t.Errorf("DueExcursions() = %v, %v; want nil, nil", none, err)
 	}
 }
+
+// FR-31.1: two devices can leave the days reversed, and the first day is then
+// the earlier one, so the reminder comes before the outing and not at its end.
+func TestDueExcursions_FR31_1_AReversedPairStartsOnItsEarlierDay(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	mustExec(t, s, `INSERT INTO excursions (id, trip_id, name, starts_on, ends_on)
+		VALUES ('x-reversed', ?, 'Hike', '2026-07-12', '2026-07-08')`, testTrip)
+	mustExec(t, s, `INSERT INTO excursion_items (id, trip_id, excursion_id, name, state)
+		VALUES ('line-reversed', ?, 'x-reversed', 'x', 'open')`, testTrip)
+
+	got, err := s.DueExcursions(ctx, "2026-07-08")
+	if err != nil {
+		t.Fatalf("DueExcursions: %v", err)
+	}
+	want := []DueExcursion{{ID: "x-reversed", TripID: testTrip, Name: "Hike", StartsOn: "2026-07-08"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("DueExcursions = %+v\nwant %+v", got, want)
+	}
+
+	late, err := s.DueExcursions(ctx, "2026-07-12")
+	if err != nil || late != nil {
+		t.Errorf("DueExcursions(later day) = %v, %v; want nil, nil", late, err)
+	}
+}

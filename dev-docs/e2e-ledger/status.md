@@ -1149,6 +1149,9 @@ Mode: `local` · File: [`excursions.spec.ts`](../../client/e2e/excursions.spec.t
 - **E2E-M27-12** — `?line=`, back closes it, the side panel on a desktop
 - **E2E-M27-13** — the inventory sheet's *packen* and its undo
 - **E2E-M27-14** — the days as one range inside the trip's
+- **E2E-M27-25** — NFR-4.2a: a day moved on one device leaves the other day another device moved — mode `server`, in
+  [`server/excursion-days-two-devices.spec.ts`](../../client/e2e/server/excursion-days-two-devices.spec.ts), since
+  2026-12-28
 - **E2E-M27-21** — a free thing added *gepackt* or *nicht einpacken* from the inventory sheet, not open — since
   2026-10-10
 - **E2E-M27-22** — a leaver's packed line on its child row: *nicht mehr dabei*, *Herausnehmen* takes it off — since

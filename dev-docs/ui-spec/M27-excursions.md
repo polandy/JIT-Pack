@@ -20,14 +20,15 @@
   the trip partition has arrived** the screen shows nothing rather than an empty list (ADR-033).
 * **The sheet** (the FAB, ＋, `FAB_ANCHOR.m27`; also *Ausflug bearbeiten* from one excursion's ⋮): *„Neuer Ausflug"* —
   **Name** (*„z. B. Tageswanderung"*), **Wann** — one G-17 range field (*Von → Bis*), optional, offering only the trip's
-  days once it has them (FR-31.1); **Wer geht mit** — *Alle* and a chip per traveller (where the trip has two or more),
-  everybody by default, and a set that reaches everybody is *Alle* again; and, new only, **Beginnen mit** — FR-27.13's
-  group search (*„Gruppe suchen…"*), the groups A–Z with their item count and *„über Kamera"* on an item match, then
-  *Leer beginnen*. With a group chosen, one line says in advance what the tap does to the packing list: *„Was noch nicht
-  im Gepäck ist, kommt auch auf die Packliste."* while the suitcase is open, *„Die Reise hat begonnen: Was nicht im
-  Gepäck ist, wird markiert statt auf die Packliste gesetzt."* once it is not (FR-31.7). *Ausflug anlegen* writes it,
-  opens its list, and a toast *„„Hüttentour" angelegt · 3 Dinge auf die Packliste"* carries *Rückgängig*, which takes
-  back the excursion, its lines and what it put into the suitcase (FR-31.4).
+  days once it has them (FR-31.1), a pair two devices left reversed shown in order; **Wer geht mit** — *Alle* and a chip
+  per traveller (where the trip has two or more), everybody by default, and a set that reaches everybody is *Alle*
+  again; and, new only, **Beginnen mit** — FR-27.13's group search (*„Gruppe suchen…"*), the groups A–Z with their item
+  count and *„über Kamera"* on an item match, then *Leer beginnen*. With a group chosen, one line says in advance what
+  the tap does to the packing list: *„Was noch nicht im Gepäck ist, kommt auch auf die Packliste."* while the suitcase
+  is open, *„Die Reise hat begonnen: Was nicht im Gepäck ist, wird markiert statt auf die Packliste gesetzt."* once it
+  is not (FR-31.7). *Ausflug anlegen* writes it, opens its list, and a toast *„„Hüttentour" angelegt · 3 Dinge auf die
+  Packliste"* carries *Rückgängig*, which takes back the excursion, its lines and what it put into the suitcase
+  (FR-31.4).
 * **One excursion** (`/trips/:id/excursions/:excursionId`, `meta.parent` the list, still in the excursions view, so the
   pills stay): named by the excursion, with *„So., 27.9. – Mo., 28.9. · Sia, Andy"* (or *Alle*, or *Ohne Datum*) as the
   meta line. **It is M4, smaller, built from M4's own parts**, so it reads and works like the packing list: M4's

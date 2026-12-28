@@ -338,15 +338,12 @@ export function createExcursionActions(
     }
   }
 
-  /** FR-31.1: rename or re-date; a reversed pair is written in order. */
+  /** FR-31.1: rename or re-date. A day sent alone never writes the other one, reversed or not (NFR-4.2a). */
   function updateExcursion(
     excursion: Excursion,
     fields: { name?: string; startsOn?: string | null; endsOn?: string | null },
   ): void {
-    const [startsOn, endsOn] = orderedDays(
-      fields.startsOn === undefined ? excursion.starts_on : fields.startsOn,
-      fields.endsOn === undefined ? excursion.ends_on : fields.endsOn,
-    )
+    const [startsOn, endsOn] = editedDays(excursion, fields)
     const changed: Partial<Pick<Excursion, 'name' | 'starts_on' | 'ends_on'>> = {}
     if (fields.name !== undefined && fields.name.trim() !== excursion.name)
       changed.name = fields.name.trim()
@@ -724,6 +721,20 @@ export function createExcursionActions(
     removeTrack,
     trackFile,
   }
+}
+
+/** The days an edit leaves: in order when both were sent or one was empty (its day is then the other one), else the untouched day as it is. */
+function editedDays(
+  { starts_on, ends_on }: Pick<Excursion, 'starts_on' | 'ends_on'>,
+  { startsOn, endsOn }: { startsOn?: string | null; endsOn?: string | null },
+): [string | null, string | null] {
+  if (startsOn === undefined && endsOn === undefined) return [starts_on, ends_on]
+  if (startsOn === undefined && starts_on && endsOn) return [starts_on, endsOn]
+  if (endsOn === undefined && ends_on && startsOn) return [startsOn, ends_on]
+  return orderedDays(
+    startsOn === undefined ? (starts_on ?? ends_on) : startsOn,
+    endsOn === undefined ? (ends_on ?? starts_on) : endsOn,
+  )
 }
 
 /** Two optional days in calendar order; one alone is a one-day outing. */

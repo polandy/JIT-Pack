@@ -155,8 +155,12 @@ type DueExcursion struct {
 	Participants []string
 }
 
+// excursionFirstDay is the earlier of an excursion's days, or its only one.
+const excursionFirstDay = "min(COALESCE(e.starts_on, e.ends_on), COALESCE(e.ends_on, e.starts_on))"
+
 // DueExcursions returns the excursions of every trip that is not archived
-// whose starts_on is one of days (YYYY-MM-DD) and that have at least one
+// whose first day is one of days (YYYY-MM-DD) — the earlier of the two, for
+// two devices can leave them reversed (FR-31.1) — and that have at least one
 // line still open, in a stable order. An excursion whose list is done is no
 // reason to wake anybody. No days, no excursions.
 func (s *Store) DueExcursions(ctx context.Context, days ...string) ([]DueExcursion, error) {
@@ -169,7 +173,7 @@ func (s *Store) DueExcursions(ctx context.Context, days ...string) ([]DueExcursi
 		args = append(args, d)
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT e.id, e.trip_id, e.name, e.starts_on,
+		`SELECT e.id, e.trip_id, e.name, `+excursionFirstDay+`,
 		        COALESCE((SELECT group_concat(u, ',') FROM (
 		            SELECT DISTINCT tr.linked_user_id AS u
 		              FROM excursion_travelers x JOIN travelers tr ON tr.id = x.traveler_id
@@ -177,10 +181,10 @@ func (s *Store) DueExcursions(ctx context.Context, days ...string) ([]DueExcursi
 		             ORDER BY u)), '')
 		   FROM excursions e JOIN trips t ON t.id = e.trip_id
 		  WHERE t.status <> ?
-		    AND e.starts_on IN (?`+strings.Repeat(", ?", len(days)-1)+`)
+		    AND `+excursionFirstDay+` IN (?`+strings.Repeat(", ?", len(days)-1)+`)
 		    AND EXISTS (SELECT 1 FROM excursion_items i
 		                 WHERE i.excursion_id = e.id AND i.state IN ('open','partial'))
-		  ORDER BY e.trip_id, e.starts_on, e.id`, args...)
+		  ORDER BY e.trip_id, `+excursionFirstDay+`, e.id`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("due excursions: %w", err)
 	}

@@ -9,6 +9,7 @@ import { computed, type ComputedRef } from 'vue'
 import type { PackAnnouncer } from '@/composables/usePackAnnouncer'
 import type { RowUndoRecord } from '@/composables/useRowUndo'
 import type { Orchestrator } from '@/composables/useSyncOrchestrator'
+import { spanOf } from '@/domain/excursionSchedule'
 import { STATE_SKIPPED, type Excursion, type ExcursionLine, type Traveler } from '@/types/domain'
 
 import type { RowPort } from '../packing/rowPort'
@@ -62,10 +63,10 @@ export function useExcursionRowPort(source: ExcursionRowSource) {
   const port: RowPort<ExcursionLine> = {
     rows: lines,
     travelers: source.participants,
-    span: computed(() => ({
-      start: source.excursion.value?.starts_on ?? null,
-      end: source.excursion.value?.ends_on ?? null,
-    })),
+    span: computed(() => {
+      const days = source.excursion.value ? spanOf(source.excursion.value) : null
+      return { start: days?.from ?? null, end: days?.to ?? null }
+    }),
     liveRow: (id) => lineById.value.get(id) ?? null,
     // Nobody claims a line, and an excursion has no closing pass.
     inert: () => false,

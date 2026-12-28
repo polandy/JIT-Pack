@@ -9,7 +9,7 @@ import { computed, ref } from 'vue'
 
 import type { PackAnnouncer } from '@/composables/usePackAnnouncer'
 import { useRowUndo } from '@/composables/useRowUndo'
-import { STATE_SKIPPED, type ExcursionLine } from '@/types/domain'
+import { STATE_SKIPPED, type Excursion, type ExcursionLine } from '@/types/domain'
 
 import { useExcursionRowPort, type ExcursionLineWrites } from '../useExcursionRowPort'
 
@@ -34,7 +34,7 @@ function line(over: Partial<ExcursionLine> = {}): ExcursionLine {
   }
 }
 
-function setup(initial: ExcursionLine[]) {
+function setup(initial: ExcursionLine[], excursion: Excursion | null = null) {
   const lines = ref(initial)
   const writes: ExcursionLineWrites = {
     setLineCount: vi.fn(),
@@ -51,7 +51,7 @@ function setup(initial: ExcursionLine[]) {
   } as unknown as PackAnnouncer
   const { port } = useExcursionRowPort({
     orchestrator: writes,
-    excursion: computed(() => null),
+    excursion: computed(() => excursion),
     lines: computed(() => lines.value),
     participants: computed(() => []),
     announcer,
@@ -65,6 +65,14 @@ describe('useExcursionRowPort (FR-31.6)', () => {
     expect(port.rows.value.map((row) => row.id)).toEqual(['l1'])
     expect(port.liveRow('l1')?.quantity).toBe(2)
     expect(port.liveRow('gone')).toBeNull()
+  })
+
+  it('reads a reversed pair of days in order (FR-31.1)', () => {
+    const reversed = { starts_on: '2026-07-16', ends_on: '2026-07-14' } as Excursion
+    expect(setup([line()], reversed).port.span.value).toEqual({
+      start: '2026-07-14',
+      end: '2026-07-16',
+    })
   })
 
   it('reports a skip as the line was before it, so the undo knows its amount', () => {
