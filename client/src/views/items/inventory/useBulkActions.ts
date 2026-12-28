@@ -247,7 +247,9 @@ export function useBulkActions(core: InventoryCore) {
     )
     // The bytes are the one part of a merge that is not a mutation (ADR-002),
     // so they move after the rows and only where the survivor had no photo.
-    if (photoFrom) await orchestrator.images.copyItemImage(photoFrom, survivor)
+    // Read again: the merge may just have filled the survivor's fields.
+    const merged = masterStore.getItem(survivorId)
+    if (photoFrom && merged) await orchestrator.images.copyItemImage(photoFrom, merged)
 
     endSelecting()
     await announceBulk(
