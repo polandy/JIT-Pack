@@ -355,6 +355,41 @@ func TestRevertTripConflict_RestoresTheWholeCoupledGroup_FR54(t *testing.T) {
 	}
 }
 
+// Both devices sent "partial", so only the count differed when the older push
+// lost; the revert still owes the pair (FR-5.4, NFR-4.2a).
+func TestRevertTripConflict_RestoresTheStateItsCountWasPushedWith_FR54(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	for _, m := range []sync.Mutation{
+		upsert("item-1", "pair-1", map[string]any{"trip_id": testTrip, "name": "Socken", "quantity": 3}, "0000000001000-0000-aaaaaaaa"),
+		upsert("item-1", "pair-2", map[string]any{"state": "partial", "packed_count": 2}, "0000000003000-0000-aaaaaaaa"),
+		upsert("item-1", "pair-3", map[string]any{"state": "partial", "packed_count": 1}, "0000000002000-0000-bbbbbbbb"),
+		upsert("item-1", "pair-4", map[string]any{"state": "packed", "packed_count": 3}, "0000000004000-0000-aaaaaaaa"),
+	} {
+		s.mustApply(t, testTrip, m)
+	}
+	var logged int
+	if err := s.db.QueryRow(`SELECT count(*) FROM conflict_log WHERE mutation_id = 'pair-3'`).Scan(&logged); err != nil {
+		t.Fatal(err)
+	}
+	if logged != 2 {
+		t.Errorf("the lost push logged %d fields, want its count and its state", logged)
+	}
+
+	if _, err := s.RevertTripConflict(ctx, testTrip, testUser, conflictIDForField(t, s, "packed_count")); err != nil {
+		t.Fatalf("revert: %v", err)
+	}
+
+	var state string
+	var packed int
+	if err := s.db.QueryRow(`SELECT state, packed_count FROM trip_items WHERE id = 'item-1'`).Scan(&state, &packed); err != nil {
+		t.Fatal(err)
+	}
+	if state != "partial" || packed != 1 {
+		t.Errorf("row = (%q, %d), want (partial, 1)", state, packed)
+	}
+}
+
 // The independent half of the same rule: a field nothing is coupled to is
 // restored alone, and its neighbours in the same push stay revertable.
 func TestRevertTripConflict_IndependentFieldRestoresAlone_NFR42a(t *testing.T) {
