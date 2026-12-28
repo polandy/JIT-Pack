@@ -550,7 +550,8 @@ copy until it discards it (lazy, same semantics as trip deletes).
   a refused delete or update re-delivers the snapshot, and a refused *insert* — for which there is no server row —
   delivers a tombstone that drops the phantom. A refused **delete** re-logs the rows its cascade would have taken as
   well, because a client mirrors that cascade optimistically and would otherwise get the parent back with none of its
-  children. The same holds for a mutation refused **before the store**: `malformed_hlc`, `clock_ahead`, a mark over its
+  children. A delete that is not refused but loses to a newer write is repaired the same way (§6).
+  The same holds for a mutation refused **before the store**: `malformed_hlc`, `clock_ahead`, a mark over its
   cap, an unknown column. Such a repair states no new delete, so its tombstone outranks no write the row's real
   history lets through: it repeats the clock of the newest tombstone the feed has for that id, and carries an empty
   clock where the row was never deleted. An unknown table repairs nothing. The entries land in the shared feed, so
@@ -783,7 +784,8 @@ for each mutation m:
   if id unknown and a tombstone for it is newer → rejected (row_deleted)
   if op == insert and id unknown → apply whole row, log change;
                                    every column's clock := m.hlc
-  if op == delete → apply tombstone if m.hlc > row.updated_hlc, else merged(no-op)
+  if op == delete → apply tombstone if m.hlc > row.updated_hlc,
+                    else merged: the row stays and is re-logged with its children
   if op == upsert:
     for each field f in m.fields:
       rule 1 (additive): comments/tasks/flag_* setting TRUE are always applied
@@ -800,6 +802,8 @@ for each mutation m:
                      actor_user_id), returned in response
     a push whose every dropped field already held the incoming value
                    → applied: it lost the write and overwrote nothing
+    an amount and a packed_count now stand together from different writes
+                   → state := read off both numbers (below)
   row.updated_hlc = max(row.updated_hlc, m.hlc); append change_log
 ```
 
@@ -826,6 +830,26 @@ loss; one that won on its own clock would leave a `packed` row with a claim hold
 further grouping** — `mode` is not grouped with `state`; a procurement-mode change concurrent with a pack-state change
 is resolved as two independent LWW fields, not a coupled unit.
 
+**A delete that loses gives the row back whole.** The device that sent it has already dropped the row and everything
+its cascade takes, and those children's entries lie below its cursor. So the server does what it does for a refused
+delete (§5): it re-logs the row and every child, alive. A trip's rows travel the trip's own feed, not the master feed
+its delete came on, so for a lost trip delete every row of that feed is re-logged there too.
+
+**An amount is no decision about packing.** `quantity` is a field of its own, on a trip row and on an excursion's line.
+A device that changes it sends `packed_count` and `state` along in two cases only: the new amount falls below the count
+it holds, or it takes a skipped row back. Otherwise the push would carry a count that may be older than another
+device's pack, and would undo that pack without a conflict entry. Where the merge puts an amount and a count from
+different writes together, the server reads the `state` off the two (FR-5.4) and writes the state record that belongs to
+it; the device paints the same. Four rules bound this:
+
+* The group's clock does not move with an amount, so a pack made before the amount and pushed after it still counts. If
+  it packed more than the amount now allows, its count is cut to the amount.
+* `packing_now` and `skipped` stand: a claim and a skip are decisions the numbers cannot say (FR-5.5, G-3).
+* An amount alone that falls below what another device packed is refused (`constraint_violated`, §5), and the packed
+  rows stay as they are.
+* The device sends the amount with its count when it cuts below the count it holds; that push is a decision about both
+  and competes on its clock like any other.
+
 **A conflict is an overwrite, not a lost race.** Losing the write and having a value overwritten
 are two different things, and only the second one is worth a log row: a field the push carried along unchanged —
 `end_date` riding with the `start_date` an FR-2.7 edit moved, the `name` beside a changed quantity — leaves the row
@@ -835,7 +859,8 @@ fields to a user whose data no one touched. The comparison is deliberately acros
 fields are decoded from the envelope's JSON and the row's are read from SQLite, so one quantity of 5 arrives as a
 `float64` and the other as an `int64`, and a boolean field is `true` on one side and `1` on the other. A value of a
 shape neither numeric, textual nor null is treated as different, so an unforeseen type logs a conflict rather than
-swallowing one.
+swallowing one. **The state group is compared as one:** when either `packed_count` or `state` is overwritten, every one
+of the two the push carried is logged, the unchanged one too, because the revert restores the pair from the log (§6.1).
 
 **What the conflict log names.** Each dropped field is one row: entity, field, losing and winning value, the
 `mutation_id` that lost it and the `actor_user_id` who pushed it, both server-stamped. The mutation id groups the fields
