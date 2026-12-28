@@ -214,6 +214,8 @@ export const inventoryEn = {
   'items.editor.photoAdd': 'Add photo',
   'items.editor.photoReplace': 'Replace photo',
   'items.editor.photoRemove': 'Remove photo',
+  'items.editor.photoUploadFailed': 'The photo could not be uploaded. Are you online?',
+  'items.editor.photoRemoveFailed': 'The photo could not be removed. Are you online?',
   'items.editor.dependsOn': 'Depends on',
   'items.editor.dependsOnHint':
     'Only packed when its main item is on the trip — required joins automatically, suggested asks first.',

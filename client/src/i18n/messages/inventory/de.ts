@@ -225,6 +225,8 @@ export const inventoryDe: Record<keyof typeof inventoryEn, string> = {
   'items.editor.photoAdd': 'Foto hinzufügen',
   'items.editor.photoReplace': 'Foto ersetzen',
   'items.editor.photoRemove': 'Foto entfernen',
+  'items.editor.photoUploadFailed': 'Das Foto ließ sich nicht hochladen. Bist du online?',
+  'items.editor.photoRemoveFailed': 'Das Foto ließ sich nicht entfernen. Bist du online?',
   'items.editor.dependsOn': 'Hängt ab von',
   'items.editor.dependsOnHint':
     'Wird nur eingepackt, wenn der Hauptartikel mitkommt — „nötig“ kommt automatisch mit, „empfohlen“ fragt vorher.',
