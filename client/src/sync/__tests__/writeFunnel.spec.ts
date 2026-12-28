@@ -55,6 +55,18 @@ describe('the write funnel — the paint', () => {
     expect(painted[0]!.row).toEqual({ ...ITEM, packing_now_by: 'u-2', packed_count: 1 })
   })
 
+  it.each([
+    ['packed', 1, 'partial'],
+    ['open', 0, 'open'],
+    ['packing_now', 1, 'packing_now'],
+    ['skipped', 0, 'skipped'],
+  ])('paints an amount alone on a row %s with %i in as %s (FR-25.24)', (state, packed, shown) => {
+    const row = { ...ITEM, quantity: 1, packed_count: packed, state }
+    const painted = paintOf(mutation('upsert', TABLE.tripItems, 'item-1', { quantity: 3 }), row)
+
+    expect(painted!.row).toEqual({ ...row, quantity: 3, state: shown })
+  })
+
   it('paints an insert as its fields and a delete as a tombstone', () => {
     const { funnel, painted } = harness({ [`${TABLE.tripItems}/item-1`]: ITEM })
 

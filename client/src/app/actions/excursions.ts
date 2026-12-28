@@ -532,9 +532,9 @@ export function createExcursionActions(
     setLineCount(line, line.packed_count >= line.quantity ? 0 : line.quantity)
   }
 
-  /** FR-31.6: a different amount; what is packed is clamped to it. */
+  /** FR-31.6: a different amount; what is packed is cut with it, and otherwise left alone. */
   function setLineQuantity(line: ExcursionLine, quantity: number): void {
-    write(mutations.setExcursionItemCount(line.id, line.packed_count, quantity))
+    write(mutations.setExcursionItemQuantity(line.id, quantity, line.packed_count, line.state))
   }
 
   /** FR-31.6: decided against for this outing. */

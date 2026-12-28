@@ -37,6 +37,8 @@ import { setHeaderActions, type HeaderAction } from '@/composables/shared/useHea
 import { presentToast } from '@/composables/shared/toast'
 import { confirmAction, confirmDestructive, promptText } from '@/composables/shared/confirm'
 import { bulkRetireSentence } from '@/lib/deletionLabels'
+import { DIAGNOSTICS_KEY, readDiagnostics } from '@/lib/diagnostics'
+import { NoAnswerError } from '@/sync/apiClient'
 import { useMasterStore } from '@/stores/masterStore'
 import { inventoryProperties } from '@/composables/useInventoryProperties'
 import { TABLE } from '@/api/tables'
@@ -83,6 +85,7 @@ const orchestratorFake = {
   },
   // FR-24.12's count reads the day and which trips are on the device.
   today: () => '2026-09-19',
+  now: () => Date.parse('2026-09-19T08:00:00Z'),
   tripDataLoaded: () => true,
   // Filled per describe block by `Object.assign`, below — each case names
   // only the write it exercises.
@@ -1177,24 +1180,32 @@ describe('M9 inventory — the selection mode (FR-24.9)', () => {
     expect(mergeMasterItems).toHaveBeenCalledTimes(1)
   })
 
-  it('merges nothing and says so when the photo cannot be copied first (FR-24.15, ADR-069)', async () => {
-    seedPhotoPair()
-    const mergeMasterItems = vi.fn()
-    Object.assign(orchestratorFake.masterData, { mergeMasterItems })
-    const copyItemImage = vi.fn().mockRejectedValue(new Error('offline'))
-    Object.assign(orchestratorFake.images, { copyItemImage, itemImageUrl: async () => null })
+  it.each([
+    ['an outage, which is no fault to record', new NoAnswerError(new Error('offline')), []],
+    ['any other error, which is kept', new Error('quota'), ['Error: quota']],
+  ])(
+    'merges nothing and says so when the photo copy meets %s (FR-24.15, U5)',
+    async (_, failure, recorded) => {
+      localStorage.removeItem(DIAGNOSTICS_KEY)
+      seedPhotoPair()
+      const mergeMasterItems = vi.fn()
+      Object.assign(orchestratorFake.masterData, { mergeMasterItems })
+      const copyItemImage = vi.fn().mockRejectedValue(failure)
+      Object.assign(orchestratorFake.images, { copyItemImage, itemImageUrl: async () => null })
 
-    const page = mountPage()
-    await flushPromises()
-    await selectAll()
-    await chooseMore(page, 'merge')
-    page.getComponent(MergeItemsSheet).vm.$emit('pick', 'keep')
-    await flushPromises()
+      const page = mountPage()
+      await flushPromises()
+      await selectAll()
+      await chooseMore(page, 'merge')
+      page.getComponent(MergeItemsSheet).vm.$emit('pick', 'keep')
+      await flushPromises()
 
-    expect(copyItemImage).toHaveBeenCalledTimes(1)
-    expect(mergeMasterItems).not.toHaveBeenCalled()
-    expect(vi.mocked(presentToast)).toHaveBeenCalledWith({ message: t('items.mergePhotoFailed') })
-  })
+      expect(copyItemImage).toHaveBeenCalledTimes(1)
+      expect(mergeMasterItems).not.toHaveBeenCalled()
+      expect(vi.mocked(presentToast)).toHaveBeenCalledWith({ message: t('items.mergePhotoFailed') })
+      expect(readDiagnostics(localStorage).map((entry) => entry.message)).toEqual(recorded)
+    },
+  )
 
   it('writes nothing when the merge confirm is declined (FR-24.15)', async () => {
     seedThree()

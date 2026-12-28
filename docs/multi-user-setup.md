@@ -72,6 +72,11 @@ The cost of having no window is worth knowing: if somebody starts packing a row 
 
 In Single-User Mode and Local Mode none of this appears: there is no second person to take a row from. Giving your own row back works everywhere.
 
+### Changes made while a device was offline
+
+- **Changing how many of an item you take** never unpacks it. If somebody packed the one pair of socks while you raised the amount to three, the row reads *1 of 3* on every device. If you lower the amount below what somebody else has already packed, the server refuses your change and the row stays as they packed it; the change is listed as [not sent](troubleshooting.md#the-sync-glyph-shows-a-warning-and-a-number).
+- **Deleting something that somebody else changed after you** does not delete it. It comes back on your device with everything in it: an excursion with its list, an idea with its discussion, a whole trip with its rows.
+
 ### A form left open
 
 Saving a form writes only what you changed in it since you opened it. Somebody else, or you on another device, may change the same thing while your form is open: add a link to an idea, an ingredient to a meal or a person to a day-plan entry or an excursion, move the trip's dates, or rename the trip, an excursion or a series task. Your save leaves that change alone. The text of your own trip note works the same way when you edit it on two devices. This covers the trip's own page too: leaving its name field without typing writes nothing, and moving only the end date in the date picker writes only the end date. If the two moves together would end the trip before it starts, the server refuses the one that reaches it second; the trip keeps the dates it has, and the refused change is listed as [not sent](troubleshooting.md#the-sync-glyph-shows-a-warning-and-a-number). An excursion's dates are never refused: if the two moves cross, it runs from the earlier of the two days to the later. Where both of you changed the same field, the save made last wins.

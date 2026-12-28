@@ -21,6 +21,8 @@
  */
 
 import type { Mutation, PullChange } from '@/api/types'
+import { stateFor } from '@/domain/packState'
+import { type ItemState, STATE_PACKING_NOW, STATE_SKIPPED, type TripItem } from '@/types/domain'
 import { MASTER_PARTITION, tripPartition, type PartitionRef } from './partition'
 import { changesOf, optimisticDelete, optimisticInsert, optimisticUpdate } from './optimistic'
 import { partitionOf } from './routing'
@@ -78,7 +80,19 @@ export function mutationOf(write: Write): Mutation {
 export function paintOf(mutation: Mutation, current: SyncRow | undefined): PullChange | undefined {
   if (mutation.op === 'insert') return optimisticInsert(mutation)
   if (mutation.op === 'delete') return optimisticDelete(mutation)
-  return current && optimisticUpdate(mutation, current)
+  return current && optimisticUpdate(mutation, { ...current, ...settledState(mutation, current) })
+}
+
+/**
+ * The state an amount written alone leaves (FR-25.24), read off both numbers
+ * as the server's `settlePackState` does. A claim and a skip stand.
+ */
+function settledState({ fields }: Mutation, current: SyncRow): { state?: ItemState } {
+  const amount = fields?.['quantity']
+  const { packed_count: packed, state } = current as Partial<TripItem>
+  if (typeof amount !== 'number' || amount <= 0 || typeof packed !== 'number') return {}
+  if (state === undefined || state === STATE_PACKING_NOW || state === STATE_SKIPPED) return {}
+  return { state: stateFor(packed, amount) }
 }
 
 /** The trip a row belongs to, read off whatever of it is to hand. */

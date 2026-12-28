@@ -257,6 +257,105 @@
           "row": { "state": "packed", "packed_count": 1 }
         }
       ]
+    },
+    {
+      "name": "an amount alone keeps the count and reads the state off both",
+      "spec": "FR-25.24",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": {
+            "trip_id": "t1",
+            "name": "Socken",
+            "quantity": 1,
+            "packed_count": 1,
+            "state": "packed"
+          }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "trip_items",
+          "id": "ti-1",
+          "fields": { "trip_id": "t1", "quantity": 3 },
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        {
+          "table": "trip_items",
+          "id": "ti-1",
+          "row": { "quantity": 3, "packed_count": 1, "state": "partial" }
+        }
+      ]
+    },
+    {
+      "name": "an amount alone on an excursion line does the same",
+      "spec": "FR-25.24",
+      "rows": [
+        {
+          "table": "trips",
+          "id": "t1",
+          "row": { "name": "Samedan", "year": 2026 }
+        },
+        {
+          "table": "trip_members",
+          "id": "m1",
+          "row": { "trip_id": "t1", "user_id": "user-a", "role": "owner" }
+        },
+        {
+          "table": "excursions",
+          "id": "ex-1",
+          "row": {
+            "trip_id": "t1",
+            "name": "Wanderung",
+            "starts_on": "2026-07-14",
+            "ends_on": "2026-07-14"
+          }
+        },
+        {
+          "table": "excursion_items",
+          "id": "exi-1",
+          "row": {
+            "trip_id": "t1",
+            "excursion_id": "ex-1",
+            "name": "Socken",
+            "quantity": 1,
+            "packed_count": 1,
+            "state": "packed"
+          }
+        }
+      ],
+      "mutations": [
+        {
+          "partition": "trip",
+          "op": "upsert",
+          "table": "excursion_items",
+          "id": "exi-1",
+          "fields": { "trip_id": "t1", "quantity": 3 },
+          "hlc": "0000000009100-0000-aaaaaaaa"
+        }
+      ],
+      "expect": [
+        {
+          "table": "excursion_items",
+          "id": "exi-1",
+          "row": { "quantity": 3, "packed_count": 1, "state": "partial" }
+        }
+      ]
     }
   ]
 }

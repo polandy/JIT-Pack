@@ -382,6 +382,14 @@ func (s *Store) applyRevert(ctx context.Context, conflictID string, e revertEntr
 	if len(merged.Applied) == 0 {
 		return 0, ErrRevertRefused
 	}
+	// A state logged alone has no count to be read against and is restored as logged.
+	if len(groupIDs) > 1 || e.field != sync.FieldState {
+		settlePackState(m, row, p.actorID, s.now, &merged)
+	}
+	if !sameValue(merged.Applied[columnPackedCount], m.Fields[columnPackedCount]) {
+		// The amount no longer allows the logged count, and half of it is not it.
+		return 0, ErrRevertRefused
+	}
 	if err := updateRow(ctx, tx, m.Table, m.ID, merged); err != nil {
 		if isConstraintViolation(err) {
 			return 0, ErrRevertRefused
