@@ -207,3 +207,86 @@ func tapTime(tapped string, now Now) string {
 	}
 	return now().UTC().Format(timestampSeconds)
 }
+
+// The packing pair, the amount it is read against, and the states the two
+// numbers can say; sync names the two states its own rule needs.
+const (
+	columnQuantity    = "quantity"
+	columnPackedCount = "packed_count"
+	stateOpen         = "open"
+	statePartial      = "partial"
+	stateSkipped      = "skipped"
+)
+
+// settlePackState reads a packing row's state off its two numbers where the
+// merge put together an amount and a count from different writes (FR-5.4): an
+// amount pushed alone, or a pack whose push knew another amount. The state's
+// clock stays the pack's, so an amount never outranks one made before it. A
+// claim and a skip are decisions the numbers cannot say and stand (FR-5.5), and
+// an amount alone below the count is the CHECK's to refuse (Sync-API §5).
+func settlePackState(m sync.Mutation, row sync.Row, actorID string, now Now, merged *sync.MergeResult) {
+	if !row.Exists {
+		return
+	}
+	newAmount, amountApplied := merged.Applied[columnQuantity]
+	newCount, countApplied := merged.Applied[columnPackedCount]
+	newState, stateApplied := merged.Applied[sync.FieldState]
+	_, countSent := m.Fields[columnPackedCount]
+	_, stateSent := m.Fields[sync.FieldState]
+
+	amount, count, state := row.Fields[columnQuantity], row.Fields[columnPackedCount], row.Fields[sync.FieldState]
+	switch {
+	case amountApplied && !countSent && !stateSent:
+		amount = newAmount
+	case countApplied && !amountApplied:
+		count = newCount
+		if stateApplied {
+			state = newState
+		}
+	default:
+		return
+	}
+	wanted, okAmount := wholeNumber(amount)
+	packed, okCount := wholeNumber(count)
+	if !okAmount || !okCount || wanted <= 0 || state == sync.StatePackingNow || state == stateSkipped {
+		return
+	}
+	if countApplied && packed > wanted {
+		packed = wanted
+		merged.Applied[columnPackedCount] = packed
+	}
+	derived := packStateOf(packed, wanted)
+	if derived == state {
+		return
+	}
+	settled := sync.Mutation{Op: sync.OpUpsert, Table: m.Table, ID: m.ID, Fields: map[string]any{sync.FieldState: derived}}
+	stampServerOwned(&settled, row, actorID, now)
+	for column, value := range settled.Fields {
+		merged.Applied[column] = value
+	}
+}
+
+// packStateOf is the client's stateFor (domain/packState.ts) for a wanted
+// amount above zero; the conformance corpus holds the two together.
+func packStateOf(packed, wanted int64) string {
+	switch {
+	case packed <= 0:
+		return stateOpen
+	case packed >= wanted:
+		return sync.StatePacked
+	default:
+		return statePartial
+	}
+}
+
+// wholeNumber reads a count in either shape it arrives in, a decoded JSON
+// number or a scanned INTEGER.
+func wholeNumber(v any) (int64, bool) {
+	switch n := asStored(v).(type) {
+	case int64:
+		return n, true
+	case int:
+		return int64(n), true
+	}
+	return 0, false
+}

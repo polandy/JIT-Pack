@@ -213,6 +213,7 @@ func (s *Store) applyMutation(ctx context.Context, m sync.Mutation, p partition)
 	} else if blocked {
 		return s.reject(ctx, tx, m, row, p, ReasonStillReferenced, true)
 	}
+	settlePackState(m, row, p.actorID, s.now, &merged)
 
 	// FK cascades delete child rows inside SQLite, where the change feed
 	// cannot see them; collect their ids before the delete so they can be

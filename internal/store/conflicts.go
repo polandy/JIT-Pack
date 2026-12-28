@@ -382,6 +382,7 @@ func (s *Store) applyRevert(ctx context.Context, conflictID string, e revertEntr
 	if len(merged.Applied) == 0 {
 		return 0, ErrRevertRefused
 	}
+	settlePackState(m, row, p.actorID, s.now, &merged)
 	if err := updateRow(ctx, tx, m.Table, m.ID, merged); err != nil {
 		if isConstraintViolation(err) {
 			return 0, ErrRevertRefused

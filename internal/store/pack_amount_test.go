@@ -64,7 +64,15 @@ func TestApplyMutation_AnAmountAndAPackFromTwoDevices_KeepsBoth_FR25_24(t *testi
 				upsert("row-1", "b", map[string]any{"quantity": 3}, amountLateHLC),
 				upsert("row-1", "a", map[string]any{"quantity": 0, "packed_count": 0, "state": "skipped"}, amountEarlyHLC),
 			},
-			wantState: "open", wantAmount: 3, wantPacked: 0,
+			wantState: "skipped", wantAmount: 3, wantPacked: 0,
+		},
+		{
+			name: "skipped, then the newer amount", seed: map[string]any{"quantity": 1},
+			pushes: []sync.Mutation{
+				upsert("row-1", "a", map[string]any{"quantity": 0, "packed_count": 0, "state": "skipped"}, amountEarlyHLC),
+				upsert("row-1", "b", map[string]any{"quantity": 3}, amountLateHLC),
+			},
+			wantState: "skipped", wantAmount: 3, wantPacked: 0,
 		},
 	}
 	for _, table := range []string{TableTripItems, TableExcursionItems} {
