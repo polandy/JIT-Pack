@@ -132,10 +132,30 @@ describe('createMutations', () => {
     expect(mut.fields).toEqual({ quantity: 2, packed_count: 2, state: 'packed' })
   })
 
-  it('setQuantity leaves a count below the new amount where it is', () => {
+  it.each([
+    ['raised', 5, 1, 'packed'],
+    ['cut to what is packed', 2, 2, 'partial'],
+  ] as const)('an amount %s says nothing about packing (FR-25.24)', (_, amount, packed, state) => {
     const m = mutations()
-    const mut = m.setQuantity('i1', 5, 2, 'partial')
-    expect(mut.fields).toEqual({ quantity: 5, packed_count: 2, state: 'partial' })
+    expect(m.setQuantity('i1', amount, packed, state).fields).toEqual({ quantity: amount })
+    expect(m.setExcursionItemQuantity('l1', amount, packed, state).fields).toEqual({
+      quantity: amount,
+    })
+  })
+
+  it('an amount set on a skipped row takes it back, which is a decision (FR-5.5)', () => {
+    const m = mutations()
+    const taken = { quantity: 2, packed_count: 0, state: 'open' }
+    expect(m.setQuantity('i1', 2, 0, 'skipped').fields).toEqual(taken)
+    expect(m.setExcursionItemQuantity('l1', 2, 0, 'skipped').fields).toEqual(taken)
+  })
+
+  it('setExcursionItemQuantity cuts the count with the amount (FR-31.6)', () => {
+    expect(mutations().setExcursionItemQuantity('l1', 2, 4, 'partial').fields).toEqual({
+      quantity: 2,
+      packed_count: 2,
+      state: 'packed',
+    })
   })
 
   it('setQuantity keeps the editor inside its bounds (FR-25.24)', () => {
@@ -148,10 +168,10 @@ describe('createMutations', () => {
 
   it('setQuantity does not release a claim somebody is holding (G-3)', () => {
     const m = mutations()
-    const mut = m.setQuantity('i1', 3, 1, 'packing_now')
+    const mut = m.setQuantity('i1', 1, 3, 'packing_now')
     // Changing how many are meant to come along is not a pack transition,
     // so it writes no state — and the claim outlives it.
-    expect(mut.fields).toEqual({ quantity: 3, packed_count: 1 })
+    expect(mut.fields).toEqual({ quantity: 1, packed_count: 1 })
     expect(mut.fields).not.toHaveProperty('state')
   })
 
