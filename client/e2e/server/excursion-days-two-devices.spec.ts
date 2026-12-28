@@ -76,11 +76,16 @@ test.describe('M27 on two devices (FR-31.1, FR-31.3, NFR-4.2a) @server @m27', ()
     for (const device of [phone, tablet])
       await expect(device.getByTestId('header-meta')).toHaveText(/13\.07.* – .*15\.07/)
 
-    // The way there is planned on the first day, which is the stored end.
-    await visiblePage(phone).getByTestId('m27-journey-out').click()
-    const entry = phone.getByTestId('day-entry')
-    await expect(entry.getByTestId('connection-step-sub')).toContainText('13.07')
-    await phone.reload()
+    // The way there is planned on the first day, which is the stored end, the way back on the last.
+    for (const [way, day] of [
+      ['out', '13.07'],
+      ['back', '15.07'],
+    ] as const) {
+      await visiblePage(phone).getByTestId(`m27-journey-${way}`).click()
+      const entry = phone.getByTestId('day-entry')
+      await expect(entry.getByTestId('connection-step-sub')).toContainText(day)
+      await phone.reload()
+    }
 
     // The last day moved on is written where it is stored, and the first stays.
     await expect(phone.getByTestId('header-meta')).toHaveText(/13\.07.* – .*15\.07/)

@@ -723,7 +723,7 @@ export function createExcursionActions(
   }
 }
 
-/** The days an edit leaves: in order when both were sent or one was empty, else the untouched day as it is. */
+/** The days an edit leaves: in order when both were sent or one was empty (its day is then the other one), else the untouched day as it is. */
 function editedDays(
   { starts_on, ends_on }: Pick<Excursion, 'starts_on' | 'ends_on'>,
   { startsOn, endsOn }: { startsOn?: string | null; endsOn?: string | null },
@@ -732,8 +732,8 @@ function editedDays(
   if (startsOn === undefined && starts_on && endsOn) return [starts_on, endsOn]
   if (endsOn === undefined && ends_on && startsOn) return [startsOn, ends_on]
   return orderedDays(
-    startsOn === undefined ? starts_on : startsOn,
-    endsOn === undefined ? ends_on : endsOn,
+    startsOn === undefined ? (starts_on ?? ends_on) : startsOn,
+    endsOn === undefined ? (ends_on ?? starts_on) : endsOn,
   )
 }
 
