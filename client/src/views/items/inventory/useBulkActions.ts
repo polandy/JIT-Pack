@@ -20,9 +20,11 @@ import { tagCounts, tagsOfItems } from '@/domain/tags'
 import { t } from '@/i18n'
 import { confirmDestructive } from '@/composables/shared/confirm'
 import { bulkRetireSentence } from '@/lib/deletionLabels'
+import { diagnosticOf, recordDiagnostic } from '@/lib/diagnostics'
 import { sheetBandAttrs } from '@/lib/sheetBands'
 import { presentToast } from '@/composables/shared/toast'
 import { useMasterStore } from '@/stores/masterStore'
+import { isOutage } from '@/sync/apiClient'
 import type { DependencyMode } from '@/types/domain'
 
 import type { InventoryCore } from './useInventoryCore'
@@ -249,7 +251,9 @@ export function useBulkActions(core: InventoryCore) {
       copyingPhoto = true
       try {
         await orchestrator.images.copyItemImage(photoFrom, survivor)
-      } catch {
+      } catch (error) {
+        if (!isOutage(error))
+          recordDiagnostic(localStorage, diagnosticOf(error, orchestrator.now()))
         await presentToast({ message: t('items.mergePhotoFailed') })
         return
       } finally {

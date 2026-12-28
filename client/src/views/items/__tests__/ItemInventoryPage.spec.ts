@@ -85,6 +85,7 @@ const orchestratorFake = {
   },
   // FR-24.12's count reads the day and which trips are on the device.
   today: () => '2026-09-19',
+  now: () => Date.parse('2026-09-19T08:00:00Z'),
   tripDataLoaded: () => true,
   // Filled per describe block by `Object.assign`, below — each case names
   // only the write it exercises.
