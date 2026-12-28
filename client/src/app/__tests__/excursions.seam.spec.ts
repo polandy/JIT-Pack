@@ -260,6 +260,28 @@ describe('updateExcursion — a day writes itself alone (FR-31.1, NFR-4.2a)', ()
     expect(written()).toEqual([{ starts_on: '2026-07-15', ends_on: '2026-07-15' }])
   })
 
+  it.each([
+    {
+      stored: [null, '2026-07-14'],
+      moved: { endsOn: '2026-07-18' },
+      days: ['2026-07-14', '2026-07-18'],
+    },
+    {
+      stored: ['2026-07-14', null],
+      moved: { startsOn: '2026-07-10' },
+      days: ['2026-07-10', '2026-07-14'],
+    },
+  ] as const)(
+    'a one-day outing stored in one column, $stored, keeps its day when extended',
+    ({ stored, moved, days }) => {
+      const excursion = seedExcursion(stored[0], stored[1])
+      build().updateExcursion(excursion, moved)
+
+      const now = ctx.tripStore.getExcursions(TRIP_ID)[0]!
+      expect([now.starts_on, now.ends_on]).toEqual(days)
+    },
+  )
+
   it('an end taken away leaves the start as the one day', () => {
     build().updateExcursion(seedExcursion('2026-07-12', '2026-07-14'), { endsOn: null })
 
