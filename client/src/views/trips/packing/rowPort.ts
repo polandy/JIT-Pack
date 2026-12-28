@@ -61,7 +61,7 @@ export interface RowPort<R extends PackableRow = PackableRow> extends Pick<
 
   /** Put back what a pack changed: the packed count and the state. */
   restorePacked(records: RowUndoRecord[]): void
-  /** Put back what a skip or an amount changed: amount, packed count and state. */
+  /** Put back what a skip, or an amount that changed the packing, changed: amount, packed count and state. */
   restoreSkip(records: RowUndoRecord[]): void
 }
 

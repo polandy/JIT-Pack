@@ -13,6 +13,8 @@ import { durationDays } from '@/domain/instantiate'
 import { quantityChoices } from '@/domain/quantityChoices'
 import { t } from '@/i18n'
 import type { PackableRow } from '@/domain/packingView'
+import type { RowUndoRecord } from '@/composables/useRowUndo'
+import { STATE_SKIPPED } from '@/types/domain'
 
 import type { RowPort } from './rowPort'
 
@@ -95,26 +97,46 @@ export function useRowQuantity<R extends PackableRow>(port: RowPort<R>) {
    * dismisses first, leaving the popover standing and the undo gone.
    */
   let before: R[] | null = null
+  /** The rows whose packing the session changed too: a count cut, a skip taken back. */
+  let decided = new Set<string>()
 
   function set(quantity: number): void {
     // Snapshotted at the first write rather than at opening, so both openers —
     // a row and a cluster head (FR-25.26) — share one capture of every row.
     before ??= rows.value.map((row) => ({ ...row }))
-    for (const row of rows.value) port.setQuantity(row, quantity)
+    for (const row of rows.value) {
+      if (quantity < row.packed_count || row.state === STATE_SKIPPED) decided.add(row.id)
+      port.setQuantity(row, quantity)
+    }
+  }
+
+  /**
+   * The amount alone goes back unless the edit changed the packing with it
+   * (FR-25.24): the record's count may be older than another device's pack.
+   */
+  function restore(records: RowUndoRecord[], withPacking: ReadonlySet<string>): void {
+    for (const record of records) {
+      if (withPacking.has(record.itemId)) {
+        port.restoreSkip([record])
+        continue
+      }
+      const live = port.liveRow(record.itemId)
+      if (live) port.setQuantity(live, record.quantity)
+    }
   }
 
   function closed(): void {
     rowIds.value = []
     clusterLabel.value = null
     const was = before
+    const withPacking = decided
     before = null
+    decided = new Set()
     const first = was?.[0]
     if (!was || !first) return
     const now = port.liveRow(first.id)
     if (!now || now.quantity === first.quantity) return
-    // Three fields, as the write has them: an amount cut below the packed count
-    // clamps the count, and the undo has to give both back (FR-25.24).
-    rowUndo.armUndo(was, port.restoreSkip)
+    rowUndo.armUndo(was, (records) => restore(records, withPacking))
     void port.announceAct(t('packing.quantityToast', { name: now.name, n: now.quantity }))
   }
 
