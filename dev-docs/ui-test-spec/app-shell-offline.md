@@ -70,7 +70,8 @@
   network shows the packing list. A trip with a row is created and opened under the worker, G-2 reads synced and the
   app root's `data-capture` reads `done` (FR-25.15's `capturePending`, which counts the cache's writes), the network is
   cut and the page reloaded on the packing list: the row is visible, M2 lists the trip, G-2 reads offline and the
-  *Server nicht erreichbar* banner is absent. Red against a build without the cache (the list stays on its
+  *Server nicht erreichbar* banner is absent. While online the tab holds the cache's Web Lock, which is what makes it
+  the one that writes. Red against a build without the cache (the list stays on its
   loading notice).
 
 *Chromium only:* Playwright hosts service workers only there; the worker under test is engine-independent and identical

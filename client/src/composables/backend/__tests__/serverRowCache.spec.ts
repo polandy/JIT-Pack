@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createServerBackend, type ServerBackendDeps } from '../server'
 import { installHarness } from '@/__tests__/harness'
 import { fixedClock } from '@/__tests__/fixedClock'
+import { FakeLocks } from '@/__tests__/fakeLocks'
 import { createRowCache, SERVER_CACHE_DB, type RowCache } from '@/local/rowCache'
 import { IndexedDBPersistence } from '@/local/persistence'
 import { useSyncStatus } from '@/composables/useSyncStatus'
@@ -199,6 +200,52 @@ describe('server backend with a row cache (ADR-112, A1)', () => {
     await next.backend.connect()
     expect(next.backend.masterDataLoaded()).toBe(true)
     expect(next.applied.flat().map((c) => c.id)).toEqual(['t1'])
+  })
+
+  it('reads a partition a second tab edited from the start again, so an edit that lost the merge does not stay', async () => {
+    await earlierSession()
+    const locks = new FakeLocks()
+    await createRowCache(persistence(), locks).open(owner)
+    const second = createRowCache(persistence(), locks)
+    const { backend } = build(offline(), second)
+    await backend.connect()
+
+    backend.applied([{ ...itemRow, seq: 0, row: { name: 'Socken', state: 'packing_now' } }])
+    backend.enqueue(tripPartition('t1'), [
+      {
+        mutation: {
+          mutation_id: 'm1',
+          op: 'upsert',
+          table: 'trip_items',
+          id: 'r1',
+          fields: { state: 'packing_now' },
+          hlc: REMOTE_HLC,
+        },
+        optimistic: undefined,
+      },
+    ])
+    await second.whenSaved()
+
+    const next = await createRowCache(persistence()).open(owner)
+    expect(next?.partitions).toEqual([
+      [MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }],
+      [tripPartition('t1'), { cursor: 0, held: ['trip_items/r1'] }],
+    ])
+  })
+
+  it('does not count a trip as on the device where only an edit of a second tab is', async () => {
+    await earlierSession()
+    const locks = new FakeLocks()
+    await createRowCache(persistence(), locks).open(owner)
+    const second = createRowCache(persistence(), locks)
+    await second.open(owner)
+    await second.markEdited(tripPartition('t2'), ['trip_items/r9'])
+
+    const { backend } = build(offline(), createRowCache(persistence()))
+    await backend.connect()
+
+    expect(backend.tripDataLoaded('t1')).toBe(true)
+    expect(backend.tripDataLoaded('t2')).toBe(false)
   })
 
   it('without a cache, a cold start without network has no master rows', async () => {

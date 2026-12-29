@@ -194,7 +194,8 @@
   trips and every trip opened there before, and the next start pulls only what changed. Another account or instance
   clears the cache; signing out leaves it unused. A page still open as one account while another signs in elsewhere
   writes nothing more into the cache and restarts as the new account (Sync-API §5.1, C2). A trip never opened on the
-  device is not cached. (E2E-PWA-08, E2E-M17-23)
+  device is not cached. Of several tabs open at once the first keeps what it pulls, the others only their own changes.
+  (E2E-PWA-08, E2E-M17-23)
 * **NFR-4.14 (One Checked Contract Between Client and Server, *built*):**
   The backend's HTTP surface is a **contract**, not a convention, and the frontend consumes it: it
   is described in one machine-readable place, the client's types are **derived from that

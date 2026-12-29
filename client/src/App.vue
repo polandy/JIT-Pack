@@ -160,7 +160,10 @@ const orchestrator = mode.value
       local: isLocalMode(mode.value) ? new IndexedDBPersistence() : undefined,
       rowCache: isLocalMode(mode.value)
         ? undefined
-        : createRowCache(new IndexedDBPersistence({ name: SERVER_CACHE_DB })),
+        : createRowCache(
+            new IndexedDBPersistence({ name: SERVER_CACHE_DB }),
+            globalThis.navigator?.locks,
+          ),
       requestDurability: isLocalMode(mode.value)
         ? undefined
         : () => new IndexedDBPersistence({ name: SERVER_CACHE_DB }).requestDurability(),

@@ -336,7 +336,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-33.15 | E2E+UNIT | M31-11 (dragged onto a free day, undone, the sheet's day chips), M31-12 (scrolled at the edge), M31-13 (another slot, its time gone), M31-14 (bought fresh ingredients asked after); `mealPlan.spec.ts` (`canMove`, `takesMeal`, `movedMeal`, `freshBoughtTooEarly`), `meals/__tests__/moveNote.spec.ts`, `meals/__tests__/glide.spec.ts` |
 | FR-32.3 | E2E+UNIT+SERVER | M30-02; G12-07 and `ItemInventoryPage.spec.ts` (hidden in Local Mode); Go: `TestActivity_Inventory_FollowsMasterVisibility_FR32_1` |
 | NFR-4.1 | E2E | NFR-01, FLOW-06 |
-| NFR-4.1b | E2E+UNIT | PWA-08 (a server-mode cold start offline from the row cache), M17-23 (no write after another login claimed it); `rowCache`, `serverRowCache`, `outbox` specs |
+| NFR-4.1b | E2E+UNIT | PWA-08 (a server-mode cold start offline from the row cache), M17-23 (no write after another login claimed it); two tabs on one cache are unit-owned: `rowCache`, `serverRowCache`, `outbox` specs |
 | NFR-4.2 | E2E | FLOW-06 (silent background sync) |
 | NFR-4.2a | E2E+UNIT | FLOW-08, NFR-04; sync merge tests; M22-17 and `openedEdits.spec.ts` with the form specs beside each sheet (a form writes only what its user changed) |
 | NFR-4.3 | SERVER | resource footprint — docker/Go, no UI |

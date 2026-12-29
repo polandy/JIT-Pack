@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createRowCache, SERVER_CACHE_DB } from '../rowCache'
 import { IndexedDBPersistence } from '@/local/persistence'
+import { FakeLocks } from '@/__tests__/fakeLocks'
 import { MASTER_PARTITION, tripPartition } from '@/sync/partition'
 import type { PullChange } from '@/api/types'
 
@@ -164,7 +165,7 @@ describe('server-mode row cache (ADR-112)', () => {
     const cache = createRowCache(persistence)
     await cache.open(alice)
     vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
-    vi.spyOn(persistence, 'putMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    vi.spyOn(persistence, 'updateMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
 
     cache.saveRows([trip])
     cache.savePartition(MASTER_PARTITION, { cursor: 1, held: [] })
@@ -181,7 +182,7 @@ describe('server-mode row cache (ADR-112)', () => {
     await cache.open(alice)
     expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(true)
 
-    vi.spyOn(persistence, 'putMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    vi.spyOn(persistence, 'updateMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
     expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(false)
 
     vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
@@ -224,5 +225,276 @@ describe('server-mode row cache (ADR-112)', () => {
 
     const loaded = await createRowCache(store()).open(alice)
     expect(loaded?.partitions).toContainEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
+  })
+
+  describe('with a second tab open', () => {
+    const tripIn = (name: string, seq: number): PullChange => ({ ...trip, seq, row: { name } })
+
+    it('keeps the reset of a discard over the later cursor of a tab that never saw it', async () => {
+      await filledByAlice()
+      const discarding = createRowCache(store())
+      const other = createRowCache(store())
+      await discarding.open(alice)
+      await other.open(alice)
+
+      expect(
+        await discarding.savePartition(MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] }),
+      ).toBe(true)
+      expect(await other.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1'] })).toBe(
+        false,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.partitions).toContainEqual([
+        MASTER_PARTITION,
+        { cursor: 0, held: ['trips/t1'] },
+      ])
+    })
+
+    it('goes on from a cursor it wrote itself, the reset of its own discard included', async () => {
+      await filledByAlice()
+      const cache = createRowCache(store())
+      await cache.open(alice)
+
+      for (const cursor of [7, 0, 9]) {
+        expect(await cache.savePartition(MASTER_PARTITION, { cursor, held: [] })).toBe(true)
+      }
+    })
+
+    it('leaves the pulled rows to the first tab, so a slower answer never replaces a newer row', async () => {
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+
+      await first.saveRows([tripIn('newer', 12)])
+      await first.savePartition(MASTER_PARTITION, { cursor: 12, held: ['trips/t1'] })
+      await second.saveRows([tripIn('older', 11)])
+      expect(await second.savePartition(MASTER_PARTITION, { cursor: 11, held: ['trips/t1'] })).toBe(
+        false,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.changes.map((c) => c.row)).toEqual([{ name: 'newer' }])
+      expect(loaded?.partitions).toEqual([[MASTER_PARTITION, { cursor: 12, held: ['trips/t1'] }]])
+    })
+
+    it('still keeps the second tab’s own change, which waits unsent, and the reset of its discard', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      await createRowCache(store(), locks).open(alice)
+      const second = createRowCache(store(), locks)
+      await second.open(alice)
+
+      await second.saveRows([tripIn('edited here', 0)])
+      expect(await second.savePartition(MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] })).toBe(
+        true,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.changes.map((c) => c.row)).toEqual([{ name: 'edited here' }])
+      expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] }])
+    })
+
+    it('keeps no cursor over rows the second tab left out, though it knew the stored one', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      await createRowCache(store(), locks).open(alice)
+      const second = createRowCache(store(), locks)
+      await second.open(alice)
+
+      await second.saveRows([tripIn('pulled here', 7)])
+      expect(await second.savePartition(MASTER_PARTITION, { cursor: 7, held: ['trips/t1'] })).toBe(
+        false,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.changes.map((c) => c.row)).toEqual([{ name: 'Engadin' }])
+      expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
+    })
+
+    it.each([
+      ['first', 0],
+      ['second', 1],
+    ])(
+      'keeps the rows both tabs’ discards have to check, when the %s tab discards last',
+      async (_, last) => {
+        await filledByAlice()
+        const locks = new FakeLocks()
+        const tabs = [createRowCache(store(), locks), createRowCache(store(), locks)]
+        for (const tab of tabs) await tab.open(alice)
+        const discard = (tab: number) =>
+          tabs[tab]!.savePartition(MASTER_PARTITION, {
+            cursor: 0,
+            held: ['trips/t1', `trips/discarded-${tab}`],
+          })
+
+        await discard(1 - last)
+        await discard(last)
+        // The first tab's replay brings the partition to its end, and checked only its own rows.
+        expect(
+          await tabs[0]!.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1'] }),
+        ).toBe(false)
+
+        const loaded = await createRowCache(store()).open(alice)
+        const [, state] = loaded!.partitions[0]!
+        expect(state.cursor).toBe(0)
+        expect([...state.held].sort()).toEqual([
+          'trips/discarded-0',
+          'trips/discarded-1',
+          'trips/t1',
+        ])
+      },
+    )
+
+    it('keeps another tab’s reset though both hold the same rows, so a discarded edit is read again', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+      const reset = { cursor: 0, held: ['trips/t1'] }
+
+      await first.savePartition(MASTER_PARTITION, reset)
+      await second.savePartition(MASTER_PARTITION, reset)
+
+      expect(await first.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1'] })).toBe(
+        false,
+      )
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, reset])
+    })
+
+    it('has a partition read again at the next start once a second tab edited it, since only the first hears what became of the row', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+
+      await second.markEdited(MASTER_PARTITION, ['trips/t1'])
+      expect(await first.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1'] })).toBe(
+        false,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.partitions).toEqual([
+        [MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] }],
+        [tripPartition('t1'), { cursor: 9, held: [] }],
+      ])
+    })
+
+    it('says a trip is only partly cached where all of it comes from a second tab’s edit', async () => {
+      const locks = new FakeLocks()
+      await createRowCache(store(), locks).open(alice)
+      const second = createRowCache(store(), locks)
+      await second.open(alice)
+
+      await second.markEdited(tripPartition('t1'), ['trip_items/r1'])
+
+      expect((await createRowCache(store()).open(alice))?.partitions).toEqual([
+        [tripPartition('t1'), { cursor: 0, held: ['trip_items/r1'], partial: true }],
+      ])
+    })
+
+    it('has the reread check every row cached since the edit, so one deleted meanwhile does not stay (ADR-110)', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+
+      await second.markEdited(MASTER_PARTITION, ['trips/added-by-second'])
+      expect(
+        await first.savePartition(MASTER_PARTITION, {
+          cursor: 9,
+          held: ['trips/t1', 'trips/pulled-by-first'],
+        }),
+      ).toBe(false)
+
+      const [, state] = (await createRowCache(store()).open(alice))!.partitions[0]!
+      expect(state.cursor).toBe(0)
+      expect([...state.held].sort()).toEqual([
+        'trips/added-by-second',
+        'trips/pulled-by-first',
+        'trips/t1',
+      ])
+    })
+
+    it('has the next read check the rows of a tab whose cursor was refused where every tab writes (ADR-110)', async () => {
+      await filledByAlice()
+      const first = createRowCache(store())
+      const second = createRowCache(store())
+      await first.open(alice)
+      await second.open(alice)
+
+      await first.savePartition(MASTER_PARTITION, { cursor: 7, held: ['trips/t1'] })
+      expect(
+        await second.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1', 'trips/t2'] }),
+      ).toBe(false)
+
+      const [, state] = (await createRowCache(store()).open(alice))!.partitions[0]!
+      expect(state.cursor).toBe(7)
+      expect([...state.held].sort()).toEqual(['trips/t1', 'trips/t2'])
+    })
+
+    it('counts such a trip as cached once the first tab pulled it', async () => {
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+
+      await second.markEdited(tripPartition('t1'), ['trip_items/r1'])
+      await first.savePartition(tripPartition('t1'), { cursor: 5, held: ['trip_items/r1'] })
+
+      expect((await createRowCache(store()).open(alice))?.partitions).toEqual([
+        [tripPartition('t1'), { cursor: 0, held: ['trip_items/r1'] }],
+      ])
+    })
+
+    it('goes on from its cursor after an edit in the first tab', async () => {
+      await filledByAlice()
+      const first = createRowCache(store(), new FakeLocks())
+      await first.open(alice)
+
+      await first.markEdited(MASTER_PARTITION, ['trips/t1'])
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
+    })
+
+    it('keeps its cursor after a second discard, though a page had dropped a row since the stored state', async () => {
+      await filledByAlice()
+      const cache = createRowCache(store())
+      await cache.open(alice)
+
+      expect(await cache.savePartition(MASTER_PARTITION, { cursor: 0, held: [] })).toBe(true)
+      expect(await cache.savePartition(MASTER_PARTITION, { cursor: 9, held: [] })).toBe(true)
+    })
+
+    it('does not keep a signed-in tab from writing while a signed-out one is open', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      expect(
+        await createRowCache(store(), locks).open({ origin: ORIGIN, subject: null }),
+      ).toBeNull()
+      const signedIn = createRowCache(store(), locks)
+      await signedIn.open(alice)
+
+      expect(await signedIn.savePartition(MASTER_PARTITION, { cursor: 7, held: [] })).toBe(true)
+    })
+
+    it('goes on writing when it is opened again', async () => {
+      const cache = createRowCache(store(), new FakeLocks())
+      await cache.open(alice)
+      await cache.open(alice)
+
+      expect(await cache.savePartition(MASTER_PARTITION, { cursor: 7, held: [] })).toBe(true)
+    })
   })
 })

@@ -9,6 +9,7 @@ import { SyncOutbox } from '@/sync/outbox'
 import type { ConflictReport, RejectionReport } from '@/sync/pushReports'
 import { IndexedDBOutboxStore, type OutboxOwner, type OutboxStore } from '@/sync/outboxStore'
 import { createWebSocket } from '@/sync/webSocket'
+import { rowKey } from '@/sync/outboxKeys'
 import { observePulledClocks } from '@/sync/pullProtocol'
 import type { RowCache } from '@/local/rowCache'
 import type { SyncBackend } from './port'
@@ -105,6 +106,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     }
     for (const [partition, state] of cached.partitions) {
       outbox.seed(partition, state)
+      if (state.partial) continue
       if (partition.id === null) masterCached.value = true
       else cachedTripPartitions.add(partition.id)
     }
@@ -289,6 +291,8 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     },
     enqueue(partition, muts) {
       for (const m of muts) outbox.enqueue(partition.type, partition.id, m.mutation)
+      const rows = muts.map((m) => rowKey(m.mutation))
+      cacheWrite(deps.rowCache?.markEdited(partition, rows))
       syncStatus.setPendingCount(outbox.totalPending())
     },
     push(batches) {

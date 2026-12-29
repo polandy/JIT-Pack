@@ -734,6 +734,66 @@ describe('SyncOutbox durability', () => {
     expect(durability).toEqual([false, true])
     expect(outbox.isDurable()).toBe(true)
   })
+
+  it('does not call the queue saved while a change the device refused still waits, whatever is stored after it (G-2)', async () => {
+    const store = new FakeStore()
+    const durability: boolean[] = []
+    const outbox = makeOutbox(store, { onDurabilityChanged: (d) => durability.push(d) })
+    store.failAppendWith = new DOMException('quota exceeded', 'QuotaExceededError')
+
+    outbox.enqueue('trip', 'trip-1', makeMutation({ mutation_id: 'u1' }))
+    outbox.enqueue('master', null, makeMutation({ mutation_id: 'u2', table: 'items' }))
+    await outbox.whenPersisted()
+
+    expect(store.pending.map((p) => p.mutation.mutation_id)).toEqual(['u2'])
+    expect(outbox.isDurable()).toBe(false)
+
+    await outbox.drain('master', null)
+    await outbox.whenPersisted()
+    expect(store.pending).toEqual([])
+    expect(outbox.isDurable()).toBe(false)
+
+    await outbox.drain('trip', 'trip-1')
+    await outbox.whenPersisted()
+    expect(outbox.isDurable()).toBe(true)
+    expect(durability).toEqual([false, true])
+  })
+
+  it('stamps a change made after a reload later than the queued ones, though the clock was set back (Sync-API §3)', async () => {
+    const store = new FakeStore()
+    const queued = new HLCGenerator(() => 2_000_000, 'abcd1234').next()
+    await store.append('trip:trip-1', makeMutation({ mutation_id: 'u1', hlc: queued }))
+    hlc = new HLCGenerator(() => 1_000_000, 'abcd1234')
+
+    await makeOutbox(store).restore()
+
+    expect(hlc.next() > queued).toBe(true)
+  })
+
+  it('sends what was queued during a push in queue order (Sync-API §5)', async () => {
+    const outbox = makeOutbox(new FakeStore())
+    const ids = Array.from({ length: 202 }, (_, i) => `u${i}`)
+    const enqueue = (id: string) =>
+      outbox.enqueue('trip', 'trip-1', makeMutation({ mutation_id: id, id }))
+    let answer = () => {}
+    client.post.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () => resolve({ results: [], pull_hint: { next_cursor: 0 } })
+      }),
+    )
+
+    enqueue(ids[0]!)
+    const first = outbox.drain('trip', 'trip-1')
+    ids.slice(1).forEach(enqueue)
+    const second = outbox.drain('trip', 'trip-1')
+    answer()
+    await Promise.all([first, second])
+
+    const sent = client.post.mock.calls.flatMap(([, body]) =>
+      (body as { mutations: Mutation[] }).mutations.map((m) => m.mutation_id),
+    )
+    expect(sent).toEqual(ids)
+  })
   /**
    * `pull_hint.next_cursor` is the highest `change_log.seq` *this push* just
    * wrote (server.go: `if res.Seq > out.PullHint.NextCursor`). Taking it as

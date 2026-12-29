@@ -770,6 +770,10 @@ test.describe('Single-User backend sync @single', () => {
     // Synced means the pulls ran and issued their cache writes; `done` means those are on the device.
     await expect(page.getByTestId('sync-indicator')).toHaveAttribute('data-state', 'synced')
     await expect(page.locator('ion-app')).toHaveAttribute('data-capture', 'done')
+    const held = await page.evaluate(async () =>
+      (await navigator.locks.query()).held?.map((lock) => lock.name),
+    )
+    expect(held).toContain('jitpack-server-cache')
 
     await ctx.setOffline(true)
     await page.reload()

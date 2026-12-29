@@ -37,12 +37,15 @@ A Single-User instance has the section too, with only the reminders for due task
 Changes you make while the connection is gone are kept **on the phone**, not
 just in the open tab. The sync indicator in the app bar carries a number: how
 many changes are still waiting. Its detail view — tap the indicator — spells
-the same thing out and tells you they are saved on this device.
+the same thing out and tells you they are saved on this device. If the browser had no
+room for one of them, it says instead that closing the app now would lose it, until the
+server has answered that change or it could be stored after all.
 
 That survives closing the app or reloading the page. On a server, the phone also
 keeps a copy of what it last synced, so opening the app with no network at all
-still shows your trips and every packing list you opened on it before. When the app is next
-opened with a connection, the waiting changes are sent before anything is
+still shows your trips and every packing list you opened on it before. With several browser
+tabs open, only what the first one syncs goes into that copy; to be sure of it, close
+the others and reload. When the app is next opened with a connection, the waiting changes are sent before anything is
 fetched, so your offline packing is never overwritten by an older copy from
 the server.
 
