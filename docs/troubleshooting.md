@@ -393,10 +393,10 @@ bound; [User Management](user-management.md) covers deactivation.
 1. **The IdP does not assert `email_verified`.** The role is granted only against an
    address the IdP says it has *verified*. An unverified or absent `email_verified` claim
    means no role, silently. Confirm the claim is in the UserInfo response and is `true`.
-2. **The account has not logged in since you changed the variable.** The role is stamped
+2. **The account has not logged in since you changed the variable.** The role is granted
    at login and at refresh, never retroactively.
 3. **The `email` claim is not in UserInfo at all.** Then the stamp is skipped entirely and
-   whatever was stored stays — which also means a *revocation* will not land.
+   whatever was stored stays. A removed address still loses the role at the next restart.
 4. **A typo, or the wrong address.** Matching is case-insensitive but otherwise exact.
 
 Check what the server actually stored with `GET /api/v1/admin/users` (from an account that
@@ -410,8 +410,8 @@ does have the role) or `GET /api/v1/me`, and see
 **Cause:** the target holds the instance-admin role, which is declarative — deactivating
 them would leave the environment and the database disagreeing.
 
-**Fix:** remove the address from `JITPACK_ADMIN_EMAILS`, restart, let that account log in
-or refresh once so the role clears, then deactivate. The full procedure is in
+**Fix:** remove the address from `JITPACK_ADMIN_EMAILS`, restart, which clears the
+role, then deactivate. The full procedure is in
 [User Management](user-management.md#deactivating-an-instance-admin).
 
 ## `501` with code `not_configured`

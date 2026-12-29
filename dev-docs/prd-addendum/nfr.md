@@ -89,7 +89,7 @@
   and not the data is what decides it. A Web Push send is detached from the request that earned it but not from the
   process: shutdown drains the sends still in flight within its existing deadline, since the clients this reaches are
   by definition the ones the WebSocket fallback cannot (ADR-055). **A subscription's endpoint is an address a user
-  chose**, so it passes the link preview's fence (ADR-082): registration takes `https` only and refuses a private
+  chose**, so it passes the link preview's fence (ADR-082): registration takes `https` on port 443 only and refuses a private
   address, and a delivery dials public addresses on ports 80 and 443 alone, uses no proxy from the environment and
   follows no redirect. **A subscription leaves the device with its account:** logging out, *Reset connection* and a
   session that ends by itself all cancel it in the browser, and the first two tell the server first, for as long as

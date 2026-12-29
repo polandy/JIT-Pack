@@ -52,6 +52,18 @@ Most upgrades change nothing you would notice from outside. Four did, and all ar
   it. Set `JITPACK_ROUTING=false` to turn it off, or `JITPACK_ROUTING_URL` to use your own;
   [Route planning](configuration.md#route-planning) says what the planner sees.
 
+## Requests from other websites, and push without a proxy
+
+From the version that brings them, two protections can affect a setup that worked before:
+
+- **The server refuses changes sent by another website's page.** If people reach the instance over **plain HTTP**
+  through a proxy that rewrites the `Host` header, the app itself looks like another website and every change is
+  answered `403`. Make the proxy [forward `Host` unchanged](installation.md#putting-a-reverse-proxy-in-front)
+  **before** you upgrade. Direct access and HTTPS are not affected.
+- **Push notifications go to public addresses directly.** An `HTTPS_PROXY` set for the container is no longer used
+  for them, and a push service on a private address or another port than 443 is not reached. See
+  [Notifications](notifications.md#what-the-server-needs-nothing).
+
 ## The container no longer runs as root
 
 From the version that brings it, the image runs `jitpackd` as the unprivileged user `jitpack`, **uid and gid

@@ -22,9 +22,9 @@ JITPACK_ADMIN_EMAILS=you@example.com
 The semantics are worth knowing precisely (the full detail is in [Configuration](configuration.md#instance-admins)):
 
 - The match is against the e-mail the IdP reports **and asserts as verified** (`email_verified`). On an IdP where people can edit their own profile, an unverified address must not be able to claim the admin role — so it can't.
-- The role is stamped **at login and refresh**, not continuously: adding or removing an address takes effect the next time that person logs in or their session refreshes, not the moment you restart the server.
-- The list cuts both ways — removing an address revokes the role the same way.
-- **An admin cannot be deactivated** while the role is stamped; the server refuses with `409 admin_undeactivatable`. To off-board an admin: remove their address from the list, wait for their next login or refresh to clear the role, then deactivate. [User Management](user-management.md#deactivating-an-instance-admin) walks through it.
+- The role is **granted at login and refresh**: an added address takes effect the next time that person logs in or their session refreshes, not the moment you restart the server.
+- The list cuts both ways — a removed address loses the role **when the server restarts** with the new list, whether or not that person ever comes back.
+- **An admin cannot be deactivated** while the role is stamped; the server refuses with `409 admin_undeactivatable`. To off-board an admin: remove their address from the list, restart the server, then deactivate. [User Management](user-management.md#deactivating-an-instance-admin) walks through it.
 
 ## 3. Everyone logs in once
 

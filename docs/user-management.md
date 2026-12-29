@@ -53,9 +53,9 @@ instance admins: 2 address(es) (FR-23.1)
 ```
 
 The list is **authoritative in both directions**. The role is re-stamped from it at every
-login and at every refresh, so removing an address revokes the role the next time that
-account logs in or refreshes — you do not have to touch the database. Adding an address
-works the same way.
+login and at every refresh, so an added address takes effect the next time that account logs
+in or refreshes. A removed address loses the role as soon as the server restarts with the
+new list. You do not have to touch the database.
 
 !!! warning
     The stamp is skipped — the stored role is left exactly as it stands — when the IdP
@@ -197,10 +197,8 @@ This keeps the environment and the database from disagreeing — an account that
 regardless. Do it in this order:
 
 1. Remove the address from `JITPACK_ADMIN_EMAILS` and restart the server.
-2. Let that account log in or refresh once, which clears its role.
-3. Confirm `is_instance_admin` is now `false` in `GET /api/v1/admin/users`.
-4. Deactivate it.
+2. Confirm `is_instance_admin` is now `false` in `GET /api/v1/admin/users`.
+3. Deactivate it.
 
-Since the role can only be dropped by a login or a refresh, an account that never comes
-back keeps the flag — and stays undeactivatable. That is the trade-off of a declarative
-role: nothing in the API can override the environment.
+The restart clears the role by itself, so this also works for an account you have already
+disabled at your identity provider.
