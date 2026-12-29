@@ -198,18 +198,23 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
       positionAnchor: anchor ?? undefined,
       cssClass: 'pack-toast',
       buttons: [
-        ...(note ? [{ text: t('packing.packNoteAction'), handler: () => openNoteBar(note) }] : []),
-        // A replaced snackbar stands until its successor's turn; the armed undo is no longer its own.
-        ...(undoable
+        // A replaced snackbar stands until its successor's turn: its buttons act only until then.
+        ...(note
           ? [
               {
-                text: t('packing.undo'),
-                handler: () => void (packToast === toast && rowUndo.undo()),
+                text: t('packing.packNoteAction'),
+                handler: () => ifStanding(() => openNoteBar(note)),
               },
             ]
           : []),
+        ...(undoable
+          ? [{ text: t('packing.undo'), handler: () => ifStanding(() => rowUndo.undo()) }]
+          : []),
       ],
     })
+    function ifStanding(press: () => void): void {
+      if (packToast === toast) press()
+    }
     if (!live) {
       void toast.dismiss()
       return

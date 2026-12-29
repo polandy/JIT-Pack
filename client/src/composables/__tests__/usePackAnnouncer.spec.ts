@@ -275,6 +275,21 @@ describe('usePackAnnouncer — one bottom toast at a time (G-23)', () => {
     await done
   })
 
+  it('a replaced snackbar still standing opens no note bar', async () => {
+    const { api } = mountAnnouncer()
+    const first = api.announcePacked('Zelt', { id: 'i1', current: null })
+    settleCreates()
+    await first
+    const done = api.announcePacked('Schlafsack')
+
+    const buttons = create.mock.calls[0]![0]!.buttons as unknown as Array<{ handler: () => void }>
+    buttons[0]!.handler()
+
+    expect(api.noteBar.value).toBeNull()
+    settleCreates()
+    await done
+  })
+
   it('takes its standing snackbar along when left while the next one is being created', async () => {
     const { api, unmount } = mountAnnouncer()
     await announce(api, 'Zelt')
