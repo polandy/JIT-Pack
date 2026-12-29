@@ -190,6 +190,32 @@ describe('M17 connection (FR-19.9)', () => {
     expect(order).toEqual(['push released', 'connection reset'])
   })
 
+  it.each([
+    ['logout', LOGOUT],
+    ['reset', RESET],
+  ])(
+    'takes no second tap while a confirmed %s waits for push to stop (NFR-4.6)',
+    async (_, tapped) => {
+      let released = () => {}
+      releasePush.mockImplementation(() => new Promise<void>((resolve) => (released = resolve)))
+      const wrapper = mountSettings()
+      await flushPromises()
+      const disabled = () =>
+        [LOGOUT, RESET].map(
+          (button) => (wrapper.find(button).element as HTMLIonButtonElement).disabled === true,
+        )
+      expect(disabled()).toEqual([false, false])
+
+      await wrapper.find(tapped).trigger('click')
+      await flushPromises()
+      expect(disabled()).toEqual([true, true])
+
+      released()
+      await flushPromises()
+      expect(disabled()).toEqual([false, false])
+    },
+  )
+
   it('ends nothing when the logout is declined', async () => {
     confirmed.value = false
     const w = mountSettings()
