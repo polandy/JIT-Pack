@@ -264,6 +264,7 @@ func TestWebPush_ASubscriptionOffThePublicHTTPSWebIsRefused_NFR4_6(t *testing.T)
 		"loopback as IPv6":   "https://[::1]/sub",
 		"the home network":   "https://192.168.1.1/sub",
 		"carrier-grade NAT":  "https://100.64.0.1/sub",
+		"a port not dialled": "https://push.example:8443/sub",
 		"another scheme":     "file:///etc/passwd",
 		"no host":            "https:///sub",
 		"not an address":     "https://%zz/sub",

@@ -176,6 +176,23 @@ describe('releasePush', () => {
     }
   })
 
+  it('does not hold a logout up for a browser that never answers either', async () => {
+    vi.useFakeTimers()
+    try {
+      const sub = fakeSubscription()
+      sub.unsubscribe = vi.fn(() => new Promise<boolean>(() => {}))
+      pushManager.getSubscription.mockResolvedValue(sub)
+      const released = vi.fn()
+      void releasePush(fakeApi()).then(released)
+
+      await vi.advanceTimersByTimeAsync(RELEASE_WAIT_MS)
+
+      expect(released).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('cancels it in the browser alone once there is no session left to tell the server with', async () => {
     const sub = fakeSubscription()
     pushManager.getSubscription.mockResolvedValue(sub)
