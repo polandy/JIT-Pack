@@ -218,7 +218,7 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
         rowUndo.clear()
       }
     })
-    // G-2: presented under the one-bottom-toast rule — the standing toast
+    // G-23: presented under the one-bottom-toast rule — the standing toast
     // goes first, and this snackbar is the standing one from here.
     await presentBottomToast(toast, () => live)
   }

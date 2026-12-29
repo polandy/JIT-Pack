@@ -840,7 +840,7 @@ These patterns apply to every screen and are specified once.
   * `data-testid="splash"` carries `data-phase` — `intro`, `flight` or `fade`. The phases are timers, so a case drives
     them with Playwright's clock; the e2e suite starts every context with the animation off, through the preference
     itself.
-* **G-23 (One Toast at the Top at a Time — FR-6.2):** Every toast at the top of the screen — a notice (FR-6.2), a
+* **G-23 (One Toast at a Time — FR-6.2, FR-9.4):** Every toast at the top of the screen — a notice (FR-6.2), a
   sync conflict (NFR-4.2a), a refused change (Sync-API §5) — goes through one first-in-first-out queue, so none lies
   over another and every button can be reached. The order is `lib/toastQueue.ts`, the Ionic half
   `composables/useTopToasts.ts`, called once by `App.vue`.
@@ -853,7 +853,7 @@ These patterns apply to every screen and are specified once.
     fewer are each their own toast with its *Öffnen*.
   * The toast on screen carries `data-presented` once its enter animation has played and `data-waiting` with the
     number queued behind it, so a case can tell a held-back toast from one that never arrived.
-  * **The bottom holds one toast too (G-2, FR-9.4).** It does not queue: a newer bottom toast first dismisses the
+  * **The bottom holds one toast too (FR-9.4).** It does not queue: a newer bottom toast first dismisses the
     standing one and then appears, so none covers a standing *Rückgängig*. The dismissed toast's undo is gone with it;
     where the dismissal is what carries an act out (the sync sheet's discard), it is carried out then. A screen that is
     left before its snackbar's turn raises none. The rule lives in `composables/shared/toast.ts`.

@@ -187,8 +187,8 @@ describe('usePackAnnouncer — the snackbar (FR-25.2)', () => {
   })
 })
 
-/** G-2: the snackbar shares the screen's one bottom place with every other bottom toast. */
-describe('usePackAnnouncer — one bottom toast at a time (G-2)', () => {
+/** G-23: the snackbar shares the screen's one bottom place with every other bottom toast. */
+describe('usePackAnnouncer — one bottom toast at a time (G-23)', () => {
   /** Another caller's bottom toast, taking the place through the shared helper. */
   async function standingToast(dismiss: () => Promise<boolean> = async () => true) {
     const other = { present: vi.fn(async () => {}), dismiss: vi.fn(dismiss) }

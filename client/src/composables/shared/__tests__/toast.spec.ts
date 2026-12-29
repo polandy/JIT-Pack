@@ -122,11 +122,11 @@ describe('presentToast', () => {
 })
 
 /**
- * G-2: at the bottom of the screen there is at most one toast — a newer one
+ * G-23: at the bottom of the screen there is at most one toast — a newer one
  * dismisses the standing one before it appears, so none can cover a standing
  * Undo (FR-9.4). Top toasts keep their own queue and stand outside the rule.
  */
-describe('presentToast — one bottom toast at a time (G-2)', () => {
+describe('presentToast — one bottom toast at a time (G-23)', () => {
   it('a second bottom toast dismisses the first before it appears', async () => {
     const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
     const second = (await presentToast({ message: 'zwei' })) as unknown as FakeToast

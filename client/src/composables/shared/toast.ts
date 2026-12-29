@@ -47,7 +47,7 @@ function laidOutTabBar(): HTMLElement | undefined {
 }
 
 /**
- * G-2: the bottom of the screen holds one toast at a time — a newer one
+ * G-23: the bottom of the screen holds one toast at a time — a newer one
  * dismisses the standing one before it appears, so none can cover a standing
  * Undo (FR-9.4). The chain runs calls that come in quick succession one after
  * the other; a toast that failed to appear or is already gone leaves the next
@@ -104,7 +104,7 @@ async function createAndPresent(
  * sits higher than the bar and some screens deliberately clear that instead.
  * `duration` defaults the same way, to `TOAST_DURATION_MS`.
  *
- * A bottom toast takes the screen's one bottom place (G-2): the standing
+ * A bottom toast takes the screen's one bottom place (G-23): the standing
  * bottom toast is dismissed before it appears, and it becomes the standing
  * one. A top toast stands outside that rule — the top has its own queue
  * (`useTopToasts`) — so it neither dismisses nor waits for a bottom one.
@@ -134,7 +134,7 @@ export async function presentToast(
 }
 
 /**
- * G-2 for a bottom toast created outside `presentToast` — M4's snackbar, whose
+ * G-23 for a bottom toast created outside `presentToast` — M4's snackbar, whose
  * order (created, checked against `live`, armed, only then presented) is
  * load-bearing. The standing bottom toast is dismissed first and this one
  * takes its place, so the next bottom toast dismisses it in turn. `wanted` is

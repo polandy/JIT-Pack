@@ -437,7 +437,7 @@ Mode: `local` · File: [`splash.spec.ts`](../../client/e2e/splash.spec.ts)
 
 - E2E-G22-01 … E2E-G22-07
 
-## Top toasts one at a time (G-23, FR-6.2, since 2026-10-27)
+## Toasts one at a time (G-23, FR-6.2, since 2026-10-27)
 
 Mode: `server` · File: [`multi-user.spec.ts`](../../client/e2e/server/multi-user.spec.ts)
 
