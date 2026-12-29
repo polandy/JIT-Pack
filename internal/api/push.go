@@ -5,7 +5,11 @@ package api
 
 import (
 	"net/http"
+	"net/netip"
+	"net/url"
+	"strconv"
 
+	"jitpack/internal/linkpreview"
 	"jitpack/internal/store"
 )
 
@@ -36,6 +40,39 @@ const (
 	msgEndpointRequired           = "endpoint required"
 )
 
+// msgEndpointNotPublic refuses a subscription no browser's push service hands out.
+const msgEndpointNotPublic = "endpoint must be a public https address"
+
+// NewPushClient is the client Web Push deliveries go through: a subscription's
+// endpoint is an address a user chose, so it dials public addresses only and
+// follows no redirect (ADR-082).
+func NewPushClient() *http.Client {
+	transport := linkpreview.PublicTransport()
+	// A transport with its own dialer speaks HTTP/1.1 unless told otherwise, and push services speak HTTP/2.
+	transport.ForceAttemptHTTP2 = true
+	return &http.Client{
+		Transport:     transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
+// httpsPort is the one port a push service answers on.
+const httpsPort = 443
+
+// publicHTTPS reports whether endpoint can be a push service's. A name is
+// taken as it is: where it resolves is judged at the dial.
+func publicHTTPS(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" {
+		return false
+	}
+	if port := u.Port(); port != "" && port != strconv.Itoa(httpsPort) {
+		return false
+	}
+	addr, err := netip.ParseAddr(u.Hostname())
+	return err != nil || linkpreview.PublicOnly(netip.AddrPortFrom(addr, httpsPort))
+}
+
 // handleRegisterPushSubscription serves POST /api/v1/push/subscriptions.
 func (s *Server) handleRegisterPushSubscription(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
@@ -46,6 +83,10 @@ func (s *Server) handleRegisterPushSubscription(w http.ResponseWriter, r *http.R
 	}
 	if body.Endpoint == "" || body.Keys.P256dh == "" || body.Keys.Auth == "" {
 		writeError(w, http.StatusUnprocessableEntity, ErrValidation, msgSubscriptionFieldsRequired)
+		return
+	}
+	if !publicHTTPS(body.Endpoint) {
+		writeError(w, http.StatusUnprocessableEntity, ErrValidation, msgEndpointNotPublic)
 		return
 	}
 	err := s.store.SavePushSubscription(r.Context(), store.PushSubscription{

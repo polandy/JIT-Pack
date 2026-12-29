@@ -66,7 +66,7 @@ func main() {
 		return
 	}
 
-	st, err := openStore(cfg)
+	st, err := openServerStore(context.Background(), cfg)
 	if err != nil {
 		fatal("store", err)
 	}

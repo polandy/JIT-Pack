@@ -393,10 +393,10 @@ bound; [User Management](user-management.md) covers deactivation.
 1. **The IdP does not assert `email_verified`.** The role is granted only against an
    address the IdP says it has *verified*. An unverified or absent `email_verified` claim
    means no role, silently. Confirm the claim is in the UserInfo response and is `true`.
-2. **The account has not logged in since you changed the variable.** The role is stamped
+2. **The account has not logged in since you changed the variable.** The role is granted
    at login and at refresh, never retroactively.
 3. **The `email` claim is not in UserInfo at all.** Then the stamp is skipped entirely and
-   whatever was stored stays — which also means a *revocation* will not land.
+   whatever was stored stays. A removed address still loses the role at the next restart.
 4. **A typo, or the wrong address.** Matching is case-insensitive but otherwise exact.
 
 Check what the server actually stored with `GET /api/v1/admin/users` (from an account that
@@ -410,8 +410,8 @@ does have the role) or `GET /api/v1/me`, and see
 **Cause:** the target holds the instance-admin role, which is declarative — deactivating
 them would leave the environment and the database disagreeing.
 
-**Fix:** remove the address from `JITPACK_ADMIN_EMAILS`, restart, let that account log in
-or refresh once so the role clears, then deactivate. The full procedure is in
+**Fix:** remove the address from `JITPACK_ADMIN_EMAILS`, restart, which clears the
+role, then deactivate. The full procedure is in
 [User Management](user-management.md#deactivating-an-instance-admin).
 
 ## `501` with code `not_configured`
@@ -507,6 +507,16 @@ for, or export. Membership is enforced server-side on every trip-scoped route.
 same way — a non-member's subscription is silently ignored rather than erroring, so
 "another user sees no live updates for one specific trip" is usually a missing membership,
 not a proxy problem.
+
+## `403 forbidden` with `cross-site request refused`
+
+**Cause:** the server refuses a change that a page of another website sent. Behind a proxy that rewrites
+the `Host` header it mistakes the app itself for one when the browser does not say where a request came
+from, which is the case over plain HTTP. Reading still works, every change is refused, and the server log
+has `cross-site request refused` with an `origin` and a `host` that differ.
+
+**Fix:** forward the browser's `Host` unchanged, as in
+[Installation](installation.md#putting-a-reverse-proxy-in-front).
 
 ## `404` with code `trip_not_found` on CSV export
 

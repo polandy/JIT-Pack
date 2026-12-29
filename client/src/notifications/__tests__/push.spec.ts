@@ -8,6 +8,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   pushSupported,
   registerPush,
+  RELEASE_WAIT_MS,
+  releasePush,
   unregisterPush,
   urlBase64ToUint8Array,
   type PushServerAPI,
@@ -127,6 +129,83 @@ describe('unregisterPush', () => {
     await unregisterPush(api)
 
     expect(api.unregistered).toHaveLength(0)
+  })
+})
+
+/** NFR-4.6: what leaves this device with the account, whatever ended the session. */
+describe('releasePush', () => {
+  it('removes the subscription on the server and in the browser', async () => {
+    const sub = fakeSubscription()
+    pushManager.getSubscription.mockResolvedValue(sub)
+    const api = fakeApi()
+
+    await releasePush(api)
+
+    expect(api.unregistered).toEqual(['https://push.example/sub-1'])
+    expect(sub.unsubscribe).toHaveBeenCalledOnce()
+  })
+
+  it('still cancels it in the browser when the server cannot be reached', async () => {
+    const sub = fakeSubscription()
+    pushManager.getSubscription.mockResolvedValue(sub)
+    const api = fakeApi()
+    api.unregisterSubscription = vi.fn().mockRejectedValue(new Error('offline'))
+
+    await expect(releasePush(api)).resolves.toBeUndefined()
+
+    expect(sub.unsubscribe).toHaveBeenCalledOnce()
+  })
+
+  it('does not hold a logout up for a server that never answers', async () => {
+    vi.useFakeTimers()
+    try {
+      pushManager.getSubscription.mockResolvedValue(fakeSubscription())
+      const api = fakeApi()
+      api.unregisterSubscription = vi.fn(() => new Promise<void>(() => {}))
+      let released = false
+      const done = releasePush(api).then(() => (released = true))
+
+      await vi.advanceTimersByTimeAsync(RELEASE_WAIT_MS - 1)
+      expect(released).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      await done
+
+      expect(released).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not hold a logout up for a browser that never answers either', async () => {
+    vi.useFakeTimers()
+    try {
+      const sub = fakeSubscription()
+      sub.unsubscribe = vi.fn(() => new Promise<boolean>(() => {}))
+      pushManager.getSubscription.mockResolvedValue(sub)
+      const released = vi.fn()
+      void releasePush(fakeApi()).then(released)
+
+      await vi.advanceTimersByTimeAsync(RELEASE_WAIT_MS)
+
+      expect(released).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('cancels it in the browser alone once there is no session left to tell the server with', async () => {
+    const sub = fakeSubscription()
+    pushManager.getSubscription.mockResolvedValue(sub)
+
+    await releasePush()
+
+    expect(sub.unsubscribe).toHaveBeenCalledOnce()
+  })
+
+  it('never keeps a session open over a browser that refuses', async () => {
+    pushManager.getSubscription.mockRejectedValue(new Error('no push here'))
+
+    await expect(releasePush(fakeApi())).resolves.toBeUndefined()
   })
 })
 

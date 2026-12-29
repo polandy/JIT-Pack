@@ -23,8 +23,8 @@
   The directory is fetched once per session, not on every screen's mount, so freshness is what the four identity
   writers owe. This is the one of those four with a surface a person can see.
 * **E2E-M20-03** `server` (FR-23.4): Remove avatar / **Reset display name** — the name half only, and that is what the
-  case asserts (the row falls back to the account id, pinned beside the list still holding the same number of rows). The
-  avatar half is **E2E-M20-03b**.
+  case asserts (the row falls back to the account id and is found by it; a count of the rows would race the accounts
+  other specs log in). The avatar half is **E2E-M20-03b**.
 * **E2E-M20-03b** `server` (FR-23.4/23.4a) — **implemented**, in `e2e/server/admin.spec.ts`: a picture is put
   on Dave's account through the app's own `self`-guarded endpoint, M20's row shows it laid over his initials, and
   *Remove avatar* takes it away leaving *DA*. (The admin cases use an account no other file logs in as — see

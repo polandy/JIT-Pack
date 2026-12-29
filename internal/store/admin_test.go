@@ -333,3 +333,53 @@ func TestResetAvatar(t *testing.T) {
 		t.Error("avatar must be fully cleared")
 	}
 }
+
+// FR-23.1: an account the identity provider no longer lets in never refreshes again, so the start-up has to take the role.
+func TestRevokeUnlistedAdmins_AnOffboardedAdminLosesTheRoleWithoutALogin_FR23_1(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	admin := func(subject, email string) string {
+		t.Helper()
+		id, err := s.EnsureOIDCUser(ctx, subject, subject, email, adminRole(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	kept := admin("auth|kept", "Kept@Example.com")
+	gone := admin("auth|gone", "gone@example.com")
+	nameless := admin("auth|nameless", "")
+
+	if err := s.RevokeUnlistedAdmins(ctx, []string{"kept@example.COM"}); err != nil {
+		t.Fatal(err)
+	}
+
+	for id, want := range map[string]bool{kept: true, gone: false, nameless: false} {
+		if got, err := s.IsInstanceAdmin(ctx, id); err != nil || got != want {
+			t.Errorf("IsInstanceAdmin(%s) = %v, %v; want %v", id, got, err, want)
+		}
+	}
+	if err := s.DeactivateUser(ctx, gone); err != nil {
+		t.Errorf("deactivate the offboarded admin: %v", err)
+	}
+	if err := s.DeactivateUser(ctx, kept); !errors.Is(err, ErrAdminUndeactivatable) {
+		t.Errorf("deactivate the listed admin = %v, want ErrAdminUndeactivatable", err)
+	}
+}
+
+func TestRevokeUnlistedAdmins_AnEmptyListLeavesNoAdmin_FR23_1(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	id, err := s.EnsureOIDCUser(ctx, "auth|dana", "Dana", "dana@example.com", adminRole(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.RevokeUnlistedAdmins(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := s.IsInstanceAdmin(ctx, id); err != nil || got {
+		t.Errorf("IsInstanceAdmin = %v, %v; want false", got, err)
+	}
+}

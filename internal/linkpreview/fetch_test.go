@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strings"
 	"testing"
 )
 
@@ -173,6 +174,33 @@ func TestPublicOnly_FR29_16(t *testing.T) {
 		t.Run(raw, func(t *testing.T) {
 			if got := PublicOnly(netip.MustParseAddrPort(raw)); got != want {
 				t.Errorf("PublicOnly(%s) = %v, want %v", raw, got, want)
+			}
+		})
+	}
+}
+
+// Every relative link is resolved against the page's final address, so a redirect must not make that one huge.
+func TestFetch_RefusesAFinalAddressOverMaxLinkBytes_FR29_16(t *testing.T) {
+	cases := map[string]struct {
+		pathLen int
+		want    error
+	}{
+		"within the limit": {MaxLinkBytes / 2, nil},
+		"over the limit":   {MaxLinkBytes, ErrUnreadable},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			long := "/" + strings.Repeat("x", tc.pathLen)
+			srv := page(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != long {
+					http.Redirect(w, r, long, http.StatusFound)
+					return
+				}
+				w.Header().Set("Content-Type", "text/html")
+				w.Write([]byte(`<title>long way round</title>`))
+			})
+			if _, err := newFetcher(allowAll).Fetch(context.Background(), srv.URL); !errors.Is(err, tc.want) {
+				t.Errorf("err = %v, want %v", err, tc.want)
 			}
 		})
 	}

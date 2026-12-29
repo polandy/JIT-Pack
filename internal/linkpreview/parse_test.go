@@ -127,3 +127,18 @@ func TestParse_CapsTheLinks_FR29_18(t *testing.T) {
 		t.Errorf("a link over %d bytes was kept", MaxLinkBytes)
 	}
 }
+
+// FR-29.18: a page is as long as its author likes, so the anchors looked at are capped, not only the links kept.
+func TestParse_ExaminesAtMostMaxAnchors_FR29_18(t *testing.T) {
+	base := mustURL(t, "https://example.org/")
+	page := func(before int) []byte {
+		return []byte(strings.Repeat("<a name=x>", before) + `<a href="/connection">`)
+	}
+
+	if got := Parse(page(MaxAnchors-1), base).Links; !reflect.DeepEqual(got, []string{"https://example.org/connection"}) {
+		t.Errorf("link in anchor %d: Links = %v, want it found", MaxAnchors, got)
+	}
+	if got := Parse(page(MaxAnchors), base).Links; got != nil {
+		t.Errorf("link in anchor %d: Links = %v, want it not looked at", MaxAnchors+1, got)
+	}
+}

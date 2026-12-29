@@ -50,6 +50,7 @@ import {
   type ServerNotification,
 } from '@/notifications/format'
 import { startNotificationMirror } from '@/notifications/mirror'
+import { releasePush } from '@/notifications/push'
 import { useSyncOrchestrator } from '@/composables/useSyncOrchestrator'
 import { useHeaderSync } from '@/composables/useHeaderSync'
 import { useOutletRepair } from '@/composables/useOutletRepair'
@@ -464,6 +465,7 @@ const tripViewId = computed(() => {
 // this component's own `onMounted` gets past its awaits (see `onSessionEnded`).
 const identity = useIdentityStore()
 const stopSessionEnd = clearOnSessionEnd({
+  releasePush: () => void releasePush(),
   forget: () => identity.forget(),
   toLogin: () => router.replace('/login'),
 })

@@ -53,9 +53,10 @@ Web Push is zero-configuration on the server. The VAPID keypair that authenticat
 
 The one optional knob is `JITPACK_PUSH_CONTACT` (e.g. `mailto:ops@example.com`). It becomes the VAPID `sub` claim — the contact a push service's operator sees if your instance misbehaves. It is purely informational: delivery works identically with or without it, and an unset value falls back to a built-in placeholder. Set it if the instance serves more than your own household; nothing breaks if you don't.
 
-Two things *around* the server do matter:
+Three things *around* the server do matter:
 
 - **HTTPS is a hard requirement.** Service workers and the Push API only exist in a secure context, so an instance served over plain HTTP can never register for push (`localhost` is the sole exception, for development). If you followed [Installation](installation.md), your reverse proxy already terminates TLS.
+- **The server must reach the push services directly.** It sends to public addresses over HTTPS only and uses no outbound proxy (`HTTPS_PROXY` is ignored). A push service of your own on a private address is refused.
 - **The service worker must be served.** Push lands in `sw.js`, which ships in the SPA build at the site root. Any static host that serves the built client serves it too — this only goes wrong with a proxy rule that catches `/sw.js` and sends it somewhere else.
 
 ## What each person does: opt in per device
@@ -64,6 +65,8 @@ Push is off until someone turns it on, and the choice is **per device** — a ph
 
 1. Open **Settings** in the app on that device — the gear in the top bar; on a trip screen with a **⋮** it is that menu's last entry.
 2. Turn on the push toggle and accept the browser's permission prompt.
+
+**Push belongs to the account that turned it on.** Logging out, *Reset connection*, or a session that ends by itself turns it off on that device, so nobody who uses the device next sees the previous person's notifications. After logging in again, turn the toggle back on.
 
 Where the browser cannot do push, the toggle is disabled and says *Not supported by this browser*. The case that surprises people is the iPhone: **iOS delivers Web Push only to web apps installed on the home screen** (iOS 16.4 or later), so in a plain Safari tab the toggle stays disabled. Install the app to the home screen via the share sheet first, open it from there, and then enable push in Settings.
 

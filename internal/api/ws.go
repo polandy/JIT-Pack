@@ -36,6 +36,12 @@ func (s *Server) wsAuth(next http.HandlerFunc) http.HandlerFunc {
 // already in the context by the time this handler runs.
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())
+	ctx := r.Context()
+	if expires := credentialExpiry(ctx); !expires.IsZero() {
+		var cancel context.CancelFunc
+		ctx, cancel = s.wsCredentialWatch(ctx, expires.Sub(s.now()))
+		defer cancel()
+	}
 
 	ws, err := websocket.Accept(w, r, nil)
 	if err != nil {
@@ -52,7 +58,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	for {
-		data, err := s.readWithIdleTimeout(r.Context(), ws, c)
+		data, err := s.readWithIdleTimeout(ctx, ws, c)
 		if err != nil {
 			return
 		}

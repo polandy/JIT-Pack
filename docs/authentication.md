@@ -30,6 +30,8 @@ This is the mode for a household instance behind your own network: you get sync 
 !!! warning "Anyone who can reach the port is that user"
     There is no credential to get wrong in Single-User Mode, which also means there is nothing standing between the network and your data. Bind it to loopback and put a reverse proxy with its own authentication in front, or keep it on a trusted network. Do not expose it to the internet. When it listens on anything other than loopback, including the default `:8080`, the server logs a `WARN` line that says so at every start. Inside a container, loopback cannot be reached through a published port, so the warning is expected there. It is a reminder that only the network stands in front of that port.
 
+The server does refuse one thing in every mode: a change that a page of *another* website sends through your browser is answered `403`, so visiting a hostile page does not write to your trips. That protects you from other websites, not from other people on the network, and it does not replace any of the above.
+
 This is a startup-time choice, never a per-request toggle — there is exactly one constructor path per mode. Switching modes means restarting with different variables.
 
 ### Multi-user with OIDC
@@ -158,7 +160,7 @@ The IdP's token set never reaches the browser. Every ordinary API request is the
 
 `POST /api/v1/auth/refresh` exchanges the current refresh token for a new pair. Each refresh also replays the stored IdP refresh token, so the IdP gets to re-judge the account roughly every 15 minutes for an active client. A refresh token is single-use: presenting a consumed one answers `401 unauthorized`, which is also how a stolen-and-replayed token is caught.
 
-Session lifetimes are constants, not configuration. Logging out in the app discards the tokens locally; the orphaned server-side session row expires on its own.
+Session lifetimes are constants, not configuration. Logging out in the app discards the tokens locally and stops [push notifications](notifications.md) on that device; the orphaned server-side session row expires on its own.
 
 The full rationale, the options weighed against it, and the consequences are in [ADR-007 — First-Party Sessions Brokered from the IdP](https://github.com/polandy/JIT-Pack/blob/main/dev-docs/adr/ADR-007_Session_Brokering.md).
 
@@ -215,7 +217,7 @@ An account holds the instance-admin role when the address the IdP's UserInfo end
 - The match is **case-insensitive** on the address.
 - The IdP must assert that it **verified** the address (`email_verified`). An absent or false flag counts as unverified and never earns the role. Without that check, any account on an IdP with self-service profiles could claim the configured admin address and inherit the role.
 
-The list is **authoritative in both directions**. The role is stamped onto the user row at every login and re-stamped at every token refresh, so adding an address grants the role and removing one revokes it — at the next login or refresh, meaning within about 15 minutes for an active client. There is no in-app way to promote or demote anyone; the environment variable is the only source.
+The list is **authoritative in both directions**. The role is stamped onto the user row at every login and re-stamped at every token refresh, so adding an address grants the role at the next login or refresh, meaning within about 15 minutes for an active client. Removing one revokes the role as soon as you restart the server with the new list, also for somebody who never signs in again. There is no in-app way to promote or demote anyone; the environment variable is the only source.
 
 There is one deliberate exception. If UserInfo answers successfully but reports **no email claim at all**, the role is treated as *unknown* and the stored flag is left exactly as it stands — it is not read as "not an admin". Authelia serves precisely that shape (200 with the standard claims stripped) for an account disabled after its token was issued, and demoting on it would silently strip every instance admin at their next refresh, with no error raised and only a fresh login to recover. Revocation still works whenever the IdP does supply an address, which is the case the allowlist is about.
 

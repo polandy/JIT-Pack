@@ -197,6 +197,22 @@ describe('createWebSocket', () => {
       ])
     })
 
+    it('says the cursor again when its trip is subscribed later, since the hub drops one for an unsubscribed trip', async () => {
+      const ws = createWebSocket(opts())
+      await ws.connect()
+      const socket = MockWebSocket.instances[0]!
+      socket.simulateOpen()
+      ws.sendCursor('trip-1', 3)
+      ws.sendCursor('trip-2', 5)
+
+      ws.subscribe(['trip:trip-1'])
+
+      expect(socket.sent.slice(2)).toEqual([
+        JSON.stringify({ subscribe: ['trip:trip-1'] }),
+        JSON.stringify({ cursor: { trip_id: 'trip-1', seq: 3 } }),
+      ])
+    })
+
     it('sends straight through once the socket is open, and holds nothing back', async () => {
       const ws = createWebSocket(opts())
       await ws.connect()

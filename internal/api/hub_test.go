@@ -848,3 +848,28 @@ func awaitTripChanged(t *testing.T, peer *fakePeer, headSeq int64) {
 		}
 	}
 }
+
+// FR-4.6: a trip id the connection never subscribed to is the client's own string, so nothing may be kept under it.
+func TestHub_AFrameForATripNotSubscribedToRecordsNothing_FR4_6(t *testing.T) {
+	frames := map[string]func(*Hub, *conn){
+		"cursor":      func(h *Hub, c *conn) { h.UpdateCursor(c, "made-up", 7) },
+		"unsubscribe": func(h *Hub, c *conn) { h.Unsubscribe(c, "made-up") },
+	}
+	for name, frame := range frames {
+		t.Run(name, func(t *testing.T) {
+			hub := NewHub(nil, allowAll)
+			c := newConn(nil, "user-a")
+			hub.Subscribe(c, "trip-1")
+			hub.UpdateCursor(c, "trip-1", 3)
+
+			frame(hub, c)
+
+			if len(c.pullCursors) != 1 || c.pullCursors["trip-1"] != 3 {
+				t.Errorf("pullCursors = %v, want the subscribed trip's alone", c.pullCursors)
+			}
+			if _, kept := hub.presenceGen["made-up"]; kept || len(hub.presenceGen) != 1 {
+				t.Errorf("presenceGen = %v, want the subscribed trip's alone", hub.presenceGen)
+			}
+		})
+	}
+}

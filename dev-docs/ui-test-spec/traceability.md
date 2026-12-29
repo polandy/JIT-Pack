@@ -97,7 +97,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-16.1 | E2E | M15-05, M15-06, M15-07, M15-08, M15-11 (the category-*row* layout), M15-12 (the mapping gate and the include toggle). **~~M15-01~~ is retired** — six promises in one sentence, distributed over those cases; its *grid preview* clause is unbuilt and an open decision. |
 | FR-16.2 | E2E | M2-08 (the *„Importiert"* chip, `trips.imported`'s reader), M15-05, M15-11 (archived trips with their original quantities, landed and read back in Local Mode); `domain/trips.ts` (`calendarDate` — the header date is a day that exists, shared with FR-18.4). **M15-04's *target series* half is unbuilt** — the picker is on step 2 and the commit writes `series_id`, but the confirm never names it; open decision. |
 | FR-16.3 | E2E+UNIT | M15-03 (both branches of the choice at M15's own step 3), M15-09, M18-03 (both branches of the choice); spreadsheet.ts — **one rule, two lists**: `findDuplicates` serves M15's step 3 and, through `matchPortableItems`, M18's preview; there is no shared component. **M9-03 is not coverage of this row** — the FR is deduplication *on import*, which the three cases beside it discharge; M9's multi-select merge is a UI-Spec clause nothing built (see M9-03). |
-| FR-17.1/17.2 | E2E | G1-01, G8-01 (Single-User surface) |
+| FR-17.1/17.2 | E2E+UNIT | G1-01, G8-01 (Single-User surface); `internal/api/singleuser_test.go` (a write from another site is refused) |
 | FR-17.3 | E2E+UNIT | M2-06, M3-05, M17-08; M5-08 in ItemDetailSheet.spec.ts |
 | FR-17.4/17.5 | E2E | M17 profile (single-user bootstrap) |
 | FR-17.6–17.10/17.12 | DOC/N-A | Demo Mode — removed in v2.10 |
@@ -342,7 +342,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | NFR-4.3 | SERVER | resource footprint — docker/Go, no UI |
 | NFR-4.4 | SERVER | JWT decoupling — Go/api; offline-token touched by FLOW-06 |
 | NFR-4.5 | E2E | M17-03, NFR-05 |
-| NFR-4.6 | E2E | NFR-06 (the registration round-trip against a real session); ~~M17-02~~ is retired — the branch it kept is unreachable in a suite whose browsers all support Push |
+| NFR-4.6 | E2E | NFR-06 (the registration round-trip against a real session), NFR-09/09b (push leaves the device with its account); ~~M17-02~~ is retired — the branch it kept is unreachable in a suite whose browsers all support Push |
 | NFR-4.7 | E2E+UNIT | M15-12 (the pre-validation half of M15-04), NFR-07, M9-04 (the entry from an empty inventory, and the return to it); spreadsheet.ts + `composables/__tests__/import.spec.ts` carry the `?` rule at both levels. The wizard's inline noise notice is built and M15-02 asserts it. One clause is deliberately unbuilt: **the commit is an approximation rather than a transaction** — no rollback, no progress — so NFR-07 asserts the clause that *is* built, that a blocked mapping writes nothing. |
 | NFR-4.8 | E2E | NFR-02 |
 | NFR-4.9 | DOC/N-A | operator documentation only |

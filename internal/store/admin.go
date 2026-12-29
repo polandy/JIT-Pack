@@ -2,7 +2,8 @@
 // (Addendum 3.23): the FR-23.2 overview, deactivate/reactivate
 // (FR-23.3), and profile intervention (FR-23.4). Who *holds* the
 // instance-admin role is declarative (JITPACK_ADMIN_EMAILS, stamped
-// in EnsureOIDCUser) — nothing here grants or revokes it.
+// in EnsureOIDCUser) — nothing here grants it, and only the start-up's
+// RevokeUnlistedAdmins takes it.
 
 package store
 
@@ -11,6 +12,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 var (
@@ -192,6 +194,32 @@ func (s *Store) ResetAvatar(ctx context.Context, userID string) error {
 	}
 	if n, err := res.RowsAffected(); err == nil && n == 0 {
 		return ErrUserNotFound
+	}
+	return nil
+}
+
+// RevokeUnlistedAdmins takes the instance-admin role from every account whose
+// stored address is not in emails (FR-23.1). The server runs it at start-up:
+// EnsureOIDCUser stamps the role only at a login or refresh, and an account
+// disabled at the IdP has neither again. It grants nothing — that needs the
+// IdP's verified address.
+func (s *Store) RevokeUnlistedAdmins(ctx context.Context, emails []string) error {
+	listed := make(map[string]bool, len(emails))
+	for _, e := range emails {
+		listed[strings.ToLower(e)] = true
+	}
+	users, err := s.AdminUsers(ctx)
+	if err != nil {
+		return fmt.Errorf("revoke unlisted admins: %w", err)
+	}
+	for _, u := range users {
+		if !u.IsInstanceAdmin || listed[strings.ToLower(u.Email)] {
+			continue
+		}
+		if _, err := s.db.ExecContext(ctx,
+			`UPDATE users SET is_instance_admin = 0 WHERE id = ?`, u.UserID); err != nil {
+			return fmt.Errorf("revoke unlisted admins: %w", err)
+		}
 	}
 	return nil
 }

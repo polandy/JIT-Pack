@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -18,4 +19,19 @@ func openStore(cfg Config) (*store.Store, error) {
 			err, envSkipMigrationSnapshot, envTrue)
 	}
 	return st, err
+}
+
+// openServerStore is openStore for the serving process, whose list of instance
+// admins is the one that counts: an address taken off it loses the role now,
+// not at a login that may never come (FR-23.1).
+func openServerStore(ctx context.Context, cfg Config) (*store.Store, error) {
+	st, err := openStore(cfg)
+	if err != nil || cfg.SingleUser {
+		return st, err
+	}
+	if err := st.RevokeUnlistedAdmins(ctx, cfg.AdminEmails); err != nil {
+		st.Close()
+		return nil, err
+	}
+	return st, nil
 }

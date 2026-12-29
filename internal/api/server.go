@@ -4,6 +4,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -65,6 +66,8 @@ type Server struct {
 	// wsIdleWatch decides the context a single WebSocket read waits on.
 	// Never nil, see newServer; replaced only by a test.
 	wsIdleWatch idleWatchFunc
+	// wsCredentialWatch ends a socket with its credential (Sync-API §7). Never nil; replaced only by a test.
+	wsCredentialWatch func(ctx context.Context, left time.Duration) (context.Context, context.CancelFunc)
 	// notifier is the notification sub-domain (FR-6.2, NFR-4.6): who a
 	// push or a takeover notifies, the daily reminder and Web Push.
 	notifier *notify.Notifier
@@ -149,15 +152,16 @@ func (s *Server) isAdminEmail(email string, verified bool) bool {
 // one constructor and forgotten by the other.
 func newServer(st *store.Store, opts Options) *Server {
 	s := &Server{
-		store:          st,
-		instance:       InstanceConfigResponse{Currency: opts.Currency, MapTiles: !opts.NoMapTiles, Timetable: !opts.NoTimetable, RoutingURL: opts.RoutingURL, ReminderTime: clockOf(opts.TaskReminderAt)},
-		reminderAt:     opts.TaskReminderAt,
-		wsIdleOverride: opts.WSIdle,
-		wsIdleWatch:    idleDeadline,
-		adminEmails:    emailSet(opts.AdminEmails),
-		now:            opts.Now,
-		version:        opts.Version,
-		logger:         opts.Logger,
+		store:             st,
+		instance:          InstanceConfigResponse{Currency: opts.Currency, MapTiles: !opts.NoMapTiles, Timetable: !opts.NoTimetable, RoutingURL: opts.RoutingURL, ReminderTime: clockOf(opts.TaskReminderAt)},
+		reminderAt:        opts.TaskReminderAt,
+		wsIdleOverride:    opts.WSIdle,
+		wsIdleWatch:       idleDeadline,
+		wsCredentialWatch: context.WithTimeout,
+		adminEmails:       emailSet(opts.AdminEmails),
+		now:               opts.Now,
+		version:           opts.Version,
+		logger:            opts.Logger,
 	}
 	// The gate reads s.identity, which both constructors fill in after
 	// this one returns — a method value is what makes that legal.
@@ -172,7 +176,7 @@ func newServer(st *store.Store, opts Options) *Server {
 	s.hub.logger = s.logger
 	// FR-29.19: a shared position is stamped with the server's clock.
 	s.hub.now = func() time.Time { return s.now() }
-	s.notifier = notify.New(st, s.hub, notify.Options{Contact: opts.PushContact, Now: s.now})
+	s.notifier = notify.New(st, s.hub, notify.Options{Contact: opts.PushContact, PushClient: cmp.Or(opts.PushClient, NewPushClient()), Now: s.now})
 	// After the clock is settled, and reading it through a closure rather
 	// than by value: the checker's idea of "a day ago" must be the
 	// server's own clock, including the one a test injects (G-4).
@@ -318,7 +322,7 @@ func (s *Server) Handler() http.Handler {
 	handle(http.MethodPost, RouteMeWSTicket, s.authed(s.handleMintWSTicket))
 	handle(http.MethodGet, RouteWS, s.wsAuth(s.handleWS))
 	handle(http.MethodGet, RouteHealth, s.handleHealth)
-	return mux
+	return s.sameSite(mux)
 }
 
 // healthTimeout bounds the probe's query. It has to stay under the timeout of

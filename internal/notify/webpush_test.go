@@ -139,7 +139,7 @@ func TestWebPush_NFR4_6_GivesUpOnAPushServiceThatNeverAnswers(t *testing.T) {
 		P256dh:   "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
 		Auth:     "tBHItJI5svbpez7KI4CCXg",
 	}
-	_, err = webPush{timeout: 1}.send(context.Background(), []byte("{}"), sub,
+	_, err = webPush{timeout: 1, client: http.DefaultClient}.send(context.Background(), []byte("{}"), sub,
 		vapid{public: pub, private: priv, subscriber: defaultPushContact})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("send = %v, want context.DeadlineExceeded", err)

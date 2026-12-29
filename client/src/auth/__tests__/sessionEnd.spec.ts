@@ -29,10 +29,11 @@ async function freshModules() {
 }
 
 describe('a session that ends', () => {
-  it('forgets the identity before it navigates, never after', async () => {
+  it("takes the device off the account's push, then forgets the identity before it navigates, never after", async () => {
     const { clearOnSessionEnd, endSession } = await freshModules()
     const order: string[] = []
     const stop = clearOnSessionEnd({
+      releasePush: () => order.push('push'),
       forget: () => order.push('forget'),
       toLogin: () => order.push('login'),
     })
@@ -41,7 +42,7 @@ describe('a session that ends', () => {
 
     // The order is the assertion: a login rendered while the previous viewer
     // is still cached is the frame this exists to make impossible.
-    expect(order).toEqual(['forget', 'login'])
+    expect(order).toEqual(['push', 'forget', 'login'])
     stop()
   })
 
@@ -57,11 +58,12 @@ describe('a session that ends', () => {
 
     const order: string[] = []
     const stop = clearOnSessionEnd({
+      releasePush: () => order.push('push'),
       forget: () => order.push('forget'),
       toLogin: () => order.push('login'),
     })
 
-    expect(order).toEqual(['forget', 'login'])
+    expect(order).toEqual(['push', 'forget', 'login'])
     stop()
   })
 
@@ -69,6 +71,7 @@ describe('a session that ends', () => {
     const { clearOnSessionEnd, endSession } = await freshModules()
     const order: string[] = []
     const stop = clearOnSessionEnd({
+      releasePush: () => order.push('push'),
       forget: () => order.push('forget'),
       toLogin: () => order.push('login'),
     })

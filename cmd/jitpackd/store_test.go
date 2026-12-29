@@ -61,3 +61,42 @@ func TestOpenStore_TheSkipVariableReachesTheStore_NFR45(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// FR-23.1: the restart itself takes the role from an address no longer listed; a mode without the list leaves it be.
+func TestOpenServerStore_TakesTheRoleFromAnUnlistedAdmin_FR23_1(t *testing.T) {
+	cases := map[string]struct {
+		cfg       Config
+		wantAdmin bool
+	}{
+		"off the list": {Config{AdminEmails: []string{"kept@example.com"}}, false},
+		"on the list":  {Config{AdminEmails: []string{"gone@example.com"}}, true},
+		"single-user":  {Config{SingleUser: true}, true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			tc.cfg.DBPath = filepath.Join(t.TempDir(), "jitpack.db")
+			st, err := openStore(tc.cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			admin := true
+			id, err := st.EnsureOIDCUser(t.Context(), "auth|gone", "Gone", "gone@example.com", &admin)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := st.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			st, err = openServerStore(t.Context(), tc.cfg)
+			if err != nil {
+				t.Fatalf("openServerStore: %v", err)
+			}
+			t.Cleanup(func() { st.Close() })
+
+			if got, err := st.IsInstanceAdmin(t.Context(), id); err != nil || got != tc.wantAdmin {
+				t.Errorf("IsInstanceAdmin after the restart = %v, %v; want %v", got, err, tc.wantAdmin)
+			}
+		})
+	}
+}
