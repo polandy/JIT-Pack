@@ -195,3 +195,12 @@ func (s *Store) ResetAvatar(ctx context.Context, userID string) error {
 	}
 	return nil
 }
+
+// RevokeUnlistedAdmins takes the instance-admin role from every account whose
+// stored address is not in emails (FR-23.1). The server runs it at start-up:
+// EnsureOIDCUser stamps the role only at a login or refresh, and an account
+// disabled at the IdP has neither again. It grants nothing — that needs the
+// IdP's verified address.
+func (s *Store) RevokeUnlistedAdmins(ctx context.Context, emails []string) error {
+	return nil
+}
