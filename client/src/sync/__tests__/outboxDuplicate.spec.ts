@@ -39,13 +39,16 @@ describe('SyncOutbox answered `duplicate`', () => {
   let client: FakeApiClient
   let store: MemoryOutboxStore
   let outbox: SyncOutbox
+  let overwritten: number[]
 
   beforeEach(() => {
+    overwritten = []
     client = fakeApiClient()
     store = new MemoryOutboxStore()
     outbox = new SyncOutbox(client, new HLCGenerator(fixedClock, 'abcd1234'), () => {}, {
       store,
       now: fixedClock,
+      onConflicts: ({ count }) => overwritten.push(count),
     })
   })
 
@@ -137,6 +140,15 @@ describe('SyncOutbox answered `duplicate`', () => {
         expect(outbox.totalPending()).toBe(0)
       },
     )
+
+    it('says that values were overwritten, though the first answer was lost (NFR-4.2a)', async () => {
+      const conflicts = [{ field: 'quantity', losing_value: 3, winning_value: 5 }]
+      await sendTwice([change('m1')], [row({ quantity: 5, updated_hlc: at(5) })], {
+        m1: { recorded: 'merged', conflicts },
+      })
+
+      expect(overwritten).toEqual([1])
+    })
 
     it('sets aside a refused edit for its reason, though the row happens to show its value', async () => {
       await sendTwice([change('m1')], [row({ quantity: 3, updated_hlc: at(5) })], {
