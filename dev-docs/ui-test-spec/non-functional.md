@@ -13,7 +13,7 @@
 | E2E-NFR-09 | NFR-4.6 Push, logout | server | Logging out drops the device's push subscription on the server and in the browser. |
 | E2E-NFR-09b | NFR-4.6 Push, session ended | server | A session the server ends drops the device's push subscription in the browser. |
 
-**All nine are implemented.** Each mode above is the one the case's request needs, not the one the screen's section
+**All of them are implemented.** Each mode above is the one the case's request needs, not the one the screen's section
 suggests.
 
 * **E2E-NFR-01** (`e2e/pwa-offline.spec.ts`): the Local Mode half *writes* with the network down —

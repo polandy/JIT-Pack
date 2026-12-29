@@ -6,6 +6,7 @@
  * (G-8): Local Mode has no connection, and resetting the one thing M19
  * decided is not a Local Mode question.
  */
+import { ref } from 'vue'
 import { IonButton, IonList, IonItem, IonLabel } from '@ionic/vue'
 import { endSession } from '@/auth/refresh'
 import { loadTokens } from '@/auth/tokens'
@@ -28,6 +29,9 @@ const canLogOut = !!loadTokens()
 
 const { syncStatus, notifications } = useOrchestrator()
 
+/** Stopping push may take seconds (NFR-4.6); neither way off is offered again meanwhile. */
+const leaving = ref(false)
+
 /** FR-19.9: end the session; the app shell takes the device back to M16. */
 async function logOut() {
   const pending = syncStatus.pendingCount.value
@@ -41,13 +45,17 @@ async function logOut() {
     testid: 'settings-logout-confirm',
   })
   if (!ok) return
+  leaving.value = true
   await releasePush(notifications.pushApi)
   endSession()
+  leaving.value = false
 }
 
 /** FR-19.9: forget the connection and be asked again (M19). */
-function forgetConnection() {
-  void confirmForgetConnection('settings-reset-connection-confirm', notifications.pushApi)
+async function forgetConnection() {
+  leaving.value = true
+  await confirmForgetConnection('settings-reset-connection-confirm', notifications.pushApi)
+  leaving.value = false
 }
 </script>
 
@@ -65,7 +73,13 @@ function forgetConnection() {
         <h3>{{ t('settings.logout') }}</h3>
         <p>{{ t('settings.logoutHint') }}</p>
       </IonLabel>
-      <IonButton slot="end" size="small" data-testid="settings-logout" @click="logOut">
+      <IonButton
+        slot="end"
+        size="small"
+        :disabled="leaving"
+        data-testid="settings-logout"
+        @click="logOut"
+      >
         {{ t('settings.logout') }}
       </IonButton>
     </IonItem>
@@ -78,6 +92,7 @@ function forgetConnection() {
         slot="end"
         size="small"
         color="warning"
+        :disabled="leaving"
         data-testid="settings-reset-connection"
         @click="forgetConnection"
       >
