@@ -233,6 +233,21 @@ describe('server backend with a row cache (ADR-112, A1)', () => {
     ])
   })
 
+  it('does not count a trip as on the device where only an edit of a second tab is', async () => {
+    await earlierSession()
+    const locks = new FakeLocks()
+    await createRowCache(persistence(), locks).open(owner)
+    const second = createRowCache(persistence(), locks)
+    await second.open(owner)
+    await second.markEdited(tripPartition('t2'), ['trip_items/r9'])
+
+    const { backend } = build(offline(), createRowCache(persistence()))
+    await backend.connect()
+
+    expect(backend.tripDataLoaded('t1')).toBe(true)
+    expect(backend.tripDataLoaded('t2')).toBe(false)
+  })
+
   it('without a cache, a cold start without network has no master rows', async () => {
     const { backend } = build(offline())
     await backend.connect()

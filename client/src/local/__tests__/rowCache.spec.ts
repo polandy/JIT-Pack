@@ -375,7 +375,7 @@ describe('server-mode row cache (ADR-112)', () => {
       await first.open(alice)
       await second.open(alice)
 
-      await second.markEdited(MASTER_PARTITION)
+      await second.markEdited(MASTER_PARTITION, ['trips/t1'])
       expect(await first.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1'] })).toBe(
         false,
       )
@@ -387,15 +387,57 @@ describe('server-mode row cache (ADR-112)', () => {
       ])
     })
 
-    it('does not count a trip as cached because a second tab edited a row of it', async () => {
+    it('says a trip is only partly cached where all of it comes from a second tab’s edit', async () => {
       const locks = new FakeLocks()
       await createRowCache(store(), locks).open(alice)
       const second = createRowCache(store(), locks)
       await second.open(alice)
 
-      await second.markEdited(tripPartition('t1'))
+      await second.markEdited(tripPartition('t1'), ['trip_items/r1'])
 
-      expect((await createRowCache(store()).open(alice))?.partitions).toEqual([])
+      expect((await createRowCache(store()).open(alice))?.partitions).toEqual([
+        [tripPartition('t1'), { cursor: 0, held: ['trip_items/r1'], partial: true }],
+      ])
+    })
+
+    it('has the reread check every row cached since the edit, so one deleted meanwhile does not stay (ADR-110)', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+
+      await second.markEdited(MASTER_PARTITION, ['trips/added-by-second'])
+      expect(
+        await first.savePartition(MASTER_PARTITION, {
+          cursor: 9,
+          held: ['trips/t1', 'trips/pulled-by-first'],
+        }),
+      ).toBe(false)
+
+      const [, state] = (await createRowCache(store()).open(alice))!.partitions[0]!
+      expect(state.cursor).toBe(0)
+      expect([...state.held].sort()).toEqual([
+        'trips/added-by-second',
+        'trips/pulled-by-first',
+        'trips/t1',
+      ])
+    })
+
+    it('counts such a trip as cached once the first tab pulled it', async () => {
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+
+      await second.markEdited(tripPartition('t1'), ['trip_items/r1'])
+      await first.savePartition(tripPartition('t1'), { cursor: 5, held: ['trip_items/r1'] })
+
+      expect((await createRowCache(store()).open(alice))?.partitions).toEqual([
+        [tripPartition('t1'), { cursor: 0, held: ['trip_items/r1'] }],
+      ])
     })
 
     it('goes on from its cursor after an edit in the first tab', async () => {
@@ -403,7 +445,7 @@ describe('server-mode row cache (ADR-112)', () => {
       const first = createRowCache(store(), new FakeLocks())
       await first.open(alice)
 
-      await first.markEdited(MASTER_PARTITION)
+      await first.markEdited(MASTER_PARTITION, ['trips/t1'])
 
       const loaded = await createRowCache(store()).open(alice)
       expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
