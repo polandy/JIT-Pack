@@ -138,7 +138,7 @@ export class RefusedParents {
 
   /**
    * The mutations of `chunk` the server refused (§9), now or on an earlier push, in the order they
-   * were queued. A `duplicate` of an older server is one where its refusal was heard before.
+   * were queued. An older server's `duplicate` counts only where the refusal was heard before.
    */
   refusedOf(chunk: Mutation[], resp: PushResponse): RefusedChange[] {
     const results = new Map(resp.results.map((r) => [r.mutation_id, r]))

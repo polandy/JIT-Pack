@@ -29,8 +29,9 @@ type MutationResult struct {
 	Outcome    sync.Outcome
 	Conflicts  []sync.Conflict
 	Seq        int64
-	// Reason is set when Outcome or Recorded is rejected, and is what lets the
-	// client say what happened instead of parking the mutation in silence.
+	// Reason is set when Outcome or Recorded is rejected (a memo from before
+	// migration 036 has none), and is what lets the client say what happened
+	// instead of parking the mutation in silence.
 	Reason RejectReason
 	// Recorded is what the first push came to, set exactly on a duplicate.
 	Recorded sync.Outcome

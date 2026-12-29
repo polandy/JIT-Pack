@@ -725,8 +725,8 @@ export class SyncOutbox {
   private reportConflicts(type: PartitionType, id: string | null, resp: PushResponse): void {
     if (!this.onConflicts) return
     let count = 0
-    for (const result of resp.results) {
-      if (result.outcome === OUTCOME_MERGED) count += result.conflicts?.length ?? 0
+    for (const { outcome, recorded = outcome, conflicts = [] } of resp.results) {
+      if (recorded === OUTCOME_MERGED) count += conflicts.length
     }
     if (count > 0) this.onConflicts({ count, type, id })
   }
