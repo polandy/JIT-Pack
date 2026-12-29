@@ -365,6 +365,9 @@ const (
 	// tokenKindKey carries the credential's own kind, so one endpoint —
 	// the mint — can refuse to be called by what it produces (FR-23.7).
 	tokenKindKey
+	// credentialExpiryKey carries when the credential expires, absent for one
+	// that never does: a socket outlives its request and has to end by then.
+	credentialExpiryKey
 	// loggerKey carries the request-scoped *slog.Logger withLogging built
 	// (ARCH-08b), so a handler's log line can be tied back to the request
 	// it ran inside.
@@ -376,6 +379,17 @@ const (
 func callerID(ctx context.Context) string {
 	id, _ := ctx.Value(userIDKey).(string)
 	return id
+}
+
+// withCredentialExpiry attaches when the caller's credential expires.
+func withCredentialExpiry(ctx context.Context, at time.Time) context.Context {
+	return context.WithValue(ctx, credentialExpiryKey, at)
+}
+
+// credentialExpiry is when the caller's credential expires, or the zero time for one that never does.
+func credentialExpiry(ctx context.Context) time.Time {
+	at, _ := ctx.Value(credentialExpiryKey).(time.Time)
+	return at
 }
 
 // withLogger attaches l to ctx for logger to find.

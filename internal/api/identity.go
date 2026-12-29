@@ -131,6 +131,9 @@ func (i sessionIdentity) authenticate(r *http.Request) (context.Context, error) 
 		return nil, errBadToken
 	}
 	ctx := context.WithValue(r.Context(), userIDKey, sub)
+	if exp, err := claims.GetExpirationTime(); err == nil && exp != nil {
+		ctx = withCredentialExpiry(ctx, exp.Time)
+	}
 	return context.WithValue(ctx, tokenKindKey, stringClaim(claims, claimKind)), nil
 }
 
