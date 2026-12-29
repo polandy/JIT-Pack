@@ -92,6 +92,10 @@ func main() {
 		}
 		srv = api.NewSingleUser(st, cfg.LocalUserID, opts)
 	} else {
+		// FR-23.1: an address taken off the list loses the role now, not at a login that may never come.
+		if err := st.RevokeUnlistedAdmins(context.Background(), cfg.AdminEmails); err != nil {
+			fatal("instance admins", err)
+		}
 		if cfg.OIDCIssuer != "" {
 			// One configured endpoint, everything else discovered —
 			// authorize/token/userinfo for the broker, jwks_uri for the
