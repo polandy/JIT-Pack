@@ -425,6 +425,23 @@ describe('server-mode row cache (ADR-112)', () => {
       ])
     })
 
+    it('has the next read check the rows of a tab whose cursor was refused where every tab writes (ADR-110)', async () => {
+      await filledByAlice()
+      const first = createRowCache(store())
+      const second = createRowCache(store())
+      await first.open(alice)
+      await second.open(alice)
+
+      await first.savePartition(MASTER_PARTITION, { cursor: 7, held: ['trips/t1'] })
+      expect(
+        await second.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1', 'trips/t2'] }),
+      ).toBe(false)
+
+      const [, state] = (await createRowCache(store()).open(alice))!.partitions[0]!
+      expect(state.cursor).toBe(7)
+      expect([...state.held].sort()).toEqual(['trips/t1', 'trips/t2'])
+    })
+
     it('counts such a trip as cached once the first tab pulled it', async () => {
       const locks = new FakeLocks()
       const first = createRowCache(store(), locks)

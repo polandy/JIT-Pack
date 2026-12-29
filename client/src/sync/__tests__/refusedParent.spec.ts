@@ -109,6 +109,24 @@ describe('a refused parent and the rows that name it', () => {
     expect(outbox.isDurable()).toBe(false)
   })
 
+  it('calls a change saved again once its resend is stored, though its first write was refused (G-2)', async () => {
+    const ahead = new HLCGenerator(() => fixedClock() + 2 * MAX_CLOCK_AHEAD_MS, 'abcd1234')
+    const tag = { ...row(TABLE.tags, 'tag-1', { name: 'Winter' }), hlc: ahead.next() }
+    const outbox = session()
+    vi.spyOn(store, 'append').mockRejectedValueOnce(
+      new DOMException('quota exceeded', 'QuotaExceededError'),
+    )
+    queueMaster(outbox, tag)
+    await outbox.drain('master', null)
+    await outbox.whenPersisted()
+    expect(parked()).toEqual([[TABLE.tags, REJECTION_REASON.clockAhead]])
+
+    await outbox.requeue([tag.mutation_id])
+
+    expect(store.pending.map((p) => p.mutation.mutation_id)).toEqual([tag.mutation_id])
+    expect(outbox.isDurable()).toBe(true)
+  })
+
   it('never takes the trip off the device on the way', async () => {
     server.takenNames.add('Bergün')
     const outbox = session()
