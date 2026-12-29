@@ -1051,6 +1051,7 @@ Mode: `server` · File: [`server/storage-durability.spec.ts`](../../client/e2e/s
 Mode: `server` · File: [`server/push.spec.ts`](../../client/e2e/server/push.spec.ts)
 
 - E2E-NFR-06
+- E2E-NFR-09
 
 ## Two accounts on one instance
 

@@ -142,8 +142,9 @@ export default defineConfig({
    */
   preview: {
     proxy: {
-      '/api': E2E_API_TARGET,
-      '/health': E2E_API_TARGET,
+      // Not the string shorthand: that rewrites `Host`, which the server compares with `Origin` (FR-17.2).
+      '/api': { target: E2E_API_TARGET },
+      '/health': { target: E2E_API_TARGET },
       '/ws': { target: E2E_API_TARGET, ws: true },
     },
   },

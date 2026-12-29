@@ -18,6 +18,8 @@
  * instance takes it. Delivery from there is `internal/api/push_test.go`,
  * which signs against a fake push service.
  */
+import type { BrowserContext } from '@playwright/test'
+
 import { test, expect, visiblePage } from '../fixtures'
 
 import { loginAs } from './fixtures'
@@ -30,11 +32,8 @@ interface PushCalls {
   unsubscribe: number
 }
 
-test('E2E-NFR-06: enabling push registers the subscription, disabling drops it', async ({
-  browser,
-}) => {
-  const context = await browser.newContext()
-  await context.grantPermissions(['notifications'])
+/** A browser whose push service answers at once and counts what it was asked. */
+async function fakePushManager(context: BrowserContext) {
   await context.addInitScript((endpoint: string) => {
     const counts: PushCalls = { subscribe: 0, unsubscribe: 0 }
     ;(window as unknown as { __pushCalls: PushCalls }).__pushCalls = counts
@@ -65,6 +64,14 @@ test('E2E-NFR-06: enabling push registers the subscription, disabling drops it',
       value: async () => current,
     })
   }, ENDPOINT)
+}
+
+test('E2E-NFR-06: enabling push registers the subscription, disabling drops it', async ({
+  browser,
+}) => {
+  const context = await browser.newContext()
+  await context.grantPermissions(['notifications'])
+  await fakePushManager(context)
 
   const page = await loginAs(context, 'alice')
   await page.goto(PATH.settings)
@@ -95,6 +102,40 @@ test('E2E-NFR-06: enabling push registers the subscription, disabling drops it',
   await screen.getByTestId('settings-push').click()
   expect((await dropped).status()).toBe(200)
   expect((await calls()).unsubscribe).toBe(1)
+
+  await context.close()
+})
+
+test('E2E-NFR-09: logging out takes the device off the push of the account that leaves', async ({
+  browser,
+}) => {
+  const context = await browser.newContext()
+  await context.grantPermissions(['notifications'])
+  await fakePushManager(context)
+  const page = await loginAs(context, 'alice')
+  await page.goto(PATH.settings)
+  const screen = visiblePage(page)
+  const registered = page.waitForResponse(
+    (r) => r.url().includes('/api/v1/push/subscriptions') && r.request().method() === 'POST',
+  )
+  await screen.getByTestId('settings-push').click()
+  expect((await registered).status()).toBe(200)
+
+  const dropped = page.waitForResponse(
+    (r) => r.url().includes('/api/v1/push/subscriptions') && r.request().method() === 'DELETE',
+  )
+  await screen.getByTestId('settings-logout').click()
+  await page.locator('ion-alert button.alert-button-role-confirm').click()
+
+  // 200, not 401: the server was told while the session could still tell it.
+  const del = await dropped
+  expect(del.status()).toBe(200)
+  expect(JSON.parse(del.request().postData() ?? '{}').endpoint).toBe(ENDPOINT)
+  await expect(visiblePage(page).getByTestId('login-action')).toBeVisible()
+  const calls = await page.evaluate(
+    () => (window as unknown as { __pushCalls: PushCalls }).__pushCalls,
+  )
+  expect(calls.unsubscribe).toBe(1)
 
   await context.close()
 })
