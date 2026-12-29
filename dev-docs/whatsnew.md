@@ -29,6 +29,8 @@ nothing visible: server clean-up only
 - A point is one line: bold "what you can do now", one sentence, the place in backticks. At most 160 characters
   before the place. The place uses the app's own labels joined by ` > `, or `everywhere` (`überall`). No links, no
   issue numbers, no other Markdown.
+- The check refuses a bare domain only with a common ending (`.com`, `.de` and the like), and does not count
+  sentences: "one sentence" rests on the writer and the review.
 - The file keeps the 20 newest sections.
 
 `client/src/domain/whatsNew.ts` is the one parser, for the app and the check. It imports nothing, so that Node can
@@ -39,9 +41,9 @@ load it from `scripts/whatsnew-gate.mjs`.
 | Rule | Refused |
 |---|---|
 | R1 | a breach of the grammar above, a missing language, unequal point counts |
-| R2 | sections out of order or twice, more than one above the released version |
+| R2 | sections out of order or twice, more than one above the released version, a released version that is not x.y.z |
 | R3 | a released section naming a version `CHANGELOG.md` does not have |
-| R4 | from `since` on: the released version has `### Features` in the changelog and no section here |
+| R4 | no changelog section for the released version; from `since` on: it has `### Features` and no section here |
 | R5 | against the base: a released section changed or added, `since` raised, or a released section deleted other than the oldest while 20 stay |
 
 A release with only fixes or dependency bumps has no Features and owes nothing. A release pull request is the

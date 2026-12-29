@@ -33,7 +33,7 @@ Every requirement or behaviour change is reflected in its spec **in the same PR*
 - `dev-docs/Sync_API_Spec_v1.3.md` — new endpoints, envelope fields, WebSocket frames, merge-rule changes.
 - `dev-docs/ui-test-spec/` — new UI behaviour adds its case in the screen's file + a row in `traceability.md`.
 - **Schema**: `internal/store/schema.sql` is the single source of truth — flag any attempt to duplicate the schema into `docs/`.
-- `whatsnew.md` — a `feat` PR changes it (`dev-docs/whatsnew.md`) or says `Whats-New: none (<reason>)` in its body.
+- `whatsnew.md` — a `feat` PR changes it (`dev-docs/whatsnew.md`) or says `Whats-New: none (<reason>)` in its body. Run `node scripts/whatsnew-gate.mjs --base origin/main`: CI runs without R5.
 - `docs/upgrades.md` — a schema, wire or merge-rule change that is breaking, or that needs a deliberate upgrade step beyond the automatic migration chain, is documented here (or in `Sync_API_Spec_v1.3.md` for a wire/API contract). See §3's breaking-changes check.
 - Check the reverse too: no doc may still describe behaviour this PR removed or changed.
 - Doc comments on exported symbols must match actual behaviour; godoc on exported symbols is mandatory.
