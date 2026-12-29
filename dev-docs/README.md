@@ -53,6 +53,8 @@ Which tier a document belongs to is decided by **who reads it**, never by what i
   traveler …) and where each lives: table, Go constant, TS type, i18n prefix, spec section.
 - [`ci.md`](ci.md) — what runs locally and what on GitHub, reading a red run, the e2e legs,
   the workflows and `main`'s protection.
+- [`whatsnew.md`](whatsnew.md) — the release text people see after an update: format, the check's rules and what
+  the app does with it.
 - [`agent-tooling.md`](agent-tooling.md) — which agent CLI reads which configuration: hooks,
   skills.
 - [`implementation-log/`](implementation-log/README.md) — append-only history of what was
