@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createRowCache, SERVER_CACHE_DB } from '../rowCache'
 import { IndexedDBPersistence } from '@/local/persistence'
+import { FakeLocks } from '@/__tests__/fakeLocks'
 import { MASTER_PARTITION, tripPartition } from '@/sync/partition'
 import type { PullChange } from '@/api/types'
 
@@ -224,5 +225,96 @@ describe('server-mode row cache (ADR-112)', () => {
 
     const loaded = await createRowCache(store()).open(alice)
     expect(loaded?.partitions).toContainEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
+  })
+
+  describe('with a second tab open', () => {
+    const tripIn = (name: string, seq: number): PullChange => ({ ...trip, seq, row: { name } })
+
+    it('keeps the reset of a discard over the later cursor of a tab that never saw it', async () => {
+      await filledByAlice()
+      const discarding = createRowCache(store())
+      const other = createRowCache(store())
+      await discarding.open(alice)
+      await other.open(alice)
+
+      expect(
+        await discarding.savePartition(MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] }),
+      ).toBe(true)
+      expect(await other.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1'] })).toBe(
+        false,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.partitions).toContainEqual([
+        MASTER_PARTITION,
+        { cursor: 0, held: ['trips/t1'] },
+      ])
+    })
+
+    it('goes on from a cursor it wrote itself, the reset of its own discard included', async () => {
+      await filledByAlice()
+      const cache = createRowCache(store())
+      await cache.open(alice)
+
+      for (const cursor of [7, 0, 9]) {
+        expect(await cache.savePartition(MASTER_PARTITION, { cursor, held: [] })).toBe(true)
+      }
+    })
+
+    it('leaves the pulled rows to the first tab, so a slower answer never replaces a newer row', async () => {
+      const locks = new FakeLocks()
+      const first = createRowCache(store(), locks)
+      const second = createRowCache(store(), locks)
+      await first.open(alice)
+      await second.open(alice)
+
+      await first.saveRows([tripIn('newer', 12)])
+      await first.savePartition(MASTER_PARTITION, { cursor: 12, held: ['trips/t1'] })
+      await second.saveRows([tripIn('older', 11)])
+      expect(await second.savePartition(MASTER_PARTITION, { cursor: 11, held: ['trips/t1'] })).toBe(
+        false,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.changes.map((c) => c.row)).toEqual([{ name: 'newer' }])
+      expect(loaded?.partitions).toEqual([[MASTER_PARTITION, { cursor: 12, held: ['trips/t1'] }]])
+    })
+
+    it('still keeps the second tab’s own change, which waits unsent, and the reset of its discard', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      await createRowCache(store(), locks).open(alice)
+      const second = createRowCache(store(), locks)
+      await second.open(alice)
+
+      await second.saveRows([tripIn('edited here', 0)])
+      expect(await second.savePartition(MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] })).toBe(
+        true,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.changes.map((c) => c.row)).toEqual([{ name: 'edited here' }])
+      expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] }])
+    })
+
+    it('does not keep a signed-in tab from writing while a signed-out one is open', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      expect(
+        await createRowCache(store(), locks).open({ origin: ORIGIN, subject: null }),
+      ).toBeNull()
+      const signedIn = createRowCache(store(), locks)
+      await signedIn.open(alice)
+
+      expect(await signedIn.savePartition(MASTER_PARTITION, { cursor: 7, held: [] })).toBe(true)
+    })
+
+    it('goes on writing when it is opened again', async () => {
+      const cache = createRowCache(store(), new FakeLocks())
+      await cache.open(alice)
+      await cache.open(alice)
+
+      expect(await cache.savePartition(MASTER_PARTITION, { cursor: 7, held: [] })).toBe(true)
+    })
   })
 })

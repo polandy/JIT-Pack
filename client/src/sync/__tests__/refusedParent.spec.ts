@@ -85,6 +85,30 @@ describe('a refused parent and the rows that name it', () => {
     expect(store.pending).toEqual([])
   })
 
+  it('does not call the trip saved while its changed form was refused by the device and waits (G-2)', async () => {
+    server.takenNames.add('Bergün')
+    const outbox = session()
+    const quota = () => new DOMException('quota exceeded', 'QuotaExceededError')
+    queueMaster(outbox, series())
+    await outbox.whenPersisted()
+    vi.spyOn(store, 'append').mockRejectedValueOnce(quota())
+    vi.spyOn(store, 'replace').mockRejectedValueOnce(quota())
+    queueMaster(outbox, trip())
+    client.post
+      .mockImplementationOnce((path: string, body: { mutations: Mutation[] }) =>
+        Promise.resolve(server.push(path, body.mutations)),
+      )
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await expect(outbox.drain('master', null)).rejects.toThrow('Failed to fetch')
+    queueMaster(outbox, row(TABLE.tags, 'tag-1', { name: 'Winter' }))
+    await outbox.whenPersisted()
+
+    expect(outbox.pendingCount('master', null)).toBe(2)
+    expect(store.pending).toHaveLength(1)
+    expect(outbox.isDurable()).toBe(false)
+  })
+
   it('never takes the trip off the device on the way', async () => {
     server.takenNames.add('Bergün')
     const outbox = session()
