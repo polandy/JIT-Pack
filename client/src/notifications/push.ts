@@ -63,6 +63,17 @@ export async function unregisterPush(api: PushServerAPI): Promise<void> {
   await sub.unsubscribe()
 }
 
+/** How long leaving an account waits for the server to hear of it: an unreachable one must not hold a logout up. */
+export const RELEASE_WAIT_MS = 5_000
+
+/**
+ * Take this device off the account's push because the account is leaving it
+ * (NFR-4.6). Never rejects. The browser's half always happens; the server's
+ * needs `api` and a session it still accepts, and without it the server
+ * drops the endpoint itself when the push service answers 410.
+ */
+export async function releasePush(_api?: PushServerAPI): Promise<void> {}
+
 /** VAPID keys travel base64url-encoded; PushManager wants raw bytes (ArrayBuffer-backed per BufferSource). */
 export function urlBase64ToUint8Array(base64url: string): Uint8Array<ArrayBuffer> {
   const padded = base64url + '='.repeat((4 - (base64url.length % 4)) % 4)

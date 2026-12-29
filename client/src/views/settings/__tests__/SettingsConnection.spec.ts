@@ -25,7 +25,11 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {}, params: {} }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }))
+/** What happened, in the order it happened: the server is told while there is still a token to tell it with. */
+const order = vi.hoisted(() => [] as string[])
+const releasePush = vi.hoisted(() => vi.fn())
 vi.mock('@/notifications/push', () => ({
+  releasePush,
   pushSupported: () => false,
   pushRegistered: () => Promise.resolve(false),
   registerPush: vi.fn(),
@@ -72,6 +76,7 @@ const orchestratorFake = {
       Promise.resolve({ delegation: true, mention: true, task: false, lock_taken: true }),
     ),
     saveNotificationPrefs: vi.fn(),
+    pushApi: { unregisterSubscription: vi.fn() },
   },
   drainAll: vi.fn(() => Promise.resolve()),
   today: () => '2026-12-24',
@@ -98,6 +103,14 @@ describe('M17 connection (FR-19.9)', () => {
     confirmed.value = true
     endSession.mockReset()
     resetConnection.mockReset()
+    order.length = 0
+    endSession.mockImplementation(() => order.push('session ended'))
+    resetConnection.mockImplementation(() => order.push('connection reset'))
+    releasePush.mockReset()
+    releasePush.mockImplementation(async () => {
+      await Promise.resolve()
+      order.push('push released')
+    })
     confirmAction.mockReset()
     orchestratorFake.syncStatus.pendingCount.value = 0
     localStorage.setItem('jitpack_mode', 'server')
@@ -153,6 +166,28 @@ describe('M17 connection (FR-19.9)', () => {
     await flushPromises()
 
     expect(endSession).toHaveBeenCalledOnce()
+  })
+
+  it('takes this device off the account\'s push before the session ends (NFR-4.6)', async () => {
+    const w = mountSettings()
+    await flushPromises()
+
+    await w.get(LOGOUT).trigger('click')
+    await flushPromises()
+
+    expect(releasePush).toHaveBeenCalledExactlyOnceWith(orchestratorFake.notifications.pushApi)
+    expect(order).toEqual(['push released', 'session ended'])
+  })
+
+  it('takes this device off the account\'s push before the connection is reset (NFR-4.6)', async () => {
+    const w = mountSettings()
+    await flushPromises()
+
+    await w.get(RESET).trigger('click')
+    await flushPromises()
+
+    expect(releasePush).toHaveBeenCalledExactlyOnceWith(orchestratorFake.notifications.pushApi)
+    expect(order).toEqual(['push released', 'connection reset'])
   })
 
   it('ends nothing when the logout is declined', async () => {
