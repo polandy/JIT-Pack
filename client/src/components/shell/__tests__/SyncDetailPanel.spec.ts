@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 /**
  * G-2 — what the sync sheet says after "send again".
+ *
+ * `presentToast` is recorded and then run for real, against a stand-in
+ * `toastController`: the one-bottom-toast rule lives in the helper now, so
+ * the cases that pin it (a standing Undo dismissed before the next toast,
+ * carrying its discard out) go through the real chain rather than a copy
+ * of it in the mock.
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -13,14 +19,54 @@ import { fixedClock } from '@/__tests__/fixedClock'
 import { ERROR_TOAST_DURATION_MS } from '@/composables/globalErrors'
 import { useSyncStatus } from '@/composables/useSyncStatus'
 
-const { presentToast, resend, discard, copyAll, deps } = vi.hoisted(() => ({
+const { presentToast, resend, discard, copyAll, deps, ionic } = vi.hoisted(() => ({
   presentToast: vi.fn(),
   copyAll: vi.fn(),
   resend: vi.fn(),
   discard: vi.fn(),
-  deps: { confirmDiscard: undefined as undefined | (() => Promise<boolean>) },
+  deps: {
+    confirmDiscard: undefined as undefined | (() => Promise<boolean>),
+    realPresentToast: undefined as
+      undefined | typeof import('@/composables/shared/toast').presentToast,
+  },
+  ionic: {
+    toasts: [] as Array<{
+      options: Record<string, unknown>
+      present: ReturnType<typeof vi.fn>
+      dismiss: ReturnType<typeof vi.fn>
+    }>,
+  },
 }))
-vi.mock('@/composables/shared/toast', async (original) => ({ ...(await original()), presentToast }))
+vi.mock('@/composables/shared/toast', async (original) => {
+  const mod = await original<typeof import('@/composables/shared/toast')>()
+  deps.realPresentToast = mod.presentToast
+  return { ...mod, presentToast }
+})
+vi.mock('@ionic/vue', async (original) => ({
+  ...(await original<typeof import('@ionic/vue')>()),
+  toastController: {
+    create: async (options: Record<string, unknown>) => {
+      const el = document.createElement('ion-toast')
+      let fireDismiss: (detail: { role?: string }) => void = () => {}
+      const dismissed = new Promise<{ role?: string }>((resolve) => (fireDismiss = resolve))
+      const toast = {
+        options,
+        present: vi.fn(async () => {}),
+        dismiss: vi.fn(async () => {
+          fireDismiss({})
+          return true
+        }),
+      }
+      Object.assign(el, {
+        present: toast.present,
+        dismiss: toast.dismiss,
+        onDidDismiss: () => dismissed,
+      })
+      ionic.toasts.push(toast)
+      return el
+    },
+  },
+}))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/composables/useUnsentChanges', async (original) => ({
   ...(await original()),
@@ -47,10 +93,27 @@ function sheet() {
   }).getComponent(SyncDetailSheet)
 }
 
+/** Forgets the calls, then records and runs the real helper again. */
+function resetPresentToast(): void {
+  presentToast.mockReset()
+  presentToast.mockImplementation((options, beforePresent) =>
+    deps.realPresentToast!(options, beforePresent),
+  )
+}
+
+/** Where in the run a spy first fired — the one-toast rule is an order, not a count. */
+function callOrder(fn: unknown): number {
+  return (fn as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!
+}
+
+beforeEach(() => {
+  ionic.toasts.length = 0
+})
+
 describe('SyncDetailPanel, send again (G-2)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    presentToast.mockReset()
+    resetPresentToast()
     resend.mockReset()
   })
 
@@ -78,20 +141,17 @@ describe('SyncDetailPanel, send again (G-2)', () => {
     sheet().vm.$emit('resendUnsent', 'k1')
     await flushPromises()
 
-    expect(presentToast).toHaveBeenCalledExactlyOnceWith(
-      {
-        message: '“Tent” was not sent: this device could not read it. Try again.',
-        duration: ERROR_TOAST_DURATION_MS,
-      },
-      undefined,
-    )
+    expect(presentToast).toHaveBeenCalledExactlyOnceWith({
+      message: '“Tent” was not sent: this device could not read it. Try again.',
+      duration: ERROR_TOAST_DURATION_MS,
+    })
   })
 })
 
 describe('SyncDetailPanel, discard (G-2)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    presentToast.mockReset()
+    resetPresentToast()
     discard.mockReset()
   })
 
@@ -126,22 +186,6 @@ describe('SyncDetailPanel, discard (G-2)', () => {
   })
 
   it('dismisses the standing toast before the next one, carrying its discard out', async () => {
-    const shown: string[] = []
-    presentToast.mockImplementation(
-      (_options, beforePresent: (toast: { onDidDismiss(): Promise<unknown> }) => void) => {
-        const n = shown.filter((e) => e.startsWith('present')).length + 1
-        let dismissed: (detail: { role?: string }) => void = () => {}
-        beforePresent({ onDidDismiss: () => new Promise((resolve) => (dismissed = resolve)) })
-        shown.push(`present ${n}`)
-        return Promise.resolve({
-          dismiss: () => {
-            shown.push(`dismiss ${n}`)
-            dismissed({})
-            return Promise.resolve(true)
-          },
-        })
-      },
-    )
     sheet()
 
     const first = deps.confirmDiscard!()
@@ -149,7 +193,14 @@ describe('SyncDetailPanel, discard (G-2)', () => {
 
     await expect(first).resolves.toBe(true)
     await flushPromises()
-    expect(shown).toEqual(['present 1', 'dismiss 1', 'present 2'])
+
+    const [one, two] = ionic.toasts
+    expect(ionic.toasts).toHaveLength(2)
+    expect(two!.dismiss).not.toHaveBeenCalled()
+    expect(one!.dismiss).toHaveBeenCalledOnce()
+    expect(two!.present).toHaveBeenCalledOnce()
+    expect(callOrder(one!.present)).toBeLessThan(callOrder(one!.dismiss))
+    expect(callOrder(one!.dismiss)).toBeLessThan(callOrder(two!.present))
   })
 
   it('takes a discard back on undo', async () => {
@@ -160,7 +211,7 @@ describe('SyncDetailPanel, discard (G-2)', () => {
 describe('SyncDetailPanel, all at once (G-2)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    presentToast.mockReset()
+    resetPresentToast()
     resend.mockReset()
     copyAll.mockReset()
   })
@@ -217,24 +268,6 @@ describe('SyncDetailPanel, all at once (G-2)', () => {
 
   // A toast over a standing Undo would hide the button while its time runs.
   it('dismisses a standing Undo toast, carrying its discard out, before the next toast', async () => {
-    const shown: string[] = []
-    presentToast.mockImplementation(
-      (
-        options: { message: string },
-        beforePresent?: (toast: { onDidDismiss(): Promise<unknown> }) => void,
-      ) => {
-        let dismissed: (detail: { role?: string }) => void = () => {}
-        beforePresent?.({ onDidDismiss: () => new Promise((r) => (dismissed = r)) })
-        shown.push(`present ${options.message}`)
-        return Promise.resolve({
-          dismiss: () => {
-            shown.push(`dismiss ${options.message}`)
-            dismissed({})
-            return Promise.resolve(true)
-          },
-        })
-      },
-    )
     resend.mockResolvedValue({ sent: 1, left: 0 })
     const panel = sheet()
     const discarded = deps.confirmDiscard!()
@@ -243,10 +276,14 @@ describe('SyncDetailPanel, all at once (G-2)', () => {
 
     await expect(discarded).resolves.toBe(true)
     await flushPromises()
-    expect(shown).toEqual([
-      'present Change discarded',
-      'dismiss Change discarded',
-      'present “Tent” sent',
-    ])
+
+    const [undoToast, sentToast] = ionic.toasts
+    expect(ionic.toasts).toHaveLength(2)
+    expect(sentToast!.dismiss).not.toHaveBeenCalled()
+    expect(undoToast!.options.message).toBe('Change discarded')
+    expect(sentToast!.options.message).toBe('“Tent” sent')
+    expect(undoToast!.dismiss).toHaveBeenCalledOnce()
+    expect(callOrder(undoToast!.present)).toBeLessThan(callOrder(undoToast!.dismiss))
+    expect(callOrder(undoToast!.dismiss)).toBeLessThan(callOrder(sentToast!.present))
   })
 })

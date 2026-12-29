@@ -3,7 +3,7 @@ import { toastController } from '@ionic/vue'
 
 import { t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
-import { TOAST_DURATION_MS } from '@/composables/shared/toast'
+import { TOAST_DURATION_MS, presentBottomToast } from '@/composables/shared/toast'
 
 import { useRowUndo, type RowUndo } from './useRowUndo'
 
@@ -112,6 +112,9 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
   /** The snackbar currently on screen, so a second action replaces it. */
   let packToast: HTMLIonToastElement | null = null
 
+  /** Every snackbar not yet gone: the one being replaced still stands while the next is created. */
+  const undismissed = new Set<HTMLIonToastElement>()
+
   /**
    * False once the screen is gone. `toastController.create` is awaited, and
    * tapping back inside that window would otherwise present the snackbar over
@@ -171,15 +174,11 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
     // bar's undo belonged to the act before, and the caller has already
     // armed this one's.
     noteBar.value = null
-    // Cleared *before* dismissing, not after. The dismiss handler below
-    // disarms the undo, and an outgoing toast resolves its dismissal after
-    // the incoming one has already armed a new record — so with the order
-    // reversed, packing two rows in a row left the second with no undo at
-    // all. Nulling first makes the outgoing handler's identity check fail,
-    // which is exactly what it is for.
-    const outgoing = packToast
+    // Nulled as soon as the new act starts, not when its snackbar presents:
+    // the outgoing snackbar's dismiss handler disarms the undo, and its
+    // dismissal can land at any moment — with the reference still on it,
+    // packing two rows in a row left the second with no undo at all.
     packToast = null
-    void outgoing?.dismiss()
 
     // The one place that does not go through `presentToast`: the order below is
     // load-bearing — created, checked against `live`, armed with its dismiss
@@ -199,32 +198,49 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
       positionAnchor: anchor ?? undefined,
       cssClass: 'pack-toast',
       buttons: [
-        ...(note ? [{ text: t('packing.packNoteAction'), handler: () => openNoteBar(note) }] : []),
-        ...(undoable ? [{ text: t('packing.undo'), handler: () => rowUndo.undo() }] : []),
+        // A replaced snackbar stands until its successor's turn: its buttons act only until then.
+        ...(note
+          ? [
+              {
+                text: t('packing.packNoteAction'),
+                handler: () => ifStanding(() => openNoteBar(note)),
+              },
+            ]
+          : []),
+        ...(undoable
+          ? [{ text: t('packing.undo'), handler: () => ifStanding(() => rowUndo.undo()) }]
+          : []),
       ],
     })
+    function ifStanding(press: () => void): void {
+      if (packToast === toast) press()
+    }
     if (!live) {
       void toast.dismiss()
       return
     }
     packToast = toast
+    undismissed.add(toast)
     packAnnouncements.value += 1
     // The undo outlives the snackbar only by its dismiss animation; disarming
     // on dismiss is what keeps a stale record from being applied later.
     void toast.onDidDismiss().then(() => {
+      undismissed.delete(toast)
       if (packToast === toast) {
         packToast = null
         rowUndo.clear()
       }
     })
-    await toast.present()
+    // G-23: presented under the one-bottom-toast rule — the standing toast
+    // goes first, and this snackbar is the standing one from here.
+    await presentBottomToast(toast, () => live)
   }
 
   onUnmounted(() => {
     live = false
     noteBar.value = null
     rowUndo.clear()
-    void packToast?.dismiss()
+    for (const toast of undismissed) void toast.dismiss()
   })
 
   return {

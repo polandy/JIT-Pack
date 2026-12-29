@@ -31,9 +31,21 @@ const create = vi.fn(async (options: Record<string, unknown>) => {
     present: vi.fn(async () => {
       presentedDuringPresent = el.getAttribute('data-presented')
     }),
+    dismiss: vi.fn(async () => true),
   })
   return el
 })
+
+/** A created stand-in with its spies reachable, for the order assertions below. */
+type FakeToast = {
+  present: ReturnType<typeof vi.fn>
+  dismiss: ReturnType<typeof vi.fn>
+}
+
+/** Where in the run a spy first fired — the one-toast rule is an order, not a count. */
+function callOrder(fn: unknown): number {
+  return (fn as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!
+}
 
 vi.mock('@ionic/vue', () => ({ toastController: { create: (o: never) => create(o) } }))
 
@@ -106,6 +118,112 @@ describe('presentToast', () => {
   it('presents the toast it created', async () => {
     const el = await presentToast({ message: 'gespeichert' })
     expect(el.present).toHaveBeenCalled()
+  })
+})
+
+/**
+ * G-23: at the bottom of the screen there is at most one toast — a newer one
+ * dismisses the standing one before it appears, so none can cover a standing
+ * Undo (FR-9.4). Top toasts keep their own queue and stand outside the rule.
+ */
+describe('presentToast — one bottom toast at a time (G-23)', () => {
+  it('a second bottom toast dismisses the first before it appears', async () => {
+    const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
+    const second = (await presentToast({ message: 'zwei' })) as unknown as FakeToast
+
+    expect(first.dismiss).toHaveBeenCalledOnce()
+    expect(second.present).toHaveBeenCalledOnce()
+    expect(callOrder(first.present)).toBeLessThan(callOrder(first.dismiss))
+    expect(callOrder(first.dismiss)).toBeLessThan(callOrder(second.present))
+  })
+
+  it('three quick calls leave only the last toast on screen', async () => {
+    const [first, second, third] = (await Promise.all([
+      presentToast({ message: 'eins' }),
+      presentToast({ message: 'zwei' }),
+      presentToast({ message: 'drei' }),
+    ])) as unknown as [FakeToast, FakeToast, FakeToast]
+
+    expect(first.dismiss).toHaveBeenCalledOnce()
+    expect(second.dismiss).toHaveBeenCalledOnce()
+    expect(third.dismiss).not.toHaveBeenCalled()
+    expect(callOrder(first.present)).toBeLessThan(callOrder(first.dismiss))
+    expect(callOrder(first.dismiss)).toBeLessThan(callOrder(second.present))
+    expect(callOrder(second.present)).toBeLessThan(callOrder(second.dismiss))
+    expect(callOrder(second.dismiss)).toBeLessThan(callOrder(third.present))
+  })
+
+  // Ionic hands Escape to the overlay last in the DOM: a toast created late would take a sheet's.
+  it('creates a waiting toast at the call, before its turn comes', async () => {
+    const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
+    let release!: () => void
+    first.dismiss.mockReturnValueOnce(new Promise<void>((resolve) => (release = resolve)))
+    create.mockClear()
+
+    const second = presentToast({ message: 'zwei' })
+    const third = presentToast({ message: 'drei' })
+
+    expect(create.mock.calls.map(([o]) => o.message)).toEqual(['zwei', 'drei'])
+    release()
+    await Promise.all([second, third])
+  })
+
+  it('a toast that could not be created leaves the standing one for the next to dismiss', async () => {
+    const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
+    create.mockRejectedValueOnce(new Error('no element'))
+
+    await expect(presentToast({ message: 'zwei' })).rejects.toThrow('no element')
+    expect(first.dismiss).not.toHaveBeenCalled()
+
+    await presentToast({ message: 'drei' })
+    expect(first.dismiss).toHaveBeenCalledOnce()
+  })
+
+  it('a toast that failed to appear does not block the next one', async () => {
+    create.mockImplementationOnce(async (options: Record<string, unknown>) => {
+      const el = document.createElement('ion-toast')
+      Object.assign(el, {
+        options,
+        present: vi.fn(async () => {
+          throw new Error('covered')
+        }),
+        dismiss: vi.fn(async () => true),
+      })
+      return el
+    })
+
+    const first = presentToast({ message: 'eins' })
+    const second = presentToast({ message: 'zwei' })
+
+    await expect(first).rejects.toThrow('covered')
+    const next = (await second) as unknown as FakeToast
+    expect(next.present).toHaveBeenCalledOnce()
+  })
+
+  it('a standing toast that cannot be dismissed does not swallow the next, Undo and all', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
+    first.dismiss.mockRejectedValueOnce(new Error('gone'))
+    const buttons = [{ text: 'Undo' }]
+
+    const second = (await presentToast({ message: 'zwei', buttons })) as unknown as FakeToast
+
+    expect(second.present).toHaveBeenCalledOnce()
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ buttons }))
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
+
+  it('a top toast dismisses nothing and is dismissed by nothing', async () => {
+    const bottom = (await presentToast({ message: 'unten' })) as unknown as FakeToast
+    const top = (await presentToast({ message: 'oben', position: 'top' })) as unknown as FakeToast
+
+    expect(bottom.dismiss).not.toHaveBeenCalled()
+
+    const next = (await presentToast({ message: 'danach' })) as unknown as FakeToast
+    expect(bottom.dismiss).toHaveBeenCalledOnce()
+    expect(top.dismiss).not.toHaveBeenCalled()
+    expect(next.present).toHaveBeenCalledOnce()
   })
 })
 

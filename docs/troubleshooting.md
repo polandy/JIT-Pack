@@ -261,7 +261,8 @@ app from. Two actions:
   the device instead, those changes are set aside rather than sent under the wrong name —
   the sync status lists them as not sent, made while another account was logged in. Once the account that made
   them logs in again, it can send them from that list. Discarding one drops the change for good and shows the
-  server's state of that row again; the toast takes it back for a few seconds.
+  server's state of that row again; the toast takes it back for a few seconds, or until
+  the next message at the bottom of the screen replaces it.
   The same holds across tabs and windows of one browser: when a different account logs in in one of them,
   every other one still open reloads as that account, and what it had not sent waits in the same way.
 * **Reset connection** forgets the session, the mode and the stored server address and
