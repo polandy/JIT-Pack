@@ -2,13 +2,14 @@ import { getCurrentInstance, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 /** The key that opens a screen's search (G-12). */
-const SEARCH_KEY = '/'
+export const SEARCH_KEY = '/'
 
 /** What `SearchRow` marks its input with. */
 const SEARCH_FIELD = '[data-search-field]'
 
 /** Where a typed "/" is text. */
-const TEXT_ENTRY = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+const TEXT_ENTRY =
+  'input, textarea, select, ion-select, [contenteditable]:not([contenteditable="false"])'
 
 /** Ionic keeps a closed overlay in the DOM and marks it `overlay-hidden`. */
 const OPEN_OVERLAY = ['ion-modal', 'ion-popover', 'ion-alert', 'ion-action-sheet', 'ion-loading']
@@ -38,9 +39,9 @@ function isMeantForSearch(event: KeyboardEvent): boolean {
   if (event.key !== SEARCH_KEY || event.defaultPrevented || event.isComposing) return false
   // Shift stays allowed: several layouts, the Swiss one among them, need it for "/".
   if (event.ctrlKey || event.metaKey || event.altKey) return false
-  // The path's first entry is the real target, also out of a shadow root.
-  const target = event.composedPath()[0]
-  if (target instanceof Element && target.closest(TEXT_ENTRY)) return false
+  // The whole path: `closest` would stop at a shadow root and miss the host.
+  if (event.composedPath().some((node) => node instanceof Element && node.matches(TEXT_ENTRY)))
+    return false
   return document.querySelector(OPEN_OVERLAY) === null
 }
 

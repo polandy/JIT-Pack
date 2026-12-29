@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 import type { HeaderAction } from '@/composables/shared/useHeaderActions'
 import type { TripFrameSearch } from '@/composables/shared/useTripFrame'
-import { focusSearchField, useSlashKey } from '@/composables/useSlashKey'
+import { focusSearchField, SEARCH_KEY, useSlashKey } from '@/composables/useSlashKey'
 import { t } from '@/i18n'
 
 /**
@@ -40,6 +40,7 @@ export function useContextSearch(id = 'search') {
       icon: searchOutline,
       label: t('common.search'),
       active: isOpen.value || term.value !== '',
+      keyHint: SEARCH_KEY,
       onClick: toggle,
     }
   }

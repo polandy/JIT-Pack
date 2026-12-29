@@ -298,6 +298,31 @@ test.describe('the wide frame', () => {
     await expect(visiblePage(page).getByTestId('trips-filter-planned')).toBeVisible()
   })
 
+  test('E2E-G12-11: the wide head shows "/" on Search, and the key opens it on the trip list and the packing list @local @webkit', async ({
+    page,
+  }) => {
+    await page.setViewportSize(RAIL)
+    await page.goto(PATH.trips)
+    await createTripViaWizard(page, { name: TRIP, travelers: ['Andy'] })
+    const hint = (testid: string) => page.getByTestId(testid).locator('kbd')
+    await expect(page.getByTestId('m4-search')).toBeVisible()
+    await expect(hint('m4-search')).toHaveCount(0)
+
+    await page.setViewportSize(DESKTOP)
+    await expect(hint('m4-search')).toHaveText('/')
+    await page.keyboard.press('/')
+    const packing = visiblePage(page).getByTestId('m4-search-input')
+    await expect(packing).toBeFocused()
+    await expect(packing).toHaveValue('')
+
+    await page.goto(PATH.trips)
+    await expect(hint('search')).toHaveText('/')
+    await page.keyboard.press('/')
+    const trips = visiblePage(page).getByTestId('trips-search-input')
+    await expect(trips).toBeFocused()
+    await expect(trips).toHaveValue('')
+  })
+
   test('E2E-M4-164: wide M4 puts the summary beside the list, the groups in two columns from 1600 px @local @webkit', async ({
     page,
   }) => {
