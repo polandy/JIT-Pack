@@ -11,6 +11,7 @@
 | E2E-NFR-07 | NFR-4.7 Import transactionality | local | A pre-validation failure aborts the import with no partial rows. |
 | E2E-NFR-08 | NFR-4.11 Persistence, server connection | server | A login asks for persistent storage exactly once; refused, the G-2 detail says beside a waiting change that it is kept only as long as the browser allows. |
 | E2E-NFR-09 | NFR-4.6 Push, logout | server | Logging out drops the device's push subscription on the server and in the browser. |
+| E2E-NFR-09b | NFR-4.6 Push, session ended | server | A session the server ends drops the device's push subscription in the browser. |
 
 **All nine are implemented.** Each mode above is the one the case's request needs, not the one the screen's section
 suggests.
@@ -43,7 +44,8 @@ suggests.
   instance and is accepted against this account, and the opt-out both tells the server and
   cancels the browser subscription. Delivery from there is `internal/api/push_test.go`.
 * **E2E-NFR-09** (`e2e/server/push.spec.ts`): the same stub as E2E-NFR-06. The server's `200` is the assertion:
-  after the tokens are gone the same request could only answer `401`.
+  after the tokens are gone the same request could only answer `401`. **E2E-NFR-09b** ends the session from the
+  server's side, by refusing every request: the browser's half still happens.
 * **E2E-NFR-07** (`e2e/spreadsheet-import.spec.ts`): `local`, and the sentence narrows to what
   is built. NFR-4.7's *„transactional"* is an approximation and says so — the plan is
   validated in full before the first mutation is enqueued and nothing rolls back — so the

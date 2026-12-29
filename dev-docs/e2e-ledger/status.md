@@ -1052,6 +1052,7 @@ Mode: `server` · File: [`server/push.spec.ts`](../../client/e2e/server/push.spe
 
 - E2E-NFR-06
 - E2E-NFR-09
+- E2E-NFR-09b
 
 ## Two accounts on one instance
 

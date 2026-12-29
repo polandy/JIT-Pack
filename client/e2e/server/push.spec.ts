@@ -106,6 +106,37 @@ test('E2E-NFR-06: enabling push registers the subscription, disabling drops it',
   await context.close()
 })
 
+test("E2E-NFR-09b: a session the server ends takes the device off that account's push too", async ({
+  browser,
+}) => {
+  const context = await browser.newContext()
+  await context.grantPermissions(['notifications'])
+  await fakePushManager(context)
+  const page = await loginAs(context, 'alice')
+  await page.goto(PATH.settings)
+  const screen = visiblePage(page)
+  const registered = page.waitForResponse(
+    (r) => r.url().includes('/api/v1/push/subscriptions') && r.request().method() === 'POST',
+  )
+  await screen.getByTestId('settings-push').click()
+  expect((await registered).status()).toBe(200)
+
+  // Every request is refused from here, the refresh included: the session is over (ADR-059).
+  await page.route('**/api/v1/**', (route) => route.fulfill({ status: 401, json: {} }))
+  await screen.getByTestId('settings-pref-mention').locator('ion-toggle').click()
+
+  await expect(visiblePage(page).getByTestId('login-action')).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { __pushCalls: PushCalls }).__pushCalls.unsubscribe,
+      ),
+    )
+    .toBe(1)
+
+  await context.close()
+})
+
 test('E2E-NFR-09: logging out takes the device off the push of the account that leaves', async ({
   browser,
 }) => {
