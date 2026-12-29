@@ -307,6 +307,8 @@ export function useSyncOrchestrator(config: SyncOrchestratorConfig) {
         }),
       })
   const { outbox, capturePending } = backend
+  // C2: a change the device refused to store lives in this page alone, and a restart would lose it.
+  if (outbox) config.account?.holdRestart(() => outbox.saveAll())
 
   // --- Pull change routing ---
 

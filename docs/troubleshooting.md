@@ -265,6 +265,9 @@ app from. Two actions:
   the next message at the bottom of the screen replaces it.
   The same holds across tabs and windows of one browser: when a different account logs in in one of them,
   every other one still open reloads as that account, and what it had not sent waits in the same way.
+  If the browser refuses to store an unsent change, usually because no space is left, that tab stays as it is
+  instead and must not be closed, or the change is lost. Log in with the first account again and the change is sent.
+  Once there is space again, the tab stores the change by itself and then reloads.
 * **Reset connection** forgets the session, the mode and the stored server address and
   asks again on the next start — the first-launch question. Nothing on the device is
   deleted. Use it when the stored address is wrong, when the mode was chosen by mistake,

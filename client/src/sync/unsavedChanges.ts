@@ -9,6 +9,14 @@ export class UnsavedChanges {
     if (change) this.ids.add(change.mutation_id)
   }
 
+  /** Per queue, its changes from the first refused one on: written again in this order, they keep the queue's. */
+  fromFirstRefused<K>(queues: Map<K, Mutation[]>): [K, Mutation][] {
+    return [...queues].flatMap(([key, queue]) => {
+      const first = queue.findIndex((m) => this.ids.has(m.mutation_id))
+      return first < 0 ? [] : queue.slice(first).map((m): [K, Mutation] => [key, m])
+    })
+  }
+
   /** Notes that a write landed, `change`'s own where it is named, and says whether every queued change is stored. */
   allSaved(queues: Iterable<Mutation[]>, change?: Mutation): boolean {
     if (change) this.ids.delete(change.mutation_id)
