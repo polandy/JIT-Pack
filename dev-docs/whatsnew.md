@@ -3,8 +3,7 @@
 After an update each person sees once what is new. The text is `whatsnew.md` at the repository root and ships
 inside the release. Writing it is the `whatsnew` skill's job (`.claude/skills/whatsnew/SKILL.md`).
 
-The file, its reader, the check and the skill exist. The screen that shows the text is not built, so nothing is
-visible in the app yet.
+The screen is G-25 (`dev-docs/ui-spec/global-patterns.md`), its requirement FR-19.13.
 
 ## Format
 
@@ -70,4 +69,8 @@ first tree that carries its version, so R4 turns it red there.
   when it is drawn. With nothing to show it is stored at once.
 - A file the parser cannot read, or a build without a version, shows and stores nothing.
 
-For the screen: the root `Dockerfile`'s client stage copies only `client/`, so it has to be given `whatsnew.md`.
+The seen version is `localStorage['jitpack_whatsnew_seen']`, one per account (ADR-117).
+
+The build writes the version and the text into a data block of `index.html` (`vite.config.ts`, read by
+`client/src/lib/release.ts`), so a browser test sets both by serving another block (`e2e/helpers/whatsNew.ts`). The
+root `Dockerfile`'s client stage copies `whatsnew.md` for it, and `.dockerignore` lets that one Markdown file through.

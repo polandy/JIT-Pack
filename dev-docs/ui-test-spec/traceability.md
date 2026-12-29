@@ -127,6 +127,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | FR-19.10 | E2E+UNIT | G2-18 (the full copy from G-2), M17-20 (the restore replaces the device's contents, a wrong file is refused); the file's codec and the store's dump and replace are unit-owned |
 | FR-19.11 | E2E+UNIT | G2-20 (a refused write shows *not saved*, and the change is gone after a reload); the sticky rule in `useSyncStatus.spec.ts`, `syncBackend.spec.ts`; a refused file in `blobBackend.spec.ts` |
 | FR-19.12 | E2E+UNIT | G2-19 (a second tab waits, then takes over); the lock's fallback without Web Locks and the shared open's blocked and timed-out paths are unit-owned |
+| FR-19.13 | E2E+UNIT | G25-01…10; the parser and the rule in `domain/__tests__/whatsNew.spec.ts` |
 | FR-20.1 | E2E+UNIT | M10-03 (the default mode, the read-only reverse list, and the cycle refused in words), M5-23; dependencies.ts; M10-31 (a name in either list leads to that item) |
 | FR-20.2 | E2E+UNIT | M4-40; dependencies.ts (incl. the anchor rule: a per-person twin or a second main item keeps a companion) |
 | FR-20.3 | E2E+UNIT | M3-07 (`trip-composition.spec.ts`); dependencies.ts |
@@ -214,6 +215,7 @@ Vitest/domain tests; the E2E journey only touches it incidentally · **SERVER** 
 | G-20 | E2E+UNIT | G20-01 (M6: the app bar carries the selection and the first row stays put, measured); `AppHeader.spec.ts` (what the bar shows and hides while selecting), each list page's spec (the selection it registers) |
 | G-22 | E2E+UNIT | G22-01 (flies onto the app bar's mark), G22-02 (a tap ends it), G22-03 (lands on M19's mark), G22-04 (a drill-down fades), G22-05 (off in M17), G22-06 (reduced motion), G22-07 (once per app start); `SplashScreen.spec.ts` |
 | G-24 | E2E+UNIT | G24-01 (unreachable banner, retry), G24-02/03 (missing trip, inert screen), G24-04 (unknown route toast above the tab bar), G24-05 (error toast, diagnostics copy), G24-06 (change connection), PWA-08 (a cached master raises no banner, ADR-112); `useServerReach`, `globalErrors`, `diagnostics`, `UnreachableBanner`, `SettingsDiagnosticsSection`, `useSyncOrchestrator` (`masterPullFailed`) specs |
+| G-25 | E2E+UNIT | G25-01 (first use, update), G25-02/03 (closed by a press or Escape, nothing moves), G25-04 (skipped versions, the rest on request), G25-05 (rollback), G25-06 (no points), G25-07 (the full list from M17), G25-08 (320 px), G25-09 (a key under the start animation), G25-10 (below a banner, per account); `WhatsNewNotice.spec.ts` (which screens, banners, the start animation, focus), `whatsNew.spec.ts` (accounts) |
 | FR-25.16 | E2E | M4-22 (fold one / fold all), M4-23 (folding vs doneness stay separate) |
 | FR-25.17 | E2E | M4-24 (packed-by stamp, cleared on un-pack); M6-05 for the buying counterpart |
 | FR-25.18 | E2E | M4-28 (filter/switch/grouping survive navigation + reload, fresh session unfiltered, chips visible) |

@@ -30,6 +30,7 @@ import { hidesTabBar } from '@/router/tabBar'
 import MigrationBanner from '@/components/shell/MigrationBanner.vue'
 import UpdateBanner from '@/components/shell/UpdateBanner.vue'
 import UnreachableBanner from '@/components/shell/UnreachableBanner.vue'
+import WhatsNewNotice from '@/components/shell/WhatsNewNotice.vue'
 import TripMissing from '@/components/shell/TripMissing.vue'
 import OtherTabNotice from '@/components/shell/OtherTabNotice.vue'
 import { acquireTabLock } from '@/local/tabLock'
@@ -66,6 +67,8 @@ import { serverBaseUrl } from '@/config'
 import { IndexedDBPersistence } from '@/local/persistence'
 import { createRowCache, SERVER_CACHE_DB } from '@/local/rowCache'
 import { OPEN_SYNC_DETAIL } from '@/composables/syncDetail'
+import { createWhatsNew, WHATS_NEW } from '@/composables/whatsNew'
+import { readRelease } from '@/lib/release'
 import { applyUpdate, swUpdateApplying, swUpdateDismissed, swUpdateReady } from '@/pwa/register'
 import {
   chooseMode as persistMode,
@@ -477,6 +480,24 @@ const syncDetail = useTemplateRef('syncDetail')
 const openSyncDetail = () => void syncDetail.value?.open()
 provide(OPEN_SYNC_DETAIL, openSyncDetail)
 
+/** G-25: what is new since this person last looked, and the list M17 opens. */
+const whatsNew = createWhatsNew(readRelease(), () => account?.subject() ?? null)
+const whatsNewNotice = useTemplateRef('whatsNewNotice')
+provide(WHATS_NEW, {
+  history: whatsNew.history,
+  open: (from) => whatsNewNotice.value?.openAll(from),
+})
+const pageHeadName = useTemplateRef('pageHeadName')
+
+const showMigration = computed(
+  () => capabilitiesOf(mode.value).serverConnection && migrationPending.value,
+)
+const showUpdate = computed(() => swUpdateReady.value && !swUpdateDismissed.value)
+/** A lasting condition outranks the news. */
+const quietFrame = computed(
+  () => !showMigration.value && !showUpdate.value && !reach?.unreachable.value,
+)
+
 const tripId = computed(() => {
   const id = route.params['tripId']
   return typeof id === 'string' && id ? id : null
@@ -528,11 +549,7 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
            the flag is read at boot, so this bar is either there from the first
            paint or never — it cannot appear under a finger. A banner added
            here that can flip *during* a page load belongs in the layer above. -->
-      <MigrationBanner
-        v-if="capabilitiesOf(mode).serverConnection && migrationPending"
-        @restore="restoreMigration"
-        @skip="skipMigration"
-      />
+      <MigrationBanner v-if="showMigration" @restore="restoreMigration" @skip="skipMigration" />
       <div class="app-body" :class="{ wide, 'app-no-tab-bar': noTabBar }">
         <NavRail :wide="wide">
           <template #foot>
@@ -563,6 +580,7 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
             <Teleport :to="headHost" :disabled="headHost === null">
               <PageHead
                 v-if="pageHead && !tripMissing"
+                ref="pageHeadName"
                 :title="pageHead.title"
                 :meta="pageHead.meta"
               >
@@ -590,12 +608,20 @@ const stopUnknownRouteNotice = router.afterEach(noticeUnknownRoute)
               @change="changeConnection"
             />
             <UpdateBanner
-              v-if="swUpdateReady && !swUpdateDismissed"
+              v-if="showUpdate"
               :applying="swUpdateApplying"
               @apply="applyUpdate()"
               @later="swUpdateDismissed = true"
             />
           </div>
+          <!-- G-25: in the flow, as its slot is decided on arrival at a screen and never while one is in use. -->
+          <WhatsNewNotice
+            ref="whatsNewNotice"
+            :whats-new="whatsNew"
+            :quiet="quietFrame"
+            :covered="splashing"
+            @focus-head="pageHeadName?.focus()"
+          />
           <div class="app-outlet">
             <IonRouterOutlet v-if="outletStands" :inert="tripMissing" />
             <TripMissing v-if="tripMissing" />

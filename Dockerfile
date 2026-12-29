@@ -31,6 +31,8 @@ WORKDIR /app
 COPY client/package.json client/package-lock.json ./
 RUN npm ci
 COPY client/ ./
+# vite.config.ts reads it beside the client's folder, as in the repository (G-25).
+COPY whatsnew.md /whatsnew.md
 RUN npm run build
 
 # Server build stage — pure-Go modernc.org/sqlite, no C toolchain needed
