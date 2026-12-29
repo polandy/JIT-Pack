@@ -141,6 +141,29 @@ test.describe('Local Mode backup and restore @local @m18', () => {
   })
 
   /*
+   * E2E-M18-13 (FR-18.4): a document whose YAML is damaged is reported as
+   * unreadable and left out; the ones before it import.
+   */
+  test('E2E-M18-13: a damaged document in a backup is reported and skipped', async ({ page }) => {
+    const trip = (name: string) => `kind: trip\nname: ${name}\nyear: 2026\nitems:\n  - name: Zelt\n`
+    await page.goto(PATH.trips)
+    await chooseBarEntry(page, 'm2-portable-import')
+    await page
+      .getByTestId('portable-paste')
+      .locator('textarea')
+      .fill([trip('Heil'), trip('"Kaputt')].join('---\n'))
+    await page.getByTestId('portable-preview').click()
+
+    const rows = page.getByTestId('portable-restore-row')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.nth(1)).toContainText('not valid YAML')
+    await page.getByTestId('portable-restore-commit').click()
+
+    await expect(visible(page).getByTestId('trip-row-Heil')).toBeVisible()
+    await expect(visible(page).getByTestId('trip-row-Kaputt')).toHaveCount(0)
+  })
+
+  /*
    * E2E-M18-09 (ADR-024): a backup gives back the *status* it saved.
    *
    * Importing every trip as `planning` (FR-18.4) is right for a file
@@ -865,6 +888,12 @@ test.describe('Local Mode full copy @local @m17', () => {
     await refused.getByRole('button', { name: 'OK' }).click()
     await expect(refused).toHaveCount(0)
 
+    // FR-19.8: this device is covered by a backup, so only the restore can close the switch again.
+    const backedUp = restored.waitForEvent('download')
+    await visible(restored).getByTestId('settings-move-backup').click()
+    await backedUp
+    await expect(visible(restored).getByTestId('settings-move-guard')).toHaveCount(0)
+
     await visible(restored).getByTestId('settings-restore-copy-file').setInputFiles(copyPath)
     const confirm = restored.locator('ion-alert')
     await expect(confirm).toContainText('0 photos or tracks')
@@ -872,6 +901,9 @@ test.describe('Local Mode full copy @local @m17', () => {
     const reloaded = restored.waitForEvent('load')
     await confirm.getByRole('button', { name: 'Replace and reload' }).click()
     await reloaded
+
+    await restored.goto(PATH.settings)
+    await expect(visible(restored).getByTestId('settings-move-guard')).toBeVisible()
 
     await restored.goto(PATH.trips)
     await visible(restored).getByTestId('trips-filter-planned').click()

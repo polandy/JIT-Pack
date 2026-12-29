@@ -205,9 +205,9 @@ export function createTripLifecycleActions(ctx: SyncContext, deps: TripLifecycle
    * addTravelerToTrip adds a person to a trip that already exists (FR-2.7)
    * and lets the trip's plan follow **immediately** — the FR-27.4
    * amendment. It performs no resolution of its own: the travelers were
-   * always part of what a trip follows, so the work is `acceptTripRefresh`,
-   * the same path the "yes" on M4's card takes. That is the whole point of
-   * routing it here rather than expanding per-person rows a second way.
+   * always part of what a trip follows, so the work is `applyTravelerRefresh`,
+   * the plan behind the "yes" on M4's card, narrowed to this person. That is the
+   * whole point of routing it here rather than expanding per-person rows a second way.
    *
    * Returns what happened, so the screen can report it (FR-27.10's pattern)
    * rather than leave the user guessing which rows appeared. Null when the
@@ -237,7 +237,7 @@ export function createTripLifecycleActions(ctx: SyncContext, deps: TripLifecycle
     const { mutation, id } = mutations.addTraveler(tripId, name, null)
     write(mutation)
 
-    const consequences = applyTravelerConsequences(tripId, trip)
+    const consequences = applyTravelerConsequences(tripId, trip, id)
     if (linkedUserId !== null) linkTraveler(tripId, id, linkedUserId)
 
     return { travelerId: id, ...consequences }
@@ -309,7 +309,7 @@ export function createTripLifecycleActions(ctx: SyncContext, deps: TripLifecycle
       ],
     })
 
-    const report = applyTravelerConsequences(tripId, trip)
+    const report = applyTravelerConsequences(tripId, trip, travelerId)
     return {
       travelerId,
       ...report,
@@ -327,10 +327,11 @@ export function createTripLifecycleActions(ctx: SyncContext, deps: TripLifecycle
   function applyTravelerConsequences(
     tripId: string,
     trip: Trip,
+    travelerId: string,
   ): Omit<TravelerChangeReport, 'travelerId'> {
     if (!followsGroups(trip, today())) return { added: 0, removed: 0, kept: 0 }
     const before = tripStore.getItems(tripId).length
-    const plan = groupRefreshActions.acceptTripRefresh(tripId)
+    const plan = groupRefreshActions.applyTravelerRefresh(tripId, travelerId)
     if (!plan) return { added: 0, removed: 0, kept: 0 }
     const after = tripStore.getItems(tripId).length
     return {

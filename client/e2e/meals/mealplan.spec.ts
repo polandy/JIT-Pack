@@ -5,6 +5,8 @@ import {
   expect,
   createTripViaWizard,
   createsAtBothWidths,
+  setDateRange,
+  tripAction,
   visiblePage,
   writesLanded,
 } from '../fixtures'
@@ -180,6 +182,45 @@ test.describe('M31 meal plan @local @meals @planner', () => {
     await addMeal(page, { day: day(31), slot: 'lunch', title: 'Pizza', out: 'Pizzeria Mulin' })
     await expect(mealRow(page, day(31), 'Pizza')).toContainText('eaten out · Pizzeria Mulin')
     await writesLanded(page)
+  })
+
+  /**
+   * E2E-M31-20: a meal the moved dates left behind stands *Outside the trip*
+   * and is brought back from there by its sheet's day chip (FR-33.1).
+   */
+  test('E2E-M31-20: a meal outside the moved dates is listed there and moved back into the trip', async ({
+    page,
+  }) => {
+    const day = await days(page, [30, 31, 32, 40, 41, 42])
+    await createTripViaWizard(page, {
+      name: 'Engadin Tage',
+      startDate: day(30),
+      endDate: day(32),
+      travelers: ['Andy'],
+    })
+    const plan = await openMeals(page)
+    await addMeal(page, { day: day(31), slot: 'dinner', title: 'Raclette', ingredients: ['Käse'] })
+    await expect(plan.getByTestId('m31-outside')).toHaveCount(0)
+
+    const mealsUrl = page.url()
+    await openTripView(page, 'packing')
+    await tripAction(page, 'edit')
+    await setDateRange(page, 'trip-edit-dates', { start: day(40), end: day(42) })
+    await writesLanded(page)
+    await page.goto(mealsUrl)
+
+    const outside = plan.getByTestId('m31-outside')
+    await expect(outside).toContainText('Outside the trip')
+    await expect(plan.getByTestId('m31-shop')).toContainText('1 ingredient still to buy')
+    const left = outside.locator('[data-testid^="m31-outside-"]').filter({ hasText: 'Raclette' })
+    expect(await reach(left)).toEqual(EVERY_SIDE)
+    await left.click()
+    const sheet = mealSheet(page)
+    await expect(sheet).toContainText('Outside the trip')
+    await sheet.getByTestId(`meal-day-${day(41)}`).click()
+    await sheet.getByTestId('meal-save').click()
+    await expect(mealRow(page, day(41), 'Raclette')).toBeVisible()
+    await expect(outside).toHaveCount(0)
   })
 
   /**

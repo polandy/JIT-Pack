@@ -1,9 +1,11 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"mime"
 	"net/http"
+	"time"
 
 	"jitpack/internal/store"
 )
@@ -91,9 +93,10 @@ func (s *Server) getTrack(w http.ResponseWriter, r *http.Request, holderID strin
 		return
 	}
 	w.Header().Set("ETag", `"`+file.Hash+`"`)
-	w.Header().Set("Cache-Control", "private, max-age=86400")
+	// The URL stays the same when the file is replaced, so a copy is asked about before each use.
+	w.Header().Set("Cache-Control", "private, no-cache")
 	w.Header().Set("Content-Type", gpxContentType)
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": file.FileName}))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Write(file.GPX)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(file.GPX))
 }

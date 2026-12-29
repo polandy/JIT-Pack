@@ -264,8 +264,11 @@ export function joinDocuments(documents: string[]): string {
  */
 export function parsePortableAll(text: string): ParseResult[] {
   return parseAllDocuments(text)
-    .filter((document) => document.contents !== null)
-    .map((document) => fromRaw(document.toJS() as unknown))
+    .filter((document) => document.contents !== null || document.errors.length > 0)
+    .map((document) => {
+      const [damage] = document.errors
+      return damage ? notYaml(damage) : fromRaw(document.toJS() as unknown)
+    })
 }
 
 export function parsePortable(text: string): ParseResult {
@@ -273,9 +276,13 @@ export function parsePortable(text: string): ParseResult {
   try {
     raw = parse(text)
   } catch (e) {
-    return { doc: null, error: `not valid YAML: ${(e as Error).message}`, newerSchema: false }
+    return notYaml(e as Error)
   }
   return fromRaw(raw)
+}
+
+function notYaml(e: Error): ParseResult {
+  return { doc: null, error: `not valid YAML: ${e.message}`, newerSchema: false }
 }
 
 /** Validates one already-parsed document — the shared half of both parsers. */

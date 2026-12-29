@@ -12,6 +12,7 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import { useSyncOrchestrator } from '../useSyncOrchestrator'
 import { fixedClock } from '@/__tests__/fixedClock'
+import { parsePortable } from '@/domain/portable'
 import { IndexedDBPersistence } from '@/local/persistence'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
@@ -169,6 +170,40 @@ describe('Local Mode', () => {
 
     const left = (await persistence.load()).map((r) => `${r.table}/${r.id}`).sort()
     expect(left).toEqual(['travelers/trav2', 'trips/t2'])
+  })
+
+  it('a restore cut off midway leaves no half trip, so repeating it brings every row (FR-18.4)', async () => {
+    const docs = [
+      parsePortable(
+        'kind: trip\nname: Engadin\nyear: 2026\nitems:\n  - name: Zelt\n  - name: Kocher\n',
+      ).doc!,
+    ]
+    const put = IDBObjectStore.prototype.put
+    const full = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value: { row: { name?: string } },
+      key?: IDBValidKey,
+    ) {
+      if (value.row.name === 'Kocher') throw new DOMException('full', 'QuotaExceededError')
+      return put.call(this, value, key)
+    })
+    const cutOff = new IndexedDBPersistence()
+    const first = newLocalOrch(cutOff)
+    await first.connect()
+    first.portable.commitPortableRestore(docs)
+    await cutOff.whenSettled()
+    full.mockRestore()
+
+    setActivePinia(createPinia())
+    const persistence = new IndexedDBPersistence()
+    const again = newLocalOrch(persistence)
+    await again.connect()
+    const [result] = again.portable.commitPortableRestore(docs)
+    await persistence.whenSettled()
+
+    expect(result!.outcome).toBe('created')
+    const items = (await persistence.load()).filter((r) => r.table === 'trip_items')
+    expect(items.map((r) => r.row!.name).sort()).toEqual(['Kocher', 'Zelt'])
   })
 
   it('the rows of a deleted trip do not come back on the next start', async () => {

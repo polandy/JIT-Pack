@@ -14,6 +14,7 @@ import {
   ingredientOnOpenList,
   matchingDishes,
   mealsOn,
+  mealsOutsideTrip,
   movedMeal,
   parseIngredient,
   placeOf,
@@ -248,6 +249,22 @@ describe('the plan’s days and its shopping bar (M31)', () => {
   })
 })
 
+describe('meals outside the trip (FR-33.1)', () => {
+  it('lists the meals the moved dates left behind, by day and in the order they are eaten', () => {
+    const meals = [
+      meal('after', { on_date: '2026-10-20' }),
+      meal('in', { on_date: '2026-10-12' }),
+      meal('dinnerBefore', { on_date: '2026-10-09' }),
+      meal('lunchBefore', { on_date: '2026-10-09', slot: 'lunch' }),
+    ]
+    expect(mealsOutsideTrip(meals, planDays('2026-10-10', '2026-10-14')).map((m) => m.id)).toEqual([
+      'lunchBefore',
+      'dinnerBefore',
+      'after',
+    ])
+  })
+})
+
 describe('the agenda (M31)', () => {
   const days = ['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15']
   const meals = [
@@ -277,7 +294,10 @@ describe('the agenda (M31)', () => {
   })
 
   it('folds the meals of the days behind, and starts an empty plan tonight or on the first day', () => {
-    expect(pastMeals(meals, '2026-10-12').map((m) => m.id)).toEqual(['a'])
+    expect(pastMeals(meals, days, '2026-10-12').map((m) => m.id)).toEqual(['a'])
+    // One on a day the trip no longer has is not folded: it stands outside the trip.
+    const left = meal('left', { on_date: '2026-10-01' })
+    expect(pastMeals([left, ...meals], days, '2026-10-12').map((m) => m.id)).toEqual(['a'])
     expect(startingDay(days, '2026-10-12')).toBe('2026-10-12')
     expect(startingDay(days, '2026-09-01')).toBe('2026-10-10')
     expect(startingDay(days, '2026-11-01')).toBe('2026-10-15')

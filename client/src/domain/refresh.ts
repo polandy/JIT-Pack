@@ -109,6 +109,8 @@ export interface RefreshInput {
   ledger: GeneratedPosition[]
   /** Today as ISO `YYYY-MM-DD` — see followsGroups; never read from the clock here. */
   today: string
+  /** Plans this traveller's positions alone, leaving everybody else's out of the plan (FR-2.7). */
+  onlyTravelerId?: string
 }
 
 /** True when the plan would write nothing — the normal case on an open trip. */
@@ -282,6 +284,7 @@ export function planRefresh(input: RefreshInput): RefreshPlan {
     const travelerId = traveler?.id ?? ''
     const key = positionKey(generated.source_item_id, travelerId)
     seen.add(key)
+    if (input.onlyTravelerId !== undefined && travelerId !== input.onlyTravelerId) continue
 
     const entry = ledgerByKey.get(key)
     const groupName = templateNames.get(sourceTemplateId) ?? ''
@@ -390,6 +393,7 @@ export function planRefresh(input: RefreshInput): RefreshPlan {
   for (const entry of input.ledger) {
     const key = positionKey(entry.source_item_id, entry.traveler_id)
     if (seen.has(key)) continue
+    if (input.onlyTravelerId !== undefined && entry.traveler_id !== input.onlyTravelerId) continue
     const row = itemsById.get(entry.trip_item_id)
     if (!row) {
       // Gone from both sides — the ledger entry is the only thing left of it.

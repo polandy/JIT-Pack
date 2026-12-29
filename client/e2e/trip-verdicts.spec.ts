@@ -8,6 +8,7 @@ import {
   expectTripOpen,
   tripAction,
   visiblePage as visible,
+  writesLanded,
 } from './fixtures'
 import { chooseInRowMenu, openRowMenu, row, startTrip } from './helpers/m4'
 import { openGroupFromList } from './helpers/templates'
@@ -214,7 +215,7 @@ test.describe('FR-9.6 — three verdicts and a reason @local', () => {
     await expect(page.getByTestId('m8-position-sheet')).toHaveCount(0)
     await backToTemplateList(page)
 
-    await tripFromGroup(page, 'Herbstlager', 'Lager')
+    const trip = await tripFromGroup(page, 'Herbstlager', 'Lager')
     await startTrip(page)
 
     await row(page, 'Kocher').getByTestId('row-plus').click()
@@ -262,5 +263,12 @@ test.describe('FR-9.6 — three verdicts and a reason @local', () => {
     await openGroupFromList(page, 'Lager')
     const position = visible(page).locator('ion-item').filter({ hasText: 'Kocher' })
     await expect(position).toContainText('2×')
+
+    // Opened again, the review does not lower the line a second time (FR-9.6).
+    await writesLanded(page)
+    await page.goto(`${trip}/review`)
+    await expect(visible(page).getByTestId('m14-open-count')).toContainText('0')
+    await expect(visible(page).getByTestId('m14-empty')).toBeVisible()
+    await expect(openRow(page, 'Kocher')).toHaveCount(0)
   })
 })

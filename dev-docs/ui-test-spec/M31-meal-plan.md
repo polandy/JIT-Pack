@@ -86,3 +86,7 @@
 * **E2E-M31-19** `local` (G-9, ADR-114) — **implemented** (`meals/mealplan.spec.ts`, at 390 and 1280 px):
   exactly one control named *New meal* is drawn, the FAB below and the head's button above;
   the head's button opens the meal sheet.
+* **E2E-M31-20** `local` (FR-33.1) — **implemented** (`meals/mealplan.spec.ts`): a dinner with one ingredient, then the
+  trip's dates moved ten days on: the meal stands under *Outside the trip*, its ingredient still counted in the shopping
+  bar. A tap opens its sheet, which says *Outside the trip* too; another day chip and *Save* put it on that day, and the
+  group is gone.

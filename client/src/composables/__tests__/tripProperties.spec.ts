@@ -410,3 +410,58 @@ describe('addTravelerToTrip (FR-2.7 + FR-27.4 amendment)', () => {
     expect(tents).toHaveLength(1)
   })
 })
+
+describe('a traveller change answers no group question (FR-27.4)', () => {
+  /** The Vorlage drops the tent and raises the trousers; the trip has been asked and has not answered. */
+  async function withOpenQuestion() {
+    const orch = await localOrchestrator()
+    seedTrip()
+    seedGeneratedRows(orch)
+    const tent = useTripStore()
+      .getItems(TRIP_ID)
+      .find((i) => i.source_item_id === TENT)!
+    orch.comments.addPrepTask(TRIP_ID, tent.id, 'u1', 'Heringe zählen')
+    const master = useMasterStore()
+    const [pants, tentLine] = [RAINPANTS, TENT].map((id) =>
+      master.getTemplateItems(TEMPLATE_ID).find((ti) => ti.item_id === id)!,
+    )
+    orch.masterData.updateTemplateItem(pants!, { quantity: 2 })
+    orch.masterData.deleteTemplateItem(tentLine!.id)
+    orch.groupRefresh.proposeTripRefresh(TRIP_ID)
+    return { orch, tent }
+  }
+
+  function expectStillAsked(orch: ReturnType<typeof useSyncOrchestrator>, tentId: string) {
+    const trips = useTripStore()
+    expect(trips.getItems(TRIP_ID).map((i) => i.id)).toContain(tentId)
+    expect(trips.getPrepTasks(TRIP_ID).map((task) => task.body)).toEqual(['Heringe zählen'])
+    const open = orch.groupRefresh.refreshProposals.value[TRIP_ID]
+    expect(open?.remove.map((r) => r.item.id)).toEqual([tentId])
+    expect(open?.update.map((u) => u.item.assigned_traveler_id)).toContain('trv-x')
+  }
+
+  it('adding one gives them their rows and leaves the removal and the new amount open', async () => {
+    const { orch, tent } = await withOpenQuestion()
+
+    const report = orch.tripLifecycle.addTravelerToTrip(TRIP_ID, 'Mia')
+
+    expect(report).toMatchObject({ added: 1, removed: 0, kept: 0 })
+    expect(
+      pantsRows()
+        .filter((r) => r.assigned_traveler_id !== report!.travelerId)
+        .map((r) => r.quantity),
+    ).toEqual([1, 1])
+    expect(pantsRows()).toHaveLength(3)
+    expectStillAsked(orch, tent.id)
+  })
+
+  it('removing one takes their rows along and leaves the rest open', async () => {
+    const { orch, tent } = await withOpenQuestion()
+
+    const report = orch.tripLifecycle.removeTraveler(TRIP_ID, 'trv-z')
+
+    expect(report).toMatchObject({ added: 0, removed: 1, kept: 0 })
+    expect(pantsRows().map((r) => [r.assigned_traveler_id, r.quantity])).toEqual([['trv-x', 1]])
+    expectStillAsked(orch, tent.id)
+  })
+})

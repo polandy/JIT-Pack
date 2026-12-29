@@ -320,7 +320,8 @@ A row has one verdict at a time, and you can change or clear it later. On a fini
 
 The verdicts never change your groups by themselves. **Fertig** opens the **Rückblick**, which turns them into
 suggestions you accept or skip one by one: *Zu viel* becomes *Menge in „Wandern" 4 → 2*, *Unnötig dabei* sets the
-amount to 0, *Hätte mit gemusst* adds the item. Each suggestion quotes the reasons written on its rows. The reasons
+amount to 0, *Hätte mit gemusst* adds the item. An amount already lowered, or changed since the trip was built from the
+group, is not suggested again. Each suggestion quotes the reasons written on its rows. The reasons
 are ordinary comments on the row. They appear in the item's **Kommentare aus Reisen** and on the next trip's
 **Letztes Mal vergessen** card.
 

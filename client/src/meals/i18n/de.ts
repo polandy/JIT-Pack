@@ -12,6 +12,7 @@ export const mealsDe: Record<keyof typeof mealsEn, string> = {
   'meals.shopGo': 'Einkaufen',
   'meals.pastClose': 'Vergangene Tage einklappen',
   'meals.eaten': '1 Mahlzeit schon gegessen | {n} Mahlzeiten schon gegessen',
+  'meals.outside': 'Außerhalb der Reise',
   'meals.emptyTitle': 'Noch nichts geplant',
   'meals.emptyText':
     'Plant hier, was ihr kocht oder wo ihr esst. Die Zutaten landen von selbst auf der Einkaufsliste.',

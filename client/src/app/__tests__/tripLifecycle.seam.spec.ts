@@ -58,7 +58,7 @@ function seedTrip(status = 'planning') {
 }
 
 /** One group carrying one position, with an FR-27.7 task on it. */
-function seedGroup() {
+function seedGroup(assignment = 'trip_global') {
   pullIn(ctx.masterStore, TABLE.templates, GROUP_ID, {
     name: 'Makro Fotografie',
     kind: 'group',
@@ -72,7 +72,7 @@ function seedGroup() {
     template_id: GROUP_ID,
     item_id: ITEM_ID,
     quantity: 1,
-    assignment: 'trip_global',
+    assignment,
     dedup: 'max',
     default_mode: 'pack',
     late_packer: 0,
@@ -143,7 +143,7 @@ describe('createTripLifecycleActions without an orchestrator', () => {
 
   it('adding a traveller lets the plan follow through the refresh group', () => {
     seedTrip()
-    seedGroup()
+    seedGroup('per_person')
     pullIn(ctx.tripStore, TABLE.tripTemplateSources, 'src-1', {
       trip_id: TRIP_ID,
       template_id: GROUP_ID,

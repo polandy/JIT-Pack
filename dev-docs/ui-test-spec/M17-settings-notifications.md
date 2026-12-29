@@ -113,7 +113,8 @@
 * **E2E-M17-20** `local` (FR-19.10) — **implemented**, in `e2e/backup-restore.spec.ts`: a full copy saved from M17 on
   one device is restored on a second context that holds a trip of its own. A file that is not a full copy is refused
   first, and the confirmation names what the copy holds. After the reload the copied trip is on M2 and the second
-  device's own trip is gone — the replace, not a merge.
+  device's own trip is gone — the replace, not a merge. The second device takes a YAML backup first, so the move card's
+  guard is open; after the restore it is closed again (FR-19.8).
 * **Not covered here, and deliberately:** that the block is **absent** in Single-User and Local Mode. Neither project
   can render it — `single` has no session and `local` no server — so the two absence cases live in
   `views/settings/__tests__/SettingsApiTokens.spec.ts`, mutation-proved against the removed gate, because a surface that

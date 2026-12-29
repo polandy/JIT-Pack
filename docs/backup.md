@@ -56,7 +56,8 @@ Restore it through **⋮ → Import file** in the app bar on the Trips screen (p
 backup file, and the app lists the documents it holds and imports them together. Items are
 matched to what already exists **by name**, so restoring onto a device that still has data
 merges rather than duplicates. A document the file no longer holds intact is listed as
-*skipped* with the reason, and the rest still import.
+*skipped* with the reason, and the rest still import. (A quote left open when editing the file by hand also hides every
+document after it — close the quote and import again.)
 
 Restored trips come back **in the status they were saved in** — an archived trip is
 archived again, a running one is running — and the app takes you straight to the tab where
@@ -103,7 +104,8 @@ copy, or is larger than 512 MiB, is refused; a YAML backup goes back in through 
 file* instead.
 
 The full copy is only for Local Mode devices. To move to a server, use the YAML backup
-(below): a server imports that, not the full copy.
+(below): a server imports that, not the full copy. After restoring a full copy, take a new YAML
+backup before you move — the switch stays off until then.
 
 ### When the device stops saving
 

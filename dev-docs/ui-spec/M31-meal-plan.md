@@ -51,6 +51,10 @@
     `data-days`): *„Di., 13.10. · nichts geplant · ＋"*, *„Di. – Do., 15.10. · nichts geplant · ＋"* for several. A tap
     opens it in place into a slim dashed row per day (`m31-plan-<YYYY-MM-DD>`, *„Mi., 14.10. · ＋ planen"*), which
     opens a new meal on that day, on its dinner.
+* **Outside the trip** — a meal on a day the trip does not have, because its dates moved — is listed under
+  *Außerhalb der Reise* (`m31-outside`) below the days with its count, looking as M29's: each with its day and dish
+  (`m31-outside-<id>`), by day. It has no grip and is not in the line of eaten meals; a tap opens its sheet, whose line
+  reads *„Mo., 12.10. · Außerhalb der Reise"* and whose day chips bring it back. (E2E-M31-20)
 * **An empty plan** (`m31-empty`) is a start, not a wall of slots: the knife and fork, *„Noch nichts geplant"*, *„Plant
   hier, was ihr kocht oder wo ihr esst. Die Zutaten landen von selbst auf der Einkaufsliste."*, *＋ Mahlzeit planen*
   (`m31-empty-plan`, tonight's dinner during the trip, the first day's before it) and, where there are earlier dishes
@@ -110,4 +114,4 @@
   (FR-33.3, `m6-group-source-Essensplan`), M27 a picnic as a line of the excursion's list (FR-33.6,
   `m27-extra-meal:<id>`), M1 *Heute essen* (FR-33.7, `dashboard-meals-<trip>`).
 * **Modes:** all three; Single-User and Local Mode name nobody.
-* (E2E-M31-01…13)
+* (E2E-M31-01…20)

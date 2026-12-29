@@ -17,6 +17,9 @@ before it), each day with a meal stands as a card with just those meals — the 
 geplant · ＋"*; tap it and each of those days shows up with **＋ planen**. Meals already eaten fold into one line on
 top — tap it to see them.
 
+If you move the trip's dates, a meal keeps its day. One on a day the trip no longer has stands below the others under
+**Außerhalb der Reise** — tap it and pick another **Tag** to bring it back into the trip.
+
 Nothing planned yet? The meal plan then says so, with **＋ Mahlzeit planen** and the dishes you cooked on earlier trips
 — tap one and it is planned for dinner with its ingredients.
 
