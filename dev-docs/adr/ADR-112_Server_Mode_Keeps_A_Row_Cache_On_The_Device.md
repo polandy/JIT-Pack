@@ -31,10 +31,11 @@ queue is replayed and the pulls continue from the cached cursors.
 Several tabs share the database, so two rules keep a stored cursor from claiming rows it lacks. **One tab writes what is
 pulled:** the first to open the cache holds the Web Lock `jitpack-server-cache` until it closes; any other tab stores
 only its own changes (they wait unsent in the shared queue) and the reset of a discard. It does not take over when the
-first closes, because the pages it skipped would be missing under its cursor. **A cursor replaces only the state its
-tab last read or wrote**, compared in the transaction that writes it. A reset to 0, which a discard uses to have the
-partition read again, replaces any and keeps the held rows stored before it. So another tab's later cursor never covers
-up a reset, and the reread checks the rows of both tabs' discards.
+first closes, because the pages it skipped would be missing under its cursor. A change made in
+such a tab also resets the partition's stored cursor to 0, so the next start reads it again: what the server made of the
+change may never pass through the writing tab. **A cursor replaces only the state its tab last read or wrote**, compared
+in the transaction that writes it. A reset replaces any state, keeps the held rows stored before it and carries an id of
+its own. So another tab's later cursor never covers up a reset, and the reread checks the rows of both tabs' discards.
 
 **Pros**
 - A cold start offline shows the trip list and every trip opened before, from the last sync.
@@ -98,6 +99,8 @@ time writes pulled rows, and a cursor only replaces the one its tab knew.
 - A row first received in a replay that is cut off, then deleted and purged on the server before the next start, can
   stay on that device.
 - What a second tab pulls is not cached until a tab opened alone, or first, pulls it again.
+- A partition edited in a second tab is read from 0 once at the next start, and the first tab stores no further cursor
+  for it.
 - Without Web Locks (an instance opened over plain HTTP) every tab writes: the cursors are still compared, but a slower
   tab's older row can replace a newer one.
 - A trip whose rows were never pulled on the device is not cached; offline its screens stay on the loading notice.

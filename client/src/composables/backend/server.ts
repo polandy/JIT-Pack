@@ -289,6 +289,7 @@ export function createServerBackend(deps: ServerBackendDeps): SyncBackend {
     },
     enqueue(partition, muts) {
       for (const m of muts) outbox.enqueue(partition.type, partition.id, m.mutation)
+      cacheWrite(deps.rowCache?.markEdited(partition))
       syncStatus.setPendingCount(outbox.totalPending())
     },
     push(batches) {

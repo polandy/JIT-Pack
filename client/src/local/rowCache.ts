@@ -3,6 +3,7 @@
 import type { PullChange } from '@/api/types'
 import type { IndexedDBPersistence, MetaGuard } from '@/local/persistence'
 import { tryTabLock, type TabLocks } from '@/local/tabLock'
+import { newId } from '@/lib/ids'
 import type { OutboxOwner } from '@/sync/outboxStore'
 import type { PartitionState } from '@/sync/outboxOptions'
 import { MASTER_PARTITION, tripPartition, type PartitionRef } from '@/sync/partition'
@@ -18,6 +19,9 @@ const PARTITION_PREFIX = 'partition:'
 const MASTER_SUFFIX = 'master'
 const TRIP_SUFFIX = 'trip:'
 
+/** A partition's state as it is stored; `reset` tells one reset to 0 from another of the same rows. */
+type StoredState = PartitionState & { reset?: string }
+
 /** What a start finds in the cache. */
 export interface CachedRows {
   changes: PullChange[]
@@ -32,6 +36,11 @@ export interface RowCache {
   saveRows(changes: PullChange[]): Promise<void>
   /** Resolves true once the state is kept, false where it was not written; it never rejects. */
   savePartition(partition: PartitionRef, state: PartitionState): Promise<boolean>
+  /**
+   * Notes a change of this tab's own. Where another tab keeps the pulled rows, what the server made of
+   * the change may never reach the cache, so the next start reads the partition again. It never rejects.
+   */
+  markEdited(partition: PartitionRef): Promise<void>
   /** Resolves once every save issued so far has finished, failed ones included. */
   whenSaved(): Promise<void>
 }
@@ -88,7 +97,10 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
       for (const [key, state] of partitions) known.set(key, JSON.stringify(state))
       return {
         changes,
-        partitions: partitions.map(([key, state]) => [partitionOf(key), state as PartitionState]),
+        partitions: partitions.map(([key, state]) => {
+          const { cursor, held } = state as StoredState
+          return [partitionOf(key), { cursor, held }]
+        }),
       }
     }
     // Signed out: the cache stays the account's, unread and unwritten (C2).
@@ -96,6 +108,36 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
     if (stamp) await persistence.clear()
     await persistence.putMeta(OWNER_KEY, owner)
     return { changes: [], partitions: [] }
+  }
+
+  /** Stores what `next` makes of a partition's stored state; `mine` says this tab knows that one. */
+  function replaceState(
+    partition: PartitionRef,
+    guard: MetaGuard,
+    next: (stored: StoredState | undefined, mine: boolean) => StoredState | undefined,
+  ): Promise<boolean> {
+    const key = partitionKey(partition)
+    let own: string | undefined
+    const update = (stored: unknown) => {
+      const mine = JSON.stringify(stored) === known.get(key)
+      const written = next(stored as StoredState | undefined, mine)
+      own = mine ? JSON.stringify(written) : undefined
+      return written
+    }
+    return persistence.updateMeta(key, update, guard).then(
+      () => {
+        // Over another tab's state this one is no base for a cursor: the next start reads again.
+        if (own) known.set(key, own)
+        else known.delete(key)
+        return true
+      },
+      () => false,
+    )
+  }
+
+  /** A reset to 0, which has the partition read again; it keeps the held rows stored before it. */
+  function resetOver(stored: StoredState | undefined, held: string[]): StoredState {
+    return { cursor: 0, held: [...new Set([...held, ...(stored?.held ?? [])])], reset: newId() }
   }
 
   return {
@@ -131,25 +173,21 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
       const reset = state.cursor === 0
       if (!active || !claimed || (!release && !reset)) return false
       const guard = claimed
-      const key = partitionKey(partition)
-      const next = (stored: unknown): PartitionState | undefined => {
-        if (!reset) return JSON.stringify(stored) === known.get(key) ? state : undefined
-        // Another tab's discard may wait for its reread too, with rows only it knew.
-        const theirs = (stored as PartitionState | undefined)?.held ?? []
-        return { ...state, held: [...new Set([...state.held, ...theirs])] }
-      }
       const kept = rowsWritten.then(async () => {
         if (rowsLost) return false
-        return persistence.updateMeta(key, next, guard).then(
-          () => {
-            known.set(key, JSON.stringify(state))
-            return true
-          },
-          () => false,
-        )
+        return replaceState(partition, guard, (stored, mine) => {
+          if (reset) return resetOver(stored, state.held)
+          return mine ? state : undefined
+        })
       })
       await track(kept.then(() => {}))
       return kept
+    },
+    async markEdited(partition) {
+      if (!active || !claimed || release) return
+      // Nothing stored claims nothing, and a state would call a partition cached that is not.
+      const marked = replaceState(partition, claimed, (stored) => stored && resetOver(stored, []))
+      await track(marked.then(() => {}))
     },
     whenSaved: async () => {
       await settled
