@@ -25,5 +25,13 @@ func openStore(cfg Config) (*store.Store, error) {
 // admins is the one that counts: an address taken off it loses the role now,
 // not at a login that may never come (FR-23.1).
 func openServerStore(ctx context.Context, cfg Config) (*store.Store, error) {
-	return openStore(cfg)
+	st, err := openStore(cfg)
+	if err != nil || cfg.SingleUser {
+		return st, err
+	}
+	if err := st.RevokeUnlistedAdmins(ctx, cfg.AdminEmails); err != nil {
+		st.Close()
+		return nil, err
+	}
+	return st, nil
 }

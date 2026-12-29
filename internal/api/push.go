@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
 
 	"jitpack/internal/linkpreview"
 	"jitpack/internal/store"
@@ -55,6 +56,9 @@ func NewPushClient() *http.Client {
 	}
 }
 
+// httpsPort is the one port a push service answers on.
+const httpsPort = 443
+
 // publicHTTPS reports whether endpoint can be a push service's. A name is
 // taken as it is: where it resolves is judged at the dial.
 func publicHTTPS(endpoint string) bool {
@@ -62,8 +66,11 @@ func publicHTTPS(endpoint string) bool {
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" {
 		return false
 	}
+	if port := u.Port(); port != "" && port != strconv.Itoa(httpsPort) {
+		return false
+	}
 	addr, err := netip.ParseAddr(u.Hostname())
-	return err != nil || linkpreview.PublicOnly(netip.AddrPortFrom(addr, 443))
+	return err != nil || linkpreview.PublicOnly(netip.AddrPortFrom(addr, httpsPort))
 }
 
 // handleRegisterPushSubscription serves POST /api/v1/push/subscriptions.
