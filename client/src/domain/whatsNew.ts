@@ -196,3 +196,12 @@ export function whatsNewNotice(
     }))
   return { sections, store: current }
 }
+
+/** Every released section with points, newest first: the list behind the version number. */
+export function whatsNewHistory(file: WhatsNewFile, running: string): WhatsNewSection[] {
+  const current = releaseOf(running)
+  if (!current || file.problems.length) return []
+  return file.sections
+    .filter((s) => !s.nothingVisible && compareVersions(s.version, current) <= 0)
+    .sort((a, b) => compareVersions(b.version, a.version))
+}

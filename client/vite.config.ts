@@ -9,6 +9,7 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 import { E2E_API_PORT } from './e2e/backendPort'
+import { RELEASE_ELEMENT_ID, releaseBlock } from './src/lib/release'
 
 // The backend the e2e `single` project boots (playwright.config.ts). The
 // port is named once in e2e/backendPort.ts so the two files cannot drift.
@@ -34,12 +35,29 @@ function gitCommand(args: string[]): string | undefined {
   }
 }
 
-const appVersion = process.env.APP_VERSION || gitCommand(['describe', '--tags', '--always', '--dirty']) || 'dev'
+const appVersion =
+  process.env.APP_VERSION || gitCommand(['describe', '--tags', '--always', '--dirty']) || 'dev'
 const appCommit = (
   process.env.APP_COMMIT ||
   gitCommand(['rev-parse', '--short=8', 'HEAD']) ||
   'unknown'
 ).slice(0, 8)
+
+/** Writes the release into `index.html` (G-25): the version above and the text of `whatsnew.md`. */
+function releaseData(): Plugin {
+  const text = fileURLToPath(new URL('../whatsnew.md', import.meta.url))
+  return {
+    name: 'jitpack-release',
+    transformIndexHtml: () => [
+      {
+        tag: 'script',
+        attrs: { type: 'application/json', id: RELEASE_ELEMENT_ID },
+        children: releaseBlock({ version: appVersion, whatsNew: readFileSync(text, 'utf8') }),
+        injectTo: 'head',
+      },
+    ],
+  }
+}
 
 /**
  * Injects the app-shell precache manifest into the built service worker
@@ -95,7 +113,7 @@ function swPrecache(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), vueDevTools(), swPrecache()],
+  plugins: [vue(), vueDevTools(), releaseData(), swPrecache()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

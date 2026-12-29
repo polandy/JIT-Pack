@@ -27,6 +27,8 @@ Pushes the branch, dispatches `ci.yml`, waits quietly and prints the job verdict
 **`e2e` and `visual` skip a diff that touches no app input** (`scripts/diff-scope.mjs` — a path its list does not name
 runs them, so a new source location costs a run, never a missed regression), and **a pull request inside one feature
 module runs e2e on one leg** (ADR-079; `--grep "@<module>|@smoke"`, locally `make e2e-module M=planner`).
+`whatsnew.md` is built into the app (G-25) but counts as Markdown there, so a change to it alone skips both. No case
+reads its text (each serves its own release), and `docker-build` still builds it in.
 
 ## Reading a red run
 

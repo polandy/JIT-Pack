@@ -14,8 +14,9 @@
   *+n* for the others (`m27-tracks-<name>`, FR-31.15), and where it has a way there or back a train glyph with *„08:06
   hin · 16:23 zurück"* (`m27-journey-line-<name>`, FR-29.18, the planner's words through
   `kernel/excursionConnections.ts`); then *Ohne Datum*, by name, the same row without the days line; then a fold *„1
-  vergangener Ausflug"*, latest first, muted. **Each of the three is a `.jp-card` 16 px from both edges**, its head
-  above it on the same edge (ADR-116, E2E-M27-24). A row opens that excursion's list. The empty trip says *„Noch keine
+  vergangener Ausflug"*, latest first, muted. **Below 1200 px each of the three is a `.jp-card` 16 px from both edges**,
+  its head above it on the same edge (ADR-116, E2E-M27-24).
+  A row opens that excursion's list. The empty trip says *„Noch keine
   Ausflüge. Eine Tageswanderung, eine Hüttenübernachtung – mit ＋ legst du einen mit eigener kleiner Liste an."* **Before
   the trip partition has arrived** the screen shows nothing rather than an empty list (ADR-033).
 * **Wide screen (≥ 1200 px, ADR-114, E2E-M27-27):** the sections stay stacked, and each is a **grid of cards**

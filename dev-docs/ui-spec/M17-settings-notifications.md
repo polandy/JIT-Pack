@@ -23,6 +23,10 @@ successful check where there was one. **It is a line and never a bar**, which is
 update banner two blocks up: that one is applied by the device that sees it, and this one only by whoever pulls the
 image.
 
+**What is new (G-25, FR-19.13).** Under the version, in every mode, a row *„Das ist neu"* over *„Version 0.38 und
+frühere"*. It opens the full list — every version with points up to the running one, each point with its place — in the
+sheet, or in the pane from 900 px. Absent where the build has no release version or the text names none.
+
 **Diagnostics (G-24).** The last item of the About block, in every mode, headed *„Diagnose"*. A line counts the
 errors no screen caught on this device (*„1 neuer Fehler auf diesem Gerät"*, or that none is recorded), and
 *„Diagnose kopieren"* puts the version, the mode, the browser and those errors, newest first, on the clipboard,

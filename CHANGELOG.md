@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.37.0](https://github.com/polandy/JIT-Pack/compare/v0.36.2...v0.37.0) (2026-12-29)
+
+
+### Features
+
+* **shell:** the wide head shows the / key on Search (G-12, ADR-114) ([#1078](https://github.com/polandy/JIT-Pack/issues/1078)) ([d062fe0](https://github.com/polandy/JIT-Pack/commit/d062fe0a17ff9557dd69a86a9e95f1c8e5176354))
+
+
+### Bug Fixes
+
+* a sheet left open never undoes another device's change ([#1063](https://github.com/polandy/JIT-Pack/issues/1063)) ([3abfc0d](https://github.com/polandy/JIT-Pack/commit/3abfc0d109920f210eea0be741d0cc9290debb3a))
+* **deps-dev:** bump @vitest/eslint-plugin ([#1071](https://github.com/polandy/JIT-Pack/issues/1071)) ([cb1d401](https://github.com/polandy/JIT-Pack/commit/cb1d401cf617fb47313d808e6dfae5059ff9f0cc))
+* **deps:** bump docker/library/alpine ([#1065](https://github.com/polandy/JIT-Pack/issues/1065)) ([2607dc3](https://github.com/polandy/JIT-Pack/commit/2607dc359eb8382467dbe0659464752be229a63a))
+* **deps:** bump pocket-id/pocket-id ([#1066](https://github.com/polandy/JIT-Pack/issues/1066)) ([5830576](https://github.com/polandy/JIT-Pack/commit/58305769819d22493f6e4dc79bcd63cc590f86eb))
+* **deps:** bump the client npm group and show a page Ionic 9.1.2 leaves hidden ([#1070](https://github.com/polandy/JIT-Pack/issues/1070)) ([4c76f7c](https://github.com/polandy/JIT-Pack/commit/4c76f7c91faf8a6b2a183e157e9b09533034ad56))
+* **excursions:** moving one day never overwrites another device's day ([#1069](https://github.com/polandy/JIT-Pack/issues/1069)) ([c2acaf3](https://github.com/polandy/JIT-Pack/commit/c2acaf36ff34750a5ea5a031e859fd86f09ae1a7))
+* limit what other websites, open sockets, push and link previews can do to the server ([#1076](https://github.com/polandy/JIT-Pack/issues/1076)) ([6b518df](https://github.com/polandy/JIT-Pack/commit/6b518dfa1cb5a7ce33425cffbc3cab2b22c56bb9))
+* merging and undoing keep values, notes and photos ([#1072](https://github.com/polandy/JIT-Pack/issues/1072)) ([17e8f0c](https://github.com/polandy/JIT-Pack/commit/17e8f0c3a115539e8d4b6d3b56b94394e5e723f3))
+* **shell:** one bottom toast at a time (G-23) ([#1080](https://github.com/polandy/JIT-Pack/issues/1080)) ([0a30341](https://github.com/polandy/JIT-Pack/commit/0a3034167a50aadaa438f5ab7a145fcfd8e1b6bb))
+* **sync:** a late delete or amount change does not lose packed rows ([#1073](https://github.com/polandy/JIT-Pack/issues/1073)) ([825bf10](https://github.com/polandy/JIT-Pack/commit/825bf1019893b17faa908b939479ddaaf8fae28e))
+* **sync:** a page whose account changed keeps a change the device refused to store (C2) ([672c630](https://github.com/polandy/JIT-Pack/commit/672c63065965a9df69e50d7cc079c7bacb15a3f4))
+* **sync:** a replayed change is answered with what became of it ([#1077](https://github.com/polandy/JIT-Pack/issues/1077)) ([6addd12](https://github.com/polandy/JIT-Pack/commit/6addd126c0012ff16dc0ca327ea370895abaa45a))
+* **sync:** the offline queue keeps order and tells the truth ([#1075](https://github.com/polandy/JIT-Pack/issues/1075)) ([c1d977f](https://github.com/polandy/JIT-Pack/commit/c1d977fbd2eb3b1b02ce88af3669159c18806cd1))
+* tracks, group changes, restores and reviews keep what is there ([5945606](https://github.com/polandy/JIT-Pack/commit/5945606f31bb518ac844f23ab44654da44589578))
+* **whatsnew:** the check refuses what it cannot read ([#1081](https://github.com/polandy/JIT-Pack/issues/1081)) ([89cc23e](https://github.com/polandy/JIT-Pack/commit/89cc23e7d2cc9f6cc5faf7d127f483fdc9287f62))
+
 ## [0.36.2](https://github.com/polandy/JIT-Pack/compare/v0.36.1...v0.36.2) (2026-12-26)
 
 

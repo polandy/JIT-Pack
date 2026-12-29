@@ -38,7 +38,7 @@ import {
   onIonViewWillEnter,
 } from '@ionic/vue'
 import { addOutline, cardOutline, closeOutline, personOutline } from 'ionicons/icons'
-import { computed, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 
 import { loadTokens } from '@/auth/tokens'
 import { capabilitiesOf, hasCollaborativeSession, isLocalMode, readMode } from '@/mode'
@@ -59,12 +59,22 @@ import SettingsNotificationsSection from '@/components/settings/SettingsNotifica
 import SettingsTokensSection from '@/components/settings/SettingsTokensSection.vue'
 import { useIdentity } from '@/composables/shared/useTripIdentity'
 import { defaultTravelers } from '@/composables/useDefaultTravelers'
+import { shortVersion, WHATS_NEW } from '@/composables/whatsNew'
 import { PATH } from '@/router/paths'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
 import SectionHead from '@/components/global/SectionHead.vue'
 import { isHttpUrl } from '@/lib/httpUrl'
 
 const orchestrator = useOrchestrator()
+const whatsNew = inject(WHATS_NEW, null)
+/** G-25: which versions the list behind the row covers. */
+const whatsNewLine = computed(() => {
+  const [newest, earlier] = whatsNew?.history ?? []
+  if (!newest) return ''
+  return t(earlier ? 'whatsNew.versionAndEarlier' : 'whatsNew.version', {
+    version: shortVersion(newest.version),
+  })
+})
 const { me, directory, load: loadIdentity } = useIdentity(orchestrator.identity)
 const masterStore = useMasterStore()
 
@@ -597,6 +607,19 @@ onIonViewWillEnter(() => dataSection.value?.refreshReminder())
             >
               {{ updateUnreachableText }}
             </p>
+          </IonLabel>
+        </IonItem>
+        <!-- G-25: the full list; absent where the build has no version or no text. -->
+        <IonItem
+          v-if="whatsNew?.history.length"
+          button
+          lines="none"
+          data-testid="settings-whats-new"
+          @click="(e: MouseEvent) => whatsNew?.open(e.currentTarget as HTMLElement)"
+        >
+          <IonLabel>
+            <h3>{{ t('whatsNew.title') }}</h3>
+            <p>{{ whatsNewLine }}</p>
           </IonLabel>
         </IonItem>
         <!-- U5: what this device caught, for a bug report. -->

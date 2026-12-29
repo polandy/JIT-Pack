@@ -9,6 +9,7 @@ client/playwright-report
 client/test-results
 docs
 *.md
+!whatsnew.md
 *.db
 *.db-wal
 *.db-shm
