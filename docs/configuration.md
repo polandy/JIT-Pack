@@ -319,7 +319,7 @@ The app itself has no setting for this: the time is the instance's. Each person 
 JITPACK_ADMIN_EMAILS="you@example.com, ops@example.com"
 ```
 
-Entries are split on commas, trimmed, and matched case-insensitively. The address it is matched against is the one the IdP's UserInfo endpoint reports **and asserts as verified** — an unverified address never earns the role. The list is authoritative in both directions: removing an address revokes the role at that user's next login or token refresh.
+Entries are split on commas, trimmed, and matched case-insensitively. The address it is matched against is the one the IdP's UserInfo endpoint reports **and asserts as verified** — an unverified address never earns the role. The list is authoritative in both directions: removing an address revokes the role when the server restarts with the new list.
 
 Because the match happens inside the OIDC login broker, this variable only does anything in the OIDC shape. In Single-User Mode the implicit user is the only user; in the externally-minted-token shape no address is ever reported, so no role is ever stamped.
 

@@ -88,7 +88,13 @@
   Single-User Mode (FR-17.3) — the detection does not run there at all, whatever the pushed rows say, because the mode
   and not the data is what decides it. A Web Push send is detached from the request that earned it but not from the
   process: shutdown drains the sends still in flight within its existing deadline, since the clients this reaches are
-  by definition the ones the WebSocket fallback cannot (ADR-055).
+  by definition the ones the WebSocket fallback cannot (ADR-055). **A subscription's endpoint is an address a user
+  chose**, so it passes the link preview's fence (ADR-082): registration takes `https` only and refuses a private
+  address, and a delivery dials public addresses on ports 80 and 443 alone, uses no proxy from the environment and
+  follows no redirect. **A subscription leaves the device with its account:** logging out, *Reset connection* and a
+  session that ends by itself all cancel it in the browser, and the first two tell the server first, for as long as
+  5 s. A server that could not be told drops the endpoint when the push service answers 404 or 410. Whoever logs in
+  next switches push on for themselves.
 * **NFR-4.7 (Import Robustness):** The import wizard (3.16) must tolerate real-world spreadsheet noise: merged category
   header rows, empty columns, trailing question marks in item names (imported as an attached open task per FR-7.2), and
   mixed-language labels. Imports are transactional: a failed import leaves no partial data behind. The trailing

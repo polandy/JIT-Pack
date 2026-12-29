@@ -508,6 +508,16 @@ same way — a non-member's subscription is silently ignored rather than errorin
 "another user sees no live updates for one specific trip" is usually a missing membership,
 not a proxy problem.
 
+## `403 forbidden` with `cross-site request refused`
+
+**Cause:** the server refuses a change that a page of another website sent. Behind a proxy that rewrites
+the `Host` header it mistakes the app itself for one when the browser does not say where a request came
+from, which is the case over plain HTTP. Reading still works, every change is refused, and the server log
+has `cross-site request refused` with an `origin` and a `host` that differ.
+
+**Fix:** forward the browser's `Host` unchanged, as in
+[Installation](installation.md#putting-a-reverse-proxy-in-front).
+
 ## `404` with code `trip_not_found` on CSV export
 
 **Cause:** the CSV export reports any failure to build the export as `trip_not_found`.
