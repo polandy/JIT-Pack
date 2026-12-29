@@ -22,6 +22,9 @@ const (
 	// MaxLinks bounds the links handed on: a share page carries a handful,
 	// and a client looks for one among them (FR-29.18).
 	MaxLinks = 50
+	// MaxAnchors bounds the anchors looked at for them: a page can carry
+	// any number that yield no link.
+	MaxAnchors = 1000
 	// MaxLinkBytes bounds one link. An SBB connection's address carries its
 	// legs and runs to about 1.6 kB.
 	MaxLinkBytes = 8 << 10
