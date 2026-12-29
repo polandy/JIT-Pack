@@ -15,11 +15,14 @@ export class FakeServer {
   /** Rows refused whatever they name. */
   readonly refusedIds = new Set<string>()
   pushes = 0
-  private readonly memo = new Set<string>()
+  private readonly memo = new Map<string, MutationResult>()
   /** The clock of each field's newest write, by `id/field`. */
   private readonly clocks = new Map<string, string>()
   private readonly tombstones = new Map<string, string>()
   private readonly feeds = new Map<string, PullChange[]>()
+
+  /** `namesRecorded`: whether a replay carries the recorded outcome, as an older server's does not. */
+  constructor(private readonly namesRecorded: boolean) {}
 
   private feed(path: string): PullChange[] {
     const key = path.includes('/master') ? 'master' : 'trip'
@@ -34,15 +37,25 @@ export class FakeServer {
   }
 
   private apply(feed: PullChange[], m: Mutation): MutationResult {
-    if (this.memo.has(m.mutation_id)) return { mutation_id: m.mutation_id, outcome: 'duplicate' }
+    const recorded = this.memo.get(m.mutation_id)
+    if (recorded) {
+      const { outcome, ...rest } = recorded
+      return this.namesRecorded
+        ? { ...rest, outcome: 'duplicate', recorded: outcome }
+        : { mutation_id: m.mutation_id, outcome: 'duplicate' }
+    }
     const seq = feed.length + 1
     if (parseHLC(m.hlc).millis > fixedClock() + MAX_CLOCK_AHEAD_MS) {
       const row = this.rows.get(m.id) ?? null
       feed.push({ seq, table: m.table, id: m.id, deleted: !row, row })
       return { mutation_id: m.mutation_id, outcome: 'rejected', error: REJECTION_REASON.clockAhead }
     }
-    this.memo.add(m.mutation_id)
     const reason = this.refusalOf(m)
+    this.memo.set(m.mutation_id, {
+      mutation_id: m.mutation_id,
+      outcome: reason ? 'rejected' : 'applied',
+      ...(reason && { error: reason }),
+    })
     if (reason) {
       const row = this.rows.get(m.id) ?? null
       if (!row) this.bury(m)

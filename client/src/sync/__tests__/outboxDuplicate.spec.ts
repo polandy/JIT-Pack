@@ -1,12 +1,13 @@
 /**
- * What the client makes of `duplicate` (Sync-API §5.1): the answer does not say
- * whether the first push was taken or refused, so only the pulled row can.
+ * What the client makes of `duplicate` (Sync-API §5.1): the answer names the recorded
+ * outcome. That of an older server does not, so there only the pulled row can tell.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { SyncOutbox } from '../outbox'
 import { HLCGenerator } from '@/sync/hlc'
 import { PARK_REASON } from '@/sync/parkReasons'
+import { REJECTION_REASON } from '@/sync/rejectionReasons'
 import type { Mutation, MutationResult, PullChange } from '@/api/types'
 import { fakeApiClient, MemoryOutboxStore, type FakeApiClient } from '@/__tests__/fakes'
 import { fixedClock } from '@/__tests__/fixedClock'
@@ -117,6 +118,77 @@ describe('SyncOutbox answered `duplicate`', () => {
 
     expect(setAside()).toEqual([])
     expect(outbox.totalPending()).toBe(0)
+  })
+
+  describe('with the recorded outcome', () => {
+    const refusedAs = (error?: string): Partial<MutationResult> => ({
+      recorded: 'rejected',
+      ...(error && { error }),
+    })
+
+    it.each(['applied', 'merged'] as const)(
+      'takes an edit recorded as %s, though another device has overwritten it',
+      async (recorded) => {
+        await sendTwice([change('m1')], [row({ quantity: 1, updated_hlc: at(5) })], {
+          m1: { recorded },
+        })
+
+        expect(setAside()).toEqual([])
+        expect(outbox.totalPending()).toBe(0)
+      },
+    )
+
+    it('sets aside a refused edit for its reason, though the row happens to show its value', async () => {
+      await sendTwice([change('m1')], [row({ quantity: 3, updated_hlc: at(5) })], {
+        m1: refusedAs(REJECTION_REASON.notAuthorized),
+      })
+
+      expect(store.parked).toMatchObject([
+        { reason: REJECTION_REASON.notAuthorized, wholeBatch: false },
+      ])
+      expect(outbox.totalPending()).toBe(0)
+    })
+
+    it('keeps a refused edit on record while the later delete of its row is only queued', async () => {
+      const answer = (mutation_id: string, result: Partial<MutationResult>) => ({
+        results: [{ mutation_id, outcome: 'rejected', ...result }],
+      })
+      client.get.mockResolvedValue(page([row({ quantity: 1, updated_hlc: at(1) })]))
+      client.post.mockImplementationOnce(() => {
+        outbox.enqueue('trip', 't1', change('m2', { op: 'delete', fields: undefined, hlc: at(3) }))
+        const refused = refusedAs(REJECTION_REASON.constraintViolated)
+        return Promise.resolve(answer('m1', { outcome: 'duplicate', ...refused }))
+      })
+      client.post.mockResolvedValueOnce(answer('m2', { error: REJECTION_REASON.stillReferenced }))
+      outbox.enqueue('trip', 't1', change('m1'))
+
+      await outbox.drain('trip', 't1')
+      await outbox.drain('trip', 't1')
+      await outbox.whenPersisted()
+
+      expect(setAside()).toEqual([
+        ['m1', REJECTION_REASON.constraintViolated],
+        ['m2', REJECTION_REASON.stillReferenced],
+      ])
+    })
+
+    it('does not take a delete refused as out of scope as applied, though the trip never held the row', async () => {
+      await sendTwice([change('m1', { op: 'delete', fields: undefined })], [], {
+        m1: refusedAs(REJECTION_REASON.outOfScope),
+      })
+
+      expect(setAside()).toEqual([['m1', REJECTION_REASON.outOfScope]])
+    })
+
+    it('sets aside a refused change whose reason the server had not stored yet', async () => {
+      await sendTwice([change('m1')], [row({ quantity: 3, updated_hlc: at(2) })], {
+        m1: refusedAs(),
+      })
+
+      expect(store.parked).toMatchObject([
+        { reason: 'the server refused the change', wholeBatch: false },
+      ])
+    })
   })
 
   it('takes one as applied that the server recorded as merged', async () => {

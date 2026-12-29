@@ -19,7 +19,18 @@ import { FakeServer } from './refusingServer'
 const SERIES = 'series-1'
 const TRIP = 'trip-1'
 
-describe('a refused parent and the rows that name it', () => {
+describe.each([
+  ['a server that names the recorded outcome', true],
+  ['an older server that does not', false],
+])('a refused parent and the rows that name it, with %s', (_server, namesRecorded) => {
+  /** What the person is told of a refusal whose first answer was lost: an older server never says it. */
+  const heardLate = namesRecorded
+    ? { count: 1, reason: REJECTION_REASON.constraintViolated }
+    : { count: 0 }
+  /** A row that was taken and deleted since: an older server's answer leaves open whether it was. */
+  const takenThenDeleted = (table: string) =>
+    namesRecorded ? [] : [[table, PARK_REASON.unconfirmed]]
+
   let client: FakeApiClient
   let server: FakeServer
   let store: MemoryOutboxStore
@@ -45,7 +56,7 @@ describe('a refused parent and the rows that name it', () => {
 
   beforeEach(() => {
     client = fakeApiClient()
-    server = new FakeServer()
+    server = new FakeServer(namesRecorded)
     store = new MemoryOutboxStore()
     hlc = new HLCGenerator(fixedClock, 'abcd1234')
     reports = []
@@ -231,7 +242,7 @@ describe('a refused parent and the rows that name it', () => {
     expect(server.rows.get(TRIP)).toMatchObject({ name: 'Bergün 2026', series_id: null })
     expect(server.rows.has('member-1')).toBe(true)
     expect(store.parked.map((p) => p.mutation.table)).toEqual([TABLE.tripSeries])
-    expect(reports).toEqual([expect.objectContaining({ count: 0, reason: null, kept: 1 })])
+    expect(reports).toEqual([expect.objectContaining({ ...heardLate, kept: 1 })])
     expect(store.pending).toEqual([])
     expect(delivered.filter((c) => c.id === TRIP).at(-1)).toMatchObject({ deleted: false })
   })
@@ -428,7 +439,7 @@ describe('a refused parent and the rows that name it', () => {
     expect(parked().map(([table]) => table)).toEqual([TABLE.tripSeries])
     expect(outbox.totalPending()).toBe(0)
     expect(store.pending).toEqual([])
-    expect(reports).toEqual([expect.objectContaining({ count: 0, kept: 1 })])
+    expect(reports).toEqual([expect.objectContaining({ ...heardLate, kept: 1 })])
   })
 
   it('parks a change held back for a lost answer when the row turns out to be there', async () => {
@@ -573,7 +584,7 @@ describe('a refused parent and the rows that name it', () => {
 
       expect(server.rows.get('row-1')).toMatchObject({ state: 'packed', container_id: null })
       expect(server.rows.has('bag-1')).toBe(false)
-      expect(parked()).toEqual([[TABLE.containers, PARK_REASON.unconfirmed]])
+      expect(parked()).toEqual(takenThenDeleted(TABLE.containers))
       expect(outbox.totalPending()).toBe(0)
       expect(reports).toEqual([])
     })
@@ -593,7 +604,7 @@ describe('a refused parent and the rows that name it', () => {
       await outbox.whenPersisted()
 
       expect(server.rows.get(TRIP)).toMatchObject({ name: 'Preda', series_id: null })
-      expect(parked()).toEqual([[TABLE.tripSeries, PARK_REASON.unconfirmed]])
+      expect(parked()).toEqual(takenThenDeleted(TABLE.tripSeries))
       expect(outbox.totalPending()).toBe(0)
     })
 
@@ -630,10 +641,14 @@ describe('a refused parent and the rows that name it', () => {
       await outbox.whenPersisted()
 
       expect(server.rows.has('row-1')).toBe(false)
-      expect(parked()).toEqual([
-        [TABLE.containers, PARK_REASON.unconfirmed],
-        [TABLE.tripItems, REJECTION_REASON.rowDeleted],
-      ])
+      expect(parked()).toEqual(
+        namesRecorded
+          ? []
+          : [
+              [TABLE.containers, PARK_REASON.unconfirmed],
+              [TABLE.tripItems, REJECTION_REASON.rowDeleted],
+            ],
+      )
       expect(outbox.totalPending()).toBe(0)
     })
 
@@ -725,7 +740,8 @@ describe('a refused parent and the rows that name it', () => {
     client.get.mockRejectedValueOnce(new Error('offline'))
     await expect(outbox.drain('master', null)).rejects.toThrow('offline')
     await outbox.whenPersisted()
-    expect(reports).toEqual([])
+    // Only an older server leaves the refusal to the pull, and so to the next drain.
+    expect(reports).toHaveLength(namesRecorded ? 1 : 0)
     if (restart) {
       outbox = session()
       await outbox.restore()

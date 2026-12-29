@@ -56,7 +56,7 @@ describe('the push response contract', () => {
     }
   })
 
-  it('parks the rejection a real server response carries', async () => {
+  it('parks the rejections a real server response carries, a recorded one too', async () => {
     const store = new MemoryOutboxStore()
     const client = fakeApiClient()
     client.get.mockResolvedValue({
@@ -70,7 +70,7 @@ describe('the push response contract', () => {
       now: () => 1234,
     })
 
-    for (const id of ['uuid-applied', 'uuid-merged', 'uuid-rejected']) {
+    for (const id of ['uuid-applied', 'uuid-merged', 'uuid-rejected', 'uuid-replayed']) {
       outbox.enqueue('trip', 'trip-1', makeMutation(id))
     }
     await outbox.drain('trip', 'trip-1')
@@ -84,10 +84,17 @@ describe('the push response contract', () => {
         at: 1234,
         wholeBatch: false,
       },
+      {
+        partition: 'trip:trip-1',
+        mutation: expect.objectContaining({ mutation_id: 'uuid-replayed' }),
+        reason: 'constraint_violated',
+        at: 1234,
+        wholeBatch: false,
+      },
     ])
-    expect(outbox.parkedCount()).toBe(1)
+    expect(outbox.parkedCount()).toBe(2)
     // The applied and merged ones are acknowledged and gone; only the
-    // refusal is kept, and the queue does not hold anything hostage.
+    // refusals are kept, and the queue does not hold anything hostage.
     expect(store.pending).toEqual([])
     expect(outbox.pendingCount('trip', 'trip-1')).toBe(0)
   })
