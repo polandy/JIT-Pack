@@ -95,11 +95,11 @@ func attributes(tag []byte) map[string]string {
 	return attrs
 }
 
-// links are the page's web links, each once, at most MaxLinks of them.
+// links are the web links of the page's first MaxAnchors anchors, each once, at most MaxLinks of them.
 func links(doc []byte, base *url.URL) []string {
 	var found []string
 	seen := map[string]bool{}
-	for _, tag := range anchorTag.FindAllSubmatch(doc, -1) {
+	for _, tag := range anchorTag.FindAllSubmatch(doc, MaxAnchors) {
 		link := webURL(attributes(tag[1])["href"], base)
 		if link == "" || len(link) > MaxLinkBytes || seen[link] {
 			continue

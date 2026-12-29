@@ -178,6 +178,10 @@ func (f *Fetcher) get(ctx context.Context, raw string, limit int64, accept func(
 		return nil, nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
 	defer resp.Body.Close()
+	// Parse resolves every link against this address, so its length is part of what each one costs.
+	if len(resp.Request.URL.String()) > MaxLinkBytes {
+		return nil, nil, fmt.Errorf("%w: address over %d bytes", ErrUnreadable, MaxLinkBytes)
+	}
 	mediaType, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	if resp.StatusCode != http.StatusOK || !accept(mediaType) {
 		return nil, nil, fmt.Errorf("%w: %d %s", ErrUnreadable, resp.StatusCode, mediaType)
