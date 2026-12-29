@@ -28,13 +28,17 @@ const text = [
 
 const blank = { template: '<div />' }
 
-async function mountAt(path: string, props: { quiet?: boolean; covered?: boolean } = {}) {
+async function mountAt(
+  path: string,
+  props: { quiet?: boolean; covered?: boolean } = {},
+  file = text,
+) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:any(.*)*', component: blank }],
   })
   await router.push(path)
-  const whatsNew = createWhatsNew({ version: 'v0.6.0', whatsNew: text }, () => null)
+  const whatsNew = createWhatsNew({ version: 'v0.6.0', whatsNew: file }, () => null)
   const wrapper = mount(WhatsNewNotice, {
     props: { whatsNew, quiet: true, covered: false, ...props },
     global: { plugins: [router] },
@@ -195,6 +199,19 @@ describe('WhatsNewNotice (G-25)', () => {
     await press('whats-new-done')
     expect(panel()).toBeNull()
     expect(document.activeElement).toBe(row)
+  })
+
+  it('offers nothing further where the notice’s list is already the whole file', async () => {
+    const short = [
+      "# What's new",
+      'languages: de, en',
+      'since: 0.1.0',
+      section('0.6.0', ['Six']),
+    ].join('\n')
+    const { press } = await at(PATH.dashboard, {}, short)
+    await press('whats-new-open')
+    expect(panel()!.querySelectorAll('[data-testid="whats-new-point"]')).toHaveLength(1)
+    expect(panel()!.querySelector('[data-testid="whats-new-all"]')).toBeNull()
   })
 
   it('closes the list with the screen it was opened on', async () => {

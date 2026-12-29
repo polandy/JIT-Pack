@@ -67,7 +67,7 @@ import { serverBaseUrl } from '@/config'
 import { IndexedDBPersistence } from '@/local/persistence'
 import { createRowCache, SERVER_CACHE_DB } from '@/local/rowCache'
 import { OPEN_SYNC_DETAIL } from '@/composables/syncDetail'
-import { createWhatsNew, WHATS_NEW } from '@/composables/whatsNew'
+import { createWhatsNew, isQuietFrame, WHATS_NEW } from '@/composables/whatsNew'
 import { readRelease } from '@/lib/release'
 import { applyUpdate, swUpdateApplying, swUpdateDismissed, swUpdateReady } from '@/pwa/register'
 import {
@@ -493,9 +493,12 @@ const showMigration = computed(
   () => capabilitiesOf(mode.value).serverConnection && migrationPending.value,
 )
 const showUpdate = computed(() => swUpdateReady.value && !swUpdateDismissed.value)
-/** A lasting condition outranks the news. */
-const quietFrame = computed(
-  () => !showMigration.value && !showUpdate.value && !reach?.unreachable.value,
+const quietFrame = computed(() =>
+  isQuietFrame({
+    migration: showMigration.value,
+    update: showUpdate.value,
+    unreachable: !!reach?.unreachable.value,
+  }),
 )
 
 const tripId = computed(() => {

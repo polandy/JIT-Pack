@@ -1,4 +1,5 @@
 import { expect, test, visiblePage } from './fixtures'
+import { EVERY_SIDE, reach } from './helpers/reach'
 import { newsSection, seedSeen, seenVersion, serveRelease } from './helpers/whatsNew'
 import { PATH } from './routes'
 
@@ -41,6 +42,8 @@ test.describe('G-25 what is new', () => {
     await expect(page.getByTestId('whats-new-spoken')).toHaveText(
       'New in version 0.6. Print the list',
     )
+    expect(await reach(page.getByTestId('whats-new-open'))).toEqual(EVERY_SIDE)
+    expect(await reach(page.getByTestId('whats-new-dismiss'))).toEqual(EVERY_SIDE)
   })
 
   test('E2E-G25-02: closing the notice moves nothing, and it does not come back @local', async ({
@@ -100,10 +103,14 @@ test.describe('G-25 what is new', () => {
     await expect(versions.nth(2)).toContainText('Version 0.6')
     // Version 0.6 has four points; the notice's list carries three of each.
     await expect(versions.nth(2).getByTestId('whats-new-point')).toHaveCount(3)
+    // Below the newest, the place is left out until the whole list is asked for.
+    await expect(versions.nth(0)).toContainText('Trips > a trip')
+    await expect(versions.nth(2)).not.toContainText('Trips > a trip')
 
     await sheet.getByTestId('whats-new-all').click()
     await expect(versions).toHaveCount(5)
     await expect(versions.nth(2).getByTestId('whats-new-point')).toHaveCount(4)
+    await expect(versions.nth(2)).toContainText('Trips > a trip')
 
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
@@ -165,6 +172,12 @@ test.describe('G-25 what is new', () => {
     await panel.getByTestId('whats-new-done').click()
     await expect(panel).toHaveCount(0)
     await expect(row).toBeFocused()
+
+    // A build without a release version has no list to offer.
+    await serveRelease(page, 'dev', [V6, V5])
+    await page.goto(PATH.settings)
+    await expect(visiblePage(page).getByTestId('settings-section-about')).toBeVisible()
+    await expect(page.getByTestId('settings-whats-new')).toHaveCount(0)
   })
 
   test('E2E-G25-08: the notice and its list fit a 320 px screen @local', async ({ page }) => {

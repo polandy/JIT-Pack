@@ -70,6 +70,15 @@ export function createWhatsNew(release: Release | null, account: () => string | 
   return { history, news, judge, answer }
 }
 
+/** Whether the frame leaves room for the news: a banner's lasting condition outranks them. */
+export function isQuietFrame(banners: {
+  migration: boolean
+  update: boolean
+  unreachable: boolean
+}): boolean {
+  return !banners.migration && !banners.update && !banners.unreachable
+}
+
 /** A section's points in the app's language; a language the file lacks falls back to the first it has. */
 export function pointsOf(section: WhatsNewSection): WhatsNewPoint[] {
   return section.points[currentLocale()] ?? Object.values(section.points)[0] ?? []

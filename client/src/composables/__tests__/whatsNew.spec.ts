@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { loadSeenVersion, storeSeenVersion } from '@/local/whatsNewSeen'
-import { createWhatsNew, shortVersion } from '../whatsNew'
+import { setLocale } from '@/i18n'
+import { createWhatsNew, isQuietFrame, pointsOf, shortVersion } from '../whatsNew'
 
 const section = (version: string) =>
   `## ${version}\n### de\n- **Neu.** Ein Satz. \`überall\`\n### en\n- **New.** A sentence. \`everywhere\`\n`
@@ -84,6 +85,28 @@ describe('createWhatsNew (G-25)', () => {
       expect(whatsNew.history).toEqual([])
     }
     expect(loadSeenVersion(null)).toBe('0.3.0')
+  })
+})
+
+describe('pointsOf (G-25)', () => {
+  it('reads the points in the app’s language', async () => {
+    const [newest] = running('v0.5.0').history
+    await setLocale('de')
+    expect(pointsOf(newest!).map((p) => p.title)).toEqual(['Neu.'])
+    await setLocale('en')
+    expect(pointsOf(newest!).map((p) => p.title)).toEqual(['New.'])
+  })
+})
+
+describe('isQuietFrame (G-25)', () => {
+  const none = { migration: false, update: false, unreachable: false }
+
+  it('leaves room for the news where no banner is up', () => {
+    expect(isQuietFrame(none)).toBe(true)
+  })
+
+  it.each(['migration', 'update', 'unreachable'] as const)('yields to the %s banner', (banner) => {
+    expect(isQuietFrame({ ...none, [banner]: true })).toBe(false)
   })
 })
 

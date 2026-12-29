@@ -224,7 +224,7 @@ watch([shown, () => props.covered], announce, { flush: 'post' })
       <strong>{{ heading }}</strong>
       <span class="note">{{ note }}</span>
     </span>
-    <button type="button" class="open" data-testid="whats-new-open" @click="openNews">
+    <button type="button" class="open jp-hit" data-testid="whats-new-open" @click="openNews">
       {{ t('whatsNew.open') }}
     </button>
     <button

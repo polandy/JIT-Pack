@@ -6,6 +6,11 @@ import { diffScope } from './diff-scope.mjs'
 
 const cases = [
   {
+    name: 'the release text is built into the page, so it is app input',
+    paths: ['whatsnew.md'],
+    want: { appUntouched: false, module: '' },
+  },
+  {
     name: 'docs and unit tests alone touch no app input',
     paths: ['dev-docs/prd-addendum/3.29-planner.md', 'client/src/planner/__tests__/store.spec.ts', 'internal/store/planner_test.go'],
     want: { appUntouched: true, module: '' },
