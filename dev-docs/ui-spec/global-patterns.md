@@ -116,7 +116,7 @@ These patterns apply to every screen and are specified once.
   **It leaves out a change the server may already have** (the unconfirmed one below), which only its own card sends,
   after the check the card asks for. A change whose *Undo* still stands is in neither act. **The sheet shows one toast
   at a time:** the next one first dismisses the standing one, so a standing discard is carried out rather than
-  covered.
+  covered. This is the app-wide rule below, not the sheet's own.
   **And the refusal is undone, not only reported (ADR-031):** the row the server refused goes back to what the server
   holds — it arrives through the ordinary pull, because the refusal re-logs it — so the change disappears
   from the screen by itself. That is why it is also **said**: one toast at the end of a drain, naming how many changes were refused
@@ -840,7 +840,7 @@ These patterns apply to every screen and are specified once.
   * `data-testid="splash"` carries `data-phase` — `intro`, `flight` or `fade`. The phases are timers, so a case drives
     them with Playwright's clock; the e2e suite starts every context with the animation off, through the preference
     itself.
-* **G-23 (One Toast at the Top at a Time — FR-6.2):** Every toast at the top of the screen — a notice (FR-6.2), a
+* **G-23 (One Toast at a Time — FR-6.2, FR-9.4):** Every toast at the top of the screen — a notice (FR-6.2), a
   sync conflict (NFR-4.2a), a refused change (Sync-API §5) — goes through one first-in-first-out queue, so none lies
   over another and every button can be reached. The order is `lib/toastQueue.ts`, the Ionic half
   `composables/useTopToasts.ts`, called once by `App.vue`.
@@ -853,6 +853,10 @@ These patterns apply to every screen and are specified once.
     fewer are each their own toast with its *Öffnen*.
   * The toast on screen carries `data-presented` once its enter animation has played and `data-waiting` with the
     number queued behind it, so a case can tell a held-back toast from one that never arrived.
+  * **The bottom holds one toast too (FR-9.4).** It does not queue: a newer bottom toast first dismisses the
+    standing one and then appears, so none covers a standing *Rückgängig*. The dismissed toast's undo is gone with it;
+    where the dismissal is what carries an act out (the sync sheet's discard), it is carried out then. A screen that is
+    left before its snackbar's turn raises none. The rule lives in `composables/shared/toast.ts`.
 * **G-24 (Boot and Error States):** What the app shows when the screen asked for cannot be shown — the instance does
   not answer, the trip is gone, the address is unknown, or code failed where no screen catches it.
   * **The instance does not answer (Server Mode).** At start-up the app asks the instance for its configuration. When

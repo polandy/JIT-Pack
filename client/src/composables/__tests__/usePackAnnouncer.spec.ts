@@ -15,7 +15,7 @@
  *
  * The jsdom docblock is load-bearing: `onUnmounted` needs a mounted instance.
  */
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -54,7 +54,7 @@ vi.mock('@ionic/vue', () => ({ toastController: { create: (o: never) => create(o
 
 const { usePackAnnouncer } = await import('../usePackAnnouncer')
 const { FAB_ANCHOR } = await import('@/lib/fabAnchors')
-const { TOAST_DURATION_MS } = await import('@/composables/shared/toast')
+const { TOAST_DURATION_MS, presentBottomToast } = await import('@/composables/shared/toast')
 
 /** Let every awaited `toastController.create` resolve. */
 function settleCreates(): void {
@@ -184,6 +184,123 @@ describe('usePackAnnouncer — the snackbar (FR-25.2)', () => {
 
     expect(toasts[0]!.dismiss).toHaveBeenCalledOnce()
     expect(api.rowUndo.pending.value).toHaveLength(1)
+  })
+})
+
+/** G-23: the snackbar shares the screen's one bottom place with every other bottom toast. */
+describe('usePackAnnouncer — one bottom toast at a time (G-23)', () => {
+  /** Another caller's bottom toast, taking the place through the shared helper. */
+  async function standingToast(dismiss: () => Promise<boolean> = async () => true) {
+    const other = { present: vi.fn(async () => {}), dismiss: vi.fn(dismiss) }
+    await presentBottomToast(other as unknown as HTMLIonToastElement)
+    return other
+  }
+
+  /** A dismissal that stays in flight until the test lets it go. */
+  function heldDismiss() {
+    let release!: () => void
+    const held = new Promise<boolean>((resolve) => (release = () => resolve(true)))
+    return { dismiss: () => held, release }
+  }
+
+  it('dismisses the standing toast before the snackbar appears', async () => {
+    const { api } = mountAnnouncer()
+    const held = heldDismiss()
+    const other = await standingToast(held.dismiss)
+
+    const done = announce(api, 'Zelt')
+    await flushPromises()
+    expect(other.dismiss).toHaveBeenCalledOnce()
+    expect(toasts[0]!.present).not.toHaveBeenCalled()
+
+    held.release()
+    await done
+    expect(toasts[0]!.present).toHaveBeenCalledOnce()
+  })
+
+  it('leaves the snackbar as the standing toast, which the next one dismisses', async () => {
+    const { api } = mountAnnouncer()
+    await announce(api, 'Zelt')
+
+    await standingToast()
+
+    expect(toasts[0]!.dismiss).toHaveBeenCalledOnce()
+  })
+
+  it('presents nothing when the screen is left while the standing toast goes', async () => {
+    const { api, unmount } = mountAnnouncer()
+    const held = heldDismiss()
+    await standingToast(held.dismiss)
+    const done = announce(api, 'Zelt')
+    await flushPromises()
+
+    unmount()
+    held.release()
+    await done
+
+    expect(toasts[0]!.present).not.toHaveBeenCalled()
+  })
+
+  it('dismisses no standing toast for a snackbar whose screen is already left', async () => {
+    const { api, unmount } = mountAnnouncer()
+    const held = heldDismiss()
+    const first = presentBottomToast({
+      present: async () => {},
+      dismiss: held.dismiss,
+    } as unknown as HTMLIonToastElement)
+    const next = { present: vi.fn(async () => {}), dismiss: vi.fn(async () => true) }
+    const second = presentBottomToast(next as unknown as HTMLIonToastElement)
+    const done = announce(api, 'Zelt')
+    await flushPromises()
+
+    unmount()
+    held.release()
+    await Promise.all([first, second, done])
+
+    expect(next.dismiss).not.toHaveBeenCalled()
+  })
+
+  it('a replaced snackbar still standing no longer undoes anything', async () => {
+    const { api } = mountAnnouncer()
+    await announce(api, 'Zelt')
+    const restore = vi.fn()
+    api.rowUndo.actWithUndo([row] as never, () => {}, restore)
+    const done = api.announcePacked('Schlafsack')
+
+    const buttons = create.mock.calls[0]![0]!.buttons as unknown as Array<{ handler: () => void }>
+    buttons[0]!.handler()
+
+    expect(restore).not.toHaveBeenCalled()
+    settleCreates()
+    await done
+  })
+
+  it('a replaced snackbar still standing opens no note bar', async () => {
+    const { api } = mountAnnouncer()
+    const first = api.announcePacked('Zelt', { id: 'i1', current: null })
+    settleCreates()
+    await first
+    const done = api.announcePacked('Schlafsack')
+
+    const buttons = create.mock.calls[0]![0]!.buttons as unknown as Array<{ handler: () => void }>
+    buttons[0]!.handler()
+
+    expect(api.noteBar.value).toBeNull()
+    settleCreates()
+    await done
+  })
+
+  it('takes its standing snackbar along when left while the next one is being created', async () => {
+    const { api, unmount } = mountAnnouncer()
+    await announce(api, 'Zelt')
+    const done = api.announcePacked('Schlafsack')
+
+    unmount()
+    settleCreates()
+    await done
+
+    expect(toasts[0]!.dismiss).toHaveBeenCalled()
+    expect(toasts[1]!.present).not.toHaveBeenCalled()
   })
 })
 

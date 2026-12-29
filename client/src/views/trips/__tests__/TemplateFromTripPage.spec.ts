@@ -31,11 +31,14 @@ vi.mock('@ionic/vue', async () => {
     // second tap lands in. The stand-in is a real element because
     // `presentToast` marks the presented toast with an attribute, and an
     // object literal would be a toast no browser could have produced.
+    // `dismiss` because the one-bottom-toast rule (G-23) dismisses the
+    // standing toast before the next one appears.
     toastController: {
       create: () =>
         Promise.resolve(
           Object.assign(document.createElement('ion-toast'), {
             present: () => Promise.resolve(),
+            dismiss: () => Promise.resolve(false),
           }),
         ),
     },

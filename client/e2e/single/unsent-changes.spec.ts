@@ -155,11 +155,13 @@ test.describe('unsent changes (G-2)', () => {
     await quickAddItem(page, item)
     await expect(indicator.getByTestId('sync-unsent-count')).toBeVisible()
 
+    // The toast on screen: a waiting one is already in the DOM, hidden.
+    const shown = page.locator('ion-toast:not(.overlay-hidden)')
     await indicator.click()
     const sheet = page.getByTestId('sync-detail-sheet')
     await sheet.getByTestId('unsent-copy-all').click()
 
-    await expect(page.locator('ion-toast')).toContainText(/copied|kopiert/)
+    await expect(shown).toContainText(/copied|kopiert/)
     const copied = page.locator('html')
     await expect(copied).toHaveAttribute('data-copied', new RegExp(item))
     await expect(copied).toHaveAttribute('data-copied', /Server: e2e: push refused/)
@@ -169,7 +171,7 @@ test.describe('unsent changes (G-2)', () => {
     })
     await sheet.getByTestId('unsent-copy-all').click()
 
-    await expect(page.locator('ion-toast')).toContainText(/Could not copy|Kopieren ging nicht/)
+    await expect(shown).toContainText(/Could not copy|Kopieren ging nicht/)
 
     await ctx.close()
   })

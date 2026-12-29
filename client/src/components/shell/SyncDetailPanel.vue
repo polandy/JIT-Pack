@@ -82,23 +82,10 @@ async function open() {
 
 defineExpose({ open })
 
-/** The sheet's last toast: there is at most one, so none lies over a standing Undo. */
-let standingToast: Promise<HTMLIonToastElement | null> = Promise.resolve(null)
-
-function showToast(...[options, beforePresent]: Parameters<typeof presentToast>): Promise<unknown> {
-  const shown = standingToast.then(async (standing) => {
-    // Dismissing an Undo toast carries its discard out: the button can no longer be reached.
-    await standing?.dismiss()
-    return presentToast(options, beforePresent)
-  })
-  standingToast = shown.catch(() => null)
-  return shown
-}
-
 /** The undo is the toast's button, and its own dismissal is the only clock. */
 function confirmDiscard(): Promise<boolean> {
   return new Promise((resolve, reject) => {
-    showToast(
+    presentToast(
       {
         message: t('sync.detail.unsent.discarded'),
         duration: DISCARD_UNDO_MS,
@@ -119,14 +106,14 @@ async function resend(key: string) {
   } catch {
     if (entry) {
       const message = t('sync.detail.unsent.resendFailed', { subject: entry.subject })
-      void showToast({ message, duration: ERROR_TOAST_DURATION_MS })
+      void presentToast({ message, duration: ERROR_TOAST_DURATION_MS })
     }
     return
   }
   // The refusal's time is judged against the sheet's own clock.
   detailNow.value = props.clock()
   if (entry && sent === 1) {
-    void showToast({ message: t('sync.detail.unsent.sent', { subject: entry.subject }) })
+    void presentToast({ message: t('sync.detail.unsent.sent', { subject: entry.subject }) })
   }
 }
 
@@ -137,19 +124,19 @@ async function resendAll() {
     result = await unsent.resend(keys)
   } catch {
     const message = t('sync.detail.unsent.resendAllFailed')
-    void showToast({ message, duration: ERROR_TOAST_DURATION_MS })
+    void presentToast({ message, duration: ERROR_TOAST_DURATION_MS })
     return
   }
   detailNow.value = props.clock()
   // Changes that only wait in the queue are neither: they count as pending.
   if (result.sent + result.left > 0) {
-    void showToast({ message: t('sync.detail.unsent.sentAll', { ...result }) })
+    void presentToast({ message: t('sync.detail.unsent.sentAll', { ...result }) })
   }
 }
 
 async function copyAll() {
   const { ok, count } = await unsent.copyAll()
-  void showToast(
+  void presentToast(
     ok
       ? { message: t('sync.detail.unsent.copied', { n: count }) }
       : { message: t('sync.detail.unsent.copyFailed'), duration: ERROR_TOAST_DURATION_MS },
