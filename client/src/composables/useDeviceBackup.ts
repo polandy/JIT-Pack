@@ -19,7 +19,7 @@ import {
   deviceCopyFilename,
   encodeDeviceCopy,
 } from '@/local/deviceCopy'
-import { markExported } from '@/local/exportReminder'
+import { markExported, markLocalWrite } from '@/local/exportReminder'
 import type { DeviceContents, IndexedDBPersistence } from '@/local/persistence'
 import { useMasterStore } from '@/stores/masterStore'
 import { useTripStore } from '@/stores/tripStore'
@@ -94,6 +94,7 @@ export async function restoreFullCopy(
   file: Blob,
   store: Pick<IndexedDBPersistence, 'replaceAll'>,
   steps: RestoreSteps,
+  now: number,
 ): Promise<void> {
   if (file.size > MAX_DEVICE_COPY_BYTES) {
     await steps.notice(t('settings.restoreCopyRefused'))
@@ -116,6 +117,8 @@ export async function restoreFullCopy(
     await steps.notice(t('settings.restoreCopyFailed'))
     return
   }
+  // FR-19.8: no YAML backup holds what was just restored.
+  markLocalWrite(now)
   steps.reload()
 }
 

@@ -99,6 +99,19 @@ export function createGroupRefreshActions(
   }
 
   /**
+   * applyTravelerRefresh lets the plan follow one traveller who joined or left
+   * (FR-2.7): their positions at once, everything else a group changed still
+   * the open question.
+   */
+  function applyTravelerRefresh(tripId: string, travelerId: string): RefreshPlan | null {
+    const plan = deriveTripRefresh(tripId, travelerId)
+    if (!plan) return null
+    applyRefreshPlan(tripId, plan)
+    proposeTripRefresh(tripId)
+    return plan
+  }
+
+  /**
    * declineTripRefresh is the answer "no": the trip keeps what it has and
    * the refused positions stop following the group (see declinePlan).
    */
@@ -119,7 +132,7 @@ export function createGroupRefreshActions(
   }
 
   /** The diff, derived and never applied. Null when the trip cannot be seen. */
-  function deriveTripRefresh(tripId: string): RefreshPlan | null {
+  function deriveTripRefresh(tripId: string, onlyTravelerId?: string): RefreshPlan | null {
     const trip = tripStore.getTrip(tripId)
     if (!trip) return null
     if (!tripDataLoaded(tripId)) return null
@@ -139,6 +152,7 @@ export function createGroupRefreshActions(
       prepTasks: tripStore.getPrepTasks(tripId),
       ledger: tripStore.getGeneratedPositions(tripId),
       today: today(),
+      onlyTravelerId,
     })
   }
 
@@ -220,6 +234,7 @@ export function createGroupRefreshActions(
     refreshProposals,
     proposeTripRefresh,
     acceptTripRefresh,
+    applyTravelerRefresh,
     declineTripRefresh,
     deriveTripRefresh,
     applyRefreshPlan,

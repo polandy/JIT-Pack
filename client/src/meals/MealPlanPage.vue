@@ -3,12 +3,10 @@
  * M31 — a trip's meal plan (§3.33): what the family eats on each day, who
  * cooks it, and what is still to buy for it.
  *
- * Meals are planned now and then, not for every day: only the days that hold a meal stand as cards, from today on,
- * the meals already eaten folded into a line above; a run of free days between
- * them is one dashed line that opens into its days. A shopping bar on top while
- * an ingredient is open, a start with earlier dishes on an empty plan, the ＋
- * for the first empty slot. Every meal opens the one sheet the composition root
- * mounts (`MealSheet.vue`).
+ * Only the days that hold a meal stand as cards, from today on, the meals already eaten folded into a line
+ * above; a run of free days is one dashed line that opens into its days. A shopping bar on top while an
+ * ingredient is open, a start with earlier dishes on an empty plan, the ＋ for the first empty slot. Every
+ * meal opens the one sheet the composition root mounts (`MealSheet.vue`).
  *
  * A meal still ahead is moved to another day by its grip (FR-33.15), M6's and
  * M25's gesture (`useDragToGroup`): while it is in the air every free day
@@ -43,6 +41,7 @@ import { tripSubPath } from '@/router/paths'
 import type { Meal, MealSlot } from './types'
 import { MEAL_KIND_OUT, MEAL_SLOT_DINNER, MEAL_SLOTS } from './types'
 import { createMealActions } from './actions'
+import MealsOutside from './MealsOutside.vue'
 import {
   agenda,
   boughtShare,
@@ -98,7 +97,7 @@ const meals = computed(() => mealStore.getMeals(props.tripId))
 const ingredients = computed(() => mealStore.getIngredients(props.tripId))
 
 /** The meals of the days behind, folded into one line above the rest (M31). */
-const eaten = computed(() => pastMeals(meals.value, today.value))
+const eaten = computed(() => pastMeals(meals.value, days.value, today.value))
 const pastOpen = ref(false)
 /** The meal in the air (FR-33.15): while there is one, the days behind fold and every free day opens. */
 const lifted = ref<Meal | null>(null)
@@ -502,6 +501,7 @@ function planOn(day: string) {
                 <span>{{ gapText(item.days) }} · ＋</span>
               </button>
             </template>
+            <MealsOutside :trip-id="tripId" :meals="meals" :days="days" />
           </template>
         </template>
       </template>

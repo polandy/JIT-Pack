@@ -132,6 +132,7 @@ watchEffect(() => {
     templates: master.templateList,
     templateItems: (id) => master.getTemplateItems(id),
     masterItems: master.itemList,
+    generated: tripStore.getGeneratedPositions(props.tripId),
     isDismissed,
     flaggedTripCount: historyCount,
   })

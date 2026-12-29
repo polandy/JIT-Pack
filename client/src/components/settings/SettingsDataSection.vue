@@ -116,11 +116,16 @@ async function chooseFullCopy(event: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file || !orchestrator.local) return
-  await restoreFullCopy(file, orchestrator.local, {
-    confirm: confirmRestore,
-    notice: restoreNotice,
-    reload: () => window.location.reload(),
-  })
+  await restoreFullCopy(
+    file,
+    orchestrator.local,
+    {
+      confirm: confirmRestore,
+      notice: restoreNotice,
+      reload: () => window.location.reload(),
+    },
+    orchestrator.now(),
+  )
 }
 
 async function confirmRestore(contents: DeviceContents): Promise<boolean> {
