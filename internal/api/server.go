@@ -773,6 +773,7 @@ func applyPushBatch(
 		answer(mut, MutationResult{
 			MutationID: res.MutationID, Outcome: MutationOutcome(res.Outcome),
 			Conflicts: toWireConflicts(res.Conflicts), Error: string(res.Reason),
+			Recorded: MutationOutcome(res.Recorded),
 		}, string(res.Reason))
 		hint(res.Seq)
 	}

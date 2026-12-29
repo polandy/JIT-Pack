@@ -1190,6 +1190,7 @@ CREATE TABLE mutations (
     outcome     TEXT NOT NULL,
     conflicts   TEXT,              -- JSON array of dropped fields
     seq         INTEGER NOT NULL DEFAULT 0,
+    reason      TEXT,              -- why it was refused; NULL for any other outcome and an older memo
     PRIMARY KEY (user_id, mutation_id)
 );
 

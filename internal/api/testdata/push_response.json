@@ -19,6 +19,12 @@
       "mutation_id": "uuid-rejected",
       "outcome": "rejected",
       "error": "column not syncable: trip_items.nope"
+    },
+    {
+      "mutation_id": "uuid-replayed",
+      "outcome": "duplicate",
+      "error": "constraint_violated",
+      "recorded": "rejected"
     }
   ],
   "pull_hint": {

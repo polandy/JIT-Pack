@@ -97,6 +97,9 @@ type MutationResult struct {
 	Outcome    MutationOutcome    `json:"outcome"`
 	Conflicts  []MutationConflict `json:"conflicts,omitempty"`
 	Error      string             `json:"error,omitempty"`
+	// What the first push of a `duplicate` came to; `error` then carries the
+	// reason of a refusal. Absent on every other outcome.
+	Recorded MutationOutcome `json:"recorded,omitempty"`
 }
 
 // PullHint tells the client that new changes exist. It is deliberately not a

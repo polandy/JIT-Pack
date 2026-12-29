@@ -49,7 +49,7 @@ describe('the push response contract', () => {
   it('names its per-mutation answer `outcome`, as the server writes it', () => {
     const parsed = serverResponse()
 
-    expect(parsed.results).toHaveLength(3)
+    expect(parsed.results).toHaveLength(4)
     for (const result of parsed.results) {
       expect(result.outcome).toBeDefined()
       expect(Object.keys(result)).not.toContain('status')

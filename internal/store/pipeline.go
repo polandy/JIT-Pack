@@ -29,9 +29,11 @@ type MutationResult struct {
 	Outcome    sync.Outcome
 	Conflicts  []sync.Conflict
 	Seq        int64
-	// Reason is set exactly when Outcome is rejected, and is what lets the
+	// Reason is set when Outcome or Recorded is rejected, and is what lets the
 	// client say what happened instead of parking the mutation in silence.
 	Reason RejectReason
+	// Recorded is what the first push came to, set exactly on a duplicate.
+	Recorded sync.Outcome
 }
 
 // belongsToTrip reports whether m may be applied on tripID's endpoint.
@@ -81,25 +83,21 @@ func validate(m sync.Mutation, partition map[string]bool) error {
 	return nil
 }
 
+// recordedResult answers a replay (Sync-API §5, P-5): its own outcome is
+// `duplicate`, beside everything the memo holds of the first push.
 func recordedResult(ctx context.Context, tx *sql.Tx, userID, mutationID string) (MutationResult, bool, error) {
-	var outcome, conflictsJSON string
-	var seq int64
+	var conflictsJSON string
+	res := MutationResult{MutationID: mutationID, Outcome: sync.OutcomeDuplicate}
 	err := tx.QueryRowContext(ctx,
-		`SELECT outcome, coalesce(conflicts, '[]'), seq FROM mutations
+		`SELECT outcome, coalesce(conflicts, '[]'), seq, coalesce(reason, '') FROM mutations
 		  WHERE user_id IN (?, '') AND mutation_id = ? ORDER BY user_id DESC LIMIT 1`,
-		userID, mutationID).Scan(&outcome, &conflictsJSON, &seq)
+		userID, mutationID).Scan(&res.Recorded, &conflictsJSON, &res.Seq, &res.Reason)
 	if errors.Is(err, sql.ErrNoRows) {
 		return MutationResult{}, false, nil
 	}
 	if err != nil {
 		return MutationResult{}, false, fmt.Errorf("idempotency lookup: %w", err)
 	}
-	// Sync-API §5/P-5: the replay's own outcome is `duplicate`, and the
-	// "recorded result" it returns is the seq and the conflicts of the
-	// original push — which is why both are read back here. The stored
-	// `outcome` is the memo's audit half: what the first attempt did,
-	// answerable after the fact without replaying it.
-	res := MutationResult{MutationID: mutationID, Outcome: sync.OutcomeDuplicate, Seq: seq}
 	if err := json.Unmarshal([]byte(conflictsJSON), &res.Conflicts); err != nil {
 		return MutationResult{}, false, fmt.Errorf("decode recorded conflicts: %w", err)
 	}
@@ -112,8 +110,8 @@ func recordResult(ctx context.Context, tx *sql.Tx, userID string, res MutationRe
 		return fmt.Errorf("encode conflicts: %w", err)
 	}
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO mutations (user_id, mutation_id, outcome, conflicts, seq) VALUES (?, ?, ?, ?, ?)`,
-		userID, res.MutationID, res.Outcome, string(conflicts), res.Seq)
+		`INSERT INTO mutations (user_id, mutation_id, outcome, conflicts, seq, reason) VALUES (?, ?, ?, ?, ?, nullif(?, ''))`,
+		userID, res.MutationID, res.Outcome, string(conflicts), res.Seq, res.Reason)
 	if err != nil {
 		return fmt.Errorf("record mutation: %w", err)
 	}
