@@ -23,7 +23,13 @@
  */
 
 import { API } from '@/api/routes'
-import { WS_EVENT_TYPE, WS_QUERY_TICKET, type WSClientFrame, type WSEvent } from '@/api/types'
+import {
+  WS_CHANNEL_TRIP_PREFIX,
+  WS_EVENT_TYPE,
+  WS_QUERY_TICKET,
+  type WSClientFrame,
+  type WSEvent,
+} from '@/api/types'
 
 /** How often the client pings an open socket (Sync-API §9). */
 export const WS_PING_INTERVAL_MS = 30_000
@@ -257,7 +263,12 @@ export function createWebSocket(opts: WSOptions) {
   function subscribe(list: string[]) {
     const fresh = list.filter((c) => !channels.has(c))
     for (const c of list) channels.add(c)
-    if (fresh.length > 0 && isOpen()) sendSubscribe(fresh)
+    if (fresh.length === 0 || !isOpen()) return
+    sendSubscribe(fresh)
+    // The hub keeps no cursor for a trip it was not subscribed to, so one reported earlier is said again.
+    for (const [tripId, seq] of cursors) {
+      if (fresh.includes(`${WS_CHANNEL_TRIP_PREFIX}${tripId}`)) sendCursorFrame(tripId, seq)
+    }
   }
 
   function sendViewingFrame(tripId: string) {

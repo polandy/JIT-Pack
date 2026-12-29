@@ -196,18 +196,27 @@ func (h *Hub) Subscribe(c *conn, tripID string) {
 // Unsubscribe removes a trip subscription from a connection.
 func (h *Hub) Unsubscribe(c *conn, tripID string) {
 	h.mu.Lock()
+	subscribed := c.trips[tripID]
 	delete(c.trips, tripID)
 	delete(c.pullCursors, tripID)
 	h.mu.Unlock()
 
 	h.ClearLocation(c, tripID)
-	h.broadcastPresence(tripID)
+	if subscribed {
+		h.broadcastPresence(tripID)
+	}
 }
 
 // UpdateCursor records the client's latest pull cursor for a trip and
-// rebroadcasts presence so in_sync can be recalculated.
+// rebroadcasts presence so in_sync can be recalculated. A trip the connection
+// is not subscribed to is dropped: its id is the client's own string, and
+// what is kept under it would grow without bound.
 func (h *Hub) UpdateCursor(c *conn, tripID string, cursor int64) {
 	h.mu.Lock()
+	if !c.trips[tripID] {
+		h.mu.Unlock()
+		return
+	}
 	c.pullCursors[tripID] = cursor
 	h.mu.Unlock()
 
