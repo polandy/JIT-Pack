@@ -72,7 +72,19 @@ export const RELEASE_WAIT_MS = 5_000
  * needs `api` and a session it still accepts, and without it the server
  * drops the endpoint itself when the push service answers 410.
  */
-export async function releasePush(_api?: PushServerAPI): Promise<void> {}
+export async function releasePush(api?: PushServerAPI): Promise<void> {
+  if (!pushSupported()) return
+  try {
+    const reg = await navigator.serviceWorker.getRegistration()
+    const sub = await reg?.pushManager.getSubscription()
+    if (!sub) return
+    const told = api?.unregisterSubscription(sub.endpoint)
+    const patience = new Promise((resolve) => setTimeout(resolve, RELEASE_WAIT_MS))
+    await Promise.allSettled([sub.unsubscribe(), told && Promise.race([told, patience])])
+  } catch {
+    // A browser that refuses the lookup has nothing this could cancel.
+  }
+}
 
 /** VAPID keys travel base64url-encoded; PushManager wants raw bytes (ArrayBuffer-backed per BufferSource). */
 export function urlBase64ToUint8Array(base64url: string): Uint8Array<ArrayBuffer> {

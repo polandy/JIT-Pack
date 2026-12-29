@@ -10,6 +10,7 @@ import { IonButton, IonList, IonItem, IonLabel } from '@ionic/vue'
 import { endSession } from '@/auth/refresh'
 import { loadTokens } from '@/auth/tokens'
 import { serverBaseUrl } from '@/config'
+import { releasePush } from '@/notifications/push'
 import { confirmAction } from '@/composables/shared/confirm'
 import { confirmForgetConnection } from '@/composables/forgetConnection'
 import { useOrchestrator } from '@/composables/shared/useOrchestrator'
@@ -25,7 +26,7 @@ const serverUrl = serverBaseUrl()
  */
 const canLogOut = !!loadTokens()
 
-const { syncStatus } = useOrchestrator()
+const { syncStatus, notifications } = useOrchestrator()
 
 /** FR-19.9: end the session; the app shell takes the device back to M16. */
 async function logOut() {
@@ -39,12 +40,14 @@ async function logOut() {
     confirmLabel: t('settings.logout'),
     testid: 'settings-logout-confirm',
   })
-  if (ok) endSession()
+  if (!ok) return
+  await releasePush(notifications.pushApi)
+  endSession()
 }
 
 /** FR-19.9: forget the connection and be asked again (M19). */
 function forgetConnection() {
-  void confirmForgetConnection('settings-reset-connection-confirm')
+  void confirmForgetConnection('settings-reset-connection-confirm', notifications.pushApi)
 }
 </script>
 
