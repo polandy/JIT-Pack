@@ -19,13 +19,16 @@ const PARTITION_PREFIX = 'partition:'
 const MASTER_SUFFIX = 'master'
 const TRIP_SUFFIX = 'trip:'
 
-/** A partition's state as it is stored; `reset` tells one reset to 0 from another of the same rows. */
-type StoredState = PartitionState & { reset?: string }
+/** A partition as a start finds it; `partial` where the cache holds only rows a second tab edited. */
+export type CachedPartition = PartitionState & { partial?: true }
+
+/** The same as it is stored; `reset` tells one reset to 0 from another of the same rows. */
+type StoredState = CachedPartition & { reset?: string }
 
 /** What a start finds in the cache. */
 export interface CachedRows {
   changes: PullChange[]
-  partitions: [PartitionRef, PartitionState][]
+  partitions: [PartitionRef, CachedPartition][]
 }
 
 /** The row cache as the server backend uses it. */
@@ -37,10 +40,11 @@ export interface RowCache {
   /** Resolves true once the state is kept, false where it was not written; it never rejects. */
   savePartition(partition: PartitionRef, state: PartitionState): Promise<boolean>
   /**
-   * Notes a change of this tab's own. Where another tab keeps the pulled rows, what the server made of
-   * the change may never reach the cache, so the next start reads the partition again. It never rejects.
+   * Notes a change of this tab's own to `rows` (`table/id`). Where another tab keeps the pulled rows,
+   * what the server made of the change may never reach the cache, so the next start reads the partition
+   * again. It never rejects.
    */
-  markEdited(partition: PartitionRef): Promise<void>
+  markEdited(partition: PartitionRef, rows: string[]): Promise<void>
   /** Resolves once every save issued so far has finished, failed ones included. */
   whenSaved(): Promise<void>
 }
@@ -58,6 +62,10 @@ function partitionOf(key: string): PartitionRef {
 
 function sameOwner(a: OutboxOwner, b: OutboxOwner): boolean {
   return a.origin === b.origin && a.subject === b.subject
+}
+
+function union(a: string[], b: string[] = []): string[] {
+  return [...new Set([...a, ...b])]
 }
 
 /**
@@ -98,8 +106,8 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
       return {
         changes,
         partitions: partitions.map(([key, state]) => {
-          const { cursor, held } = state as StoredState
-          return [partitionOf(key), { cursor, held }]
+          const { reset: _, ...found } = state as StoredState
+          return [partitionOf(key), found]
         }),
       }
     }
@@ -137,7 +145,13 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
 
   /** A reset to 0, which has the partition read again; it keeps the held rows stored before it. */
   function resetOver(stored: StoredState | undefined, held: string[]): StoredState {
-    return { cursor: 0, held: [...new Set([...held, ...(stored?.held ?? [])])], reset: newId() }
+    const partial = stored ? stored.partial : !release
+    return {
+      cursor: 0,
+      held: union(held, stored?.held),
+      reset: newId(),
+      ...(partial && { partial }),
+    }
   }
 
   return {
@@ -175,18 +189,23 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
       const guard = claimed
       const kept = rowsWritten.then(async () => {
         if (rowsLost) return false
-        return replaceState(partition, guard, (stored, mine) => {
+        let taken = true
+        const written = await replaceState(partition, guard, (stored, mine) => {
           if (reset) return resetOver(stored, state.held)
-          return mine ? state : undefined
+          if (mine) return state
+          taken = false
+          // The rows are cached all the same, and the reread drops only what it knows was held (ADR-110).
+          if (stored?.cursor !== 0) return undefined
+          return { cursor: 0, held: union(state.held, stored.held), reset: stored.reset }
         })
+        return written && taken
       })
       await track(kept.then(() => {}))
       return kept
     },
-    async markEdited(partition) {
+    async markEdited(partition, rows) {
       if (!active || !claimed || release) return
-      // Nothing stored claims nothing, and a state would call a partition cached that is not.
-      const marked = replaceState(partition, claimed, (stored) => stored && resetOver(stored, []))
+      const marked = replaceState(partition, claimed, (stored) => resetOver(stored, rows))
       await track(marked.then(() => {}))
     },
     whenSaved: async () => {

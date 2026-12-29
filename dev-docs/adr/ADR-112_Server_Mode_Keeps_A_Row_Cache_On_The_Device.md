@@ -28,14 +28,19 @@ the outbox and counts master and every cached trip as loaded; a different origin
 stamps the new owner; no subject while the cache belongs to one (signed out) leaves it untouched and unused. Then the
 queue is replayed and the pulls continue from the cached cursors.
 
-Several tabs share the database, so two rules keep a stored cursor from claiming rows it lacks. **One tab writes what is
-pulled:** the first to open the cache holds the Web Lock `jitpack-server-cache` until it closes; any other tab stores
-only its own changes (they wait unsent in the shared queue) and the reset of a discard. It does not take over when the
-first closes, because the pages it skipped would be missing under its cursor. A change made in
-such a tab also resets the partition's stored cursor to 0, so the next start reads it again: what the server made of the
-change may never pass through the writing tab. **A cursor replaces only the state its tab last read or wrote**, compared
-in the transaction that writes it. A reset replaces any state, keeps the held rows stored before it and carries an id of
-its own. So another tab's later cursor never covers up a reset, and the reread checks the rows of both tabs' discards.
+Several tabs share the database, so two rules keep a stored cursor from claiming rows it lacks.
+
+- **One tab writes what is pulled.** The first to open the cache holds the Web Lock `jitpack-server-cache` until it
+  closes. Any other tab stores only its own changes (they wait unsent in the shared queue) and does not take over when
+  the first closes, because the pages it skipped would be missing under its cursor. What the server made of its change
+  may never pass through the writing tab, so the change also resets the partition's stored cursor to 0. A partition of
+  which only such rows are cached does not count as cached.
+- **A cursor replaces only the state its tab last read or wrote**, compared in the transaction that writes it. A reset
+  to 0, by such a change or by a discard, has the next start read the partition again. It replaces any state and carries
+  an id of its own, so another tab's later cursor never covers it up.
+
+The reread drops only held rows the server no longer sends (ADR-110), so a reset state goes on collecting them: the rows
+held before it, those the change or the discard names, and those of every page whose cursor it refused.
 
 **Pros**
 - A cold start offline shows the trip list and every trip opened before, from the last sync.
