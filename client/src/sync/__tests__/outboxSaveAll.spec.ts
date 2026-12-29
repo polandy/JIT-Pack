@@ -76,10 +76,13 @@ describe('saving the whole queue (C2)', () => {
 
   it('waits for a change queued while it was writing, a refused one included', async () => {
     vi.spyOn(store, 'append').mockImplementation(refuse)
-    const saving = outbox.saveAll()
     outbox.enqueue('trip', 't1', mutation('m1'))
+    vi.spyOn(store, 'replace').mockImplementationOnce(() => {
+      outbox.enqueue('trip', 't1', mutation('m2'))
+      return Promise.resolve()
+    })
 
-    expect(await saving).toBe(false)
+    expect(await outbox.saveAll()).toBe(false)
   })
 
   it('writes nothing where nothing was refused', async () => {

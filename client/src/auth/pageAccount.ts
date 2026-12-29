@@ -8,7 +8,7 @@ import { loadTokens, subjectOf, TOKENS_KEY } from './tokens'
 
 /** The page's own account, read against the login stored now. */
 export interface PageAccount {
-  /** Whether another account's login is stored than the one this page started under; the first true restarts it. */
+  /** Whether another account's login is stored than the one this page started under; true restarts it, once `holdRestart` allows. */
   changed(): boolean
   /** The account this page's changes belong to: its own once another signed in, else the stored login's; never restarts. */
   subject(): string | null
@@ -22,7 +22,7 @@ export interface PageAccount {
 
 const storedSubject = () => subjectOf(loadTokens()?.access_token ?? null)
 
-/** Pins the stored login's account now; `restart` is called once, when it is found to be another (it may wait for writes). */
+/** Pins the stored login's account now; `restart` is called once it is found to be another and `holdRestart` allows. */
 export function createPageAccount(restart: () => void): PageAccount {
   const started = storedSubject()
   let restarting = false
@@ -32,7 +32,7 @@ export function createPageAccount(restart: () => void): PageAccount {
   const isOther = (subject: string | null) =>
     started !== null && subject !== null && subject !== started
 
-  /** Restarts the page the first time `other` is true; a check made while stamping a change never does (`subject`). */
+  /** Restarts the page, once it is ready, where `other` is true; stamping a change never does (`subject`). */
   function notice(other: boolean): boolean {
     if (other && !restarting) {
       restarting = true
