@@ -146,6 +146,7 @@ Mode: `local` · File: [`desktop-wide.spec.ts`](../../client/e2e/desktop-wide.sp
 - **E2E-M2-37** — stacked sections, planned trips as cards
 - **E2E-M4-164** — the summary beside the list, the groups in two columns from 1600 px — since 2026-12-03, at 1280
   and 1920 px
+- **E2E-M27-27** — excursions as cards side by side, two at 1280 px and three at 1920 px — since 2026-12-29
 
 ## M5 item detail
 

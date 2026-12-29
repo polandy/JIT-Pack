@@ -18,6 +18,9 @@
   above it on the same edge (ADR-116, E2E-M27-24). A row opens that excursion's list. The empty trip says *„Noch keine
   Ausflüge. Eine Tageswanderung, eine Hüttenübernachtung – mit ＋ legst du einen mit eigener kleiner Liste an."* **Before
   the trip partition has arrived** the screen shows nothing rather than an empty list (ADR-033).
+* **Wide screen (≥ 1200 px, ADR-114, E2E-M27-27):** the sections stay stacked, and each is a **grid of cards**
+  (`auto-fill, minmax(400px, 1fr)`, 12 px apart), one excursion per card: two side by side at 1280 px, three at
+  1920 px. The past ones are laid out alike once unfolded.
 * **The sheet** (the FAB, ＋, `FAB_ANCHOR.m27`; also *Ausflug bearbeiten* from one excursion's ⋮): *„Neuer Ausflug"* —
   **Name** (*„z. B. Tageswanderung"*), **Wann** — one G-17 range field (*Von → Bis*), optional, offering only the trip's
   days once it has them (FR-31.1), a pair two devices left reversed shown in order; **Wer geht mit** — *Alle* and a chip

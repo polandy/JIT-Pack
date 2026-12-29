@@ -105,3 +105,5 @@
 * **E2E-M27-24** `local` (ADR-116, FR-21.8) — **implemented** (`excursions.spec.ts`, at 360, 412, 744, 1024 and
   1440 px): an excursion ahead, one without a day and a past one in the opened fold each stand in a card 16 px from both
   edges under a head on the same edge; no element reaches past the page, and opening the fold moves no row above it.
+* **E2E-M27-27** `local` (ADR-114) — **implemented** (`desktop-wide.spec.ts`): three excursions without a day stand one
+  below the other at 1100 px, two and one at 1280 px, and all three side by side at 1920 px, in the list's order.

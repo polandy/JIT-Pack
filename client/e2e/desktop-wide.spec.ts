@@ -54,6 +54,19 @@ async function expectTop(a: Locator, b: Locator) {
   await expect.poll(async () => Math.round((await box(a)).y)).toBe(Math.round((await box(b)).y))
 }
 
+/** Each card's place as `row/column`, all read in one pass. */
+async function gridOf(cards: Locator): Promise<string[]> {
+  return cards.evaluateAll((all) => {
+    const boxes = all.map((card) => card.getBoundingClientRect())
+    const steps = (values: number[]) => [...new Set(values.map(Math.round))].sort((a, b) => a - b)
+    const tops = steps(boxes.map((b) => b.y))
+    const lefts = steps(boxes.map((b) => b.x))
+    return boxes.map(
+      (b) => `${tops.indexOf(Math.round(b.y)) + 1}/${lefts.indexOf(Math.round(b.x)) + 1}`,
+    )
+  })
+}
+
 test.describe('the wide frame', () => {
   test('E2E-G9-28: from 1200 px the inventory and template screens create from the head @local', async ({
     page,
@@ -380,5 +393,29 @@ test.describe('the wide frame', () => {
       .poll(async () => Math.round((await box(second)).x))
       .toBe(Math.round((await box(first)).x))
     await expect.poll(async () => (await box(second)).y).toBeGreaterThan((await box(first)).y)
+  })
+
+  test('E2E-M27-27: wide M27 sets a section’s excursions side by side as cards @local', async ({
+    page,
+  }) => {
+    await page.setViewportSize(RAIL)
+    await createTripViaWizard(page, { name: TRIP, travelers: ['Andy'] })
+    await openExcursions(page)
+    for (const name of ['Bootsausflug', 'Gipfeltour', 'Hüttentour']) {
+      await createExcursion(page, { name })
+      await page.getByTestId('header-back').click()
+      await expect(visiblePage(page).getByTestId(`m27-excursion-${name}`)).toBeVisible()
+    }
+    const cards = visiblePage(page)
+      .getByTestId('m27-section-undated')
+      .getByTestId(/^m27-excursion-/)
+    await expect(cards).toHaveCount(3)
+    await expect.poll(() => gridOf(cards)).toEqual(['1/1', '2/1', '3/1'])
+
+    await page.setViewportSize(DESKTOP)
+    await expect.poll(() => gridOf(cards)).toEqual(['1/1', '1/2', '2/1'])
+
+    await page.setViewportSize(LARGE)
+    await expect.poll(() => gridOf(cards)).toEqual(['1/1', '1/2', '1/3'])
   })
 })
