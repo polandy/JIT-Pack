@@ -444,6 +444,10 @@ Mode: `server` · File: [`multi-user.spec.ts`](../../client/e2e/server/multi-use
 - E2E-G23-01
 - E2E-G23-02
 
+Mode: `local` · File: [`group-to-trip.spec.ts`](../../client/e2e/group-to-trip.spec.ts)
+
+- **E2E-G23-03** — one toast at the bottom, since 2026-12-29
+
 ## Boot and error states (G-24, since 2026-12-02)
 
 Mode: `single`, `local` · File: [`server-unreachable.spec.ts`](../../client/e2e/single/server-unreachable.spec.ts),

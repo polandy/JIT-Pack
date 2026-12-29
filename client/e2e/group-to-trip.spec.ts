@@ -161,6 +161,34 @@ test.describe('FR-27.10 — adding a whole group to a running trip', () => {
     await expect(visible(page).getByTestId('quick-add-groups')).toHaveCount(0)
   })
 
+  test('E2E-G23-03: a second bottom toast takes the standing one off the screen', async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await createTripViaWizard(page, { name: 'Fototour 2026' })
+    await openQuickAdd(page)
+    await addInComposer(page, 'Zelt')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('quick-add-input')).toBeHidden()
+
+    // Time stands still from here, so the pack snackbar cannot lapse on its own.
+    await page.clock.pauseAt(Date.now() + 60_000)
+    await visible(page).getByTestId('m4-row-Zelt').locator('ion-checkbox').click()
+    await page.clock.runFor(1000)
+    const toasts = page.locator('ion-toast:not(.overlay-hidden)')
+    await expect(toasts).toHaveText([/Zelt/])
+
+    await searchQuickAdd(page, 'Makro')
+    await visible(page).getByTestId('quick-add-group').click()
+    await expect(visible(page).getByTestId('m4-row-Kamera')).toHaveCount(1)
+    // Leave, then enter; together with the second above, short of the snackbar's three.
+    await page.clock.runFor(600)
+    await expect(page.locator('ion-toast').filter({ hasText: 'added' })).toBeAttached()
+    await page.clock.runFor(600)
+
+    await expect(toasts).toHaveText([/added — 2 positions/])
+  })
+
   test('E2E-M4-27: a fully present group says so, and the trip follows it afterwards', async ({
     page,
   }) => {
