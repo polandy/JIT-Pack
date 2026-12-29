@@ -185,6 +185,29 @@ describe('usePackAnnouncer — the snackbar (FR-25.2)', () => {
     expect(toasts[0]!.dismiss).toHaveBeenCalledOnce()
     expect(api.rowUndo.pending.value).toHaveLength(1)
   })
+
+  it('packing two rows in a row keeps the undo of the second (G-2)', async () => {
+    const { api } = mountAnnouncer()
+    const firstRestore = vi.fn()
+    const secondRestore = vi.fn()
+    api.rowUndo.actWithUndo([row] as never, () => {}, firstRestore)
+    await announce(api, 'Zelt')
+    api.rowUndo.actWithUndo(
+      [{ ...row, id: 'i2', name: 'Schlafsack' }] as never,
+      () => {},
+      secondRestore,
+    )
+    await announce(api, 'Schlafsack')
+
+    // The first snackbar's dismissal lands late, as Ionic's leave animation makes it.
+    toasts[0]!.fireDismiss()
+    await Promise.resolve()
+
+    expect(toasts[0]!.dismiss).toHaveBeenCalledOnce()
+    api.rowUndo.undo()
+    expect(secondRestore).toHaveBeenCalledOnce()
+    expect(firstRestore).not.toHaveBeenCalled()
+  })
 })
 
 describe('usePackAnnouncer — the skip (FR-5.5, FR-20.2)', () => {

@@ -3,7 +3,7 @@ import { toastController } from '@ionic/vue'
 
 import { t } from '@/i18n'
 import { FAB_ANCHOR } from '@/lib/fabAnchors'
-import { TOAST_DURATION_MS } from '@/composables/shared/toast'
+import { TOAST_DURATION_MS, presentBottomToast } from '@/composables/shared/toast'
 
 import { useRowUndo, type RowUndo } from './useRowUndo'
 
@@ -171,15 +171,11 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
     // bar's undo belonged to the act before, and the caller has already
     // armed this one's.
     noteBar.value = null
-    // Cleared *before* dismissing, not after. The dismiss handler below
-    // disarms the undo, and an outgoing toast resolves its dismissal after
-    // the incoming one has already armed a new record — so with the order
-    // reversed, packing two rows in a row left the second with no undo at
-    // all. Nulling first makes the outgoing handler's identity check fail,
-    // which is exactly what it is for.
-    const outgoing = packToast
+    // Nulled as soon as the new act starts, not when its snackbar presents:
+    // the outgoing snackbar's dismiss handler disarms the undo, and its
+    // dismissal can land at any moment — with the reference still on it,
+    // packing two rows in a row left the second with no undo at all.
     packToast = null
-    void outgoing?.dismiss()
 
     // The one place that does not go through `presentToast`: the order below is
     // load-bearing — created, checked against `live`, armed with its dismiss
@@ -217,7 +213,9 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
         rowUndo.clear()
       }
     })
-    await toast.present()
+    // G-2: presented under the one-bottom-toast rule — the standing toast
+    // goes first, and this snackbar is the standing one from here.
+    await presentBottomToast(toast)
   }
 
   onUnmounted(() => {

@@ -47,32 +47,31 @@ function laidOutTabBar(): HTMLElement | undefined {
 }
 
 /**
- * presentToast creates a toast and presents it, clear of the tab bar.
- *
- * `position` defaults to `'bottom'`, which is what every in-page confirmation
- * uses; a caller that names its own `positionAnchor` keeps it, because a FAB
- * sits higher than the bar and some screens deliberately clear that instead.
- * `duration` defaults the same way, to `TOAST_DURATION_MS`.
- *
- * The toast marks itself presented once `present()` resolves, which Ionic does
- * after the enter animation has played — the first moment its box is the box a
- * reader sees. Nothing clears the flag: a controller-created overlay is removed
- * from the document when it dismisses, so the flag leaves with the element, and
- * a clear that no reader could ever observe would be a claim rather than a
- * signal. Two toasts are created straight off `toastController` rather than
- * through here — the device backup's and M4's snackbar, each for a reason of
- * its own — and those carry no flag; a case that needs to settle one has to
- * route it through this helper first.
- *
- * `beforePresent` sees the toast between creation and presentation, the one
- * moment a caller can subscribe to its dismissal without missing a dismissal
- * that lands during the enter animation.
+ * G-2: the bottom of the screen holds one toast at a time — a newer one
+ * dismisses the standing one before it appears, so none can cover a standing
+ * Undo (FR-9.4). The chain runs calls that come in quick succession one after
+ * the other; a toast that failed to appear or is already gone leaves the next
+ * call a null to dismiss, never a wait.
  */
-export async function presentToast(
+let standingBottom: Promise<HTMLIonToastElement | null> = Promise.resolve(null)
+
+/** Presents under the one-bottom-toast rule: the standing toast goes first. */
+function afterStandingBottom(
+  present: () => Promise<HTMLIonToastElement>,
+): Promise<HTMLIonToastElement> {
+  const shown = standingBottom.then(async (standing) => {
+    await standing?.dismiss()
+    return present()
+  })
+  standingBottom = shown.catch(() => null)
+  return shown
+}
+
+async function createAndPresent(
   options: ToastOptions,
+  position: NonNullable<ToastOptions['position']>,
   beforePresent?: (toast: HTMLIonToastElement) => void,
 ): Promise<HTMLIonToastElement> {
-  const position = options.position ?? 'bottom'
   const positionAnchor =
     position === 'bottom' ? (options.positionAnchor ?? laidOutTabBar()) : options.positionAnchor
 
@@ -86,4 +85,56 @@ export async function presentToast(
   await toast.present()
   toast.setAttribute(PRESENTED_ATTRIBUTE, 'true')
   return toast
+}
+
+/**
+ * presentToast creates a toast and presents it, clear of the tab bar.
+ *
+ * `position` defaults to `'bottom'`, which is what every in-page confirmation
+ * uses; a caller that names its own `positionAnchor` keeps it, because a FAB
+ * sits higher than the bar and some screens deliberately clear that instead.
+ * `duration` defaults the same way, to `TOAST_DURATION_MS`.
+ *
+ * A bottom toast takes the screen's one bottom place (G-2): the standing
+ * bottom toast is dismissed before it appears, and it becomes the standing
+ * one. A top toast stands outside that rule — the top has its own queue
+ * (`useTopToasts`) — so it neither dismisses nor waits for a bottom one.
+ *
+ * The toast marks itself presented once `present()` resolves, which Ionic does
+ * after the enter animation has played — the first moment its box is the box a
+ * reader sees. Nothing clears the flag: a controller-created overlay is removed
+ * from the document when it dismisses, so the flag leaves with the element, and
+ * a clear that no reader could ever observe would be a claim rather than a
+ * signal. Two toasts are still created straight off `toastController` — the
+ * device backup's, which stands at the top, and M4's snackbar, whose order of
+ * creating, checking and arming is load-bearing and which presents through
+ * `presentBottomToast` — and those carry no flag; a case that needs to settle
+ * one has to route it through this helper first.
+ *
+ * `beforePresent` sees the toast between creation and presentation, the one
+ * moment a caller can subscribe to its dismissal without missing a dismissal
+ * that lands during the enter animation.
+ */
+export async function presentToast(
+  options: ToastOptions,
+  beforePresent?: (toast: HTMLIonToastElement) => void,
+): Promise<HTMLIonToastElement> {
+  const position = options.position ?? 'bottom'
+  if (position === 'top') return createAndPresent(options, position, beforePresent)
+  return afterStandingBottom(() => createAndPresent(options, position, beforePresent))
+}
+
+/**
+ * G-2 for a bottom toast created outside `presentToast` — M4's snackbar, whose
+ * order (created, checked against `live`, armed, only then presented) is
+ * load-bearing. The standing bottom toast is dismissed first and this one
+ * takes its place, so the next bottom toast dismisses it in turn. Like the
+ * other toasts created straight off `toastController`, it carries no presented
+ * flag.
+ */
+export function presentBottomToast(toast: HTMLIonToastElement): Promise<HTMLIonToastElement> {
+  return afterStandingBottom(async () => {
+    await toast.present()
+    return toast
+  })
 }
