@@ -16,6 +16,7 @@ import { setClock, writesLanded } from './helpers/page'
 import type { Page } from '@playwright/test'
 import { PATH } from './routes'
 import { createItem } from './helpers/m9'
+import { serveRelease } from './helpers/whatsNew'
 import {
   addPrepTask,
   addTripNote,
@@ -655,6 +656,8 @@ test('E2E-VIS-16: visual: M17 settings in Local Mode @local @visual', async ({
 }) => {
   await freeze(page)
   await seedMode({ mode: 'local' })
+  // Whether the build under test has a version and news to list is not this picture's subject.
+  await serveRelease(page, 'dev')
   await page.goto(PATH.settings)
   await expect(visiblePage(page).getByTestId('settings-section-about')).toBeVisible()
   await wholeScreen(page)

@@ -9,6 +9,19 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   'update.applyLong': 'Jetzt aktualisieren',
   'update.applying': 'Wird aktualisiert…',
   'update.later': 'Später',
+  // G-25 — was nach einer Aktualisierung neu ist.
+  'whatsNew.title': 'Das ist neu',
+  'whatsNew.notice': 'Neu in Version {version}',
+  'whatsNew.noticeSince': 'Neu seit Version {version}',
+  'whatsNew.noticeCount':
+    '{n} Version, das Wichtigste in Kürze | {n} Versionen, das Wichtigste in Kürze',
+  'whatsNew.open': 'Ansehen',
+  'whatsNew.dismiss': 'Hinweis schliessen',
+  'whatsNew.version': 'Version {version}',
+  'whatsNew.versionAndEarlier': 'Version {version} und frühere',
+  'whatsNew.since': 'Seit Version {version}',
+  'whatsNew.all': 'Alle Neuerungen anzeigen',
+  'whatsNew.again': 'Später wieder unter Einstellungen → Über',
   'migration.banner.title': 'Umzug abschliessen',
   'migration.banner.note':
     'Stelle die Sicherung wieder her, die du vor dem Wechsel heruntergeladen hast.',

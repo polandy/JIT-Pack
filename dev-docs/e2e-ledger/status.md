@@ -457,6 +457,12 @@ Mode: `single`, `local` · File: [`server-unreachable.spec.ts`](../../client/e2e
 - E2E-G24-06 — `single`
 - E2E-G24-02 … E2E-G24-05 — `local`
 
+## What is new after an update (G-25, since 2026-12-29)
+
+Mode: `local` · File: [`whats-new.spec.ts`](../../client/e2e/whats-new.spec.ts)
+
+- E2E-G25-01 … E2E-G25-10
+
 ## Visual baselines
 
 Mode: `local` · File: [`visual.spec.ts`](../../client/e2e/visual.spec.ts)

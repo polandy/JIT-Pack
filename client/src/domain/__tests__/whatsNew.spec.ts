@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compareVersions, parseWhatsNew, whatsNewNotice } from '../whatsNew'
+import { compareVersions, parseWhatsNew, whatsNewHistory, whatsNewNotice } from '../whatsNew'
 
 const point = (title: string) => `- **${title}.** A sentence about it. \`Trips > a trip\``
 
@@ -155,5 +155,27 @@ describe('whatsNewNotice (dev-docs/whatsnew.md, what the app does)', () => {
     const broken = file('## 0.2.0\n### de\nfree text\n')
     expect(broken.problems).not.toEqual([])
     expect(whatsNewNotice(broken, '0.2.0', '0.1.0')).toEqual({ sections: [], store: null })
+  })
+})
+
+describe('whatsNewHistory (G-25)', () => {
+  const all = file(
+    section('0.5.0', 'Pending'),
+    section('0.4.0', 'A', 'B', 'C', 'D'),
+    quiet('0.3.0'),
+    section('0.2.0', 'E'),
+  )
+
+  it('lists every version with points up to the running one, newest first and uncut', () => {
+    const history = whatsNewHistory(all, 'v0.4.0')
+    expect(history.map((s) => [s.version, s.points.en?.length])).toEqual([
+      ['0.4.0', 4],
+      ['0.2.0', 1],
+    ])
+  })
+
+  it('is empty for a build without a version and for a file it cannot read', () => {
+    expect(whatsNewHistory(all, 'dev')).toEqual([])
+    expect(whatsNewHistory(parseWhatsNew('# Something else'), 'v0.4.0')).toEqual([])
   })
 })

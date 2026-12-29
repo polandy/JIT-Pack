@@ -117,6 +117,12 @@ Either button switches immediately: the app reloads onto the new version, which 
 
 If you press neither, the new version takes over the next time you open the app — a real launch, not a page reload: close the app fully and open it again.
 
+### What is new
+
+The first time you open the app after an update, a line under the page's name says which version it is and what is new. **View** opens the list; the **×** or the Escape key puts the line away. Either way it does not come back. It shows on the overview and on the lists of trips, templates and items, never inside a trip. If you skipped several versions, you get the newest three together.
+
+The whole list stays under **Settings → About → What's new**. Each device tells you once, and so does each account on a shared device. A new device starts without the line.
+
 ## Troubleshooting
 
 | Symptom | Cause |

@@ -12,7 +12,7 @@
  * everything else; a control beside a screen's name is a bar action, which
  * is where a screen-level action lives.
  */
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 import type { HeadMeta } from '@/composables/shared/useHeaderTitle'
 
@@ -22,6 +22,10 @@ const props = defineProps<{
   meta?: HeadMeta | null
 }>()
 
+const name = useTemplateRef('name')
+/** Takes the focus where what held it is gone and the screen itself is the place to go on from. */
+defineExpose({ focus: () => name.value?.focus() })
+
 /** The meta's runs when it is more than a sentence; null for a plain one. */
 const runs = computed(() => (typeof props.meta === 'string' ? null : (props.meta ?? null)))
 </script>
@@ -29,7 +33,9 @@ const runs = computed(() => (typeof props.meta === 'string' ? null : (props.meta
 <template>
   <div class="page-head" data-testid="page-head">
     <div class="head-body">
-      <h1 class="head-title jp-page-title" data-testid="header-title">{{ title }}</h1>
+      <h1 ref="name" class="head-title jp-page-title" tabindex="-1" data-testid="header-title">
+        {{ title }}
+      </h1>
       <p v-if="meta" class="head-meta jp-meta" data-testid="header-meta">
         <template v-if="runs === null">{{ meta }}</template>
         <template v-for="(run, i) in runs ?? []" :key="i">
@@ -65,6 +71,11 @@ const runs = computed(() => (typeof props.meta === 'string' ? null : (props.meta
 .head-title {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* A place to go on from, not a control. */
+.head-title:focus {
+  outline: none;
 }
 
 .head-meta {

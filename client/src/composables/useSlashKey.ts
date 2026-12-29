@@ -35,14 +35,19 @@ export function focusSearchField(page: ParentNode): boolean {
   return field !== null
 }
 
-function isMeantForSearch(event: KeyboardEvent): boolean {
-  if (event.key !== SEARCH_KEY || event.defaultPrevented || event.isComposing) return false
+/** Whether a pressed key is the screen's to act on: not taken already, not typed as text, not under an open overlay. */
+export function isUnclaimedKey(event: KeyboardEvent): boolean {
+  if (event.defaultPrevented || event.isComposing) return false
   // Shift stays allowed: several layouts, the Swiss one among them, need it for "/".
   if (event.ctrlKey || event.metaKey || event.altKey) return false
   // The whole path: `closest` would stop at a shadow root and miss the host.
   if (event.composedPath().some((node) => node instanceof Element && node.matches(TEXT_ENTRY)))
     return false
   return document.querySelector(OPEN_OVERLAY) === null
+}
+
+function isMeantForSearch(event: KeyboardEvent): boolean {
+  return event.key === SEARCH_KEY && isUnclaimedKey(event)
 }
 
 /**

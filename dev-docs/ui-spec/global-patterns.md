@@ -882,3 +882,25 @@ These patterns apply to every screen and are specified once.
     the sync indicator's to say. The message and stack go to a ring of the last 20 on the device
     (`lib/diagnostics.ts`), never sent anywhere. M17's About section counts them and copies them, with the version
     and mode, to the clipboard.
+* **G-25 (What Is New After an Update — FR-19.13, ADR-117):** `WhatsNewNotice.vue`, mounted by `App.vue` between the
+  banner layer and the outlet; the rules are `domain/whatsNew.ts`, the text `whatsnew.md`
+  ([whatsnew.md](../whatsnew.md)).
+  * **The notice.** One line in the shape of FR-19.7's bar: *„Neu in Version 0.38"* over the newest version's first
+    point, *„Ansehen"* and a close. Several skipped versions are one notice, *„Neu seit Version 0.35"* over *„3
+    Versionen, das Wichtigste in Kürze"*. A patch of zero is left out of a version's number.
+  * **In the flow, decided on arrival.** It stands under the name of a tab root (M1, M2, M7, M9) and takes its room
+    there, unlike G-19's layer: whether it stands is judged as the screen opens, so it never arrives over a screen in
+    use. Answered, it fades (cuts under *reduce motion*) and its slot stays until the screen is left, so nothing
+    under the finger moves.
+  * **Where it does not stand.** Inside a trip, in the wizard, on every drill-down, on M17, the login and M19. While
+    the unreachable, migration or update banner is up it takes no slot; one that arrives later hides it in its slot,
+    and it is back when the banner goes. A sheet or pane lies over it like over the rest of the page. None of this
+    answers it.
+  * **What answers it.** One press on the close, Escape outside a field, or opening the list from here or from M17.
+  * **The list.** *„Das ist neu"* in a `SheetModal`, from 900 px in the frame's pane (ADR-064), which blocks nothing.
+    From the notice it holds at most three versions of at most three points, newest first; the ones below the newest
+    leave out the place. *„Alle Neuerungen anzeigen"* stands under it where the file holds more. *„Fertig"*, the round
+    close, Escape and leaving the screen close it.
+  * **Focus and speech.** The list takes the focus on its title. Closing it gives the focus back to the row that
+    opened it; where the notice opened it, or was closed itself, the focus goes to the screen's name. The notice is
+    announced once, politely, after the start animation (G-22) has gone; a key that ends the animation does not close it.
