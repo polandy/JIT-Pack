@@ -3,7 +3,7 @@
 /** The vocabulary, named once (CODING_PRINCIPLES §4a). */
 export const PARK_REASON = Object.freeze({
   otherAccount: 'other_account',
-  /** The server knows the change already and does not say whether it took it. */
+  /** The server knows the change already and, being an older one, does not say whether it took it. */
   unconfirmed: 'unconfirmed',
 } as const)
 

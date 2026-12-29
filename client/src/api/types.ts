@@ -97,6 +97,9 @@ export interface MutationResult {
   outcome: MutationOutcome
   conflicts?: MutationConflict[]
   error?: string
+  // What the first push of a `duplicate` came to; `error` then carries the
+  // reason of a refusal. Absent on every other outcome.
+  recorded?: MutationOutcome
 }
 
 /**

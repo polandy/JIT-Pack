@@ -27,6 +27,7 @@ func TestPushResponse_MatchesTheSharedWireFixture(t *testing.T) {
 			Conflicts:  []MutationConflict{{Field: "quantity", LosingValue: 9, WinningValue: 5}},
 		},
 		{MutationID: "uuid-rejected", Outcome: "rejected", Error: "column not syncable: trip_items.nope"},
+		{MutationID: "uuid-replayed", Outcome: "duplicate", Recorded: "rejected", Error: "constraint_violated"},
 	}
 	resp.PullHint.NextCursor = 4712
 

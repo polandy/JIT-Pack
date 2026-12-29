@@ -81,8 +81,9 @@ These patterns apply to every screen and are specified once.
   whenever the app catches up (Sync-API §5.1).
   Only the closed vocabulary Sync-API §5 lists, and the device's own two reasons, are rendered; raw server text is never
   shown, and a card without a known reason says so. The device's own are that another account made the change, and that
-  the server knows the change already but does not say whether it took it (Sync-API §5.1): that card asks to check
-  whether the change is there before sending it again, and is never marked as refused again.
+  the server knows the change already but does not say whether it took it, as only a server from before the recorded
+  outcome does (Sync-API §5.1): that card asks to check whether the change is there before sending it again, and is
+  never marked as refused again.
   **The pending line stands still while a send runs:** it keeps the number the last send left, so a change that is sent
   at once does not make it come and go; a sheet opened during a send shows the number of that moment.
   Until a first cycle has completed the line follows the queue.

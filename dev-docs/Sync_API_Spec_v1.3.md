@@ -501,7 +501,10 @@ copy until it discards it (lazy, same semantics as trip deletes).
   replaced by the server's own time rather than stored. `packing_now_at` follows the claim on exactly those terms.
 * **Response** per mutation, under the key **`outcome`**: `applied` | `merged` (some fields lost per conflict rules,
   `conflicts[]` lists them) | `duplicate` (mutation_id seen before, recorded result returned) | `rejected`
-  (validation/permission, with `error`). The envelope, written out because naming only the *values* lets a client read
+  (validation/permission, with `error`). A `duplicate` names what the first push came to in `recorded` (`applied` |
+  `merged` | `rejected`), with that push's `conflicts[]` or `error`. The outcome itself stays `duplicate`, the word a
+  client older than `recorded` knows. A refusal memoized before the server stored reasons (migration 036) comes
+  without `error`. The envelope, written out because naming only the *values* lets a client read
   a key the server never sends:
 
 ```json
@@ -511,7 +514,9 @@ copy until it discards it (lazy, same semantics as trip deletes).
     { "mutation_id": "uuid-2", "outcome": "merged",
       "conflicts": [ { "field": "quantity", "losing_value": 9, "winning_value": 5 } ] },
     { "mutation_id": "uuid-3", "outcome": "rejected",
-      "error": "column not syncable: trip_items.nope" }
+      "error": "column not syncable: trip_items.nope" },
+    { "mutation_id": "uuid-4", "outcome": "duplicate",
+      "error": "constraint_violated", "recorded": "rejected" }
   ],
   "pull_hint": { "next_cursor": 4712 }
 }
@@ -625,13 +630,15 @@ untouched:
 
 * **A mutation is written before it is pushed and removed when it is
   acknowledged.** `applied` and `merged` are acknowledgements. `duplicate` is
-  one only together with the pulled row, see the next point.
+  one where its recorded outcome is, see the next point.
 * **The queue is sent in its order.** A drain pushes the mutations queued when it started, in batches (§9); what is
   queued meanwhile goes with the next drain, never ahead of an older one it may refer to.
 * **A mutation the device refused to store is not reported as saved.** It stays in memory and is still pushed, but
   until it is answered or stored G-2 does not call the queue saved on this device, whatever else was stored after it.
-* **`duplicate` does not say what the first push did.** The memo also holds
-  refusals, and the answer does not tell them from an applied change. One with
+* **`duplicate` counts as its `recorded` outcome (§5).** One recorded `applied` or `merged` is done, whatever the row
+  holds by now; one recorded `rejected` is treated as if the refusal had only now been heard, reason included.
+* **An older server's `duplicate` does not say what the first push did.** Without `recorded`, the
+  answer does not tell a refusal from an applied change. One with
   `conflicts` was merged. Any other stays queued until the pull of the same
   drain and counts as applied where the server's rows show it: the row carries
   the change's HLC, or every value the change set that no later change of this
@@ -642,6 +649,8 @@ untouched:
   Otherwise the change may have been refused, and it is parked with the
   client's own reason `unconfirmed`. That includes an edit that was applied
   and then overwritten by another device, which the client cannot tell apart.
+  Two refusals go unnoticed against such a server: that of an edit whose row has a later delete queued, also where
+  that delete is refused afterwards, and an `out_of_scope` delete of a row the trip never held.
 * **A boot replays what is left, before the first pull.** Replaying is safe
   because of the `mutation_id` memo in P-5 — the second push returns
   `duplicate` and appends nothing to the change log — and because a mutation
@@ -726,7 +735,8 @@ untouched:
     write newer than a delete.
   * The change is replaced in its place in the stored queue in one transaction, so a closed app loses neither it nor its
     order. The refused rows are known from the parked inserts, so this also holds for a change sent in a later batch or
-    session. A push whose answer was lost is answered `duplicate`; the pull then shows that the rows are missing, and
+    session. A push whose answer was lost is answered `duplicate` with the refusal, and handled like a refusal heard at
+    once. An older server does not name it: the pull then shows that the rows are missing, and
     the same drain sends them again. What was changed on such a row since then is refused before that pull, so the device
     decides about it only after the pull: it follows the row if that is sent again, and is parked if the row is there.
     The reason the server gave stays on the queued record meanwhile, so a pull that fails, or a closed app, does not
@@ -764,8 +774,9 @@ untouched:
   answered `duplicate`, so one answered `rejected` was never applied. The parked
   record says which of the two it was (`wholeBatch`). A record without that mark
   keeps its id unless its reason is one of §5's vocabulary, which only a mutation's
-  own refusal carries; if the server had recorded it, the answer is `duplicate` and
-  the change is parked as `unconfirmed`. An `unconfirmed` change goes out under a new
+  own refusal carries; if the server had recorded it, the answer is `duplicate`, and the
+  change is done or parked again as recorded, or judged by the pull where an older server does not say.
+  An `unconfirmed` change goes out under a new
   id, because the old one can only be answered `duplicate`: the person is told to check
   first, and with the original HLC the merge lets every newer value and delete win, with two
   exceptions (§6): a truthy `flag_unused` or `flag_missing` always applies, and `packed` beats `packing_now` whatever

@@ -1,7 +1,7 @@
 /**
- * The changes a push answered with `duplicate` (Sync-API §5.1). The answer says that the
- * server knows them, not whether it took or refused them, so each stays queued until the
- * pull that follows shows its row.
+ * The changes a push answered with `duplicate` and no recorded outcome, as a server older than
+ * that field does (Sync-API §5.1). Such an answer says that the server knows them, not whether it
+ * took or refused them, so each stays queued until the pull that follows shows its row.
  */
 import { MUTATION_OUTCOME, type Mutation, type PullChange, type PushResponse } from '@/api/types'
 import { rowKey } from '@/sync/outboxKeys'
@@ -32,7 +32,9 @@ export class UnconfirmedChanges {
     // Recorded conflicts are those of a merge, which is a change that was taken.
     const open = new Set(
       resp.results
-        .filter((r) => r.outcome === MUTATION_OUTCOME.duplicate && !r.conflicts?.length)
+        .filter(
+          (r) => r.outcome === MUTATION_OUTCOME.duplicate && !r.recorded && !r.conflicts?.length,
+        )
         .map((r) => r.mutation_id),
     )
     const noted: Unconfirmed[] = []

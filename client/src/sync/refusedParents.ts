@@ -137,19 +137,18 @@ export class RefusedParents {
   }
 
   /**
-   * The mutations of `chunk` the server refused (§9), in the order they were queued. One answered
-   * `duplicate` whose refusal was heard before is refused for the reason it was given then.
+   * The mutations of `chunk` the server refused (§9), now or on an earlier push, in the order they
+   * were queued. An older server's `duplicate` counts only where the refusal was heard before.
    */
   refusedOf(chunk: Mutation[], resp: PushResponse): RefusedChange[] {
     const results = new Map(resp.results.map((r) => [r.mutation_id, r]))
     return chunk.flatMap((mutation) => {
       const result = results.get(mutation.mutation_id)
-      const heard = this.marksOf(mutation)?.refused
-      if (result?.outcome === MUTATION_OUTCOME.duplicate && heard !== undefined) {
-        return [{ mutation, reason: heard }]
-      }
-      if (result?.outcome !== MUTATION_OUTCOME.rejected) return []
-      return [{ mutation, reason: result.error ?? UNSPECIFIED_REJECTION }]
+      const heard =
+        result?.outcome === MUTATION_OUTCOME.duplicate ? this.marksOf(mutation)?.refused : undefined
+      const outcome = result?.recorded ?? result?.outcome
+      if (outcome !== MUTATION_OUTCOME.rejected && heard === undefined) return []
+      return [{ mutation, reason: result?.error ?? heard ?? UNSPECIFIED_REJECTION }]
     })
   }
 
