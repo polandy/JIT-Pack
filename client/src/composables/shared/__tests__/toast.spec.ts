@@ -153,6 +153,32 @@ describe('presentToast — one bottom toast at a time (G-23)', () => {
     expect(callOrder(second.dismiss)).toBeLessThan(callOrder(third.present))
   })
 
+  // Ionic hands Escape to the overlay last in the DOM: a toast created late would take a sheet's.
+  it('creates a waiting toast at the call, before its turn comes', async () => {
+    const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
+    let release!: () => void
+    first.dismiss.mockReturnValueOnce(new Promise<void>((resolve) => (release = resolve)))
+    create.mockClear()
+
+    const second = presentToast({ message: 'zwei' })
+    const third = presentToast({ message: 'drei' })
+
+    expect(create.mock.calls.map(([o]) => o.message)).toEqual(['zwei', 'drei'])
+    release()
+    await Promise.all([second, third])
+  })
+
+  it('a toast that could not be created leaves the standing one for the next to dismiss', async () => {
+    const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
+    create.mockRejectedValueOnce(new Error('no element'))
+
+    await expect(presentToast({ message: 'zwei' })).rejects.toThrow('no element')
+    expect(first.dismiss).not.toHaveBeenCalled()
+
+    await presentToast({ message: 'drei' })
+    expect(first.dismiss).toHaveBeenCalledOnce()
+  })
+
   it('a toast that failed to appear does not block the next one', async () => {
     create.mockImplementationOnce(async (options: Record<string, unknown>) => {
       const el = document.createElement('ion-toast')

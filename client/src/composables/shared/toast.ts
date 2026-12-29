@@ -64,19 +64,31 @@ async function dismissStanding(standing: HTMLIonToastElement | null): Promise<vo
   }
 }
 
-/** Presents under the one-bottom-toast rule: the standing toast goes first. */
-function afterStandingBottom(
-  present: () => Promise<HTMLIonToastElement>,
-): Promise<HTMLIonToastElement> {
-  const shown = standingBottom.then(async (standing) => {
+/**
+ * Presents a bottom toast in its turn: turns run in call order, and the standing
+ * toast goes first. A toast no longer wanted is not presented.
+ */
+function inTurn(
+  created: Promise<HTMLIonToastElement>,
+  wanted: () => boolean,
+): Promise<HTMLIonToastElement | null> {
+  // Awaited only when the turn comes; this keeps an earlier failure from counting as unhandled.
+  created.catch(() => {})
+  const previous = standingBottom
+  const turn = previous.then(async (standing) => {
+    const toast = await created
+    if (!wanted()) return standing
     await dismissStanding(standing)
-    return present()
+    if (!wanted()) return null
+    await toast.present()
+    return toast
   })
-  standingBottom = shown.catch(() => null)
-  return shown
+  // A toast that never appeared leaves the standing one for the next to dismiss.
+  standingBottom = turn.catch(() => previous)
+  return turn
 }
 
-async function createAndPresent(
+async function createToast(
   options: ToastOptions,
   position: NonNullable<ToastOptions['position']>,
   beforePresent?: (toast: HTMLIonToastElement) => void,
@@ -91,8 +103,6 @@ async function createAndPresent(
     positionAnchor,
   })
   beforePresent?.(toast)
-  await toast.present()
-  toast.setAttribute(PRESENTED_ATTRIBUTE, 'true')
   return toast
 }
 
@@ -129,8 +139,14 @@ export async function presentToast(
   beforePresent?: (toast: HTMLIonToastElement) => void,
 ): Promise<HTMLIonToastElement> {
   const position = options.position ?? 'bottom'
-  if (position === 'top') return createAndPresent(options, position, beforePresent)
-  return afterStandingBottom(() => createAndPresent(options, position, beforePresent))
+  // Created at the call, not in turn: Ionic hands Escape to the overlay last in the DOM.
+  const created = createToast(options, position, beforePresent)
+  const turn = position === 'top' ? null : inTurn(created, () => true)
+  const toast = await created
+  if (turn) await turn
+  else await toast.present()
+  toast.setAttribute(PRESENTED_ATTRIBUTE, 'true')
+  return toast
 }
 
 /**
@@ -146,13 +162,5 @@ export function presentBottomToast(
   toast: HTMLIonToastElement,
   wanted: () => boolean = () => true,
 ): Promise<void> {
-  const turn = standingBottom.then(async (standing) => {
-    if (!wanted()) return standing
-    await dismissStanding(standing)
-    if (!wanted()) return null
-    await toast.present()
-    return toast
-  })
-  standingBottom = turn.catch(() => null)
-  return turn.then(() => {})
+  return inTurn(Promise.resolve(toast), wanted).then(() => {})
 }

@@ -260,6 +260,21 @@ describe('usePackAnnouncer — one bottom toast at a time (G-23)', () => {
     expect(next.dismiss).not.toHaveBeenCalled()
   })
 
+  it('a replaced snackbar still standing no longer undoes anything', async () => {
+    const { api } = mountAnnouncer()
+    await announce(api, 'Zelt')
+    const restore = vi.fn()
+    api.rowUndo.actWithUndo([row] as never, () => {}, restore)
+    const done = api.announcePacked('Schlafsack')
+
+    const buttons = create.mock.calls[0]![0]!.buttons as unknown as Array<{ handler: () => void }>
+    buttons[0]!.handler()
+
+    expect(restore).not.toHaveBeenCalled()
+    settleCreates()
+    await done
+  })
+
   it('takes its standing snackbar along when left while the next one is being created', async () => {
     const { api, unmount } = mountAnnouncer()
     await announce(api, 'Zelt')

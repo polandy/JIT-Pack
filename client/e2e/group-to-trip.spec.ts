@@ -164,7 +164,7 @@ test.describe('FR-27.10 — adding a whole group to a running trip', () => {
   test('E2E-G23-03: a second bottom toast takes the standing one off the screen', async ({
     page,
   }) => {
-    await page.clock.install()
+    await page.clock.install({ time: new Date('2026-06-01T08:00:00Z') })
     await createTripViaWizard(page, { name: 'Fototour 2026' })
     await openQuickAdd(page)
     await addInComposer(page, 'Zelt')
@@ -172,7 +172,7 @@ test.describe('FR-27.10 — adding a whole group to a running trip', () => {
     await expect(page.getByTestId('quick-add-input')).toBeHidden()
 
     // Time stands still from here, so the pack snackbar cannot lapse on its own.
-    await page.clock.pauseAt(Date.now() + 60_000)
+    await page.clock.pauseAt(new Date('2026-06-01T09:00:00Z'))
     await visible(page).getByTestId('m4-row-Zelt').locator('ion-checkbox').click()
     await page.clock.runFor(1000)
     const toasts = page.locator('ion-toast:not(.overlay-hidden)')

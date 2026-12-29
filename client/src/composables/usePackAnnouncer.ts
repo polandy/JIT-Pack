@@ -199,7 +199,15 @@ export function usePackAnnouncer(anchor: string | null = FAB_ANCHOR.m4): PackAnn
       cssClass: 'pack-toast',
       buttons: [
         ...(note ? [{ text: t('packing.packNoteAction'), handler: () => openNoteBar(note) }] : []),
-        ...(undoable ? [{ text: t('packing.undo'), handler: () => rowUndo.undo() }] : []),
+        // A replaced snackbar stands until its successor's turn; the armed undo is no longer its own.
+        ...(undoable
+          ? [
+              {
+                text: t('packing.undo'),
+                handler: () => void (packToast === toast && rowUndo.undo()),
+              },
+            ]
+          : []),
       ],
     })
     if (!live) {
