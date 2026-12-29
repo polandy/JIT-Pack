@@ -640,7 +640,7 @@ export class SyncOutbox {
     const live = (this.queues.get(key) ?? []).filter(isTaken)
     const accepted = this.unconfirmed.note(key, chunk.filter(isTaken), resp, live)
     const decided = drain.holdBack(refused, this.unconfirmed.open(key), this.held.get(key))
-    // The pull that decides about the others may fail, and the server gives the reason only once.
+    // The pull that decides about the others may fail, and an older server gives the reason only once.
     for (const { mutation, reason } of refused.filter((change) => !decided.includes(change))) {
       this.refusedParents.mark(mutation, { refused: reason })
       this.rewrite(key, mutation, mutation)
