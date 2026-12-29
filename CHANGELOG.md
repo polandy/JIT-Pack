@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.38.0](https://github.com/polandy/JIT-Pack/compare/v0.37.0...v0.38.0) (2026-12-29)
+
+
+### Features
+
+* **excursions:** excursions stand side by side as cards on a wide window (ADR-114) ([980cb8a](https://github.com/polandy/JIT-Pack/commit/980cb8a2a8198ac407e0b19d2bd8788978171dee))
+* **shell:** once after an update the app says what is new (G-25, FR-19.13) ([#1082](https://github.com/polandy/JIT-Pack/issues/1082)) ([3517fd1](https://github.com/polandy/JIT-Pack/commit/3517fd1ac8271d08da77a0fd32d7407e9403f57f))
+
 ## [0.37.0](https://github.com/polandy/JIT-Pack/compare/v0.36.2...v0.37.0) (2026-12-29)
 
 
