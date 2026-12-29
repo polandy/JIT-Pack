@@ -3,6 +3,7 @@ package api_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -217,5 +218,55 @@ func TestDisplayName_InvalidNameRejected(t *testing.T) {
 
 	if resp.StatusCode != http.StatusUnprocessableEntity {
 		t.Errorf("status = %d, want 422", resp.StatusCode)
+	}
+}
+
+// FR-17.2: there is no credential to miss in this mode, so a page of another site in the user's browser is refused by where it comes from.
+func TestSingleUserMode_RefusesAStateChangingRequestFromAnotherSite_FR17_2(t *testing.T) {
+	cases := map[string]struct {
+		header, value string
+		want          int
+	}{
+		"cross-site by Sec-Fetch-Site": {"Sec-Fetch-Site", "cross-site", http.StatusForbidden},
+		"a foreign Origin":             {"Origin", "https://evil.example", http.StatusForbidden},
+		"the app's own page":           {"Sec-Fetch-Site", "same-origin", http.StatusOK},
+		"no browser at all":            {"", "", http.StatusOK},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			srv, _, st := newSingleUserTestServerWithStore(t)
+			body, err := json.Marshal(map[string]any{"mutations": []any{
+				masterMutation("items", "item-csrf", "m-csrf", "insert",
+					map[string]any{"name": "Zelt"}, "0000000001000-0000-aaaaaaaa"),
+			}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req, err := http.NewRequest(http.MethodPost, srv.URL+api.RouteMasterSync, bytes.NewReader(body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			// What a no-cors fetch sends: a "simple" request that asks no preflight.
+			req.Header.Set("Content-Type", "text/plain")
+			if tc.header != "" {
+				req.Header.Set(tc.header, tc.value)
+			}
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+
+			if resp.StatusCode != tc.want {
+				t.Errorf("status = %d, want %d", resp.StatusCode, tc.want)
+			}
+			var rows int
+			if err := st.DB().QueryRow(`SELECT count(*) FROM items WHERE id = 'item-csrf'`).Scan(&rows); err != nil {
+				t.Fatal(err)
+			}
+			if written := rows == 1; written != (tc.want == http.StatusOK) {
+				t.Errorf("rows written = %d with status %d", rows, resp.StatusCode)
+			}
+		})
 	}
 }
