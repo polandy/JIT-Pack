@@ -40,13 +40,15 @@ const NOTICE_SECTIONS = 3
 const NOTICE_POINTS = 3
 
 const TITLE_LINE = "# What's new"
-const VERSION = /^\d+\.\d+\.\d+$/
+export const VERSION = /^\d+\.\d+\.\d+$/
 const POINT = /^- \*\*([^*]+)\*\* ([^`]+?) `([^`]+)`$/
 const NOTHING = /^nothing visible:\s*(.*)$/
 const FORBIDDEN: [string, RegExp][] = [
   ['a link', /https?:|www\.|\]\(/],
   ['an issue number', /#\d/],
-  ['other Markdown', /[*`[\]<]/],
+  ['a bare domain', /\p{L}\.(?:com|org|net|info|io|app|dev|de|ch|at|eu)(?![\p{L}\p{N}])/iu],
+  ['other Markdown', /[*`[\]<]|~~|&#?\w+;/],
+  ['other Markdown', /(?<![\p{L}\p{N}_])_+(?=[^\s_]).*?(?<=[^\s_])_+(?![\p{L}\p{N}_])/u],
 ]
 
 /** Compares two `x.y.z` versions; positive when `a` is the newer. */
@@ -66,6 +68,9 @@ function readPoint(line: string, problem: (text: string) => void): WhatsNewPoint
     return null
   }
   const [, title = '', body = '', place = ''] = match
+  if (![title, body, place].every((part) => part.trim())) {
+    problem(`a point has a blank title, sentence or place: ${line}`)
+  }
   for (const [what, pattern] of FORBIDDEN) {
     if (pattern.test(`${title} ${body} ${place}`)) problem(`a point holds ${what}: ${line}`)
   }
@@ -142,6 +147,7 @@ export function parseWhatsNew(text: string): WhatsNewFile {
         .split(',')
         .map((l) => l.trim())
     } else if (line.startsWith('since: ')) {
+      if (header.since) problems.push('the header has two "since:" lines')
       header.since = line.slice('since: '.length).trim()
     } else if (line.trim()) {
       problems.push(`unknown header line: ${line}`)

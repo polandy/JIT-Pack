@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { compareVersions, parseWhatsNew } from '../client/src/domain/whatsNew.ts'
+import { compareVersions, parseWhatsNew, VERSION } from '../client/src/domain/whatsNew.ts'
 
 const FILE = 'whatsnew.md'
 const MANIFEST = '.release-please-manifest.json'
@@ -53,6 +53,15 @@ function frozen({ header, sections }, base) {
 
 /** Every breach, as one message each; `base` is `{ text, manifestVersion }` or absent. */
 export function checkWhatsNew({ text, manifestVersion, changelog, base }) {
+  // `compareVersions` yields NaN for anything else, which would switch R2 to R5 off.
+  const unreadable = [
+    ['', manifestVersion],
+    ...(base ? [['base ', base.manifestVersion]] : []),
+  ].filter(([, v]) => !VERSION.test(v))
+  if (unreadable.length) {
+    return unreadable.map(([at, v]) => `${at}${MANIFEST}: "${v}" is not a plain x.y.z version (${HINT})`)
+  }
+
   const { header, sections, problems } = parseWhatsNew(text)
   if (header.languages.join(', ') !== LANGUAGES) problems.push(`the header needs "languages: ${LANGUAGES}"`)
 
@@ -72,9 +81,11 @@ export function checkWhatsNew({ text, manifestVersion, changelog, base }) {
     }
   }
 
+  const release = changelogSection(changelog, manifestVersion)
+  if (release === null) problems.push(`CHANGELOG.md has no section for the released version ${manifestVersion}`)
   const owed =
     compareVersions(manifestVersion, header.since || manifestVersion) >= 0 &&
-    /^### Features$/m.test(changelogSection(changelog, manifestVersion) ?? '')
+    /^### Features$/m.test(release ?? '')
   if (owed && !sections.some((s) => s.version === manifestVersion)) {
     problems.push(`${manifestVersion}: the release has Features and ${FILE} has no section for it`)
   }
@@ -90,8 +101,14 @@ function main(args) {
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trim()
   const version = (manifest) => JSON.parse(manifest)['.']
 
+  const withBase = args.length === 2 && args[0] === '--base'
+  if (args.length && !withBase) {
+    console.error(`whatsnew-gate: unknown argument: ${args.join(' ')} (only "--base <ref>")`)
+    process.exit(1)
+  }
+
   let base
-  if (args[0] === '--base') {
+  if (withBase) {
     const commit = git('merge-base', args[1], 'HEAD')
     // A base from before this file existed has no released text to protect.
     if (git('ls-tree', '--name-only', commit, '--', FILE)) {

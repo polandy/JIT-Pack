@@ -40,6 +40,43 @@ describe('parseWhatsNew', () => {
     expect(file().problems).toEqual([])
   })
 
+  const inEnglish = (line: string) =>
+    file(['## 0.2.0', '### de', point('Eins'), '### en', line, ''].join('\n')).problems
+
+  it.each([
+    ['title', '- **  ** A sentence. `Trips`'],
+    ['sentence', '- **Title.**    `Trips`'],
+    ['place', '- **Title.** A sentence. `  `'],
+  ])('refuses a blank %s', (_, line) => {
+    expect(inEnglish(line).join()).toContain('blank')
+  })
+
+  it('refuses a second "since:" line', () => {
+    const { problems } = parseWhatsNew(
+      ["# What's new", 'languages: de, en', 'since: 0.9.0', 'since: 0.1.0'].join('\n'),
+    )
+    expect(problems.join()).toContain('two "since:"')
+  })
+
+  it.each([
+    ['underscore emphasis', 'It is _really_ faster.'],
+    ['underscore bold', 'It is __really__ faster.'],
+    ['strikethrough', 'It is ~~slower~~ faster.'],
+    ['a named entity', 'Bags&nbsp;stay.'],
+    ['a numeric entity', 'Bags&#x26;cases.'],
+    ['a bare domain', 'Read more on example.com today.'],
+  ])('refuses %s', (_, body) => {
+    expect(inEnglish(`- **Title.** ${body} \`Trips\``)).not.toEqual([])
+  })
+
+  it.each([
+    'Name a file my_list_2 and keep it.',
+    'Takes ~5 minutes for bags & cases; nothing else.',
+    'Pack e.g. Towels, z.B. Hats, by 3. May.',
+  ])('accepts normal text: %s', (body) => {
+    expect(inEnglish(`- **Title.** ${body} \`Trips\``)).toEqual([])
+  })
+
   it('orders versions by number, not by spelling', () => {
     expect(compareVersions('0.10.0', '0.9.9')).toBeGreaterThan(0)
   })
