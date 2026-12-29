@@ -36,6 +36,7 @@ Every result is re-read, and paid for, on each later turn.
 | Why X over Y? | `dev-docs/adr/` |
 | How do I write code here? | `dev-docs/CODING_PRINCIPLES.md` — **binding**, read before writing anything |
 | Which file do I copy for X? | `dev-docs/copy-from.md` |
+| What do people read about a release? | `whatsnew.md`; a PR that changes what a person sees or can do uses the `whatsnew` skill |
 | What must the UI suite cover, and what does it? | `dev-docs/ui-test-spec/`; `dev-docs/e2e-ledger/status.md` (read and update it) |
 | How do I run/write an e2e case? | `client/e2e/README.md` |
 | What was built, and why that way? | `dev-docs/implementation-log/` — append-only, one file per week, each opening with its index |
