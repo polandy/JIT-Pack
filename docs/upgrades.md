@@ -52,9 +52,9 @@ Most upgrades change nothing you would notice from outside. Four did, and all ar
   it. Set `JITPACK_ROUTING=false` to turn it off, or `JITPACK_ROUTING_URL` to use your own;
   [Route planning](configuration.md#route-planning) says what the planner sees.
 
-## Requests from other websites, and push without a proxy
+## Requests from other websites, push without a proxy, and removed admins
 
-From the version that brings them, two protections can affect a setup that worked before:
+From the version that brings them, three protections can affect a setup that worked before:
 
 - **The server refuses changes sent by another website's page.** If people reach the instance over **plain HTTP**
   through a proxy that rewrites the `Host` header, the app itself looks like another website and every change is
@@ -63,6 +63,10 @@ From the version that brings them, two protections can affect a setup that worke
 - **Push notifications go to public addresses directly.** An `HTTPS_PROXY` set for the container is no longer used
   for them, and a push service on a private address or another port than 443 is not reached. See
   [Notifications](notifications.md#what-the-server-needs-nothing).
+- **A removed instance admin loses the role at start-up.** An account whose address is not in
+  [`JITPACK_ADMIN_EMAILS`](configuration.md#instance-admins) is no longer admin once the new version starts, so
+  check **before** you upgrade that the list names everyone who should stay one. If you missed somebody, add the
+  address and restart; the role returns at that account's next login or token refresh.
 
 ## The container no longer runs as root
 
