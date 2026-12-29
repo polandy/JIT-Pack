@@ -60,8 +60,8 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
   let active = false
   /** Gives the writer's part back; null while another tab has it. */
   let release: (() => void) | null = null
-  /** Per partition key, the cursor this tab last read or wrote: over any other one it writes none. */
-  const known = new Map<string, number>()
+  /** Per partition key, the state this tab last read or wrote, as JSON: over any other one it writes no cursor. */
+  const known = new Map<string, string>()
   // C2: another page may claim the cache for another account; a write lands only while the stamp is still this one.
   let claimed: MetaGuard | null = null
   // ADR-112 driver 4: a cursor waits for the rows before it, and none is kept once a row write failed.
@@ -85,7 +85,7 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
     if (stamp && sameOwner(stamp, owner)) {
       const changes = await persistence.load()
       const partitions = await persistence.getMetaPrefixed(PARTITION_PREFIX)
-      for (const [key, state] of partitions) known.set(key, (state as PartitionState).cursor)
+      for (const [key, state] of partitions) known.set(key, JSON.stringify(state))
       return {
         changes,
         partitions: partitions.map(([key, state]) => [partitionOf(key), state as PartitionState]),
@@ -132,13 +132,17 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
       if (!active || !claimed || (!release && !reset)) return false
       const guard = claimed
       const key = partitionKey(partition)
-      const replaces = (stored: unknown) =>
-        reset || (stored as PartitionState | undefined)?.cursor === known.get(key)
+      const next = (stored: unknown): PartitionState | undefined => {
+        if (!reset) return JSON.stringify(stored) === known.get(key) ? state : undefined
+        // Another tab's discard may wait for its reread too, with rows only it knew.
+        const theirs = (stored as PartitionState | undefined)?.held ?? []
+        return { ...state, held: [...new Set([...state.held, ...theirs])] }
+      }
       const kept = rowsWritten.then(async () => {
         if (rowsLost) return false
-        return persistence.putMeta(key, state, guard, replaces).then(
+        return persistence.updateMeta(key, next, guard).then(
           () => {
-            known.set(key, state.cursor)
+            known.set(key, JSON.stringify(state))
             return true
           },
           () => false,

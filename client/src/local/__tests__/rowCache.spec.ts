@@ -165,7 +165,7 @@ describe('server-mode row cache (ADR-112)', () => {
     const cache = createRowCache(persistence)
     await cache.open(alice)
     vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))
-    vi.spyOn(persistence, 'putMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    vi.spyOn(persistence, 'updateMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
 
     cache.saveRows([trip])
     cache.savePartition(MASTER_PARTITION, { cursor: 1, held: [] })
@@ -182,7 +182,7 @@ describe('server-mode row cache (ADR-112)', () => {
     await cache.open(alice)
     expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(true)
 
-    vi.spyOn(persistence, 'putMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    vi.spyOn(persistence, 'updateMeta').mockRejectedValueOnce(new Error('QuotaExceededError'))
     expect(await cache.savePartition(MASTER_PARTITION, state)).toBe(false)
 
     vi.spyOn(persistence, 'save').mockRejectedValueOnce(new Error('QuotaExceededError'))

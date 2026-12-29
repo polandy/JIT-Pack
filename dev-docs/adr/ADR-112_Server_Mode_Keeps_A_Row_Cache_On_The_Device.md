@@ -31,9 +31,10 @@ queue is replayed and the pulls continue from the cached cursors.
 Several tabs share the database, so two rules keep a stored cursor from claiming rows it lacks. **One tab writes what is
 pulled:** the first to open the cache holds the Web Lock `jitpack-server-cache` until it closes; any other tab stores
 only its own changes (they wait unsent in the shared queue) and the reset of a discard. It does not take over when the
-first closes, because the pages it skipped would be missing under its cursor. **A cursor replaces only the one its tab
-last read or wrote**, compared in the transaction that writes it; a reset to 0, which a discard uses to have the
-partition read again, replaces any. So another tab's later cursor never covers up a reset.
+first closes, because the pages it skipped would be missing under its cursor. **A cursor replaces only the state its
+tab last read or wrote**, compared in the transaction that writes it. A reset to 0, which a discard uses to have the
+partition read again, replaces any and keeps the held rows stored before it. So another tab's later cursor never covers
+up a reset, and the reread checks the rows of both tabs' discards.
 
 **Pros**
 - A cold start offline shows the trip list and every trip opened before, from the last sync.

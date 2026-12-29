@@ -187,25 +187,36 @@ export class IndexedDBPersistence {
     })
   }
 
-  /**
-   * putMeta stores a named value, behind every write queued before it, and only while `guard` holds
-   * and `replaces` takes the value stored so far.
-   */
-  putMeta(
-    key: string,
-    value: unknown,
-    guard?: MetaGuard,
-    replaces?: MetaGuard['holds'],
-  ): Promise<void> {
+  /** putMeta stores a named value, behind every write queued before it. */
+  putMeta(key: string, value: unknown): Promise<void> {
     return this.queue(async () => {
       const db = await this.open()
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(META, 'readwrite')
-        guarded(tx, guard, () =>
-          guarded(tx, replaces && { key, holds: replaces }, () =>
-            tx.objectStore(META).put(value, key),
-          ),
-        )
+        tx.objectStore(META).put(value, key)
+        settle(tx, resolve, reject)
+      })
+    })
+  }
+
+  /**
+   * updateMeta stores what `next` makes of the value stored so far, in one transaction, behind every
+   * write queued before it and only while `guard` holds; it is refused where `next` gives `undefined`.
+   */
+  updateMeta(key: string, next: (stored: unknown) => unknown, guard: MetaGuard): Promise<void> {
+    return this.queue(async () => {
+      const db = await this.open()
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(META, 'readwrite')
+        const store = tx.objectStore(META)
+        guarded(tx, guard, () => {
+          const req = store.get(key)
+          req.onsuccess = () => {
+            const value = next(req.result)
+            if (value === undefined) tx.abort()
+            else store.put(value, key)
+          }
+        })
         settle(tx, resolve, reject)
       })
     })

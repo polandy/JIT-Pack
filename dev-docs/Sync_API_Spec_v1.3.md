@@ -130,7 +130,8 @@ is what runs.
   to 24 h ahead, until it observes it again.
 * **A restored queue is observed too.** The generator starts from nothing on each load, so a boot folds in the clock of
   every queued mutation it takes up (§5.1). Otherwise a device whose clock was set back meanwhile would stamp the next
-  edit below its own older one, and the older one would win.
+  edit below its own older one, and the older one would win. The 24 h horizon holds here too: a clock set back further
+  is not made up for.
 
 ## 4. Pull Protocol
 
