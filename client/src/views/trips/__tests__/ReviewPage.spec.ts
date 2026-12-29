@@ -544,6 +544,42 @@ describe('ReviewPage (M14, FR-27.11)', () => {
     expect(reason.text()).toContain('Sia')
   })
 
+  it('measures a fewer proposal against the amount the row was generated with (FR-9.6)', async () => {
+    seedMaster()
+    const trips = seedTrip()
+    seedFewerRow(trips)
+    // Raised on the trip after generation: the row says 5, the group's line still the 3 it gave.
+    trips.applyChange({
+      seq: 0,
+      table: 'trip_items',
+      id: 'ti3',
+      deleted: false,
+      row: {
+        trip_id: 't1',
+        name: 'Taschenmesser',
+        quantity: 5,
+        packed_count: 3,
+        needed_quantity: 1,
+        source_item_id: 'item2',
+        source_template_id: 'g1',
+      },
+    })
+    trips.applyChange({
+      seq: 0,
+      table: 'trip_generated_positions',
+      id: 'gp3',
+      deleted: false,
+      row: { trip_id: 't1', trip_item_id: 'ti3', quantity: 3 },
+    })
+
+    const wrapper = mountPage()
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="m14-fewer-change"]').text()).toContain(
+      t('review.fewerChange', { group: 'Fotografie', from: 3, to: 1 }),
+    )
+  })
+
   it('applying a fewer row lowers the group line and leaves it handled', async () => {
     seedMaster()
     const trips = seedTrip()

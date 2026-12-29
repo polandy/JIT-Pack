@@ -224,6 +224,41 @@ describe('usePackingHead — the closing card (FR-9.4)', () => {
     },
   )
 
+  it('measures a fewer proposal against the amount the row was generated with (FR-9.6)', () => {
+    const row = {
+      id: 'r-socken',
+      trip_id: 'new',
+      source_item_id: 'i-socken',
+      source_template_id: 'g1',
+      name: 'Socken',
+      flag_unused: false,
+      flag_missing: false,
+      state: 'open',
+      quantity: 5,
+      packed_count: 3,
+      needed_quantity: 1,
+    } as TripItem
+    const core = {
+      tripId: 'new',
+      trip: computed(() => trip('new')),
+      allItems: computed(() => [row]),
+      rowsLoaded: computed(() => true),
+      tripStore: {
+        tripList: [],
+        getTemplateSources: () => [],
+        getGeneratedPositions: () => [{ trip_item_id: 'r-socken', quantity: 3 }],
+      },
+      masterStore: {
+        templateList: [{ id: 'g1', name: 'Kleider', kind: 'group' }],
+        itemList: [],
+        getTemplateItems: () => [{ item_id: 'i-socken', quantity: 3 }],
+      },
+      orchestrator: { identity: {}, masterDataLoaded: () => true },
+    } as unknown as PackingCore
+
+    expect(usePackingHead(core).closingCard.value.proposalNames).toEqual(['Socken'])
+  })
+
   it('stops naming a proposal once it is dismissed, without a reload', () => {
     const { head } = closing()
     expect(head.closingCard.value.proposalNames).toEqual(['Stativ'])
