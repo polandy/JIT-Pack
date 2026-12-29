@@ -29,7 +29,7 @@ async function freshModules() {
 }
 
 describe('a session that ends', () => {
-  it('takes the device off the account\'s push, then forgets the identity before it navigates, never after', async () => {
+  it("takes the device off the account's push, then forgets the identity before it navigates, never after", async () => {
     const { clearOnSessionEnd, endSession } = await freshModules()
     const order: string[] = []
     const stop = clearOnSessionEnd({

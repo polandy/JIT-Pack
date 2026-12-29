@@ -80,3 +80,17 @@ func (s *Server) ticketIdentity(w http.ResponseWriter, r *http.Request, value st
 	ctx := withCredentialExpiry(context.WithValue(r.Context(), userIDKey, ticket.userID), ticket.credentialExpires)
 	return withLogger(ctx, logger(ctx).With("caller", ticket.userID)), true
 }
+
+// credentialExpiryKey carries when the caller's credential expires: a socket outlives its request and has to end by then.
+type credentialExpiryKey struct{}
+
+// withCredentialExpiry attaches when the caller's credential expires.
+func withCredentialExpiry(ctx context.Context, at time.Time) context.Context {
+	return context.WithValue(ctx, credentialExpiryKey{}, at)
+}
+
+// credentialExpiry is when the caller's credential expires, or the zero time for one that never does.
+func credentialExpiry(ctx context.Context) time.Time {
+	at, _ := ctx.Value(credentialExpiryKey{}).(time.Time)
+	return at
+}

@@ -168,7 +168,7 @@ describe('M17 connection (FR-19.9)', () => {
     expect(endSession).toHaveBeenCalledOnce()
   })
 
-  it('takes this device off the account\'s push before the session ends (NFR-4.6)', async () => {
+  it("takes this device off the account's push before the session ends (NFR-4.6)", async () => {
     const w = mountSettings()
     await flushPromises()
 
@@ -179,7 +179,7 @@ describe('M17 connection (FR-19.9)', () => {
     expect(order).toEqual(['push released', 'session ended'])
   })
 
-  it('takes this device off the account\'s push before the connection is reset (NFR-4.6)', async () => {
+  it("takes this device off the account's push before the connection is reset (NFR-4.6)", async () => {
     const w = mountSettings()
     await flushPromises()
 

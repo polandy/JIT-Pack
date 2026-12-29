@@ -4,6 +4,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -65,8 +66,7 @@ type Server struct {
 	// wsIdleWatch decides the context a single WebSocket read waits on.
 	// Never nil, see newServer; replaced only by a test.
 	wsIdleWatch idleWatchFunc
-	// wsCredentialWatch ends a socket's context once its credential has no
-	// time left (Sync-API §7). Never nil; replaced only by a test.
+	// wsCredentialWatch ends a socket with its credential (Sync-API §7). Never nil; replaced only by a test.
 	wsCredentialWatch func(ctx context.Context, left time.Duration) (context.Context, context.CancelFunc)
 	// notifier is the notification sub-domain (FR-6.2, NFR-4.6): who a
 	// push or a takeover notifies, the daily reminder and Web Push.
@@ -176,10 +176,7 @@ func newServer(st *store.Store, opts Options) *Server {
 	s.hub.logger = s.logger
 	// FR-29.19: a shared position is stamped with the server's clock.
 	s.hub.now = func() time.Time { return s.now() }
-	if opts.PushClient == nil {
-		opts.PushClient = NewPushClient()
-	}
-	s.notifier = notify.New(st, s.hub, notify.Options{Contact: opts.PushContact, PushClient: opts.PushClient, Now: s.now})
+	s.notifier = notify.New(st, s.hub, notify.Options{Contact: opts.PushContact, PushClient: cmp.Or(opts.PushClient, NewPushClient()), Now: s.now})
 	// After the clock is settled, and reading it through a closure rather
 	// than by value: the checker's idea of "a day ago" must be the
 	// server's own clock, including the one a test injects (G-4).
@@ -328,17 +325,6 @@ func (s *Server) Handler() http.Handler {
 	return s.sameSite(mux)
 }
 
-// sameSite refuses a state-changing request a browser sent for another site's page (FR-17.2): Single-User
-// Mode has no credential such a page would be missing. A client that is no browser names no site and passes.
-func (s *Server) sameSite(next http.Handler) http.Handler {
-	guard := http.NewCrossOriginProtection()
-	guard.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.logger.Warn("cross-site request refused", "method", r.Method, "origin", r.Header.Get("Origin"), "host", r.Host)
-		writeError(w, http.StatusForbidden, ErrForbidden, "cross-site request refused")
-	}))
-	return guard.Handler(next)
-}
-
 // healthTimeout bounds the probe's query. It has to stay under the timeout of
 // the image's HEALTHCHECK, so that a stuck database is answered with a 503
 // rather than with silence.
@@ -368,9 +354,6 @@ const (
 	// tokenKindKey carries the credential's own kind, so one endpoint —
 	// the mint — can refuse to be called by what it produces (FR-23.7).
 	tokenKindKey
-	// credentialExpiryKey carries when the credential expires, absent for one
-	// that never does: a socket outlives its request and has to end by then.
-	credentialExpiryKey
 	// loggerKey carries the request-scoped *slog.Logger withLogging built
 	// (ARCH-08b), so a handler's log line can be tied back to the request
 	// it ran inside.
@@ -382,17 +365,6 @@ const (
 func callerID(ctx context.Context) string {
 	id, _ := ctx.Value(userIDKey).(string)
 	return id
-}
-
-// withCredentialExpiry attaches when the caller's credential expires.
-func withCredentialExpiry(ctx context.Context, at time.Time) context.Context {
-	return context.WithValue(ctx, credentialExpiryKey, at)
-}
-
-// credentialExpiry is when the caller's credential expires, or the zero time for one that never does.
-func credentialExpiry(ctx context.Context) time.Time {
-	at, _ := ctx.Value(credentialExpiryKey).(time.Time)
-	return at
 }
 
 // withLogger attaches l to ctx for logger to find.
