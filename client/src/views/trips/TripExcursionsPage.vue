@@ -329,3 +329,5 @@ setHeaderActions(() => [
   opacity: 0.75;
 }
 </style>
+
+<style scoped src="./TripExcursionsPage.wide.css"></style>

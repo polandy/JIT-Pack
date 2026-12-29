@@ -1,0 +1,22 @@
+/* ADR-114: the wide list, sections stacked and each one a grid of cards. */
+@media (min-width: 1200px) {
+  .list-section :deep(.list-card) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    align-items: start;
+    gap: 12px;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .excursion {
+    --background: var(--jp-surface-card);
+    --border-radius: var(--jp-r);
+    --inner-border-width: 0;
+    border: 1px solid var(--jp-surface-border);
+    border-radius: var(--jp-r);
+    box-shadow: var(--jp-shadow);
+  }
+}

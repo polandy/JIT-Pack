@@ -88,7 +88,8 @@ A trip view is every screen a trip's tiles or its ⋮ lead to. All of them share
   ‹ leads out.
 - **Rows live in cards.** Every list in a trip view is a `.jp-card` on the 16 px gutter, with its section head on the
   same edge. No row runs to the screen edge. A due section is a card too, tinted 7 % ember with an ember edge; its name
-  still says „Fällig". A drag grip takes the row's lead slot.
+  still says „Fällig". A drag grip takes the row's lead slot. From 1200 px the excursion list instead sets one card per
+  excursion in a grid under each section head (M27, ADR-114).
 
 ## 3. Tokens
 
