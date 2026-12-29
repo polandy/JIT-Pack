@@ -297,6 +297,57 @@ describe('server-mode row cache (ADR-112)', () => {
       expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 0, held: ['trips/t1'] }])
     })
 
+    it('keeps no cursor over rows the second tab left out, though it knew the stored one', async () => {
+      await filledByAlice()
+      const locks = new FakeLocks()
+      await createRowCache(store(), locks).open(alice)
+      const second = createRowCache(store(), locks)
+      await second.open(alice)
+
+      await second.saveRows([tripIn('pulled here', 7)])
+      expect(await second.savePartition(MASTER_PARTITION, { cursor: 7, held: ['trips/t1'] })).toBe(
+        false,
+      )
+
+      const loaded = await createRowCache(store()).open(alice)
+      expect(loaded?.changes.map((c) => c.row)).toEqual([{ name: 'Engadin' }])
+      expect(loaded?.partitions[0]).toEqual([MASTER_PARTITION, { cursor: 4, held: ['trips/t1'] }])
+    })
+
+    it.each([
+      ['first', 0],
+      ['second', 1],
+    ])(
+      'keeps the rows both tabs’ discards have to check, when the %s tab discards last',
+      async (_, last) => {
+        await filledByAlice()
+        const locks = new FakeLocks()
+        const tabs = [createRowCache(store(), locks), createRowCache(store(), locks)]
+        for (const tab of tabs) await tab.open(alice)
+        const discard = (tab: number) =>
+          tabs[tab]!.savePartition(MASTER_PARTITION, {
+            cursor: 0,
+            held: ['trips/t1', `trips/discarded-${tab}`],
+          })
+
+        await discard(1 - last)
+        await discard(last)
+        // The first tab's replay brings the partition to its end, and checked only its own rows.
+        expect(
+          await tabs[0]!.savePartition(MASTER_PARTITION, { cursor: 9, held: ['trips/t1'] }),
+        ).toBe(false)
+
+        const loaded = await createRowCache(store()).open(alice)
+        const [, state] = loaded!.partitions[0]!
+        expect(state.cursor).toBe(0)
+        expect([...state.held].sort()).toEqual([
+          'trips/discarded-0',
+          'trips/discarded-1',
+          'trips/t1',
+        ])
+      },
+    )
+
     it('does not keep a signed-in tab from writing while a signed-out one is open', async () => {
       await filledByAlice()
       const locks = new FakeLocks()
