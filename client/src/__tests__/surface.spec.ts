@@ -127,6 +127,9 @@ const exportsWithNoProductionReader: Record<string, string> = {
   'domain/verdict.ts#passSections': VERDICT_UI_PENDING,
   'domain/travelDocument.ts#documentStandings':
     'the FR-2.5c rule; the warning on a trip that reads it is a later task',
+  // The what's-new screen is a later task; scripts/whatsnew-gate.mjs reads the parser today.
+  'domain/whatsNew.ts#parseWhatsNew': "read by scripts/whatsnew-gate.mjs and the what's-new screen",
+  'domain/whatsNew.ts#whatsNewNotice': "read by the what's-new screen (dev-docs/whatsnew.md)",
 }
 
 /** Matches a top-level `export const|let|function|async function|class|type|interface|enum NAME`. */
