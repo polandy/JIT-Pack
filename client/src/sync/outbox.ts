@@ -111,11 +111,7 @@ export class SyncOutbox {
   /** What this session queued before the reading succeeded: stored too, but not left behind. Null afterwards. */
   private queuedBeforeRead: Set<string> | null = new Set()
 
-  /**
-   * Tail of the chain of storage writes issued so far. It exists so a test
-   * and the e2e can await "the queue is on the device now" instead of
-   * hoping — the same reason `IndexedDBPersistence` has `whenSettled`.
-   */
+  /** Tail of the chain of storage writes issued so far. */
   private persisted: Promise<void> = Promise.resolve()
 
   constructor(
@@ -211,12 +207,7 @@ export class SyncOutbox {
     return this.parked
   }
 
-  /**
-   * Why the most recent parked mutation was refused (Sync-API §5), or null
-   * when nothing has been refused. A count on its own tells the user that
-   * something of theirs is gone but not what — and the row is usually still
-   * on their screen, because the delete rendered optimistically.
-   */
+  /** Why the most recent parked mutation was refused (Sync-API §5), or null when nothing has been. */
   lastParkedReason(): string | null {
     return this.lastReason
   }
@@ -328,6 +319,17 @@ export class SyncOutbox {
   /** Resolves once every storage write issued so far has settled. */
   whenPersisted(): Promise<void> {
     return this.persisted
+  }
+
+  /** Writes again what the device refused, and resolves whether every queued change is then stored. */
+  async saveAll(): Promise<boolean> {
+    await this.persisted
+    // No record has the empty id, so each goes to the tail, a stored one too: that keeps their order.
+    for (const [key, m] of this.unsaved.fromFirstRefused(this.queues)) {
+      this.rewrite(key, { ...m, mutation_id: '' }, m)
+    }
+    for (let last; last !== this.persisted;) await (last = this.persisted)
+    return this.unsaved.allSaved(this.queues.values())
   }
 
   /** Whether an earlier session's queue may still be on the device, unread: nothing then says all was sent. */
@@ -768,11 +770,8 @@ export class SyncOutbox {
   }
 
   /**
-   * Runs one storage write on the chain, and turns its outcome into the
-   * durability signal G-2 reads. A refused write (quota, an aborted
-   * transaction) never loses the mutation — it stays in memory and is still
-   * pushed; what is lost is the promise that it would survive a reload, and
-   * that is what gets announced. `queued` is the queued change it writes, if any.
+   * Runs one storage write on the chain, and turns its outcome into the durability signal G-2 reads. A
+   * refused change stays in memory and is still pushed. `queued` is the queued change it writes, if any.
    */
   private persist(write: () => Promise<void> | undefined, queued?: Mutation): void {
     this.persisted = this.persisted.then(async () => {

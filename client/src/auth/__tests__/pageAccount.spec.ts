@@ -123,6 +123,43 @@ describe('the account a page started under (C2)', () => {
     expect(account.maySend(token('bob'))).toBe(true)
   })
 
+  it('restarts only once the page says its changes are safe, asking again at each later check', async () => {
+    signIn('alice')
+    const restart = vi.fn()
+    const account = createPageAccount(restart)
+    const answers = [false, true]
+    const ready = vi.fn(() => Promise.resolve(answers.shift()!))
+    account.holdRestart(ready)
+
+    signIn('bob')
+    account.changed()
+    account.changed()
+    await ready.mock.results[0]!.value
+    expect(ready).toHaveBeenCalledTimes(1)
+    expect(restart).not.toHaveBeenCalled()
+
+    account.changed()
+    await ready.mock.results[1]!.value
+    expect(restart).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not restart where its own account signed in again while the changes were being saved', async () => {
+    signIn('alice')
+    const restart = vi.fn()
+    const account = createPageAccount(restart)
+    let saved!: (all: boolean) => void
+    const saving = new Promise<boolean>((resolve) => (saved = resolve))
+    account.holdRestart(() => saving)
+
+    signIn('bob')
+    account.changed()
+    signIn('alice', 2)
+    saved(true)
+    await saving
+
+    expect(restart).not.toHaveBeenCalled()
+  })
+
   it('stops listening once disposed', () => {
     signIn('alice')
     const restart = vi.fn()

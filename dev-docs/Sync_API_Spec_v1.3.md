@@ -679,7 +679,12 @@ untouched:
   login changed while it was out hands out the new login's token and stores nothing.
   **A page left open as one account restarts once another account's login is stored** (by another tab): it reloads as
   the new account on the browser's `storage` event for the session, and, where that event comes late, on its first
-  request that would carry the new token; the reload waits until its queue is written to the device. Until then it sends
+  request that would carry the new token; the reload waits until its queue is written to the device. Where the device
+  refuses to store a queued change, the page does not reload, since the change exists only there: it stays as it is,
+  G-2 says that the change is not saved, and at every later request or session event the page writes the refused
+  changes again, in the queue's order, and reloads once all are stored (a parked change sent again counts as stored by
+  its parked record). If its own account signs in again first, it
+  goes on as before and sends them. Until the reload it sends
   no request with a token of an account other than the one it started under, stamps every change made on it with that
   account (so the change is never queued as the new one's, and is set aside as `other_account` like any other until its
   account signs in again), and the row cache (ADR-112) writes a row or a cursor only inside a transaction that finds the
