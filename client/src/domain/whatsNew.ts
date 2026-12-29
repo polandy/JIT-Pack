@@ -40,6 +40,7 @@ const NOTICE_SECTIONS = 3
 const NOTICE_POINTS = 3
 
 const TITLE_LINE = "# What's new"
+/** A version as the headings, `since:` and the release manifest spell it: plain `x.y.z`. */
 export const VERSION = /^\d+\.\d+\.\d+$/
 const POINT = /^- \*\*([^*]+)\*\* ([^`]+?) `([^`]+)`$/
 const NOTHING = /^nothing visible:\s*(.*)$/
