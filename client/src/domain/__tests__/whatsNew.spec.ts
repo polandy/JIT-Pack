@@ -56,6 +56,9 @@ describe('parseWhatsNew', () => {
       ["# What's new", 'languages: de, en', 'since: 0.9.0', 'since: 0.1.0'].join('\n'),
     )
     expect(problems.join()).toContain('two "since:"')
+
+    const blankFirst = ["# What's new", 'languages: de, en', 'since: ', 'since: 0.1.0'].join('\n')
+    expect(parseWhatsNew(blankFirst).problems.join()).toContain('two "since:"')
   })
 
   it.each([
@@ -65,6 +68,7 @@ describe('parseWhatsNew', () => {
     ['a named entity', 'Bags&nbsp;stay.'],
     ['a numeric entity', 'Bags&#x26;cases.'],
     ['a bare domain', 'Read more on example.com today.'],
+    ['a bare domain ending in a digit', 'Read more on web24.de today.'],
   ])('refuses %s', (_, body) => {
     expect(inEnglish(`- **Title.** ${body} \`Trips\``)).not.toEqual([])
   })

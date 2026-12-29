@@ -46,7 +46,7 @@ const NOTHING = /^nothing visible:\s*(.*)$/
 const FORBIDDEN: [string, RegExp][] = [
   ['a link', /https?:|www\.|\]\(/],
   ['an issue number', /#\d/],
-  ['a bare domain', /\p{L}\.(?:com|org|net|info|io|app|dev|de|ch|at|eu)(?![\p{L}\p{N}])/iu],
+  ['a bare domain', /[\p{L}\p{N}]\.(?:com|org|net|info|io|app|dev|de|ch|at|eu)(?![\p{L}\p{N}])/iu],
   ['other Markdown', /[*`[\]<]|~~|&#?\w+;/],
   ['other Markdown', /(?<![\p{L}\p{N}_])_+(?=[^\s_]).*?(?<=[^\s_])_+(?![\p{L}\p{N}_])/u],
 ]
@@ -133,6 +133,7 @@ export function parseWhatsNew(text: string): WhatsNewFile {
 
   const header = { languages: [] as string[], since: '' }
   const blocks: { version: string; lines: string[] }[] = []
+  let sinceSeen = false
   for (const line of lines) {
     const block = blocks.at(-1)
     if (line.startsWith('## ')) {
@@ -147,7 +148,8 @@ export function parseWhatsNew(text: string): WhatsNewFile {
         .split(',')
         .map((l) => l.trim())
     } else if (line.startsWith('since: ')) {
-      if (header.since) problems.push('the header has two "since:" lines')
+      if (sinceSeen) problems.push('the header has two "since:" lines')
+      sinceSeen = true
       header.since = line.slice('since: '.length).trim()
     } else if (line.trim()) {
       problems.push(`unknown header line: ${line}`)
