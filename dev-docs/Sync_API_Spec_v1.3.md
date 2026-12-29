@@ -775,7 +775,8 @@ untouched:
   record says which of the two it was (`wholeBatch`). A record without that mark
   keeps its id unless its reason is one of §5's vocabulary, which only a mutation's
   own refusal carries; if the server had recorded it, the answer is `duplicate`, and the
-  change is done or parked again as recorded, or judged by the pull where an older server does not say. An `unconfirmed` change goes out under a new
+  change is done or parked again as recorded, or judged by the pull where an older server does not say.
+  An `unconfirmed` change goes out under a new
   id, because the old one can only be answered `duplicate`: the person is told to check
   first, and with the original HLC the merge lets every newer value and delete win, with two
   exceptions (§6): a truthy `flag_unused` or `flag_missing` always applies, and `packed` beats `packing_now` whatever

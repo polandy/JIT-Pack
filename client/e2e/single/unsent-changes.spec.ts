@@ -376,7 +376,7 @@ test.describe('unsent changes (G-2)', () => {
     const indicator = page.getByTestId('sync-indicator')
     await expect(indicator).toHaveAttribute('data-state', 'synced')
 
-    // The answer to a replay of a change whose recorded outcome was a refusal.
+    // An older server's answer to a replay: it does not name the recorded outcome (Sync-API §5.1).
     await page.route(TRIP_SYNC, (route) => {
       if (route.request().method() !== 'POST') return route.continue()
       const { mutations } = route.request().postDataJSON() as {
