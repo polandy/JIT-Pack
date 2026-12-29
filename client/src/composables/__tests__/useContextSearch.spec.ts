@@ -115,6 +115,20 @@ describe('"/" opens the search of the screen (G-12, FR-25.11k)', () => {
     expect(event.defaultPrevented).toBe(false)
   })
 
+  it('leaves "/" alone on a focused ion-select, whose own parts are in a shadow root', () => {
+    const inside = document.createElement('button')
+    append('<ion-select></ion-select>').attachShadow({ mode: 'open' }).appendChild(inside)
+
+    const event = press({ composed: true }, inside)
+
+    expect(search.isOpen.value).toBe(false)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('names the key on its header action, for the wide head to show', () => {
+    expect(search.action().keyHint).toBe('/')
+  })
+
   it.each([
     ['Ctrl', { ctrlKey: true }],
     ['Meta', { metaKey: true }],

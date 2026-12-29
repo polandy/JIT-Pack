@@ -43,6 +43,8 @@ export interface HeaderAction {
    * unmarked action is always a glyph.
    */
   overflow?: boolean
+  /** The key that does the same, shown beside the label in the wide head (G-12). */
+  keyHint?: string
   /** G-9, ADR-114: the screen's main action, a labelled button in the wide head; the page's FAB carries it below. */
   primary?: boolean
 }

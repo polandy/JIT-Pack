@@ -107,7 +107,7 @@ The client stores that URL and reloads. It then asks the server whether OIDC log
     Under **Settings → Default travellers** you list the people a new trip starts with; the list is kept on that device only. Each of them can carry the day their identity document expires: tap **Add document expiry date** under the name. Only the date is stored — no document number and no photo. It works without a server too, and nothing warns about it on a trip yet.
 
 !!! tip "With a keyboard"
-    Press `/` to search the screen you are on: the trip list, the templates, a packing list, an excursion's list or the inventory. While you are typing in a field, `/` is just a character.
+    Press `/` to search the screen you are on: the trip list, the templates, a packing list, an excursion's list or the inventory. While you are typing in a field, `/` is just a character. On a wide window (from 1200 px) the *Search* button shows the key.
 
 ## Step 4 — Know where your data is
 

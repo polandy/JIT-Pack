@@ -311,10 +311,16 @@ function goBack() {
         :data-testid="action.id"
         :aria-label="action.label"
         :title="action.label"
+        :aria-keyshortcuts="action.keyHint"
         @click="action.onClick"
       >
         <IonIcon :icon="action.icon" aria-hidden="true" />
-        <span>{{ action.label }}</span>
+        <span
+          >{{ action.label
+          }}<kbd v-if="action.keyHint" class="key-hint" aria-hidden="true">{{
+            action.keyHint
+          }}</kbd></span
+        >
         <IonBadge v-if="action.badge" color="primary" class="action-badge">
           {{ action.badge }}
         </IonBadge>
@@ -562,6 +568,16 @@ function goBack() {
   font-size: var(--jp-text-base);
   font-weight: var(--jp-weight-medium);
   cursor: pointer;
+}
+
+.key-hint {
+  margin-inline-start: 6px;
+  padding: 1px 5px;
+  border: 1px solid var(--ct-surface1);
+  border-radius: var(--jp-r-xs);
+  color: var(--ct-subtext0);
+  font-family: var(--jp-font-ui);
+  font-size: var(--jp-text-2xs);
 }
 
 .head-action.active {
