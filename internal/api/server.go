@@ -176,6 +176,9 @@ func newServer(st *store.Store, opts Options) *Server {
 	s.hub.logger = s.logger
 	// FR-29.19: a shared position is stamped with the server's clock.
 	s.hub.now = func() time.Time { return s.now() }
+	if opts.PushClient == nil {
+		opts.PushClient = NewPushClient()
+	}
 	s.notifier = notify.New(st, s.hub, notify.Options{Contact: opts.PushContact, PushClient: opts.PushClient, Now: s.now})
 	// After the clock is settled, and reading it through a closure rather
 	// than by value: the checker's idea of "a day ago" must be the

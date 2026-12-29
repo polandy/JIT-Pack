@@ -57,28 +57,8 @@ func NewFetcher() *Fetcher { return newFetcher(PublicOnly) }
 // name resolving to a private address, a DNS answer that changes between
 // two lookups, and a redirect inward are all refused alike.
 func newFetcher(allow func(netip.AddrPort) bool) *Fetcher {
-	dialer := &net.Dialer{
-		Timeout: PageTimeout,
-		Control: func(_, address string, _ syscall.RawConn) error {
-			ap, err := netip.ParseAddrPort(address)
-			if err != nil || !allow(ap) {
-				return ErrBlockedAddress
-			}
-			return nil
-		},
-	}
-	transport := &http.Transport{
-		// No proxy from the environment: a proxy would be the address
-		// dialled, and the page's own address would never be checked.
-		Proxy:                 nil,
-		DialContext:           dialer.DialContext,
-		TLSHandshakeTimeout:   PageTimeout,
-		ResponseHeaderTimeout: PageTimeout,
-		MaxIdleConns:          4,
-		IdleConnTimeout:       30 * time.Second,
-	}
 	return &Fetcher{client: &http.Client{
-		Transport: transport,
+		Transport: fencedTransport(allow),
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= maxRedirects {
 				return fmt.Errorf("%w: too many redirects", ErrUnreadable)
@@ -89,6 +69,33 @@ func newFetcher(allow func(netip.AddrPort) bool) *Fetcher {
 			return nil
 		},
 	}}
+}
+
+// PublicTransport is the fence for another request to an address a user
+// chose (Web Push, NFR-4.6): it dials what PublicOnly admits and nothing else.
+func PublicTransport() *http.Transport { return fencedTransport(PublicOnly) }
+
+func fencedTransport(allow func(netip.AddrPort) bool) *http.Transport {
+	dialer := &net.Dialer{
+		Timeout: PageTimeout,
+		Control: func(_, address string, _ syscall.RawConn) error {
+			ap, err := netip.ParseAddrPort(address)
+			if err != nil || !allow(ap) {
+				return ErrBlockedAddress
+			}
+			return nil
+		},
+	}
+	return &http.Transport{
+		// No proxy from the environment: a proxy would be the address
+		// dialled, and the page's own address would never be checked.
+		Proxy:                 nil,
+		DialContext:           dialer.DialContext,
+		TLSHandshakeTimeout:   PageTimeout,
+		ResponseHeaderTimeout: PageTimeout,
+		MaxIdleConns:          4,
+		IdleConnTimeout:       30 * time.Second,
+	}
 }
 
 // PublicOnly is the production policy: a globally routable unicast address
