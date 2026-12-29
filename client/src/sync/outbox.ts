@@ -21,7 +21,7 @@
 import { subjectOf } from '@/auth/tokens'
 import { SendWithheldError, type APIClient } from '@/sync/apiClient'
 import type { Mutation, PullChange, PushResponse } from '@/api/types'
-import type { HLCGenerator } from '@/sync/hlc'
+import { observeRemote, type HLCGenerator } from '@/sync/hlc'
 import type { NowMs } from '@/lib/clock'
 import { hasFurtherPage } from '@/sync/pullProtocol'
 import {
@@ -55,6 +55,7 @@ import { isCursorExpired, isPermanentRefusal } from '@/sync/syncErrors'
 import type { ConflictReport, RejectionReport } from '@/sync/pushReports'
 import { UnconfirmedChanges, type Verdict } from '@/sync/unconfirmedChanges'
 import { UnmovedRecords } from '@/sync/unmovedRecords'
+import { UnsavedChanges } from '@/sync/unsavedChanges'
 import { newId } from '@/lib/ids'
 
 const OUTCOME_MERGED = 'merged'
@@ -83,12 +84,13 @@ export class SyncOutbox {
   private readonly onPulled?: SyncOutboxOptions['onPulled']
   private readonly now: NowMs
   private readonly unmoved = new UnmovedRecords()
+  private readonly unsaved = new UnsavedChanges()
   private readonly unconfirmed = new UnconfirmedChanges()
   private readonly refusedParents = new RefusedParents()
   /** Told of every park while an act watches for its own, beside `onParked`. */
   readonly parkWatchers = new Set<(entry: ParkedMutation) => void>()
 
-  /** Whether the last attempt to write the queue to the device succeeded. */
+  /** Whether the last write to the device succeeded and no queued change is missing there. */
   private durable = true
   /** How many mutations are parked — restored count plus this session's. */
   private parked = 0
@@ -157,7 +159,7 @@ export class SyncOutbox {
     this.queues.set(key, queue)
     this.setUncaptured(this.uncaptured + 1)
     const owner = this.stamp(mutation)
-    this.persist(() => this.store?.append(key, mutation, owner))
+    this.persist(() => this.store?.append(key, mutation, owner), mutation)
     // `persist` has just extended the chain, so its tail is this append.
     // A device with no store resolves at once, which is the honest answer:
     // there is nothing left for the edit to arrive in.
@@ -383,6 +385,7 @@ export class SyncOutbox {
       // An unstamped one goes with the account that takes it up, and no other after it.
       const taker = owner ?? (current?.subject ? current : undefined)
       if (taker) this.owners.set(mutation, taker)
+      observeRemote(this.hlc, mutation.hlc)
       leftBehind.set(partition, [...(leftBehind.get(partition) ?? []), mutation])
     }
     for (const [partition, older] of leftBehind) {
@@ -453,7 +456,7 @@ export class SyncOutbox {
   private async pushThenPull(partition: PartitionRef, drain: Drain): Promise<void> {
     const { type, id } = partition
     const key = partitionKey(type, id)
-    const queue = this.queues.get(key) ?? []
+    const queue = [...(this.queues.get(key) ?? [])]
     this.unconfirmed.clear(key)
 
     if (queue.length > 0) {
@@ -592,7 +595,7 @@ export class SyncOutbox {
   private rewrite(key: PartitionKey, { mutation_id }: Mutation, next: Mutation): void {
     const owner = this.owners.get(next)
     const marks = this.refusedParents.marksOf(next)
-    this.persist(() => this.unmoved.replace(this.store, mutation_id, key, next, owner, marks))
+    this.persist(() => this.unmoved.replace(this.store, mutation_id, key, next, owner, marks), next)
   }
 
   /** Pushes one chunk and settles every mutation of it that got an answer. */
@@ -769,15 +772,16 @@ export class SyncOutbox {
    * durability signal G-2 reads. A refused write (quota, an aborted
    * transaction) never loses the mutation — it stays in memory and is still
    * pushed; what is lost is the promise that it would survive a reload, and
-   * that is what gets announced.
+   * that is what gets announced. `queued` is the queued change it writes, if any.
    */
-  private persist(write: () => Promise<void> | undefined): void {
+  private persist(write: () => Promise<void> | undefined, queued?: Mutation): void {
     this.persisted = this.persisted.then(async () => {
       if (!this.store) return
       try {
         await write()
-        this.setDurable(true)
+        this.setDurable(this.unsaved.allSaved(this.queues.values(), queued))
       } catch {
+        this.unsaved.refused(queued)
         this.setDurable(false)
       }
     })

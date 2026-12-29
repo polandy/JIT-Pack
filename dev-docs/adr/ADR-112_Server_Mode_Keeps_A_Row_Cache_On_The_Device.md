@@ -28,6 +28,13 @@ the outbox and counts master and every cached trip as loaded; a different origin
 stamps the new owner; no subject while the cache belongs to one (signed out) leaves it untouched and unused. Then the
 queue is replayed and the pulls continue from the cached cursors.
 
+Several tabs share the database, so two rules keep a stored cursor from claiming rows it lacks. **One tab writes what is
+pulled:** the first to open the cache holds the Web Lock `jitpack-server-cache` until it closes; any other tab stores
+only its own changes (they wait unsent in the shared queue) and the reset of a discard. It does not take over when the
+first closes, because the pages it skipped would be missing under its cursor. **A cursor replaces only the one its tab
+last read or wrote**, compared in the transaction that writes it; a reset to 0, which a discard uses to have the
+partition read again, replaces any. So another tab's later cursor never covers up a reset.
+
 **Pros**
 - A cold start offline shows the trip list and every trip opened before, from the last sync.
 - Later starts pull only what changed since the cursor instead of every partition from 0.
@@ -75,7 +82,8 @@ queue is replayed and the pulls continue from the cached cursors.
 ## Decision
 
 The server backend keeps a write-through row cache in `jitpack-server-cache`, with each partition's cursor and held
-set saved behind its page's rows, stamped with origin and subject and cleared when another owner connects.
+set saved behind its page's rows, stamped with origin and subject and cleared when another owner connects. One tab at a
+time writes pulled rows, and a cursor only replaces the one its tab knew.
 
 ## Consequences
 
@@ -88,6 +96,9 @@ set saved behind its page's rows, stamped with origin and subject and cleared wh
 - Signing out does not clear the cache; it is unused until the same account returns, and cleared when another does.
 - A row first received in a replay that is cut off, then deleted and purged on the server before the next start, can
   stay on that device.
+- What a second tab pulls is not cached until a tab opened alone, or first, pulls it again.
+- Without Web Locks (an instance opened over plain HTTP) every tab writes: the cursors are still compared, but a slower
+  tab's older row can replace a newer one.
 - A trip whose rows were never pulled on the device is not cached; offline its screens stay on the loading notice.
 
 **Neutral**

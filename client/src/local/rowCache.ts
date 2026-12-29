@@ -2,12 +2,16 @@
 
 import type { PullChange } from '@/api/types'
 import type { IndexedDBPersistence, MetaGuard } from '@/local/persistence'
+import { tryTabLock, type TabLocks } from '@/local/tabLock'
 import type { OutboxOwner } from '@/sync/outboxStore'
 import type { PartitionState } from '@/sync/outboxOptions'
 import { MASTER_PARTITION, tripPartition, type PartitionRef } from '@/sync/partition'
 
 /** The cache's database, apart from Local Mode's `jitpack-local`. */
 export const SERVER_CACHE_DB = 'jitpack-server-cache'
+
+/** The Web Lock of the one tab that keeps what it pulls. */
+const WRITER_LOCK = SERVER_CACHE_DB
 
 const OWNER_KEY = 'owner'
 const PARTITION_PREFIX = 'partition:'
@@ -47,9 +51,17 @@ function sameOwner(a: OutboxOwner, b: OutboxOwner): boolean {
   return a.origin === b.origin && a.subject === b.subject
 }
 
-/** A cache over `persistence`; every write is dropped until `open` claimed it. */
-export function createRowCache(persistence: IndexedDBPersistence): RowCache {
+/**
+ * A cache over `persistence`; every write is dropped until `open` claimed it. Of the tabs open at
+ * once the first keeps what it pulls; another keeps only its own changes and the resets of its
+ * discards. Without `locks` every tab writes, and only the cursors are compared.
+ */
+export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLocks): RowCache {
   let active = false
+  /** Gives the writer's part back; null while another tab has it. */
+  let release: (() => void) | null = null
+  /** Per partition key, the cursor this tab last read or wrote: over any other one it writes none. */
+  const known = new Map<string, number>()
   // C2: another page may claim the cache for another account; a write lands only while the stamp is still this one.
   let claimed: MetaGuard | null = null
   // ADR-112 driver 4: a cursor waits for the rows before it, and none is kept once a row write failed.
@@ -62,11 +74,18 @@ export function createRowCache(persistence: IndexedDBPersistence): RowCache {
     return write
   }
 
+  function giveBack(): void {
+    release?.()
+    release = null
+  }
+
   async function claim(owner: OutboxOwner): Promise<CachedRows | null> {
+    known.clear()
     const stamp = (await persistence.getMeta(OWNER_KEY)) as OutboxOwner | undefined
     if (stamp && sameOwner(stamp, owner)) {
       const changes = await persistence.load()
       const partitions = await persistence.getMetaPrefixed(PARTITION_PREFIX)
+      for (const [key, state] of partitions) known.set(key, (state as PartitionState).cursor)
       return {
         changes,
         partitions: partitions.map(([key, state]) => [partitionOf(key), state as PartitionState]),
@@ -81,33 +100,47 @@ export function createRowCache(persistence: IndexedDBPersistence): RowCache {
 
   return {
     async open(owner) {
+      // Before the read: what the tab before this one wrote last is then in it.
+      release ??= locks ? await tryTabLock(WRITER_LOCK, locks) : () => {}
       try {
         const found = await claim(owner)
         active = found !== null
+        if (!active) giveBack()
         claimed = {
           key: OWNER_KEY,
           holds: (stamp) => !!stamp && sameOwner(stamp as OutboxOwner, owner),
         }
         return found
       } catch {
+        giveBack()
         return null
       }
     },
     async saveRows(changes) {
       if (!active || !claimed) return
-      const write = persistence.save(changes, claimed).catch(() => {
+      // A change not from the feed has no seq: this tab's own, which no other tab holds.
+      const kept = release ? changes : changes.filter((c) => c.seq === 0)
+      const write = persistence.save(kept, claimed).catch(() => {
         rowsLost = true
       })
       rowsWritten = Promise.all([rowsWritten, write]).then(() => {})
       await track(write)
     },
     async savePartition(partition, state) {
-      if (!active || !claimed) return false
+      // Cursor 0 is a discard's reset: it claims no rows, so it stands over every other.
+      const reset = state.cursor === 0
+      if (!active || !claimed || (!release && !reset)) return false
       const guard = claimed
+      const key = partitionKey(partition)
+      const replaces = (stored: unknown) =>
+        reset || (stored as PartitionState | undefined)?.cursor === known.get(key)
       const kept = rowsWritten.then(async () => {
         if (rowsLost) return false
-        return persistence.putMeta(partitionKey(partition), state, guard).then(
-          () => true,
+        return persistence.putMeta(key, state, guard, replaces).then(
+          () => {
+            known.set(key, state.cursor)
+            return true
+          },
           () => false,
         )
       })

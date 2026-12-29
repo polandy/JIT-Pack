@@ -187,13 +187,25 @@ export class IndexedDBPersistence {
     })
   }
 
-  /** putMeta stores a named value, behind every write queued before it, and only while `guard` holds. */
-  putMeta(key: string, value: unknown, guard?: MetaGuard): Promise<void> {
+  /**
+   * putMeta stores a named value, behind every write queued before it, and only while `guard` holds
+   * and `replaces` takes the value stored so far.
+   */
+  putMeta(
+    key: string,
+    value: unknown,
+    guard?: MetaGuard,
+    replaces?: MetaGuard['holds'],
+  ): Promise<void> {
     return this.queue(async () => {
       const db = await this.open()
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(META, 'readwrite')
-        guarded(tx, guard, () => tx.objectStore(META).put(value, key))
+        guarded(tx, guard, () =>
+          guarded(tx, replaces && { key, holds: replaces }, () =>
+            tx.objectStore(META).put(value, key),
+          ),
+        )
         settle(tx, resolve, reject)
       })
     })

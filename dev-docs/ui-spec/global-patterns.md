@@ -56,7 +56,9 @@ These patterns apply to every screen and are specified once.
   discard can still be undone, until the toast goes. The queued number stays in the sheet and returns to the corner
   once nothing is parked. The state behind the glyph (`data-state`) does not change.
   The detail sheet adds one line beneath the count: that the changes are **saved on this device**, or — when the
-  browser refused to keep them — that closing the app now would lose them. This line and the list below are
+  browser refused to keep them — that closing the app now would lose them. A change stored later does not bring the
+  first wording back while the refused one still waits: it takes the server's answer, or a write of it that lands.
+  This line and the list below are
   Server-Mode-only: Local Mode has no queue and no server to refuse anything. **What was not sent is listed**, in a
   block at the top of the sheet: every change taken out of the queue so the rest could go — refused by the server
   outright, or set aside by this device because another account made it (Sync-API §5.1). **The tap opens the sheet at

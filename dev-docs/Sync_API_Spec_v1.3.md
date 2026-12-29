@@ -128,6 +128,9 @@ is what runs.
   per drain, so the next change is stamped from the wall clock again without a reload; queued changes keep their stamps,
   and if the date is still wrong nothing changes. The cost: the generator also forgets a remote clock it had observed up
   to 24 h ahead, until it observes it again.
+* **A restored queue is observed too.** The generator starts from nothing on each load, so a boot folds in the clock of
+  every queued mutation it takes up (§5.1). Otherwise a device whose clock was set back meanwhile would stamp the next
+  edit below its own older one, and the older one would win.
 
 ## 4. Pull Protocol
 
@@ -615,13 +618,17 @@ copy until it discards it (lazy, same semantics as trip deletes).
 ### 5.1 The client-side outbox is durable (B2, NFR-4.1)
 
 The queue of unpushed mutations lives in IndexedDB (`jitpack-outbox`, one
-record per mutation), not in the page. Three rules follow, and they are the
+record per mutation), not in the page. These rules follow, and they are the
 client's half of this protocol rather than a server change — the envelope is
 untouched:
 
 * **A mutation is written before it is pushed and removed when it is
   acknowledged.** `applied` and `merged` are acknowledgements. `duplicate` is
   one only together with the pulled row, see the next point.
+* **The queue is sent in its order.** A drain pushes the mutations queued when it started, in batches (§9); what is
+  queued meanwhile goes with the next drain, never ahead of an older one it may refer to.
+* **A mutation the device refused to store is not reported as saved.** It stays in memory and is still pushed, but
+  until it is answered or stored G-2 does not call the queue saved on this device, whatever else was stored after it.
 * **`duplicate` does not say what the first push did.** The memo also holds
   refusals, and the answer does not tell them from an applied change. One with
   `conflicts` was merged. Any other stays queued until the pull of the same
