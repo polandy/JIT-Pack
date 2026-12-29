@@ -65,6 +65,9 @@ type Server struct {
 	// wsIdleWatch decides the context a single WebSocket read waits on.
 	// Never nil, see newServer; replaced only by a test.
 	wsIdleWatch idleWatchFunc
+	// wsCredentialWatch ends a socket's context once its credential has no
+	// time left (Sync-API §7). Never nil; replaced only by a test.
+	wsCredentialWatch func(ctx context.Context, left time.Duration) (context.Context, context.CancelFunc)
 	// notifier is the notification sub-domain (FR-6.2, NFR-4.6): who a
 	// push or a takeover notifies, the daily reminder and Web Push.
 	notifier *notify.Notifier
@@ -149,15 +152,16 @@ func (s *Server) isAdminEmail(email string, verified bool) bool {
 // one constructor and forgotten by the other.
 func newServer(st *store.Store, opts Options) *Server {
 	s := &Server{
-		store:          st,
-		instance:       InstanceConfigResponse{Currency: opts.Currency, MapTiles: !opts.NoMapTiles, Timetable: !opts.NoTimetable, RoutingURL: opts.RoutingURL, ReminderTime: clockOf(opts.TaskReminderAt)},
-		reminderAt:     opts.TaskReminderAt,
-		wsIdleOverride: opts.WSIdle,
-		wsIdleWatch:    idleDeadline,
-		adminEmails:    emailSet(opts.AdminEmails),
-		now:            opts.Now,
-		version:        opts.Version,
-		logger:         opts.Logger,
+		store:             st,
+		instance:          InstanceConfigResponse{Currency: opts.Currency, MapTiles: !opts.NoMapTiles, Timetable: !opts.NoTimetable, RoutingURL: opts.RoutingURL, ReminderTime: clockOf(opts.TaskReminderAt)},
+		reminderAt:        opts.TaskReminderAt,
+		wsIdleOverride:    opts.WSIdle,
+		wsIdleWatch:       idleDeadline,
+		wsCredentialWatch: context.WithTimeout,
+		adminEmails:       emailSet(opts.AdminEmails),
+		now:               opts.Now,
+		version:           opts.Version,
+		logger:            opts.Logger,
 	}
 	// The gate reads s.identity, which both constructors fill in after
 	// this one returns — a method value is what makes that legal.
