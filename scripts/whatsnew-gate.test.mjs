@@ -83,6 +83,17 @@ test('R4: a release with features needs a section, from since on', () => {
   )
 })
 
+test('R4: a changelog without the released version is refused, not read as "no Features"', () => {
+  refuses({ text: file(), changelog: entry('0.2.0') }, /CHANGELOG\.md has no section for the released version 0\.2\.1/)
+})
+
+test('R2: a released version that is not plain x.y.z is refused, at the head and at the base', () => {
+  for (const version of ['0.3.0-rc.1', 'v0.2.1', '', undefined]) {
+    refuses({ manifestVersion: version }, /not a plain x\.y\.z/)
+    refuses({ base: { text: fixes.text, manifestVersion: version } }, /base.*not a plain x\.y\.z/)
+  }
+})
+
 test('R5: a released section is frozen, only the oldest may go', () => {
   const changelog = entry('0.2.2') + entry('0.2.1') + entry('0.2.0')
   const all = [section('0.2.2'), section('0.2.1'), section('0.2.0')]
@@ -140,4 +151,8 @@ test('the command reads the tree, and the base through git', (t) => {
   assert.equal(run().status, 0)
   assert.match(run('--base', 'HEAD').stderr, /0\.2\.0.*changed/)
   assert.notEqual(run('--base', 'no-such-ref').status, 0)
+
+  for (const args of [['--base=HEAD'], ['--bsae', 'HEAD'], ['--base'], ['--base', 'HEAD', 'more']]) {
+    assert.match(run(...args).stderr, /unknown argument/, args.join(' '))
+  }
 })
