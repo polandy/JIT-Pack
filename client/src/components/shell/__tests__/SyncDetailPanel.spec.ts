@@ -195,6 +195,8 @@ describe('SyncDetailPanel, discard (G-2)', () => {
     await flushPromises()
 
     const [one, two] = ionic.toasts
+    expect(ionic.toasts).toHaveLength(2)
+    expect(two!.dismiss).not.toHaveBeenCalled()
     expect(one!.dismiss).toHaveBeenCalledOnce()
     expect(two!.present).toHaveBeenCalledOnce()
     expect(callOrder(one!.present)).toBeLessThan(callOrder(one!.dismiss))
@@ -276,6 +278,8 @@ describe('SyncDetailPanel, all at once (G-2)', () => {
     await flushPromises()
 
     const [undoToast, sentToast] = ionic.toasts
+    expect(ionic.toasts).toHaveLength(2)
+    expect(sentToast!.dismiss).not.toHaveBeenCalled()
     expect(undoToast!.options.message).toBe('Change discarded')
     expect(sentToast!.options.message).toBe('“Tent” sent')
     expect(undoToast!.dismiss).toHaveBeenCalledOnce()

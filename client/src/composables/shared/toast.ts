@@ -55,12 +55,21 @@ function laidOutTabBar(): HTMLElement | undefined {
  */
 let standingBottom: Promise<HTMLIonToastElement | null> = Promise.resolve(null)
 
+/** Dismisses the standing toast; a failure is logged and never costs the next toast. */
+async function dismissStanding(standing: HTMLIonToastElement | null): Promise<void> {
+  try {
+    await standing?.dismiss()
+  } catch (err) {
+    console.warn('standing toast not dismissed', err)
+  }
+}
+
 /** Presents under the one-bottom-toast rule: the standing toast goes first. */
 function afterStandingBottom(
   present: () => Promise<HTMLIonToastElement>,
 ): Promise<HTMLIonToastElement> {
   const shown = standingBottom.then(async (standing) => {
-    await standing?.dismiss()
+    await dismissStanding(standing)
     return present()
   })
   standingBottom = shown.catch(() => null)
@@ -128,13 +137,22 @@ export async function presentToast(
  * G-2 for a bottom toast created outside `presentToast` — M4's snackbar, whose
  * order (created, checked against `live`, armed, only then presented) is
  * load-bearing. The standing bottom toast is dismissed first and this one
- * takes its place, so the next bottom toast dismisses it in turn. Like the
- * other toasts created straight off `toastController`, it carries no presented
- * flag.
+ * takes its place, so the next bottom toast dismisses it in turn. `wanted` is
+ * asked again when its turn comes: a toast no longer wanted is not presented.
+ * Like the other toasts created straight off `toastController`, it carries no
+ * presented flag.
  */
-export function presentBottomToast(toast: HTMLIonToastElement): Promise<HTMLIonToastElement> {
-  return afterStandingBottom(async () => {
+export function presentBottomToast(
+  toast: HTMLIonToastElement,
+  wanted: () => boolean = () => true,
+): Promise<void> {
+  const turn = standingBottom.then(async (standing) => {
+    if (!wanted()) return standing
+    await dismissStanding(standing)
+    if (!wanted()) return null
     await toast.present()
     return toast
   })
+  standingBottom = turn.catch(() => null)
+  return turn.then(() => {})
 }

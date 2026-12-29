@@ -174,6 +174,20 @@ describe('presentToast — one bottom toast at a time (G-2)', () => {
     expect(next.present).toHaveBeenCalledOnce()
   })
 
+  it('a standing toast that cannot be dismissed does not swallow the next, Undo and all', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const first = (await presentToast({ message: 'eins' })) as unknown as FakeToast
+    first.dismiss.mockRejectedValueOnce(new Error('gone'))
+    const buttons = [{ text: 'Undo' }]
+
+    const second = (await presentToast({ message: 'zwei', buttons })) as unknown as FakeToast
+
+    expect(second.present).toHaveBeenCalledOnce()
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ buttons }))
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
+
   it('a top toast dismisses nothing and is dismissed by nothing', async () => {
     const bottom = (await presentToast({ message: 'unten' })) as unknown as FakeToast
     const top = (await presentToast({ message: 'oben', position: 'top' })) as unknown as FakeToast
