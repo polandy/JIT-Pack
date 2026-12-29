@@ -43,7 +43,7 @@ load it from `scripts/whatsnew-gate.mjs`.
 | R2 | sections out of order or twice, more than one above the released version |
 | R3 | a released section naming a version `CHANGELOG.md` does not have |
 | R4 | from `since` on: the released version has `### Features` in the changelog and no section here |
-| R5 | a released section changed, added or deleted against the base; only the oldest may be deleted |
+| R5 | against the base: a released section changed or added, `since` raised, or a released section deleted other than the oldest while 20 stay |
 
 A release with only fixes or dependency bumps has no Features and owes nothing. A release pull request is the
 first tree that carries its version, so R4 turns it red there.

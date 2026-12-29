@@ -93,10 +93,29 @@ test('R5: a released section is frozen, only the oldest may go', () => {
     base: { text: file(all[0], all[2]), manifestVersion: '0.2.2' },
   })
   assert.deepEqual(check(at(all[0], all[2])), [])
-  assert.deepEqual(check(at(all[0])), [])
+  refuses(at(all[0]), /0\.2\.0.*deleted/)
+  refuses(at(), /deleted/)
   refuses(at(all[2]), /0\.2\.2.*deleted/)
   refuses(at(all[0].replace('this way', 'another way'), all[2]), /0\.2\.2.*changed/)
   refuses(at(...all), /0\.2\.1.*added/)
+})
+
+test('R5: the oldest section goes once twenty stay', () => {
+  const versions = Array.from({ length: 21 }, (_, i) => `0.2.${20 - i}`)
+  const sections = versions.map((v) => section(v))
+  const over = {
+    manifestVersion: '0.2.20',
+    changelog: versions.map((v) => entry(v)).join(''),
+    base: { text: file(...sections), manifestVersion: '0.2.20' },
+  }
+  assert.deepEqual(check({ ...over, text: file(...sections.slice(0, 20)) }), [])
+  refuses({ ...over, text: file(...sections.slice(0, 19)) }, /deleted/)
+  refuses({ ...over, text: file(...sections.slice(1)) }, /0\.2\.20.*deleted/)
+})
+
+test('R5: since is not raised', () => {
+  const base = { text: fixes.text, manifestVersion: '0.2.1' }
+  refuses({ text: fixes.text.replace('since: 0.2.0', 'since: 0.9.0'), base }, /since.*raised/)
 })
 
 test('the command reads the tree, and the base through git', (t) => {

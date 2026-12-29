@@ -45,7 +45,7 @@ describe('parseWhatsNew', () => {
   })
 })
 
-describe('whatsNewNotice (plan section 4)', () => {
+describe('whatsNewNotice (dev-docs/whatsnew.md, what the app does)', () => {
   const released = file(
     section('0.6.0', 'Six'),
     section('0.5.0', 'Five'),

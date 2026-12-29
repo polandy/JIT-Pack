@@ -16,6 +16,7 @@ import { compareVersions, parseWhatsNew } from '../client/src/domain/whatsNew.ts
 const FILE = 'whatsnew.md'
 const MANIFEST = '.release-please-manifest.json'
 const LANGUAGES = 'de, en'
+const KEPT_SECTIONS = 20
 const HINT = 'see dev-docs/whatsnew.md and run `/whatsnew release` or `/whatsnew feature`'
 
 /** The text of one version's section in the changelog, or null. */
@@ -24,15 +25,18 @@ function changelogSection(changelog, version) {
   return parts.find((p) => /^#+ \[?([\d.]+)/.exec(p)?.[1] === version) ?? null
 }
 
-function frozen(sections, base) {
+function frozen({ header, sections }, base) {
   const problems = []
   const released = (s) => compareVersions(s.version, base.manifestVersion) <= 0
-  const before = parseWhatsNew(base.text).sections.filter(released)
+  const was = parseWhatsNew(base.text)
+  const before = was.sections.filter(released)
   let kept = false
   // Oldest first: once one is still there, no newer one may be gone.
   for (const old of [...before].sort((a, b) => compareVersions(a.version, b.version))) {
     const now = sections.find((s) => s.version === old.version)
-    if (!now && kept) problems.push(`${old.version}: a released section was deleted; only the oldest may go`)
+    if (!now && (kept || sections.length < KEPT_SECTIONS)) {
+      problems.push(`${old.version}: a released section was deleted; only the oldest may go, and ${KEPT_SECTIONS} stay`)
+    }
     if (now && now.raw !== old.raw) problems.push(`${old.version}: a released section was changed`)
     kept ||= Boolean(now)
   }
@@ -40,6 +44,9 @@ function frozen(sections, base) {
     if (!before.some((old) => old.version === s.version)) {
       problems.push(`${s.version}: a section was added for an already released version`)
     }
+  }
+  if (compareVersions(header.since || '0.0.0', was.header.since || '0.0.0') > 0) {
+    problems.push(`${header.since}: "since:" was raised, which would excuse releases that owe a section`)
   }
   return problems
 }
@@ -72,7 +79,7 @@ export function checkWhatsNew({ text, manifestVersion, changelog, base }) {
     problems.push(`${manifestVersion}: the release has Features and ${FILE} has no section for it`)
   }
 
-  if (base) problems.push(...frozen(sections, base))
+  if (base) problems.push(...frozen({ header, sections }, base))
   return problems.map((p) => `${p} (${HINT})`)
 }
 
