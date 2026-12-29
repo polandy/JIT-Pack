@@ -213,16 +213,20 @@ test.describe('M20 — the instance admin surface @server @m20', () => {
     // FR-23.4: the name the IdP supplied can be taken away. It is done last
     // on purpose — the row is addressed by that name, and a reset is the one
     // action in this unit that nothing undoes. The row then falls back to the
-    // account id, so its disappearance is asserted beside the list still
-    // holding an unnamed row rather than on its own.
-    const before = await list.locator('ion-item').count()
+    // account id, so its disappearance is asserted beside the unnamed row and
+    // not by a count: other specs log new accounts in on this instance meanwhile.
+    const daveId = await daveAgain.evaluate(async () => {
+      const { access_token } = JSON.parse(localStorage.getItem('jitpack_tokens') ?? '{}')
+      const me = await fetch('/api/v1/me', { headers: { Authorization: `Bearer ${access_token}` } })
+      return ((await me.json()) as { user_id: string }).user_id
+    })
     await daveRow.click()
     await alice
       .locator('ion-action-sheet')
       .getByRole('button', { name: /^Reset display name$/ })
       .click()
     await expect(list.getByTestId(`admin-row-${ACCOUNT_NAMES.dave}`)).toHaveCount(0)
-    await expect(list.locator('ion-item')).toHaveCount(before)
+    await expect(list.getByTestId(`admin-row-${daveId}`)).toBeVisible()
 
     await ctxAlice.close()
     await ctxDave.close()
