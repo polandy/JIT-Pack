@@ -39,8 +39,9 @@ Several tabs share the database, so two rules keep a stored cursor from claiming
   to 0, by such a change or by a discard, has the next start read the partition again. It replaces any state and carries
   an id of its own, so another tab's later cursor never covers it up.
 
-The reread drops only held rows the server no longer sends (ADR-110), so a reset state goes on collecting them: the rows
-held before it, those the change or the discard names, and those of every page whose cursor it refused.
+A reread drops only held rows the server no longer sends (ADR-110), so every cached row has to be among them. A reset
+keeps the rows held before it and adds those the change or the discard names; a state that refuses a cursor takes over
+the held rows that came with it.
 
 **Pros**
 - A cold start offline shows the trip list and every trip opened before, from the last sync.
@@ -107,7 +108,7 @@ time writes pulled rows, and a cursor only replaces the one its tab knew.
 - A partition edited in a second tab is read from 0 once at the next start, and the first tab stores no further cursor
   for it.
 - Without Web Locks (an instance opened over plain HTTP) every tab writes: the cursors are still compared, but a slower
-  tab's older row can replace a newer one.
+  tab's older row can replace a newer one, and once two tabs pulled a partition its stored cursor stays where it was.
 - A trip whose rows were never pulled on the device is not cached; offline its screens stay on the loading notice.
 
 **Neutral**

@@ -13,7 +13,9 @@ export class UnsavedChanges {
   allSaved(queues: Iterable<Mutation[]>, change?: Mutation): boolean {
     if (change) this.ids.delete(change.mutation_id)
     if (this.ids.size === 0) return true
-    const waiting = [...queues].flat().map((m) => m.mutation_id)
-    return !waiting.some((id) => this.ids.has(id))
+    // One that left the queue was answered; sent again, it is written anew.
+    const waiting = new Set([...queues].flat().map((m) => m.mutation_id))
+    for (const id of this.ids) if (!waiting.has(id)) this.ids.delete(id)
+    return this.ids.size === 0
   }
 }

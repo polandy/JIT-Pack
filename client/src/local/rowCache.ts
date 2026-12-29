@@ -195,8 +195,9 @@ export function createRowCache(persistence: IndexedDBPersistence, locks?: TabLoc
           if (mine) return state
           taken = false
           // The rows are cached all the same, and the reread drops only what it knows was held (ADR-110).
-          if (stored?.cursor !== 0) return undefined
-          return { cursor: 0, held: union(state.held, stored.held), reset: stored.reset }
+          if (!stored) return undefined
+          const { partial: _, ...base } = stored
+          return { ...base, held: union(state.held, stored.held) }
         })
         return written && taken
       })
