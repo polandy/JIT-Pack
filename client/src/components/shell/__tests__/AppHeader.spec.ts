@@ -87,6 +87,7 @@ function mountHeader(
     pageGone?: boolean
     syncState?: 'local' | 'syncing' | 'unsaved'
     syncParkedCount?: number
+    inline?: boolean
   } = {},
 ) {
   return mount(AppHeader, {
@@ -103,6 +104,32 @@ beforeEach(() => {
   resolved.length = 0
   sheets.length = 0
   pushed.length = 0
+})
+
+describe('AppHeader — the key hint of a wide head action (G-12, ADR-114)', () => {
+  const search = { id: 'search', icon: 'x', label: 'Search', keyHint: '/', onClick: vi.fn() }
+
+  it('shows the key beside the word in the wide head, outside the accessible name', () => {
+    setActionsFor(M4_PATH, [search])
+
+    const button = mountHeader({ inline: true }).get('[data-testid="search"]')
+
+    expect(button.get('kbd').text()).toBe('/')
+    expect(button.get('kbd').attributes('aria-hidden')).toBe('true')
+    expect(button.attributes('aria-label')).toBe('Search')
+    expect(button.attributes('aria-keyshortcuts')).toBe('/')
+    clearActionsFor(M4_PATH)
+  })
+
+  it('shows none in the bar', () => {
+    setActionsFor(M4_PATH, [search])
+
+    const wrapper = mountHeader()
+
+    expect(wrapper.find('[data-testid="search"]').exists()).toBe(true)
+    expect(wrapper.find('kbd').exists()).toBe(false)
+    clearActionsFor(M4_PATH)
+  })
 })
 
 describe('AppHeader — the left slot (G-9)', () => {

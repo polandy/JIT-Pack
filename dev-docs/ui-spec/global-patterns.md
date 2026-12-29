@@ -523,9 +523,11 @@ These patterns apply to every screen and are specified once.
   * **"/" reaches the search from a keyboard.** On a screen with a context search — M2, M7, M4, an excursion's page —
     "/" opens the field as the magnifier does; a field already there takes the focus and is never closed. On M9 it
     focuses the persistent field. It does nothing in a text field, with Ctrl, Alt or Meta held, or under an open sheet
-    or dialog; Shift is allowed, since several layouts type "/" with it. Only the screen on view answers, although
-    Ionic keeps the screens left behind mounted (`useSlashKey.ts`). A screen without a context search leaves the key to
-    the browser. Nothing on screen announces it, so a phone shows no difference (E2E-G12-10).
+    or dialog, nor on a focused select; Shift is allowed, since several layouts type "/" with it. Only the screen on view
+    answers, although Ionic keeps the screens left behind mounted (`useSlashKey.ts`). A screen without a context search
+    leaves the key to the browser (E2E-G12-10). In the wide frame the *Search* button shows a small "/" key beside its
+    word (ADR-114), hidden with the word where an open pane leaves glyphs only; the bar shows none, so a phone shows no
+    difference (E2E-G12-11).
     Then the **filter** icon, carrying its active-value count as a badge (Addendum FR-25.11a/k).
   * **Icon-only controls must still be nameable — in the app bar.** Every icon-only control carries an `aria-label`,
     instance-wide and held over the source by `iconButtonLabels.spec.ts`; the **`title`** for desktop hover is the
