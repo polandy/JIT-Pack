@@ -30,8 +30,7 @@ import { MODULES } from './modules.mjs'
 
 /** Paths no running app is built from. */
 const NOT_APP = [
-  // All Markdown but the release text, which the build writes into the page (G-25).
-  /^(?!whatsnew\.md$).*\.md$/,
+  /\.md$/,
   /^docs\//,
   /^dev-docs\//,
   /^deploy\//,
