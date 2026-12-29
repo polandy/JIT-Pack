@@ -10,6 +10,7 @@ package notify
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"sync"
 	"time"
 
@@ -29,6 +30,10 @@ type Options struct {
 	// Contact is the RFC 8292 subscriber shown to push services; empty
 	// means defaultPushContact.
 	Contact string
+	// PushClient carries the Web Push deliveries. The endpoints are
+	// addresses users chose, so the server passes one that reaches public
+	// addresses only; nil means http.DefaultClient.
+	PushClient *http.Client
 	// Now is the clock the daily reminder reads (G-4); nil means time.Now.
 	Now func() time.Time
 }
@@ -41,6 +46,7 @@ type Notifier struct {
 	push    pushSender
 	now     func() time.Time
 	contact string
+	client  *http.Client
 
 	vapidMu   sync.Mutex
 	vapidPub  string
@@ -54,9 +60,13 @@ type Notifier struct {
 // New builds the Notifier the server runs with.
 func New(st *store.Store, ping Pinger, opts Options) *Notifier {
 	n := &Notifier{
-		store: st, ping: ping, push: webPush{timeout: pushSendTimeout},
-		now: opts.Now, contact: opts.Contact,
+		store: st, ping: ping,
+		now: opts.Now, contact: opts.Contact, client: opts.PushClient,
 	}
+	if n.client == nil {
+		n.client = http.DefaultClient
+	}
+	n.push = webPush{timeout: pushSendTimeout, client: n.client}
 	if n.now == nil {
 		n.now = time.Now
 	}
@@ -69,6 +79,9 @@ func New(st *store.Store, ping Pinger, opts Options) *Notifier {
 // Contact is the RFC 8292 subscriber this Notifier signs its VAPID claims
 // with.
 func (n *Notifier) Contact() string { return n.contact }
+
+// PushClient is the client this Notifier delivers Web Push through.
+func (n *Notifier) PushClient() *http.Client { return n.client }
 
 // Wait blocks until the Web Push deliveries already started have finished,
 // or until ctx is done — in which case it returns ctx.Err() and that work is

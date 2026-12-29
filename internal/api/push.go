@@ -36,6 +36,9 @@ const (
 	msgEndpointRequired           = "endpoint required"
 )
 
+// NewPushClient is the client Web Push deliveries go through.
+func NewPushClient() *http.Client { return &http.Client{} }
+
 // handleRegisterPushSubscription serves POST /api/v1/push/subscriptions.
 func (s *Server) handleRegisterPushSubscription(w http.ResponseWriter, r *http.Request) {
 	userID := callerID(r.Context())

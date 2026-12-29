@@ -47,6 +47,7 @@ type pushSender interface {
 // signing by webpush-go, each delivery bounded by timeout.
 type webPush struct {
 	timeout time.Duration
+	client  *http.Client
 }
 
 func (w webPush) send(ctx context.Context, message []byte, sub store.PushSubscription, keys vapid) (int, error) {
@@ -56,6 +57,7 @@ func (w webPush) send(ctx context.Context, message []byte, sub store.PushSubscri
 		Endpoint: sub.Endpoint,
 		Keys:     webpush.Keys{P256dh: sub.P256dh, Auth: sub.Auth},
 	}, &webpush.Options{
+		HTTPClient: w.client,
 		Subscriber: keys.subscriber, VAPIDPublicKey: keys.public, VAPIDPrivateKey: keys.private, TTL: pushTTLSeconds,
 	})
 	if err != nil {

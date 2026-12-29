@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"log/slog"
+	"net/http"
 	"reflect"
 	"testing"
 	"time"
@@ -14,6 +15,9 @@ import (
 // testPreviewer is a real fetcher that is never asked: construction makes
 // no request, so its identity is all the check below needs.
 var testPreviewer = linkpreview.NewFetcher()
+
+// testPushClient is never used here either: its identity is the check.
+var testPushClient = &http.Client{}
 
 // fixedNow is the instant a configured clock must produce. Deliberately
 // not "now": the assertion has to be able to tell an injected clock from
@@ -30,6 +34,7 @@ func fullOptions() Options {
 	return Options{
 		Currency:    "CHF",
 		PushContact: "mailto:ops@example.com",
+		PushClient:  testPushClient,
 		WSIdle:      42 * time.Millisecond,
 		AdminEmails: []string{"Andy@Example.com"},
 		Version:     "v0.7.0",
@@ -68,6 +73,7 @@ var applied = map[string]func(*Server) bool{
 		return s.reminderAt == 7*time.Hour+30*time.Minute && s.instance.ReminderTime == "07:30"
 	},
 	"PushContact": func(s *Server) bool { return s.notifier.Contact() == "mailto:ops@example.com" },
+	"PushClient":  func(s *Server) bool { return s.notifier.PushClient() == testPushClient },
 	"WSIdle":      func(s *Server) bool { return s.wsIdle() == 42*time.Millisecond },
 	// Lowercased on the way in, which is what the FR-23.1 match relies on.
 	"AdminEmails": func(s *Server) bool { return s.adminEmails["andy@example.com"] },

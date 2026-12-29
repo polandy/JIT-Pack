@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 )
@@ -23,6 +24,10 @@ type Options struct {
 	// e.g. "mailto:ops@example.com". Empty falls back to
 	// defaultPushContact.
 	PushContact string
+	// PushClient carries the Web Push deliveries. Nil means NewPushClient,
+	// which reaches public addresses only; a test hands in one that can
+	// reach a push service on loopback.
+	PushClient *http.Client
 	// WSIdle shrinks the §9 WebSocket idle timeout, so a test does not
 	// have to hold a socket for five minutes to see it reaped. Zero
 	// means wsIdleTimeout.
